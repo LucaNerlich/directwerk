@@ -3,6 +3,7 @@ import {act, cleanup, fireEvent, render, screen, waitFor} from '@testing-library
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 
 const getPlatformData = vi.fn()
+const getPlatformTenantUsersPage = vi.fn()
 const useTenantPlatformQuery = vi.fn()
 const usePlatformQuery = vi.fn()
 
@@ -17,6 +18,7 @@ vi.mock('next/link', () => ({
 }))
 vi.mock('@/lib/api/client', () => ({
     getPlatformData: (...args: unknown[]) => getPlatformData(...args),
+    getPlatformTenantUsersPage: (...args: unknown[]) => getPlatformTenantUsersPage(...args),
     getMembersEffectiveRights: vi.fn(),
     postPlatformData: vi.fn(),
 }))
@@ -51,30 +53,17 @@ function user(userId: number) {
     }
 }
 
-function pageData(overrides: Record<string, unknown> = {}) {
-    return {
-        tenant: tenant(),
-        episodeCount: 3,
-        subscriberCount: 5000,
-        users: [],
-        totalMembers: 120,
-        ...overrides,
-    }
+function detail() {
+    return {tenant: tenant(), episodeCount: 3, subscriberCount: 5000}
 }
 
-function mockQueryResult(data: unknown) {
-    useTenantPlatformQuery.mockReturnValue({
-        data,
-        error: null,
-        isLoading: false,
-        reload: vi.fn(),
-        setData: vi.fn(),
-    })
+function membersPage(overrides: Record<string, unknown> = {}) {
+    return {content: [], totalElements: 120, page: 0, size: 50, ...overrides}
 }
 
 function memberCalls() {
-    return useTenantPlatformQuery.mock.calls.filter((call) => {
-        const options = call[2] as {queryKey?: string} | undefined
+    return usePlatformQuery.mock.calls.filter((call) => {
+        const options = call[1] as {queryKey?: string} | undefined
         return options?.queryKey?.startsWith('tenant:9:members') === true
     })
 }
@@ -92,49 +81,70 @@ describe('tenant detail member list (#1255)', () => {
 
     beforeEach(() => {
         getPlatformData.mockReset()
+        getPlatformTenantUsersPage.mockReset()
         useTenantPlatformQuery.mockReset()
-        usePlatformQuery.mockReturnValue({data: null, error: null, isLoading: false, reload: vi.fn()})
+        usePlatformQuery.mockReset()
+        useTenantPlatformQuery.mockReturnValue({
+            data: detail(),
+            error: null,
+            isLoading: false,
+            reload: vi.fn(),
+            setData: vi.fn(),
+        })
+        usePlatformQuery.mockImplementation((_fetcher: unknown, options: {queryKey?: string}) => {
+            const key = String(options?.queryKey ?? '')
+            if (key.startsWith('tenant:9:members')) {
+                return {data: membersPage(), error: null, isLoading: false, reload: vi.fn()}
+            }
+            return {data: null, error: null, isLoading: false, reload: vi.fn()}
+        })
     })
 
-    it('loads one 50-member page instead of walking the directory', async () => {
-        mockQueryResult(pageData())
-        getPlatformData
-            .mockResolvedValueOnce({tenant: tenant(), episodeCount: 3, subscriberCount: 5000})
-            .mockResolvedValueOnce({content: [], totalElements: 120, page: 0, size: 50})
-
+    it('keeps the tenant detail query independent of the member page', async () => {
         await renderPage()
         await waitFor(() => expect(memberCalls()).toHaveLength(1))
 
-        const fetcher = memberCalls()[0]?.[1] as () => Promise<unknown>
+        expect(useTenantPlatformQuery.mock.calls[0]?.[2]).toMatchObject({queryKey: 'tenant:9'})
+        expect(memberCalls()[0]?.[1]).toMatchObject({queryKey: 'tenant:9:members:0'})
+    })
+
+    it('loads one bounded member page through the metadata-aware helper', async () => {
+        await renderPage()
+        await waitFor(() => expect(memberCalls()).toHaveLength(1))
+
+        const fetcher = memberCalls()[0]?.[0] as () => Promise<unknown>
+        getPlatformTenantUsersPage.mockResolvedValueOnce(membersPage())
         await fetcher()
 
-        expect(getPlatformData).toHaveBeenCalledWith('tenants/9/users?page=0&size=50')
-        // The tenant detail plus exactly one member page, never a page walk.
-        expect(getPlatformData).toHaveBeenCalledTimes(2)
+        expect(getPlatformTenantUsersPage).toHaveBeenCalledWith('9', 0, 50)
+        expect(getPlatformTenantUsersPage).toHaveBeenCalledTimes(1)
     })
 
     it('asks for the next page when Next page is clicked', async () => {
-        mockQueryResult(pageData({users: [user(1)]}))
         await renderPage()
         await waitFor(() => expect(memberCalls()).toHaveLength(1))
 
         fireEvent.click(screen.getByRole('button', {name: 'Next member page'}))
 
         await waitFor(() => expect(memberCalls()).toHaveLength(2))
-        const options = memberCalls()[1]?.[2] as {queryKey?: string}
-        expect(options.queryKey).toContain('members:1')
+        expect(memberCalls()[1]?.[1]).toMatchObject({queryKey: 'tenant:9:members:1'})
 
-        getPlatformData
-            .mockResolvedValueOnce({tenant: tenant(), episodeCount: 3, subscriberCount: 5000})
-            .mockResolvedValueOnce({content: [], totalElements: 120, page: 1, size: 50})
-        const fetcher = memberCalls()[1]?.[1] as () => Promise<unknown>
+        const fetcher = memberCalls()[1]?.[0] as () => Promise<unknown>
+        getPlatformTenantUsersPage.mockResolvedValueOnce(membersPage({page: 1}))
         await fetcher()
 
-        expect(getPlatformData).toHaveBeenCalledWith('tenants/9/users?page=1&size=50')
+        expect(getPlatformTenantUsersPage).toHaveBeenCalledWith('9', 1, 50)
     })
 
     it('disables both pager buttons when there is only one page', async () => {
-        mockQueryResult(pageData({totalMembers: 10}))
+        usePlatformQuery.mockImplementation((_fetcher: unknown, options: {queryKey?: string}) => {
+            const key = String(options?.queryKey ?? '')
+            if (key.startsWith('tenant:9:members')) {
+                return {data: membersPage({totalElements: 10}), error: null, isLoading: false, reload: vi.fn()}
+            }
+            return {data: null, error: null, isLoading: false, reload: vi.fn()}
+        })
+
         await renderPage()
 
         expect(screen.getByRole('button', {name: 'Next member page'})).toBeDisabled()

@@ -1,6 +1,6 @@
 import {afterEach, describe, expect, it, vi} from 'vitest'
 
-import {getMembersEffectiveRights, getPlatformAuditPage} from './client'
+import {getMembersEffectiveRights, getPlatformAuditPage, getPlatformTenantUsersPage} from './client'
 
 vi.mock('../auth/session', () => ({
     clearSessionTokens: vi.fn(),
@@ -69,5 +69,45 @@ describe('getMembersEffectiveRights', () => {
         expect(new URL(calls[0], 'http://admin.test').searchParams.get('userIds')?.split(',')).toHaveLength(200)
         expect(new URL(calls[1], 'http://admin.test').searchParams.get('userIds')?.split(',')).toHaveLength(1)
         expect(rights).toHaveLength(201)
+    })
+})
+
+describe('getPlatformTenantUsersPage (#1255)', () => {
+    const member = {
+        userId: 7,
+        email: 'member@example.test',
+        name: 'Member',
+        roles: ['SUBSCRIBER'],
+        status: 'ACTIVE',
+        invitedAt: null,
+        lastLoginAt: null,
+    }
+
+    it('reads totalElements from the raw envelope metadata', async () => {
+        respondWith({
+            statusCode: 200,
+            statusMessage: 'OK',
+            data: {content: [member]},
+            errors: [],
+            metadata: {page: 1, size: 50, totalElements: 120},
+        })
+
+        await expect(getPlatformTenantUsersPage('9', 1, 50)).resolves.toEqual({
+            content: [member],
+            totalElements: 120,
+            page: 1,
+            size: 50,
+        })
+    })
+
+    it('falls back to the row count when the metadata is missing', async () => {
+        respondWith({statusCode: 200, statusMessage: 'OK', data: {content: [member]}, errors: []})
+
+        await expect(getPlatformTenantUsersPage('9', 0, 50)).resolves.toEqual({
+            content: [member],
+            totalElements: 1,
+            page: 0,
+            size: 50,
+        })
     })
 })

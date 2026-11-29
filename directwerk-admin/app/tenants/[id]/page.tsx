@@ -29,7 +29,7 @@ import TenantModulesPanel from '@/components/TenantModulesPanel'
 import TenantProductsPanel from '@/components/TenantProductsPanel'
 import TenantSessionPanel from '@/components/TenantSessionPanel'
 import TenantUserActions from '@/components/TenantUserActions'
-import {getMembersEffectiveRights, getPlatformData, postPlatformData} from '@/lib/api/client'
+import {getMembersEffectiveRights, getPlatformData, getPlatformTenantUsersPage, postPlatformData} from '@/lib/api/client'
 import {useTenantPlatformQuery, usePlatformQuery} from '@/lib/api/usePlatformQuery'
 import {useAuthRequired} from '@directwerk/api/auth/useAuthRequired'
 import {REQUEST_FAILED} from '@directwerk/api/constants'
@@ -45,8 +45,6 @@ interface TenantPageData {
     tenant: TenantDetail
     episodeCount: number
     subscriberCount: number
-    users: TenantUser[]
-    totalMembers: number
 }
 
 export default function TenantPage({params}: TenantPageProps) {
@@ -68,34 +66,43 @@ export default function TenantPage({params}: TenantPageProps) {
     } = useTenantPlatformQuery<TenantPageData>(
         id,
         async () => {
-            // #1255: one bounded page, not a walk over every member page.
-            const [tenantResponse, users] = await Promise.all([
-                getPlatformData<TenantDetailResponse>(`tenants/${id}`),
-                getPlatformData<DirectoryListPage<TenantUser>>(
-                    `tenants/${id}/users?page=${memberPage}&size=${MEMBER_PAGE_SIZE}`,
-                ),
-            ])
+            const tenantResponse = await getPlatformData<TenantDetailResponse>(`tenants/${id}`)
             return {
                 tenant: tenantResponse.tenant,
                 episodeCount: tenantResponse.episodeCount,
                 subscriberCount: tenantResponse.subscriberCount,
-                users: users.content,
-                totalMembers: users.totalElements,
             }
         },
         {
             fallbackError: 'Could not load tenant details.',
             enabled: isValidId,
+            queryKey: `tenant:${id}`,
+        },
+    )
+
+    // The member page has its own query so paging it does not refetch the tenant detail or
+    // unmount the rest of the page (#1255).
+    const {
+        data: membersPage,
+        error: membersError,
+        isLoading: membersLoading,
+        reload: loadMembers,
+    } = usePlatformQuery(
+        () => getPlatformTenantUsersPage(id, memberPage, MEMBER_PAGE_SIZE),
+        {
+            fallbackError: 'Could not load tenant members.',
+            enabled: isValidId,
             queryKey: `tenant:${id}:members:${memberPage}`,
         },
     )
+    const users = membersPage?.content ?? []
+    const totalMembers = membersPage?.totalElements ?? 0
 
     const error = isValidId ? queryError : 'Invalid tenant identifier.'
 
     // Read-only RBAC overview (issue #148): resolve restriction summaries for
     // editors; failures stay silent per row.
-    const editors =
-        data?.users.filter((user) => user.roles.includes('EDITOR')) ?? []
+    const editors = users.filter((user) => user.roles.includes('EDITOR'))
     const editorIds = editors.map((user) => user.userId).join(',')
 
     const {data: rightsByUser} = usePlatformQuery(
@@ -377,13 +384,21 @@ export default function TenantPage({params}: TenantPageProps) {
                         <TenantProductsPanel sessionKey={tenantSessionKey} tenant={data.tenant} />
 
                         <SectionHeader
-                            description={`Showing ${data.users.length} of ${data.totalMembers} member${data.totalMembers === 1 ? '' : 's'} (page ${memberPage + 1}). Deactivating removes access immediately.`}
+                            description={`Showing ${users.length} of ${totalMembers} member${totalMembers === 1 ? '' : 's'} (page ${memberPage + 1}). Deactivating removes access immediately.`}
                             title="Users"
                         />
-                        {data.users.length > 0 ? (
+                        {membersError ? (
+                            <Alert variant="destructive">
+                                <AlertDescription>{membersError}</AlertDescription>
+                            </Alert>
+                        ) : null}
+                        {membersLoading && membersPage === null ? (
+                            <TableSkeleton rows={3} />
+                        ) : null}
+                        {users.length > 0 ? (
                             <EntityListSection
                                 ariaLabel="Tenant users"
-                                items={data.users.map((user): EntityListViewItem => ({
+                                items={users.map((user): EntityListViewItem => ({
                                     id: user.userId,
                                     title: user.name ?? user.email,
                                     description: user.name !== null ? user.email : undefined,
@@ -397,7 +412,7 @@ export default function TenantPage({params}: TenantPageProps) {
                                     trailing: <Badge variant="outline">{user.status}</Badge>,
                                     extra: (
                                         <TenantUserActions
-                                            onChanged={loadTenantData}
+                                            onChanged={() => { loadTenantData(); loadMembers() }}
                                             tenantId={id}
                                             user={user}
                                         />
@@ -425,7 +440,7 @@ export default function TenantPage({params}: TenantPageProps) {
                             </Button>
                             <Button
                                 aria-label="Next member page"
-                                disabled={(memberPage + 1) * MEMBER_PAGE_SIZE >= data.totalMembers}
+                                disabled={(memberPage + 1) * MEMBER_PAGE_SIZE >= totalMembers}
                                 onClick={() => setMemberPage((current) => current + 1)}
                                 type="button"
                                 variant="outline"
@@ -435,7 +450,7 @@ export default function TenantPage({params}: TenantPageProps) {
                         </div>
 
                         <InviteTenantUserForm
-                            onInvited={loadTenantData}
+                            onInvited={() => { loadMembers(); loadTenantData() }}
                             tenantId={id}
                         />
                     </>
