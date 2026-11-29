@@ -145,12 +145,12 @@ class SeriesServiceTest {
                 .thenReturn(List.of());
         ArgumentCaptor<Pageable> page = ArgumentCaptor.forClass(Pageable.class);
 
-        seriesService.listSeries(TENANT_ID, true, 25, 50);
+        seriesService.listSeries(TENANT_ID, true, 25, 30);
 
         verify(podcastSeriesRepository).findByTenantIdAndStatusOrderByTitleAscIdAsc(
                 eq(TENANT_ID), eq(SeriesStatus.PUBLISHED), page.capture());
         assertThat(page.getValue().getPageSize()).isEqualTo(25);
-        assertThat(page.getValue().getOffset()).isEqualTo(50);
+        assertThat(page.getValue().getOffset()).isEqualTo(30);
     }
 
     private static PodcastSeries series() {

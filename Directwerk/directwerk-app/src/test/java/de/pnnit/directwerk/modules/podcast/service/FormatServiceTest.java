@@ -104,12 +104,12 @@ class FormatServiceTest {
                 .thenReturn(List.of());
         ArgumentCaptor<Pageable> page = ArgumentCaptor.forClass(Pageable.class);
 
-        formatService.listFormats(10L, true, 25, 50);
+        formatService.listFormats(10L, true, 25, 30);
 
         verify(formatRepository).findByTenantIdAndActiveTrueOrderBySortOrderAscIdAsc(
                 eq(10L), page.capture());
         assertThat(page.getValue().getPageSize()).isEqualTo(25);
-        assertThat(page.getValue().getOffset()).isEqualTo(50);
+        assertThat(page.getValue().getOffset()).isEqualTo(30);
     }
 
     @Test
