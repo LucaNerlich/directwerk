@@ -64,8 +64,11 @@ async function completeLogin(
         throw new Error(workspaceSaveFailedMessage)
     }
 
-    const tokens = await login(workspace.host, input)
+    // Drop any refresh started under the previous identity before asking the server for
+    // tokens, not after: a refresh response landing in between would write a rotated
+    // cookie for the old session (#1197).
     invalidatePendingRefresh()
+    const tokens = await login(workspace.host, input)
     clearAllCachedTenantData()
     setTokens(tokens)
 }

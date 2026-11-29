@@ -9,8 +9,8 @@ import AppShell from '@directwerk/ui/components/layout/app-shell'
 
 import AdminSideNav from '@/components/AdminSideNav'
 import {getAccessToken, subscribeToTokenStore} from '@/lib/auth/tokenStore'
-import {clearSessionTokens} from '@/lib/auth/session'
-import {clearTenantTokens} from '@/lib/auth/tenantTokenStore'
+import {clearSessionTokens, invalidatePendingRefresh} from '@/lib/auth/session'
+import {clearTenantSessionTokens, invalidatePendingTenantRefresh} from '@/lib/auth/tenantSession'
 
 export default function Header({children}: {children: ReactNode}) {
     const pathname = usePathname()
@@ -33,6 +33,11 @@ export default function Header({children}: {children: ReactNode}) {
     async function logout(): Promise<void> {
         setIsLoggingOut(true)
         setLogoutError(false)
+        // Stop both refresh coordinators (platform and tenant) before asking the server to
+        // clear the cookies: one that lands afterwards would write a rotated refresh cookie
+        // and silently restore the identity (#1197).
+        invalidatePendingRefresh()
+        invalidatePendingTenantRefresh()
         try {
             const response = await fetch('/api/auth/logout', {
                 method: 'POST',
@@ -43,7 +48,7 @@ export default function Header({children}: {children: ReactNode}) {
                 return
             }
             clearSessionTokens()
-            clearTenantTokens()
+            clearTenantSessionTokens()
             router.replace('/login')
         } catch {
             setLogoutError(true)

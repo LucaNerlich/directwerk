@@ -69,12 +69,14 @@ function RegisterForm() {
 
             try {
                 const tenantHost = getWebClientTenantHost()
+                // Drop any refresh started under the previous identity before the
+                // register/login requests, not after their response (#1197).
+                invalidatePendingRefresh()
                 await register(tenantHost, input)
                 const tokens = await login(tenantHost, {
                     email: input.email,
                     password: input.password,
                 })
-                invalidatePendingRefresh()
                 setTokens(tokens)
                 window.location.assign(returnTo)
                 return INITIAL_STATE

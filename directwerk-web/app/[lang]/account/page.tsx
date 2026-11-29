@@ -40,7 +40,7 @@ import {interpolate} from '@/lib/i18n/interpolate'
 import {useDictionary, useLocale} from '@/lib/i18n/LocaleProvider'
 import {localizedPath} from '@/lib/i18n/paths'
 
-import {clearSessionTokens} from '@/lib/auth/session'
+import {clearSessionTokens, invalidatePendingRefresh} from '@/lib/auth/session'
 import {getWebClientTenantHost} from '@/lib/tenant/clientHost'
 
 interface LogoutState {
@@ -162,6 +162,9 @@ export default function AccountPage() {
             (siteConfig?.enabledModules.includes('ARTICLE_RSS') ?? false))
     const [, logoutAction, isLoggingOut] = useActionState(
         async (): Promise<LogoutState> => {
+            // Abort a refresh started under the old identity before the server clears the
+            // cookies; a late response would write a rotated cookie and restore the session.
+            invalidatePendingRefresh()
             try {
                 await fetch('/api/auth/logout', {
                     method: 'POST',

@@ -12,7 +12,7 @@ import {HeaderSearchButton, HeaderSearchDialog} from '@/components/HeaderSearch'
 import LanguageSwitcher from '@/components/LanguageSwitcher'
 import ModeToggle from '@/components/mode-toggle'
 import SiteFooter from '@/components/SiteFooter'
-import {clearSessionTokens} from '@/lib/auth/session'
+import {clearSessionTokens, invalidatePendingRefresh} from '@/lib/auth/session'
 import {useSubscriberAuth} from '@/lib/auth/useSubscriberAuth'
 import {useDictionary, useLocale} from '@/lib/i18n/LocaleProvider'
 import {localizedPath, stripLocalePrefix} from '@/lib/i18n/paths'
@@ -66,6 +66,9 @@ export default function SiteHeader({
 
     async function handleLogout(): Promise<void> {
         setIsLoggingOut(true)
+        // Abort an in-flight refresh before the server clears the cookies; a late refresh
+        // response would otherwise write a rotated cookie and restore the session (#1197).
+        invalidatePendingRefresh()
         try {
             await fetch('/api/auth/logout', {
                 method: 'POST',
