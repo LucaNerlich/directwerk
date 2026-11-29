@@ -9,6 +9,7 @@ import {
     buildSafeMediaListQueryString,
     buildSafePreviewQueryString,
     buildSafePublicationListQueryString,
+    buildSafePublicCatalogQueryString,
     buildSafeSubscriberAccessQueryString,
     buildSafeSubscriptionListQueryString,
     readBearerToken,
@@ -278,6 +279,43 @@ describe('buildSafeMediaListQueryString', () => {
             buildSafeMediaListQueryString(
                 '/api/v1/media',
                 new URLSearchParams('unreferencedOnly=false'),
+            ),
+        ).toBeNull()
+    })
+})
+
+describe('buildSafePublicCatalogQueryString', () => {
+    it('builds the public catalog page for series and formats', () => {
+        for (const path of ['/api/v1/public/series', '/api/v1/public/formats']) {
+            expect(
+                buildSafePublicCatalogQueryString(path, new URLSearchParams('limit=200&offset=0')),
+            ).toBe('?limit=200&offset=0')
+        }
+    })
+
+    it('rejects other paths, unknown keys, and out-of-range values', () => {
+        expect(
+            buildSafePublicCatalogQueryString(
+                '/api/v1/public/articles',
+                new URLSearchParams('limit=200'),
+            ),
+        ).toBeNull()
+        expect(
+            buildSafePublicCatalogQueryString(
+                '/api/v1/public/series',
+                new URLSearchParams('limit=201'),
+            ),
+        ).toBeNull()
+        expect(
+            buildSafePublicCatalogQueryString(
+                '/api/v1/public/series',
+                new URLSearchParams('limit=10&q=x'),
+            ),
+        ).toBeNull()
+        expect(
+            buildSafePublicCatalogQueryString(
+                '/api/v1/public/formats',
+                new URLSearchParams(''),
             ),
         ).toBeNull()
     })

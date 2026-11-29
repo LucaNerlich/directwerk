@@ -46,17 +46,6 @@ public class SeriesService {
     private final MembershipPermissionService permissionService;
     private final SearchIndex searchIndex;
 
-    @Transactional(readOnly = true)
-    public List<PodcastSeries> listSeries(Long tenantId, boolean publishedOnly) {
-        if (publishedOnly) {
-            return podcastSeriesRepository.findByTenantIdAndStatusOrderByTitleAscIdAsc(
-                    tenantId,
-                    SeriesStatus.PUBLISHED
-            );
-        }
-        return podcastSeriesRepository.findByTenantIdOrderByTitleAscIdAsc(tenantId);
-    }
-
         /** Paged variant (#310) — mirrors EpisodeService.listEpisodes. */
     @Transactional(readOnly = true)
     public List<PodcastSeries> listSeries(Long tenantId, boolean publishedOnly, int limit) {

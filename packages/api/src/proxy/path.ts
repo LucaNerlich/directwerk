@@ -253,6 +253,66 @@ export function buildSafePublicationListQueryString(
 }
 
 /**
+ * Public catalog lists (#1194): `GET /api/v1/public/series?limit=&offset=` and
+ * `/api/v1/public/formats`. The reference web client pages them after the
+ * endpoints gained a 50-row default, so the web BFF needs this allowlist.
+ */
+const PUBLIC_CATALOG_PATHS = new Set(['/api/v1/public/series', '/api/v1/public/formats'])
+const MAX_PUBLIC_CATALOG_LIMIT = 200
+
+/**
+ * Builds a canonical `?limit=&offset=` query for the public catalog lists.
+ * Returns `null` for any other path, unknown key, duplicate key, empty query, or
+ * out-of-range values.
+ */
+export function buildSafePublicCatalogQueryString(
+    apiPath: string,
+    searchParams: URLSearchParams,
+): string | null {
+    if (!PUBLIC_CATALOG_PATHS.has(apiPath)) {
+        return null
+    }
+
+    const names = [...searchParams.keys()]
+    if (names.length === 0 || new Set(names).size !== names.length) {
+        return null
+    }
+
+    const safeParams = new URLSearchParams()
+    for (const name of names) {
+        const value = singleValue(searchParams, name)
+        if (value === null) {
+            return null
+        }
+
+        switch (name) {
+            case 'limit': {
+                if (!POSITIVE_ID.test(value)) {
+                    return null
+                }
+                const limit = Number.parseInt(value, 10)
+                if (limit < 1 || limit > MAX_PUBLIC_CATALOG_LIMIT) {
+                    return null
+                }
+                break
+            }
+            case 'offset': {
+                if (!/^\d{1,9}$/.test(value)) {
+                    return null
+                }
+                break
+            }
+            default:
+                return null
+        }
+
+        safeParams.set(name, value)
+    }
+
+    return `?${safeParams.toString()}`
+}
+
+/**
  * Tenant directory endpoints page with `page`/`size` and optional `q`
  * (`GET /api/v1/tenant/users`, `GET /api/v1/tenant/subscribers` — #561).
  * Same strict allowlist pattern as episode/article lists.
@@ -579,6 +639,7 @@ export function buildSafeProxyQuery(
             buildSafePreviewQueryString(apiPath, searchParams) ??
             buildSafeMediaListQueryString(apiPath, searchParams) ??
             buildSafePublicationListQueryString(apiPath, searchParams) ??
+            buildSafePublicCatalogQueryString(apiPath, searchParams) ??
             buildSafeDirectoryListQueryString(apiPath, searchParams) ??
             buildSafeFeedListQueryString(apiPath, searchParams) ??
             buildSafeDownloadsQueryString(apiPath, searchParams) ??

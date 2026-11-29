@@ -8,6 +8,7 @@ export {
     buildSafePreviewQueryString,
     buildSafeProxyQuery,
     buildSafePublicationListQueryString,
+    buildSafePublicCatalogQueryString,
     buildSafeSubscriptionListQueryString,
     hasUnsupportedProxyQuery,
     readBearerToken,

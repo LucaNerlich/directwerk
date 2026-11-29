@@ -1500,6 +1500,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/episodes/{episodeId}/audio/demote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Demote the episode's audio to private
+         * @description Repairs an episode whose audio was uploaded as PUBLIC for a PAID show: the asset moves to the private prefix and stays attached to the same episode. Idempotent when the audio is already private; rejected for FREE episodes.
+         */
+        post: operations["demoteAudio"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/episodes/{episodeId}/archive": {
         parameters: {
             query?: never;
@@ -9327,6 +9347,46 @@ export interface operations {
             };
         };
     };
+    demoteAudio: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                episodeId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Episode returned with private audio */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResponseEpisodeView"];
+                };
+            };
+            /** @description FREE episode or missing audio (EPISODE_VALIDATION_FAILED) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResponseEpisodeView"];
+                };
+            };
+            /** @description Unknown episode (EPISODE_NOT_FOUND) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResponseEpisodeView"];
+                };
+            };
+        };
+    };
     archive: {
         parameters: {
             query?: never;
@@ -11026,7 +11086,10 @@ export interface operations {
     };
     listSeries_1: {
         parameters: {
-            query?: never;
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -11148,7 +11211,10 @@ export interface operations {
     };
     listFormats_1: {
         parameters: {
-            query?: never;
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
             header?: never;
             path?: never;
             cookie?: never;
