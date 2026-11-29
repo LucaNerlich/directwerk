@@ -1386,6 +1386,12 @@ export function parseSubscriptionGrantEnvelope(
     return parseEnvelope(value, parseSubscriptionGrant)
 }
 
+export function parseSubscriptionGrantListEnvelope(
+    value: unknown,
+): ApiEnvelope<SubscriptionGrant[]> | null {
+    return parseEnvelope(value, (data) => parseBoundedArray(data, 200, parseSubscriptionGrant))
+}
+
 // ---------------------------------------------------------------------------
 // Formats / categories
 // ---------------------------------------------------------------------------

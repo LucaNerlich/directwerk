@@ -24,13 +24,11 @@ import {useEffect, useId, useState, type FormEvent} from 'react'
 import {useTwoStepConfirm} from '@/lib/hooks/useTwoStepConfirm'
 import {useRouter} from 'next/navigation'
 
-import {grantSubscription, listProducts, revokeSubscription} from '@/lib/api/subscriptionApi'
-import {listAllSubscribers} from '@/lib/api/tenantSettingsApi'
+import {grantSubscription, listManualGrants, listProducts, revokeSubscription} from '@/lib/api/subscriptionApi'
 import {offeringTypeLabel, subscriptionSourceLabel, subscriptionStatusLabel} from '@/lib/subscription/displayLabels'
 import type {
     SubscriptionGrant,
     SubscriptionProduct,
-    TenantSubscriber,
 } from '@directwerk/api/types'
 
 import {useAuthRequired} from '@directwerk/api/auth/useAuthRequired'
@@ -38,31 +36,10 @@ import {isValidEmail} from '@directwerk/api/validation/input'
 
 const REVOCABLE_GRANT_STATUSES = new Set(['ACTIVE', 'PAST_DUE', 'INCOMPLETE'])
 
-function manualGrantsFromSubscribers(
-    subscribers: TenantSubscriber[],
-): SubscriptionGrant[] {
-    const grants: SubscriptionGrant[] = []
-    for (const subscriber of subscribers) {
-        for (const subscription of subscriber.subscriptions) {
-            if (
-                subscription.source === 'MANUAL' &&
-                REVOCABLE_GRANT_STATUSES.has(subscription.status)
-            ) {
-                grants.push({
-                    id: subscription.id,
-                    userId: subscriber.userId,
-                    email: subscriber.email,
-                    productId: subscription.productId,
-                    productSlug: subscription.productSlug,
-                    productTitle: subscription.productTitle,
-                    status: subscription.status,
-                    source: subscription.source,
-                    externalSubscriptionId: subscription.externalSubscriptionId,
-                })
-            }
-        }
-    }
-    return grants.sort((left, right) => right.id - left.id)
+function revocableGrants(grants: SubscriptionGrant[]): SubscriptionGrant[] {
+    return grants
+        .filter((grant) => REVOCABLE_GRANT_STATUSES.has(grant.status))
+        .sort((left, right) => right.id - left.id)
 }
 
 export default function GrantsClient(): React.JSX.Element {
@@ -93,9 +70,9 @@ export default function GrantsClient(): React.JSX.Element {
         setLoadError(null)
         Promise.all([
             listProducts(),
-            listAllSubscribers(),
+            listManualGrants(),
         ])
-            .then(([productResult, subscriberResult]) => {
+            .then(([productResult, grantResult]) => {
                 if (!active) {
                     return
                 }
@@ -104,7 +81,7 @@ export default function GrantsClient(): React.JSX.Element {
                 if (activeProducts[0]) {
                     setProductId(String(activeProducts[0].id))
                 }
-                setGrants(manualGrantsFromSubscribers(subscriberResult))
+                setGrants(revocableGrants(grantResult))
                 setIsLoading(false)
             })
             .catch((error: unknown) => {

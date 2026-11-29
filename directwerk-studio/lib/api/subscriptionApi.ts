@@ -1,6 +1,6 @@
 'use client'
 
-import {parseBillingDashboardEnvelope, parseLevelListEnvelope, parseProductEnvelope, parseProductListEnvelope, parseProductRuleListEnvelope, parseStripeOnboardEnvelope, parseStripeStatusEnvelope, parseSubscriptionGrantEnvelope, parseSubscriberFeedAdminEnvelope, parseSubscriberFeedAdminListEnvelope, parseArticleFeedAdminEnvelope, parseArticleFeedAdminListEnvelope} from '@directwerk/api/validation/catalog'
+import {parseBillingDashboardEnvelope, parseLevelListEnvelope, parseProductEnvelope, parseProductListEnvelope, parseProductRuleListEnvelope, parseStripeOnboardEnvelope, parseStripeStatusEnvelope, parseSubscriptionGrantEnvelope, parseSubscriptionGrantListEnvelope, parseSubscriberFeedAdminEnvelope, parseSubscriberFeedAdminListEnvelope, parseArticleFeedAdminEnvelope, parseArticleFeedAdminListEnvelope} from '@directwerk/api/validation/catalog'
 
 import type {
     ArticleFeedAdminView,
@@ -178,6 +178,18 @@ export async function revokeSubscription(
         
         {method: 'DELETE'},
         parseSubscriptionGrantEnvelope,
+        invalidGrantMessage,
+    )
+}
+
+/**
+ * Manual grants only, one bounded page (#893): the grants page used to walk the
+ * whole subscriber directory to find the MANUAL rows.
+ */
+export async function listManualGrants(): Promise<SubscriptionGrant[]> {
+    return studioGet(
+        '/api/proxy/tenant/subscriptions?source=MANUAL&size=200',
+        parseSubscriptionGrantListEnvelope,
         invalidGrantMessage,
     )
 }
