@@ -78,7 +78,7 @@ public class SubscriberPortalAccessService {
      */
     @Transactional(readOnly = true)
     public List<AssetDownload> listDownloads(DirectwerkUserPrincipal user) {
-        return listDownloads(user, 0, MAX_DOWNLOADS);
+        return listDownloadPage(user, 0, MAX_DOWNLOADS).downloads();
     }
 
     /**
@@ -148,12 +148,6 @@ public class SubscriberPortalAccessService {
 
     /** One page of the download library plus whether more candidates exist after it. */
     public record DownloadPage(List<AssetDownload> downloads, boolean hasMore) {
-    }
-
-    /** Page-only view of {@link #listDownloadPage} for callers that do not need the flag. */
-    @Transactional(readOnly = true)
-    public List<AssetDownload> listDownloads(DirectwerkUserPrincipal user, int offset, int limit) {
-        return listDownloadPage(user, offset, limit).downloads();
     }
 
     @Transactional(readOnly = true)

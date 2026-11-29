@@ -751,14 +751,6 @@ function parseSubscriberDownload(value: unknown): SubscriberDownload | null {
     }
 }
 
-export function parseSubscriberDownloadListEnvelope(
-    value: unknown,
-): ApiEnvelope<SubscriberDownload[]> | null {
-    return parseEnvelope(value, (data) =>
-        parseBoundedArray(data, 50, parseSubscriberDownload),
-    )
-}
-
 /** One page of the download library plus the `hasMore` flag from the envelope metadata (#1368). */
 export interface SubscriberDownloadPage {
     downloads: SubscriberDownload[]

@@ -104,7 +104,6 @@ export {
     parsePublicNewsletterListListEnvelope,
     parsePublicProductListEnvelope,
     parsePublicSiteConfigEnvelope,
-    parseSubscriberDownloadListEnvelope,
     parseSubscriberDownloadPageEnvelope,
     parseSubscriberFeedEnvelope,
     parseSubscriberFeedListEnvelope,

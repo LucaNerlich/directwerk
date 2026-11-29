@@ -14,6 +14,7 @@ import PageStack from '@directwerk/ui/components/page-stack'
 import {CardGridSkeleton} from '@/components/ContentLoadingSkeleton'
 import {assetTypeLabel} from '@/lib/format/content'
 import {listMyDownloads} from '@/lib/api/client'
+import {nextDownloadOffset} from '@/lib/downloads/paging'
 import {userFacingDownloadsError} from '@/lib/billing/userFacingBillingError'
 import {formatBytes} from '@directwerk/api/format/bytes'
 import {isAllowedFeedUrl} from '@directwerk/api/validation/primitives'
@@ -23,6 +24,8 @@ import {useDictionary, useLocale} from '@/lib/i18n/LocaleProvider'
 import {interpolate} from '@/lib/i18n/interpolate'
 import {localizedPath} from '@/lib/i18n/paths'
 import {AUTH_REQUIRED} from '@directwerk/api/constants'
+
+const PAGE_SIZE = 50
 
 /**
  * Displays subscriber downloads and their associated package information.
@@ -37,14 +40,16 @@ export default function DownloadsPage(): React.JSX.Element {
     const [isLoadingMore, setIsLoadingMore] = useState(false)
     const [errorMessage, setErrorMessage] = useState<string | null>(null)
     const [isLoading, setIsLoading] = useState(true)
+    const [nextOffset, setNextOffset] = useState(0)
 
     useEffect(() => {
         let active = true
-        listMyDownloads()
+        listMyDownloads(0, PAGE_SIZE)
             .then((page) => {
                 if (active) {
                     setDownloads(page.downloads)
                     setHasMore(page.hasMore)
+                    setNextOffset(nextDownloadOffset(0, PAGE_SIZE))
                     setIsLoading(false)
                 }
             })
@@ -68,9 +73,12 @@ export default function DownloadsPage(): React.JSX.Element {
         setIsLoadingMore(true)
         setErrorMessage(null)
         try {
-            const page = await listMyDownloads(downloads.length, 50)
+            // The API pages entitlement candidates, so the cursor must advance by the page
+            // size, not by the rows the gate left in this page (#review 38872a15d6d9).
+            const page = await listMyDownloads(nextOffset, PAGE_SIZE)
             setDownloads((current) => [...current, ...page.downloads])
             setHasMore(page.hasMore)
+            setNextOffset(nextDownloadOffset(nextOffset, PAGE_SIZE))
         } catch (error: unknown) {
             if (error instanceof Error && error.message === AUTH_REQUIRED) {
                 router.replace(localizedPath(lang, '/login'))
@@ -94,7 +102,7 @@ export default function DownloadsPage(): React.JSX.Element {
                     <AlertDescription>{errorMessage}</AlertDescription>
                 </Alert>
             ) : null}
-            {!isLoading && errorMessage === null && downloads.length === 0 ? (
+            {!isLoading && errorMessage === null && downloads.length === 0 && !hasMore ? (
                 <EmptyState
                     title={copy.emptyTitle}
                     description={copy.emptyDescription}
@@ -162,19 +170,19 @@ export default function DownloadsPage(): React.JSX.Element {
                             )
                         })}
                     </ul>
-                    {hasMore ? (
-                        <div>
-                            <Button
-                                disabled={isLoadingMore}
-                                onClick={() => void loadMore()}
-                                type="button"
-                                variant="outline"
-                            >
-                                {isLoadingMore ? common.loading : copy.loadMore}
-                            </Button>
-                        </div>
-                    ) : null}
                 </>
+            ) : null}
+            {hasMore ? (
+                <div>
+                    <Button
+                        disabled={isLoadingMore}
+                        onClick={() => void loadMore()}
+                        type="button"
+                        variant="outline"
+                    >
+                        {isLoadingMore ? common.loading : copy.loadMore}
+                    </Button>
+                </div>
             ) : null}
         </PageStack>
     )
