@@ -38,11 +38,12 @@ class MeDownloadsControllerTest {
     void listDownloadsMapsAccessResultsToViews() throws Exception {
         DirectwerkUserPrincipal principal = principal(1L, 5L);
         MediaAsset ready = asset(71L, AssetStatus.READY, "bonus.pdf");
-        when(subscriberContentAccessService.listDownloads(principal, 0, 50)).thenReturn(List.of(
-                new SubscriberPortalAccessService.AssetDownload(
-                        ready,
-                        URI.create("https://cdn.example.test/bonus.pdf").toURL())
-        ));
+        when(subscriberContentAccessService.listDownloadPage(principal, 0, 50)).thenReturn(
+                new SubscriberPortalAccessService.DownloadPage(List.of(
+                        new SubscriberPortalAccessService.AssetDownload(
+                                ready,
+                                URI.create("https://cdn.example.test/bonus.pdf").toURL())),
+                        true));
 
         ResponseEntity<Response<List<DownloadView>>> response = controller.listDownloads(principal, 0, 50);
 
@@ -51,13 +52,17 @@ class MeDownloadsControllerTest {
         assertThat(response.getBody().data().getFirst().title()).isEqualTo("bonus.pdf");
         assertThat(response.getBody().data().getFirst().downloadUrl())
                 .isEqualTo("https://cdn.example.test/bonus.pdf");
+        assertThat(response.getBody().metadata()).containsEntry("hasMore", true)
+                .containsEntry("offset", 0)
+                .containsEntry("limit", 50);
     }
 
     @Test
     void listDownloadsReturnsEmptyListWhenNothingAccessible() {
         DirectwerkUserPrincipal principal = principal(1L, 5L);
         // Fail-closed skipping lives in the access module; the controller sees an empty list.
-        when(subscriberContentAccessService.listDownloads(principal, 0, 50)).thenReturn(List.of());
+        when(subscriberContentAccessService.listDownloadPage(principal, 0, 50))
+                .thenReturn(new SubscriberPortalAccessService.DownloadPage(List.of(), false));
 
         ResponseEntity<Response<List<DownloadView>>> response = controller.listDownloads(principal, 0, 50);
 

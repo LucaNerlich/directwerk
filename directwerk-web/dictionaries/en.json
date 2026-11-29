@@ -536,9 +536,11 @@
   "downloads": {
     "description": "PDFs and other files your subscription unlocks. Downloads are tied to your account.",
     "downloadsCountAvailable": "{count} {noun} available.",
+    "downloadsCountPartial": "{count} {noun} loaded.",
     "downloadsCountHint": "Bonus files are unlocked through packages.",
     "emptyDescription": "Bonus files require specific packages — tiers alone do not unlock downloads. Once a package unlocks a file, it appears here.",
     "emptyTitle": "No bonus files yet",
+    "loadMore": "Load more files",
     "invalidDownloadLink": "Download link invalid.",
     "nounFile": "file",
     "nounFiles": "files",

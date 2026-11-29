@@ -32,6 +32,7 @@ import {
     isRecord,
     isSafeInteger,
     isStringArray,
+    isValidHttpStatus,
     parseBoundedArray,
     parseEnvelope,
 } from './primitives'
@@ -750,12 +751,30 @@ function parseSubscriberDownload(value: unknown): SubscriberDownload | null {
     }
 }
 
-export function parseSubscriberDownloadListEnvelope(
+/** One page of the download library plus the `hasMore` flag from the envelope metadata (#1368). */
+export interface SubscriberDownloadPage {
+    downloads: SubscriberDownload[]
+    hasMore: boolean
+}
+
+export function parseSubscriberDownloadPageEnvelope(
     value: unknown,
-): ApiEnvelope<SubscriberDownload[]> | null {
-    return parseEnvelope(value, (data) =>
-        parseBoundedArray(data, 50, parseSubscriberDownload),
-    )
+): ApiEnvelope<SubscriberDownloadPage> | null {
+    if (!isRecord(value) || !isValidHttpStatus(value.statusCode)) {
+        return null
+    }
+    const downloads = parseBoundedArray(value.data, 50, parseSubscriberDownload)
+    if (downloads === null) {
+        return null
+    }
+    const metadata = isRecord(value.metadata) ? value.metadata : null
+    return {
+        statusCode: value.statusCode,
+        statusMessage: isBoundedString(value.statusMessage) ? value.statusMessage : '',
+        data: {downloads, hasMore: metadata?.hasMore === true},
+        errors: [],
+        metadata: {},
+    }
 }
 
 

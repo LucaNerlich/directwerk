@@ -24,6 +24,7 @@ import {
     parseRssImportPreviewEnvelope,
     parseStudioSiteConfigEnvelope,
     parsePublicSiteConfigEnvelope,
+    parseSubscriberDownloadPageEnvelope,
     parseSubscriberFeedAdminEnvelope,
     parseSubscriptionGrantPage,
     parseTenantUserListEnvelope,
@@ -1123,5 +1124,53 @@ describe('parseSubscriptionGrantPage (#893)', () => {
             statusCode: 200, statusMessage: 'OK', data: [],
             errors: [], metadata: {page: 0, size: 201, totalElements: 0},
         })).toBeNull()
+    })
+})
+
+describe('parseSubscriberDownloadPageEnvelope (#1368)', () => {
+    const download = {
+        id: 71,
+        title: 'bonus.pdf',
+        assetType: 'DOCUMENT',
+        mimeType: 'application/pdf',
+        sizeBytes: 1024,
+        downloadUrl: 'https://cdn.example.test/bonus.pdf',
+    }
+
+    it('reads the hasMore flag from the envelope metadata', () => {
+        const page = parseSubscriberDownloadPageEnvelope({
+            statusCode: 200,
+            statusMessage: 'OK',
+            data: [download],
+            errors: [],
+            metadata: {offset: 0, limit: 50, hasMore: true},
+        })
+
+        expect(page?.data.downloads).toHaveLength(1)
+        expect(page?.data.hasMore).toBe(true)
+    })
+
+    it('treats a missing flag as the last page', () => {
+        const page = parseSubscriberDownloadPageEnvelope({
+            statusCode: 200,
+            statusMessage: 'OK',
+            data: [],
+            errors: [],
+            metadata: {},
+        })
+
+        expect(page?.data.hasMore).toBe(false)
+    })
+
+    it('rejects a malformed item list', () => {
+        expect(
+            parseSubscriberDownloadPageEnvelope({
+                statusCode: 200,
+                statusMessage: 'OK',
+                data: [{id: 'nope'}],
+                errors: [],
+                metadata: {hasMore: true},
+            }),
+        ).toBeNull()
     })
 })

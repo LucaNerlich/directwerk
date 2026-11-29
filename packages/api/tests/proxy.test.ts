@@ -3,6 +3,7 @@ import {describe, expect, it, vi} from 'vitest'
 import {
     buildProxyPath,
     buildSafeDirectoryListQueryString,
+    buildSafeDownloadsQueryString,
     buildSafeFeedListQueryString,
     buildSafeMediaFolderDeleteQueryString,
     buildSafeMediaListQueryString,
@@ -321,6 +322,50 @@ describe('buildSafeDirectoryListQueryString', () => {
             buildSafeDirectoryListQueryString(
                 '/api/v1/tenant/users',
                 new URLSearchParams('q='),
+            ),
+        ).toBeNull()
+    })
+})
+
+describe('buildSafeDownloadsQueryString', () => {
+    it('builds the download page canonically', () => {
+        expect(
+            buildSafeDownloadsQueryString(
+                '/api/v1/me/downloads',
+                new URLSearchParams('offset=50&limit=25'),
+            ),
+        ).toBe('?offset=50&limit=25')
+    })
+
+    it('rejects other paths, unknown keys, and out-of-range values', () => {
+        expect(
+            buildSafeDownloadsQueryString(
+                '/api/v1/me/episodes',
+                new URLSearchParams('offset=0&limit=50'),
+            ),
+        ).toBeNull()
+        expect(
+            buildSafeDownloadsQueryString(
+                '/api/v1/me/downloads',
+                new URLSearchParams('offset=0&limit=51'),
+            ),
+        ).toBeNull()
+        expect(
+            buildSafeDownloadsQueryString(
+                '/api/v1/me/downloads',
+                new URLSearchParams('offset=-1&limit=50'),
+            ),
+        ).toBeNull()
+        expect(
+            buildSafeDownloadsQueryString(
+                '/api/v1/me/downloads',
+                new URLSearchParams('offset=0&limit=50&q=x'),
+            ),
+        ).toBeNull()
+        expect(
+            buildSafeDownloadsQueryString(
+                '/api/v1/me/downloads',
+                new URLSearchParams(''),
             ),
         ).toBeNull()
     })

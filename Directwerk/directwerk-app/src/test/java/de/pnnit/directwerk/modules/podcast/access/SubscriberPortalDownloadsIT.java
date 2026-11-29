@@ -157,6 +157,52 @@ class SubscriberPortalDownloadsIT {
         }
     }
 
+    @Test
+    void pagesCandidatesAndReportsHasMoreWhenTheGateShrinksAPage() {
+        String suffix = suffix();
+        Tenant tenant = saveTenant("downloads-page-" + suffix);
+        activateModules(tenant);
+
+        // 51 candidates: 49 FREE + one PAID level 2 (denied for this level-1 subscriber) in
+        // the first window, one FREE after it. The gate drops the denied row from the page.
+        List<MediaAsset> freed = new java.util.ArrayList<>();
+        for (int index = 0; index < 49; index++) {
+            MediaAsset asset = savePrivateDocument(tenant, "page-" + index + ".pdf");
+            savePublication(tenant, asset, "page-" + index + "-" + suffix,
+                    "Page " + index, AccessPolicy.FREE, null);
+            freed.add(asset);
+        }
+        MediaAsset denied = savePrivateDocument(tenant, "denied.pdf");
+        savePublication(tenant, denied, "denied-" + suffix, "Denied", AccessPolicy.PAID, 2);
+        MediaAsset tail = savePrivateDocument(tenant, "tail.pdf");
+        savePublication(tenant, tail, "tail-" + suffix, "Tail", AccessPolicy.FREE, null);
+
+        User pager = saveUser("pager-" + suffix);
+        saveMembership(tenant, pager);
+        saveLevelSubscription(tenant, pager, 1);
+
+        try {
+            TenantContext.setTenantId(tenant.getId());
+            SubscriberPortalAccessService.DownloadPage first =
+                    subscriberPortalAccessService.listDownloadPage(subscriber(pager, tenant), 0, 50);
+            assertThat(first.hasMore()).isTrue();
+            assertThat(first.downloads()).hasSize(49);
+
+            SubscriberPortalAccessService.DownloadPage second =
+                    subscriberPortalAccessService.listDownloadPage(subscriber(pager, tenant), 50, 50);
+            assertThat(second.hasMore()).isFalse();
+            assertThat(second.downloads()).hasSize(1);
+
+            List<Long> seen = new java.util.ArrayList<>();
+            first.downloads().forEach(download -> seen.add(download.asset().getId()));
+            second.downloads().forEach(download -> seen.add(download.asset().getId()));
+            assertThat(seen).hasSize(50).doesNotHaveDuplicates();
+            assertThat(seen).contains(tail.getId());
+        } finally {
+            TenantContext.clear();
+        }
+    }
+
     private static DirectwerkUserPrincipal subscriber(User user, Tenant tenant) {
         return new DirectwerkUserPrincipal(
                 user.getId(),

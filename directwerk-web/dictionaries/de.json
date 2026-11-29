@@ -536,9 +536,11 @@
   "downloads": {
     "description": "PDFs und andere Dateien, die dein Abo freischaltet. Downloads sind an dein Konto gebunden.",
     "downloadsCountAvailable": "{count} {noun} verfügbar.",
+    "downloadsCountPartial": "{count} {noun} geladen.",
     "downloadsCountHint": "Bonusdateien werden über Pakete freigeschaltet.",
     "emptyDescription": "Bonusdateien gibt es nur mit bestimmten Paketen — Stufen allein schalten keine Downloads frei. Sobald ein Paket eine Datei freischaltet, erscheint sie hier.",
     "emptyTitle": "Noch keine Bonusdateien",
+    "loadMore": "Weitere Dateien laden",
     "invalidDownloadLink": "Download-Link ungültig.",
     "nounFile": "Datei",
     "nounFiles": "Dateien",

@@ -9,6 +9,7 @@ import de.pnnit.directwerk.security.SecurityUtils;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import java.util.List;
+import java.util.Map;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -36,7 +37,9 @@ public class MeDownloadsController {
             @RequestParam(defaultValue = "50") @Min(1) @Max(50) int limit
     ) {
         DirectwerkUserPrincipal user = SecurityUtils.requireTenantPrincipal(principal);
-        List<DownloadView> downloads = subscriberContentAccessService.listDownloads(user, offset, limit).stream()
+        SubscriberPortalAccessService.DownloadPage page =
+                subscriberContentAccessService.listDownloadPage(user, offset, limit);
+        List<DownloadView> downloads = page.downloads().stream()
                 .map(download -> {
                     var asset = download.asset();
                     String title = download.title() != null && !download.title().isBlank()
@@ -54,7 +57,10 @@ public class MeDownloadsController {
                     );
                 })
                 .toList();
-        return ResponseEntity.ok(Response.ok(downloads));
+        return ResponseEntity.ok(Response.ok(
+                downloads,
+                Map.of("offset", offset, "limit", limit, "hasMore", page.hasMore())
+        ));
     }
 
     public record DownloadView(

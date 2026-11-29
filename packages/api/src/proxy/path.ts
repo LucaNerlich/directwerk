@@ -390,6 +390,65 @@ export function buildSafeFeedListQueryString(
 }
 
 /**
+ * Download library paging (#1368): `GET /api/v1/me/downloads?offset=&limit=`.
+ * The web BFF needs this allowlist; offset is a non-negative integer and limit is 1-50.
+ */
+const DOWNLOADS_PATH = '/api/v1/me/downloads'
+const MAX_DOWNLOAD_PAGE_SIZE = 50
+
+/**
+ * Builds a canonical `?offset=&limit=` query for the subscriber download library.
+ * Returns `null` for any other path, unknown key, duplicate key, empty query, or
+ * out-of-range values.
+ */
+export function buildSafeDownloadsQueryString(
+    apiPath: string,
+    searchParams: URLSearchParams,
+): string | null {
+    if (apiPath !== DOWNLOADS_PATH) {
+        return null
+    }
+
+    const names = [...searchParams.keys()]
+    if (names.length === 0 || new Set(names).size !== names.length) {
+        return null
+    }
+
+    const safeParams = new URLSearchParams()
+    for (const name of names) {
+        const value = singleValue(searchParams, name)
+        if (value === null) {
+            return null
+        }
+
+        switch (name) {
+            case 'offset': {
+                if (!/^\d{1,9}$/.test(value)) {
+                    return null
+                }
+                break
+            }
+            case 'limit': {
+                if (!POSITIVE_ID.test(value)) {
+                    return null
+                }
+                const limit = Number.parseInt(value, 10)
+                if (limit < 1 || limit > MAX_DOWNLOAD_PAGE_SIZE) {
+                    return null
+                }
+                break
+            }
+            default:
+                return null
+        }
+
+        safeParams.set(name, value)
+    }
+
+    return `?${safeParams.toString()}`
+}
+
+/**
  * Subscriber entitlement debugger (#77):
  * `GET /api/v1/tenant/subscribers/{userId}/access?episodeId=` or `?articleId=`
  * (at most one). Studio hits this via the tenant BFF; without an allowlist the
@@ -522,6 +581,7 @@ export function buildSafeProxyQuery(
             buildSafePublicationListQueryString(apiPath, searchParams) ??
             buildSafeDirectoryListQueryString(apiPath, searchParams) ??
             buildSafeFeedListQueryString(apiPath, searchParams) ??
+            buildSafeDownloadsQueryString(apiPath, searchParams) ??
             buildSafeSubscriptionListQueryString(apiPath, searchParams) ??
             buildSafeSubscriberAccessQueryString(apiPath, searchParams)
         )
