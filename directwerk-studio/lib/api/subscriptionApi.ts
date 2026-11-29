@@ -1,10 +1,11 @@
 'use client'
 
-import {parseBillingDashboardEnvelope, parseLevelListEnvelope, parseProductEnvelope, parseProductListEnvelope, parseProductRuleListEnvelope, parseStripeOnboardEnvelope, parseStripeStatusEnvelope, parseSubscriptionGrantEnvelope, parseSubscriberFeedAdminEnvelope, parseSubscriberFeedAdminListEnvelope, parseArticleFeedAdminEnvelope, parseArticleFeedAdminListEnvelope} from '@directwerk/api/validation/catalog'
+import {parseBillingDashboardEnvelope, parseLevelListEnvelope, parseProductEnvelope, parseProductListEnvelope, parseProductRuleListEnvelope, parseStripeOnboardEnvelope, parseStripeStatusEnvelope, parseSubscriptionGrantEnvelope, parseSubscriptionGrantPage, parseSubscriberFeedAdminEnvelope, parseSubscriberFeedAdminListEnvelope, parseArticleFeedAdminEnvelope, parseArticleFeedAdminListEnvelope} from '@directwerk/api/validation/catalog'
 
 import type {
     ArticleFeedAdminView,
     BillingDashboard,
+    DirectoryListPage,
     GrantSubscriptionInput,
     LevelSummary,
     ProductAccessRule,
@@ -180,6 +181,26 @@ export async function revokeSubscription(
         parseSubscriptionGrantEnvelope,
         invalidGrantMessage,
     )
+}
+
+/**
+ * Manual grants only, one page plus the server-side total (#893): the grants page used
+ * to walk the whole subscriber directory to find the MANUAL rows.
+ */
+export async function listManualGrants(
+    page = 0,
+    size = 100,
+): Promise<DirectoryListPage<SubscriptionGrant>> {
+    const parsed = parseSubscriptionGrantPage(
+        await authenticatedRequest(
+            `/api/proxy/tenant/subscriptions?source=MANUAL&page=${page}&size=${size}`,
+            '',
+        ),
+    )
+    if (parsed === null) {
+        throw new Error(invalidGrantMessage)
+    }
+    return parsed
 }
 
 export async function listSubscriberFeeds(

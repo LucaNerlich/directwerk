@@ -8,6 +8,7 @@ import {
     buildSafePreviewQueryString,
     buildSafePublicationListQueryString,
     buildSafeSubscriberAccessQueryString,
+    buildSafeSubscriptionListQueryString,
     readBearerToken,
 } from '../src/proxy/path'
 import {parseTenantHost} from '../src/proxy/tenantHost'
@@ -319,6 +320,62 @@ describe('buildSafeDirectoryListQueryString', () => {
             buildSafeDirectoryListQueryString(
                 '/api/v1/tenant/users',
                 new URLSearchParams('q='),
+            ),
+        ).toBeNull()
+    })
+})
+
+describe('buildSafeSubscriptionListQueryString', () => {
+    it('builds the manual grants page canonically', () => {
+        expect(
+            buildSafeSubscriptionListQueryString(
+                '/api/v1/tenant/subscriptions',
+                new URLSearchParams('source=MANUAL&page=0&size=200'),
+            ),
+        ).toBe('?source=MANUAL&page=0&size=200')
+        expect(
+            buildSafeSubscriptionListQueryString(
+                '/api/v1/tenant/subscriptions',
+                new URLSearchParams('page=2&size=50'),
+            ),
+        ).toBe('?page=2&size=50')
+    })
+
+    it('rejects other paths, unknown sources, added keys, and bad sizes', () => {
+        expect(
+            buildSafeSubscriptionListQueryString(
+                '/api/v1/tenant/products',
+                new URLSearchParams('source=MANUAL'),
+            ),
+        ).toBeNull()
+        expect(
+            buildSafeSubscriptionListQueryString(
+                '/api/v1/tenant/subscriptions',
+                new URLSearchParams('source=FREE'),
+            ),
+        ).toBeNull()
+        expect(
+            buildSafeSubscriptionListQueryString(
+                '/api/v1/tenant/subscriptions',
+                new URLSearchParams('source=MANUAL&status=ACTIVE'),
+            ),
+        ).toBeNull()
+        expect(
+            buildSafeSubscriptionListQueryString(
+                '/api/v1/tenant/subscriptions',
+                new URLSearchParams('size=201'),
+            ),
+        ).toBeNull()
+        expect(
+            buildSafeSubscriptionListQueryString(
+                '/api/v1/tenant/subscriptions',
+                new URLSearchParams('size=100&size=100'),
+            ),
+        ).toBeNull()
+        expect(
+            buildSafeSubscriptionListQueryString(
+                '/api/v1/tenant/subscriptions',
+                new URLSearchParams(''),
             ),
         ).toBeNull()
     })

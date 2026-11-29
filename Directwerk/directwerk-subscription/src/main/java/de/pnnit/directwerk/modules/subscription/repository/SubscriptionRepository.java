@@ -1,10 +1,12 @@
 package de.pnnit.directwerk.modules.subscription.repository;
 
 import de.pnnit.directwerk.modules.subscription.entity.Subscription;
+import de.pnnit.directwerk.modules.subscription.entity.SubscriptionSource;
 import de.pnnit.directwerk.modules.subscription.entity.SubscriptionStatus;
 import jakarta.persistence.LockModeType;
 import java.util.List;
 import java.util.Optional;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
@@ -78,6 +80,38 @@ public interface SubscriptionRepository extends JpaRepository<Subscription, Long
     List<Subscription> findDetailedByTenantIdAndUserIdIn(
             @Param("tenantId") Long tenantId,
             @Param("userIds") java.util.Collection<Long> userIds
+    );
+
+    /**
+     * One page of the tenant's subscriptions of a billing source and status set, newest first
+     * (#893). Join-fetches user and product so the caller can map a view outside the transaction.
+     */
+    @Query("""
+            SELECT s FROM Subscription s
+            JOIN FETCH s.product
+            JOIN FETCH s.user
+            WHERE s.tenant.id = :tenantId
+              AND s.source = :source
+              AND s.status IN :statuses
+            ORDER BY s.id DESC
+            """)
+    List<Subscription> findDetailedByTenantIdAndSource(
+            @Param("tenantId") Long tenantId,
+            @Param("source") SubscriptionSource source,
+            @Param("statuses") java.util.Collection<SubscriptionStatus> statuses,
+            Pageable pageable
+    );
+
+    @Query("""
+            SELECT COUNT(s) FROM Subscription s
+            WHERE s.tenant.id = :tenantId
+              AND s.source = :source
+              AND s.status IN :statuses
+            """)
+    long countByTenantIdAndSource(
+            @Param("tenantId") Long tenantId,
+            @Param("source") SubscriptionSource source,
+            @Param("statuses") java.util.Collection<SubscriptionStatus> statuses
     );
 
     @Query("""

@@ -54,6 +54,7 @@ export {
     parseLevelListEnvelope,
     parseProductRuleListEnvelope,
     parseSubscriptionGrantEnvelope,
+    parseSubscriptionGrantPage,
     parseFormatEnvelope,
     parseFormatListEnvelope,
     parseCategoryEnvelope,

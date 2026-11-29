@@ -1386,6 +1386,45 @@ export function parseSubscriptionGrantEnvelope(
     return parseEnvelope(value, parseSubscriptionGrant)
 }
 
+function parseGrantPagingMeta(
+    metadata: unknown,
+): {page: number; size: number; totalElements: number} | null {
+    if (!isRecord(metadata)) {
+        return null
+    }
+    const {page, size, totalElements} = metadata
+    if (
+        typeof page !== 'number' ||
+        !Number.isSafeInteger(page) ||
+        page < 0 ||
+        typeof size !== 'number' ||
+        !Number.isSafeInteger(size) ||
+        size < 1 ||
+        size > 200 ||
+        typeof totalElements !== 'number' ||
+        !Number.isSafeInteger(totalElements) ||
+        totalElements < 0
+    ) {
+        return null
+    }
+    return {page, size, totalElements}
+}
+
+/** One page of manual grants with the server-side paging metadata (#893). */
+export function parseSubscriptionGrantPage(
+    value: unknown,
+): DirectoryListPage<SubscriptionGrant> | null {
+    if (!isRecord(value) || !isValidHttpStatus(value.statusCode)) {
+        return null
+    }
+    const content = parseBoundedArray(value.data, 200, parseSubscriptionGrant)
+    const meta = parseGrantPagingMeta(value.metadata)
+    if (content === null || meta === null) {
+        return null
+    }
+    return {content, ...meta}
+}
+
 // ---------------------------------------------------------------------------
 // Formats / categories
 // ---------------------------------------------------------------------------

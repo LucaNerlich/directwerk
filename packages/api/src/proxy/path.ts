@@ -336,6 +336,74 @@ const SUBSCRIBER_ACCESS_PATH =
     /^\/api\/v1\/tenant\/subscribers\/\d+\/access$/
 
 /**
+ * Manual grants list (#893):
+ * `GET /api/v1/tenant/subscriptions?source=MANUAL&page=&size=`.
+ * The grants page reads one page instead of walking the subscriber directory, so
+ * the tenant BFF needs this allowlist; only known billing sources pass.
+ */
+const SUBSCRIPTION_LIST_PATH = '/api/v1/tenant/subscriptions'
+const SUBSCRIPTION_SOURCES = new Set(['MANUAL', 'SEED', 'STRIPE', 'PATREON', 'IMPORT'])
+const MAX_SUBSCRIPTION_PAGE_SIZE = 200
+
+/**
+ * Builds a canonical `?source=&page=&size=` query for the tenant subscription
+ * list. Returns `null` for any other path, unknown key, duplicate key, empty
+ * query, unknown source, or out-of-range page size.
+ */
+export function buildSafeSubscriptionListQueryString(
+    apiPath: string,
+    searchParams: URLSearchParams,
+): string | null {
+    if (apiPath !== SUBSCRIPTION_LIST_PATH) {
+        return null
+    }
+
+    const names = [...searchParams.keys()]
+    if (names.length === 0 || new Set(names).size !== names.length) {
+        return null
+    }
+
+    const safeParams = new URLSearchParams()
+    for (const name of names) {
+        const value = singleValue(searchParams, name)
+        if (value === null) {
+            return null
+        }
+
+        switch (name) {
+            case 'source': {
+                if (!SUBSCRIPTION_SOURCES.has(value)) {
+                    return null
+                }
+                break
+            }
+            case 'page': {
+                if (!/^\d{1,9}$/.test(value)) {
+                    return null
+                }
+                break
+            }
+            case 'size': {
+                if (!POSITIVE_ID.test(value)) {
+                    return null
+                }
+                const size = Number.parseInt(value, 10)
+                if (size < 1 || size > MAX_SUBSCRIPTION_PAGE_SIZE) {
+                    return null
+                }
+                break
+            }
+            default:
+                return null
+        }
+
+        safeParams.set(name, value)
+    }
+
+    return `?${safeParams.toString()}`
+}
+
+/**
  * Builds a canonical `?episodeId=` or `?articleId=` query for subscriber
  * access checks. Returns `null` for any other path, both keys, unknown key,
  * duplicate key, empty query, or non-positive id.
@@ -390,6 +458,7 @@ export function buildSafeProxyQuery(
             buildSafeMediaListQueryString(apiPath, searchParams) ??
             buildSafePublicationListQueryString(apiPath, searchParams) ??
             buildSafeDirectoryListQueryString(apiPath, searchParams) ??
+            buildSafeSubscriptionListQueryString(apiPath, searchParams) ??
             buildSafeSubscriberAccessQueryString(apiPath, searchParams)
         )
     }
