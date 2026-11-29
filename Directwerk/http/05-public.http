@@ -87,7 +87,7 @@ Accept: application/json
 ###
 
 ### @name publicFormatsTenantA
-GET {{baseUrl}}/api/v1/public/formats
+GET {{baseUrl}}/api/v1/public/formats?limit=50&offset=0
 Host: {{tenantAHost}}
 Accept: application/json
 
@@ -120,7 +120,7 @@ Accept: application/json
 ###
 
 ### @name publicSeriesTenantA
-GET {{baseUrl}}/api/v1/public/series
+GET {{baseUrl}}/api/v1/public/series?limit=50&offset=0
 Host: {{tenantAHost}}
 Accept: application/json
 

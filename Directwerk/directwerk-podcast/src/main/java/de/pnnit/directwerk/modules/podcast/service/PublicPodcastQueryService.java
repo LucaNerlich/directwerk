@@ -28,8 +28,8 @@ public class PublicPodcastQueryService {
     private final EpisodeRepository episodeRepository;
 
     @Transactional(readOnly = true)
-    public List<PodcastSeries> listPublishedSeries(Long tenantId) {
-        return seriesService.listSeries(tenantId, true);
+    public List<PodcastSeries> listPublishedSeries(Long tenantId, int limit, int offset) {
+        return seriesService.listSeries(tenantId, true, limit, offset);
     }
 
     @Transactional(readOnly = true)
@@ -95,8 +95,8 @@ public class PublicPodcastQueryService {
     }
 
     @Transactional(readOnly = true)
-    public List<Format> listActiveFormats(Long tenantId) {
-        return formatService.listFormats(tenantId, true);
+    public List<Format> listActiveFormats(Long tenantId, int limit, int offset) {
+        return formatService.listFormats(tenantId, true, limit, offset);
     }
 
     @Transactional(readOnly = true)
