@@ -25,8 +25,8 @@ public interface EpisodeRepository extends JpaRepository<Episode, Long> {
     // categories.parent, cover fallback (episode/format/series), and publicCdnUrl needs audioAsset.tenant.slug.
 
     @EntityGraph(attributePaths = {
-            "tenant", "series", "series.coverAsset", "coverAsset", "coverAsset.tenant",
-            "audioAsset", "audioAsset.tenant", "formats", "formats.coverAsset",
+            "tenant", "series", "series.coverAsset", "series.coverAsset.tenant", "coverAsset", "coverAsset.tenant",
+            "audioAsset", "audioAsset.tenant", "formats", "formats.coverAsset", "formats.coverAsset.tenant",
             "categories", "categories.parent"
     })
     List<Episode> findByTenantIdOrderByCreatedAtDescIdDesc(Long tenantId);
@@ -38,8 +38,8 @@ public interface EpisodeRepository extends JpaRepository<Episode, Long> {
      * Ordering comes from the pageable so studio can pick a sort.
      */
     @EntityGraph(attributePaths = {
-            "tenant", "series", "series.coverAsset", "coverAsset", "coverAsset.tenant",
-            "audioAsset", "audioAsset.tenant", "formats", "formats.coverAsset",
+            "tenant", "series", "series.coverAsset", "series.coverAsset.tenant", "coverAsset", "coverAsset.tenant",
+            "audioAsset", "audioAsset.tenant", "formats", "formats.coverAsset", "formats.coverAsset.tenant",
             "categories", "categories.parent"
     })
     List<Episode> findByTenantId(Long tenantId, Pageable pageable);
@@ -73,8 +73,8 @@ public interface EpisodeRepository extends JpaRepository<Episode, Long> {
             Pageable pageable);
 
     @EntityGraph(attributePaths = {
-            "tenant", "series", "series.coverAsset", "coverAsset", "coverAsset.tenant",
-            "audioAsset", "audioAsset.tenant", "formats", "formats.coverAsset",
+            "tenant", "series", "series.coverAsset", "series.coverAsset.tenant", "coverAsset", "coverAsset.tenant",
+            "audioAsset", "audioAsset.tenant", "formats", "formats.coverAsset", "formats.coverAsset.tenant",
             "categories", "categories.parent"
     })
     List<Episode> findByTenantIdAndStatusAndSeriesStatusOrderByPublishedAtDescIdDesc(
@@ -84,8 +84,8 @@ public interface EpisodeRepository extends JpaRepository<Episode, Long> {
     );
 
     @EntityGraph(attributePaths = {
-            "tenant", "series", "series.coverAsset", "coverAsset", "coverAsset.tenant",
-            "audioAsset", "audioAsset.tenant", "formats", "formats.coverAsset",
+            "tenant", "series", "series.coverAsset", "series.coverAsset.tenant", "coverAsset", "coverAsset.tenant",
+            "audioAsset", "audioAsset.tenant", "formats", "formats.coverAsset", "formats.coverAsset.tenant",
             "categories", "categories.parent"
     })
     List<Episode> findByTenantIdAndSeriesIdAndStatusAndSeriesStatusOrderByPublishedAtDescIdDesc(
@@ -128,23 +128,23 @@ public interface EpisodeRepository extends JpaRepository<Episode, Long> {
     );
 
     @EntityGraph(attributePaths = {
-            "tenant", "series", "series.coverAsset", "coverAsset", "coverAsset.tenant",
-            "audioAsset", "audioAsset.tenant", "formats", "formats.coverAsset",
+            "tenant", "series", "series.coverAsset", "series.coverAsset.tenant", "coverAsset", "coverAsset.tenant",
+            "audioAsset", "audioAsset.tenant", "formats", "formats.coverAsset", "formats.coverAsset.tenant",
             "categories", "categories.parent"
     })
     @Query("select e from Episode e where e.tenant.id = :tenantId and e.id in :ids")
     List<Episode> findPublicByIds(@Param("tenantId") Long tenantId, @Param("ids") Collection<Long> ids);
 
     @EntityGraph(attributePaths = {
-            "tenant", "series", "series.coverAsset", "coverAsset", "coverAsset.tenant",
-            "audioAsset", "audioAsset.tenant", "formats", "formats.coverAsset",
+            "tenant", "series", "series.coverAsset", "series.coverAsset.tenant", "coverAsset", "coverAsset.tenant",
+            "audioAsset", "audioAsset.tenant", "formats", "formats.coverAsset", "formats.coverAsset.tenant",
             "categories", "categories.parent"
     })
     Optional<Episode> findByIdAndTenantId(Long id, Long tenantId);
 
     @EntityGraph(attributePaths = {
-            "tenant", "series", "series.coverAsset", "coverAsset", "coverAsset.tenant",
-            "audioAsset", "audioAsset.tenant", "formats", "formats.coverAsset",
+            "tenant", "series", "series.coverAsset", "series.coverAsset.tenant", "coverAsset", "coverAsset.tenant",
+            "audioAsset", "audioAsset.tenant", "formats", "formats.coverAsset", "formats.coverAsset.tenant",
             "categories", "categories.parent"
     })
     Optional<Episode> findBySeriesIdAndSlugAndTenantId(Long seriesId, String slug, Long tenantId);
@@ -153,8 +153,8 @@ public interface EpisodeRepository extends JpaRepository<Episode, Long> {
     List<Episode> findByTenantIdAndSeriesId(Long tenantId, Long seriesId);
 
     @EntityGraph(attributePaths = {
-            "tenant", "series", "series.coverAsset", "coverAsset", "coverAsset.tenant",
-            "audioAsset", "audioAsset.tenant", "formats", "formats.coverAsset",
+            "tenant", "series", "series.coverAsset", "series.coverAsset.tenant", "coverAsset", "coverAsset.tenant",
+            "audioAsset", "audioAsset.tenant", "formats", "formats.coverAsset", "formats.coverAsset.tenant",
             "categories", "categories.parent"
     })
     Optional<Episode> findByTenantIdAndSlugAndStatusAndSeriesStatus(
@@ -173,8 +173,8 @@ public interface EpisodeRepository extends JpaRepository<Episode, Long> {
     boolean existsByTenantIdAndSlugAndIdNot(Long tenantId, String slug, Long id);
 
     @EntityGraph(attributePaths = {
-            "tenant", "series", "series.coverAsset", "coverAsset", "coverAsset.tenant",
-            "audioAsset", "audioAsset.tenant", "formats", "formats.coverAsset",
+            "tenant", "series", "series.coverAsset", "series.coverAsset.tenant", "coverAsset", "coverAsset.tenant",
+            "audioAsset", "audioAsset.tenant", "formats", "formats.coverAsset", "formats.coverAsset.tenant",
             "categories", "categories.parent"
     })
     Optional<Episode> findByTenantIdAndImportIdentity(Long tenantId, String importIdentity);
@@ -187,8 +187,8 @@ public interface EpisodeRepository extends JpaRepository<Episode, Long> {
     boolean existsByTenantIdAndIdAndAudioAssetId(Long tenantId, Long id, Long audioAssetId);
 
     @EntityGraph(attributePaths = {
-            "tenant", "series", "series.coverAsset", "coverAsset", "coverAsset.tenant",
-            "audioAsset", "audioAsset.tenant", "formats", "formats.coverAsset",
+            "tenant", "series", "series.coverAsset", "series.coverAsset.tenant", "coverAsset", "coverAsset.tenant",
+            "audioAsset", "audioAsset.tenant", "formats", "formats.coverAsset", "formats.coverAsset.tenant",
             "categories", "categories.parent"
     })
     List<Episode> findByStatusAndScheduledAtLessThanEqualOrderByScheduledAtAscIdAsc(

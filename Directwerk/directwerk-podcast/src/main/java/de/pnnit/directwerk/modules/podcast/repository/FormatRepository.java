@@ -3,6 +3,7 @@ package de.pnnit.directwerk.modules.podcast.repository;
 import de.pnnit.directwerk.modules.podcast.entity.Format;
 import java.util.List;
 import java.util.Optional;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
@@ -13,6 +14,12 @@ public interface FormatRepository extends JpaRepository<Format, Long> {
 
     List<Format> findByTenantIdAndActiveTrueOrderBySortOrderAscIdAsc(Long tenantId);
 
+    /**
+     * The episode mapper resolves the cover of formats attached by {@code resolveFormats}, so
+     * this lookup has to initialize the cover and its tenant like the episode graphs do
+     * (otherwise mapping outside the transaction hits a LAZY proxy).
+     */
+    @EntityGraph(attributePaths = {"coverAsset", "coverAsset.tenant"})
     Optional<Format> findByIdAndTenantId(Long id, Long tenantId);
 
     boolean existsByTenantIdAndSlug(Long tenantId, String slug);
