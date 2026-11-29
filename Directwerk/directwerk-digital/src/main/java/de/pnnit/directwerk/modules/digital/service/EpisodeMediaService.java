@@ -261,6 +261,11 @@ public class EpisodeMediaService implements EpisodeMediaApi {
         return publicCdnUrlResolver.resolve(asset);
     }
 
+    @Override
+    public Optional<URL> publicCdnUrlLoaded(MediaAsset asset) {
+        return publicCdnUrlResolver.resolveLoaded(asset);
+    }
+
     private MediaAsset requireTenantAssetForUpdate(Long assetId) {
         Long tenantId = TenantContext.requireTenantId();
         MediaAsset asset = mediaAssetRepository.findByIdForUpdate(assetId)

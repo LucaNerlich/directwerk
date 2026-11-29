@@ -41,7 +41,7 @@ public class PublicEpisodeViewMapper {
         String audioCdnUrl = null;
         if (PublicSurfacePolicy.exposesFullContent(episode.getAccessPolicy().name())
                 && episode.getAudioAsset() != null) {
-            audioCdnUrl = episodeMediaApi.publicCdnUrl(episode.getAudioAsset())
+            audioCdnUrl = episodeMediaApi.publicCdnUrlLoaded(episode.getAudioAsset())
                     .map(URL::toString)
                     .orElse(null);
         }
@@ -213,7 +213,7 @@ public class PublicEpisodeViewMapper {
 
     private String resolvePublicCoverImageUrl(Episode episode) {
         return episodeCoverResolver.resolveCoverAsset(episode)
-                .flatMap(episodeMediaApi::publicCdnUrl)
+                .flatMap(episodeMediaApi::publicCdnUrlLoaded)
                 .map(URL::toString)
                 .orElse(null);
     }

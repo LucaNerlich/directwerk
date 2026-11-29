@@ -1,6 +1,9 @@
 package de.pnnit.directwerk.api;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import de.pnnit.directwerk.api.dto.EpisodeView;
@@ -53,7 +56,7 @@ class PublicEpisodeViewMapperTest {
         MediaAsset cover = coverAsset(12L);
         Episode episode = episode(cover, Set.of());
         when(episode.getAccessPolicy()).thenReturn(AccessPolicy.FREE);
-        when(episodeMediaApi.publicCdnUrl(cover))
+        when(episodeMediaApi.publicCdnUrlLoaded(cover))
                 .thenReturn(Optional.of(URI.create("https://cdn.test/covers/ep.jpg").toURL()));
 
         assertThat(mapper.toPublicView(episode).coverImageUrl())
@@ -64,7 +67,7 @@ class PublicEpisodeViewMapperTest {
     void portalViewExposesPublicCoverUrl() throws Exception {
         MediaAsset cover = coverAsset(12L);
         Episode episode = episode(cover, Set.of());
-        when(episodeMediaApi.publicCdnUrl(cover))
+        when(episodeMediaApi.publicCdnUrlLoaded(cover))
                 .thenReturn(Optional.of(URI.create("https://cdn.test/covers/ep.jpg").toURL()));
 
         assertThat(mapper.toPortalView(episode, null).coverImageUrl())
@@ -75,7 +78,7 @@ class PublicEpisodeViewMapperTest {
     void studioViewExposesPublicEpisodeCoverUrl() throws Exception {
         MediaAsset cover = coverAsset(12L);
         Episode episode = episode(cover, Set.of());
-        when(episodeMediaApi.publicCdnUrl(cover))
+        when(episodeMediaApi.publicCdnUrlLoaded(cover))
                 .thenReturn(Optional.of(URI.create("https://cdn.test/covers/ep.jpg").toURL()));
 
         EpisodeView view = mapper.toStudioView(episode);
@@ -92,7 +95,7 @@ class PublicEpisodeViewMapperTest {
         when(format.getSortOrder()).thenReturn(0);
         when(format.getId()).thenReturn(7L);
         Episode episode = episode(null, Set.of(format));
-        when(episodeMediaApi.publicCdnUrl(formatCover))
+        when(episodeMediaApi.publicCdnUrlLoaded(formatCover))
                 .thenReturn(Optional.of(URI.create("https://cdn.test/covers/format.jpg").toURL()));
 
         EpisodeView view = mapper.toStudioView(episode);
@@ -105,12 +108,25 @@ class PublicEpisodeViewMapperTest {
     void studioViewKeepsPrivateCoversNull() {
         MediaAsset cover = coverAsset(12L);
         Episode episode = episode(cover, Set.of());
-        when(episodeMediaApi.publicCdnUrl(cover)).thenReturn(Optional.empty());
+        when(episodeMediaApi.publicCdnUrlLoaded(cover)).thenReturn(Optional.empty());
 
         EpisodeView view = mapper.toStudioView(episode);
 
         assertThat(view.coverAssetId()).isEqualTo(12L);
         assertThat(view.coverImageUrl()).isNull();
+    }
+
+    @Test
+    void coverUrlsComeFromTheAssetLoadedByTheQueryGraph() throws Exception {
+        MediaAsset cover = coverAsset(12L);
+        Episode episode = episode(cover, Set.of());
+        when(episodeMediaApi.publicCdnUrlLoaded(cover))
+                .thenReturn(Optional.of(URI.create("https://cdn.test/covers/ep.jpg").toURL()));
+
+        mapper.toStudioView(episode);
+
+        verify(episodeMediaApi).publicCdnUrlLoaded(cover);
+        verify(episodeMediaApi, never()).publicCdnUrl(any());
     }
 
     @Test
