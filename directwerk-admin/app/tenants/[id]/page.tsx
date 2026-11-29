@@ -29,12 +29,13 @@ import TenantModulesPanel from '@/components/TenantModulesPanel'
 import TenantProductsPanel from '@/components/TenantProductsPanel'
 import TenantSessionPanel from '@/components/TenantSessionPanel'
 import TenantUserActions from '@/components/TenantUserActions'
-import {listAllPlatformTenantUsers} from '@/lib/api/listAllPlatformTenantUsers'
 import {getMembersEffectiveRights, getPlatformData, postPlatformData} from '@/lib/api/client'
 import {useTenantPlatformQuery, usePlatformQuery} from '@/lib/api/usePlatformQuery'
 import {useAuthRequired} from '@directwerk/api/auth/useAuthRequired'
 import {REQUEST_FAILED} from '@directwerk/api/constants'
-import type {EffectiveRights, TenantDetail, TenantDetailResponse, TenantUser} from '@directwerk/api/types'
+import type {DirectoryListPage, EffectiveRights, TenantDetail, TenantDetailResponse, TenantUser} from '@directwerk/api/types'
+
+const MEMBER_PAGE_SIZE = 50
 
 interface TenantPageProps {
     params: Promise<{id: string}>
@@ -56,6 +57,7 @@ export default function TenantPage({params}: TenantPageProps) {
     const [lifecycleStatus, setLifecycleStatus] = useState<string | null>(null)
     const [lifecycleBusy, setLifecycleBusy] = useState(false)
     const [tenantSessionKey, setTenantSessionKey] = useState(0)
+    const [memberPage, setMemberPage] = useState(0)
 
     const {
         data,
@@ -66,9 +68,12 @@ export default function TenantPage({params}: TenantPageProps) {
     } = useTenantPlatformQuery<TenantPageData>(
         id,
         async () => {
+            // #1255: one bounded page, not a walk over every member page.
             const [tenantResponse, users] = await Promise.all([
                 getPlatformData<TenantDetailResponse>(`tenants/${id}`),
-                listAllPlatformTenantUsers(id),
+                getPlatformData<DirectoryListPage<TenantUser>>(
+                    `tenants/${id}/users?page=${memberPage}&size=${MEMBER_PAGE_SIZE}`,
+                ),
             ])
             return {
                 tenant: tenantResponse.tenant,
@@ -81,7 +86,7 @@ export default function TenantPage({params}: TenantPageProps) {
         {
             fallbackError: 'Could not load tenant details.',
             enabled: isValidId,
-            queryKey: `tenant:${id}`,
+            queryKey: `tenant:${id}:members:${memberPage}`,
         },
     )
 
@@ -372,7 +377,7 @@ export default function TenantPage({params}: TenantPageProps) {
                         <TenantProductsPanel sessionKey={tenantSessionKey} tenant={data.tenant} />
 
                         <SectionHeader
-                            description={`${data.totalMembers} member${data.totalMembers === 1 ? '' : 's'} loaded. Deactivating removes access immediately.`}
+                            description={`Showing ${data.users.length} of ${data.totalMembers} member${data.totalMembers === 1 ? '' : 's'} (page ${memberPage + 1}). Deactivating removes access immediately.`}
                             title="Users"
                         />
                         {data.users.length > 0 ? (
@@ -408,6 +413,26 @@ export default function TenantPage({params}: TenantPageProps) {
                                 title="No users"
                             />
                         )}
+                        <div className="flex flex-wrap items-center gap-2">
+                            <Button
+                                aria-label="Previous member page"
+                                disabled={memberPage === 0}
+                                onClick={() => setMemberPage((current) => Math.max(0, current - 1))}
+                                type="button"
+                                variant="outline"
+                            >
+                                Previous page
+                            </Button>
+                            <Button
+                                aria-label="Next member page"
+                                disabled={(memberPage + 1) * MEMBER_PAGE_SIZE >= data.totalMembers}
+                                onClick={() => setMemberPage((current) => current + 1)}
+                                type="button"
+                                variant="outline"
+                            >
+                                Next page
+                            </Button>
+                        </div>
 
                         <InviteTenantUserForm
                             onInvited={loadTenantData}
