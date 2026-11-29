@@ -20,6 +20,9 @@ import type {ArticleFeedAdminView} from '@directwerk/api/types'
 import {useSiteConfig} from '@/lib/site/SiteConfigProvider'
 import {useAuthRequired} from '@directwerk/api/auth/useAuthRequired'
 import {useDictionary} from '@/components/i18n/LocaleProvider'
+import {t} from '@/lib/i18n/dictionary'
+
+const FEED_PAGE_SIZE = 100
 
 /**
  * Renders the article feed management page, including public and subscriber feeds.
@@ -29,6 +32,8 @@ export default function ArticleFeedManagementClient(): React.JSX.Element {
     const authRedirect = useAuthRequired()
     const config = useSiteConfig()
     const [articleFeeds, setArticleFeeds] = useState<ArticleFeedAdminView[]>([])
+    const [feedPage, setFeedPage] = useState(0)
+    const [feedTotal, setFeedTotal] = useState(0)
     const [errorMessage, setErrorMessage] = useState<string | null>(null)
     const [isLoading, setIsLoading] = useState(true)
     const [busyFeedId, setBusyFeedId] = useState<number | null>(null)
@@ -51,12 +56,13 @@ export default function ArticleFeedManagementClient(): React.JSX.Element {
         async function load(): Promise<void> {
             try {
                 const loadedFeeds = showArticleFeeds
-                    ? await listArticleFeeds()
-                    : []
+                    ? await listArticleFeeds(feedPage, FEED_PAGE_SIZE)
+                    : null
                 if (!active) {
                     return
                 }
-                setArticleFeeds(loadedFeeds)
+                setArticleFeeds(loadedFeeds?.content ?? [])
+                setFeedTotal(loadedFeeds?.totalElements ?? 0)
             } catch (error) {
                 if (!active) {
                     return
@@ -74,7 +80,7 @@ export default function ArticleFeedManagementClient(): React.JSX.Element {
         return () => {
             active = false
         }
-    }, [handleAuthError, showArticleFeeds])
+    }, [feedPage, handleAuthError, showArticleFeeds])
 
     async function handleCopy(url: string): Promise<void> {
         setErrorMessage(null)
@@ -202,6 +208,33 @@ export default function ArticleFeedManagementClient(): React.JSX.Element {
                             viewMode="list"
                         />
                     )}
+                    <p className="text-sm text-muted-foreground" aria-live="polite">
+                        {t(dict.common.feedsPageSummary, {
+                            page: feedPage + 1,
+                            shown: articleFeedItems.length,
+                            total: feedTotal,
+                        })}
+                    </p>
+                    <div className="flex flex-wrap items-center gap-2">
+                        <Button
+                            aria-label={dict.common.previousPage}
+                            disabled={feedPage === 0}
+                            onClick={() => setFeedPage((current) => Math.max(0, current - 1))}
+                            type="button"
+                            variant="outline"
+                        >
+                            {dict.common.previousPage}
+                        </Button>
+                        <Button
+                            aria-label={dict.common.nextPage}
+                            disabled={(feedPage + 1) * FEED_PAGE_SIZE >= feedTotal}
+                            onClick={() => setFeedPage((current) => current + 1)}
+                            type="button"
+                            variant="outline"
+                        >
+                            {dict.common.nextPage}
+                        </Button>
+                    </div>
                 </section>
             ) : null}
         </PageStack>

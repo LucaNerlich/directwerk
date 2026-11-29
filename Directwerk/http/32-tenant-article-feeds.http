@@ -7,7 +7,7 @@
 ### Covers: list tenant article feeds, enable/disable an article feed.
 
 ### @name listTenantArticleFeeds
-GET {{baseUrl}}/api/v1/tenant/article-feeds
+GET {{baseUrl}}/api/v1/tenant/article-feeds?page=0&size=50
 Host: {{tenantAHost}}
 Authorization: Bearer {{tenantAAccessToken}}
 Accept: application/json
@@ -21,6 +21,10 @@ Accept: application/json
             "Expected userEmail on each feed"
         );
         client.assert(Array.isArray(response.body.data[0].categoryIds), "Expected categoryIds");
+        client.assert(
+            typeof response.body.metadata.totalElements === "number",
+            "Expected the tenant total in metadata"
+        );
         client.global.set("articleFeedId", response.body.data[0].id);
     });
 %}

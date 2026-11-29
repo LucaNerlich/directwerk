@@ -327,6 +327,69 @@ export function buildSafeDirectoryListQueryString(
 }
 
 /**
+ * Admin feed lists (#1233): `GET /api/v1/tenant/subscriber-feeds?page=&size=` and
+ * `GET /api/v1/tenant/article-feeds?page=&size=`. Only page/size are accepted; the
+ * endpoints have no search.
+ */
+const FEED_LIST_PATHS = new Set([
+    '/api/v1/tenant/subscriber-feeds',
+    '/api/v1/tenant/article-feeds',
+])
+const MAX_FEED_PAGE_SIZE = 200
+
+/**
+ * Builds a canonical `?page=&size=` query for the tenant admin feed lists.
+ * Returns `null` for any other path, unknown key, duplicate key, empty query,
+ * or out-of-range page size.
+ */
+export function buildSafeFeedListQueryString(
+    apiPath: string,
+    searchParams: URLSearchParams,
+): string | null {
+    if (!FEED_LIST_PATHS.has(apiPath)) {
+        return null
+    }
+
+    const names = [...searchParams.keys()]
+    if (names.length === 0 || new Set(names).size !== names.length) {
+        return null
+    }
+
+    const safeParams = new URLSearchParams()
+    for (const name of names) {
+        const value = singleValue(searchParams, name)
+        if (value === null) {
+            return null
+        }
+
+        switch (name) {
+            case 'page': {
+                if (!/^\d{1,9}$/.test(value)) {
+                    return null
+                }
+                break
+            }
+            case 'size': {
+                if (!POSITIVE_ID.test(value)) {
+                    return null
+                }
+                const size = Number.parseInt(value, 10)
+                if (size < 1 || size > MAX_FEED_PAGE_SIZE) {
+                    return null
+                }
+                break
+            }
+            default:
+                return null
+        }
+
+        safeParams.set(name, value)
+    }
+
+    return `?${safeParams.toString()}`
+}
+
+/**
  * Subscriber entitlement debugger (#77):
  * `GET /api/v1/tenant/subscribers/{userId}/access?episodeId=` or `?articleId=`
  * (at most one). Studio hits this via the tenant BFF; without an allowlist the
@@ -458,6 +521,7 @@ export function buildSafeProxyQuery(
             buildSafeMediaListQueryString(apiPath, searchParams) ??
             buildSafePublicationListQueryString(apiPath, searchParams) ??
             buildSafeDirectoryListQueryString(apiPath, searchParams) ??
+            buildSafeFeedListQueryString(apiPath, searchParams) ??
             buildSafeSubscriptionListQueryString(apiPath, searchParams) ??
             buildSafeSubscriberAccessQueryString(apiPath, searchParams)
         )

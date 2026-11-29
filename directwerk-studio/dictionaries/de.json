@@ -3,6 +3,9 @@
         "productName": "Directwerk Studio"
     },
     "common": {
+    "previousPage": "Zurück",
+    "nextPage": "Weiter",
+    "feedsPageSummary": "Seite ${page} · ${shown} von ${total} Feeds",
         "access": {
             "free": "Frei",
             "paid": "Bezahlt"

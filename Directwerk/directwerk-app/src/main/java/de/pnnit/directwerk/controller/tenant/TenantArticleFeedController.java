@@ -11,9 +11,12 @@ import de.pnnit.directwerk.modules.newsletter.service.ArticleFeedService;
 import de.pnnit.directwerk.modules.subscription.SubscriptionModule;
 import de.pnnit.directwerk.multitenancy.TenantContext;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -21,6 +24,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -38,18 +42,30 @@ public class TenantArticleFeedController {
     }
 
     /**
-     * Lists all article feeds of the current tenant, oldest first.
+     * Lists one page of the current tenant's article feeds, oldest first (#1233).
      *
-     * @return the tenant's article feeds
+     * @param page zero-based page index
+     * @param size page size, 1-200
+     * @return the tenant's article feeds for that page
      */
     @GetMapping
     @RequiresModule({ArticleRssModule.KEY, SubscriptionModule.MODULE_KEY})
-    ResponseEntity<Response<List<ArticleFeedAdminView>>> listFeeds() {
+    ResponseEntity<Response<List<ArticleFeedAdminView>>> listFeeds(
+            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "50") @Min(1) @Max(200) int size
+    ) {
         Long tenantId = TenantContext.requireTenantId();
-        List<ArticleFeedAdminView> feeds = articleFeedService.listTenantFeeds(tenantId).stream()
+        List<ArticleFeedAdminView> feeds = articleFeedService.listTenantFeeds(tenantId, page, size).stream()
                 .map(TenantArticleFeedController::toView)
                 .toList();
-        return ResponseEntity.ok(Response.ok(feeds));
+        return ResponseEntity.ok(Response.ok(
+                feeds,
+                Map.of(
+                        "page", page,
+                        "size", size,
+                        "totalElements", articleFeedService.countTenantFeeds(tenantId)
+                )
+        ));
     }
 
     @PutMapping("/{feedId}/enabled")

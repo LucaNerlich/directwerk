@@ -10718,7 +10718,10 @@ export interface operations {
     };
     listFeeds_2: {
         parameters: {
-            query?: never;
+            query?: {
+                page?: number;
+                size?: number;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -10858,7 +10861,10 @@ export interface operations {
     };
     listFeeds_3: {
         parameters: {
-            query?: never;
+            query?: {
+                page?: number;
+                size?: number;
+            };
             header?: never;
             path?: never;
             cookie?: never;

@@ -3,6 +3,7 @@ import {describe, expect, it, vi} from 'vitest'
 import {
     buildProxyPath,
     buildSafeDirectoryListQueryString,
+    buildSafeFeedListQueryString,
     buildSafeMediaFolderDeleteQueryString,
     buildSafeMediaListQueryString,
     buildSafePreviewQueryString,
@@ -320,6 +321,49 @@ describe('buildSafeDirectoryListQueryString', () => {
             buildSafeDirectoryListQueryString(
                 '/api/v1/tenant/users',
                 new URLSearchParams('q='),
+            ),
+        ).toBeNull()
+    })
+})
+
+describe('buildSafeFeedListQueryString', () => {
+    it('builds the admin feed page for both feed lists', () => {
+        for (const path of ['/api/v1/tenant/subscriber-feeds', '/api/v1/tenant/article-feeds']) {
+            expect(
+                buildSafeFeedListQueryString(path, new URLSearchParams('page=1&size=200')),
+            ).toBe('?page=1&size=200')
+        }
+    })
+
+    it('rejects other paths, unknown keys, and bad sizes', () => {
+        expect(
+            buildSafeFeedListQueryString(
+                '/api/v1/tenant/users',
+                new URLSearchParams('page=0&size=50'),
+            ),
+        ).toBeNull()
+        expect(
+            buildSafeFeedListQueryString(
+                '/api/v1/tenant/subscriber-feeds',
+                new URLSearchParams('page=0&size=50&q=x'),
+            ),
+        ).toBeNull()
+        expect(
+            buildSafeFeedListQueryString(
+                '/api/v1/tenant/article-feeds',
+                new URLSearchParams('size=201'),
+            ),
+        ).toBeNull()
+        expect(
+            buildSafeFeedListQueryString(
+                '/api/v1/tenant/article-feeds',
+                new URLSearchParams('page=-1'),
+            ),
+        ).toBeNull()
+        expect(
+            buildSafeFeedListQueryString(
+                '/api/v1/tenant/article-feeds',
+                new URLSearchParams(''),
             ),
         ).toBeNull()
     })

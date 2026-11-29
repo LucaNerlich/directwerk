@@ -55,11 +55,14 @@ class TenantSubscriberFeedControllerTest {
 
     @Test
     @WithMockUser(roles = "TENANT_ADMIN")
-    void listFeedsReturnsTenantFeedsWithUserEmail() throws Exception {
+    void listFeedsReturnsOnePageWithTheTenantTotal() throws Exception {
         SubscriberFeed feed = feed(42L, "alpha", "sub@example.test", false);
-        when(subscriberFeedService.listTenantFeeds(10L)).thenReturn(List.of(feed));
+        when(subscriberFeedService.listTenantFeeds(10L, 1, 25)).thenReturn(List.of(feed));
+        when(subscriberFeedService.countTenantFeeds(10L)).thenReturn(120L);
 
-        mockMvc.perform(get("/api/v1/tenant/subscriber-feeds"))
+        mockMvc.perform(get("/api/v1/tenant/subscriber-feeds")
+                        .param("page", "1")
+                        .param("size", "25"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data[0].id").value(42))
                 .andExpect(jsonPath("$.data[0].userId").value(7))
@@ -67,10 +70,21 @@ class TenantSubscriberFeedControllerTest {
                 .andExpect(jsonPath("$.data[0].title").value("Mein Feed"))
                 .andExpect(jsonPath("$.data[0].isDefault").value(false))
                 .andExpect(jsonPath("$.data[0].enabled").value(true))
-                .andExpect(jsonPath("$.data[0].formatIds").isArray());
+                .andExpect(jsonPath("$.data[0].formatIds").isArray())
+                .andExpect(jsonPath("$.metadata.page").value(1))
+                .andExpect(jsonPath("$.metadata.size").value(25))
+                .andExpect(jsonPath("$.metadata.totalElements").value(120));
 
-        verify(subscriberFeedService).listTenantFeeds(10L);
+        verify(subscriberFeedService).listTenantFeeds(10L, 1, 25);
+        verify(subscriberFeedService).countTenantFeeds(10L);
         verify(moduleGateService).requireModules(List.of(PodcastRssModule.KEY, SubscriptionModule.MODULE_KEY));
+    }
+
+    @Test
+    @WithMockUser(roles = "TENANT_ADMIN")
+    void listFeedsRejectsAnOutOfRangeSize() throws Exception {
+        mockMvc.perform(get("/api/v1/tenant/subscriber-feeds").param("size", "201"))
+                .andExpect(status().isBadRequest());
     }
 
     @Test

@@ -8,6 +8,7 @@ import de.pnnit.directwerk.modules.core.service.ModuleGateService;
 import de.pnnit.directwerk.modules.core.service.ModuleNotEnabledException;
 import de.pnnit.directwerk.modules.core.service.FeedTokenProtector;
 import de.pnnit.directwerk.modules.core.util.FeedTokenGenerator;
+import de.pnnit.directwerk.modules.core.util.OffsetLimitPageRequest;
 import de.pnnit.directwerk.modules.core.util.TokenHashUtil;
 import de.pnnit.directwerk.modules.digital.entity.Category;
 import de.pnnit.directwerk.modules.digital.exception.CategoryNotFoundException;
@@ -103,9 +104,22 @@ public class ArticleFeedService {
         return articleFeedRepository.findByTenantIdAndUserIdOrderByDefaultFeedDescIdAsc(tenantId, userId);
     }
 
+    /** One page of the admin feed list (#1233); the count grows with the subscriber population. */
     @Transactional(readOnly = true)
-    public List<ArticleFeed> listTenantFeeds(Long tenantId) {
-        return articleFeedRepository.findByTenantIdOrderByIdAsc(tenantId);
+    public List<ArticleFeed> listTenantFeeds(Long tenantId, int page, int size) {
+        long offset = (long) page * size;
+        if (offset > Integer.MAX_VALUE) {
+            return List.of();
+        }
+        return articleFeedRepository.findByTenantIdOrderByIdAsc(
+                tenantId,
+                OffsetLimitPageRequest.of(size, (int) offset)
+        );
+    }
+
+    @Transactional(readOnly = true)
+    public long countTenantFeeds(Long tenantId) {
+        return articleFeedRepository.countByTenantId(tenantId);
     }
 
     @Transactional(readOnly = true)
