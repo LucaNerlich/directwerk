@@ -4,6 +4,7 @@ import {createAuthedRequest} from '@directwerk/api/client/authedRequest'
 import {platformAdminPolicy} from '@directwerk/api/client/policies'
 import {createPlatformApiCore, parsePaginatedApiEnvelope} from '@directwerk/api/client/platformApiCore'
 import type {
+    DirectoryListPage,
     EffectiveRights,
     JobListPage,
     JobListQuery,
@@ -15,6 +16,7 @@ import type {
     PlatformOverview,
     Tenant,
     TenantListPage,
+    TenantUser,
 } from '@directwerk/api/types'
 import {
     parseEffectiveRightsListEnvelope,
@@ -99,6 +101,40 @@ export async function getPlatformAdminsPage(
 
     const metadata = isRecord(raw.metadata) ? raw.metadata : {}
     const content = raw.data
+
+    return {
+        content,
+        totalElements:
+            typeof metadata.totalElements === 'number' ? metadata.totalElements : content.length,
+        page: typeof metadata.page === 'number' ? metadata.page : page,
+        size: typeof metadata.size === 'number' ? metadata.size : size,
+    }
+}
+
+/**
+ * One page of a tenant's members with the paging metadata (#1255). `getPlatformData` unwraps
+ * only `data`, so the total has to be read from the raw envelope here.
+ */
+export async function getPlatformTenantUsersPage(
+    tenantId: string,
+    page: number,
+    size: number,
+): Promise<DirectoryListPage<TenantUser>> {
+    const raw = await authedFetch(
+        `/api/proxy/tenants/${tenantId}/users?page=${page}&size=${size}`,
+        {cache: 'no-store'},
+    )
+
+    if (raw === null) {
+        return {content: [], totalElements: 0, page, size}
+    }
+
+    if (!isRecord(raw) || !isRecord(raw.data) || !Array.isArray(raw.data.content)) {
+        throw new Error('Invalid tenant member response from the server.')
+    }
+
+    const metadata = isRecord(raw.metadata) ? raw.metadata : {}
+    const content = raw.data.content as TenantUser[]
 
     return {
         content,
