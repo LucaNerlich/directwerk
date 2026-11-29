@@ -18,6 +18,7 @@ runtime:
         test("returns downloads array when entitled", function() {
           if (res.getStatus() === 200) {
             expect(Array.isArray(res.body.data)).to.equal(true);
+            expect(typeof res.body.metadata.hasMore).to.equal("boolean");
           }
         });
 

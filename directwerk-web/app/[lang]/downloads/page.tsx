@@ -33,15 +33,18 @@ export default function DownloadsPage(): React.JSX.Element {
     const {common, downloads: copy, errors, format, nav} = useDictionary()
     const tenantHost = getWebClientTenantHost()
     const [downloads, setDownloads] = useState<SubscriberDownload[]>([])
+    const [hasMore, setHasMore] = useState(false)
+    const [isLoadingMore, setIsLoadingMore] = useState(false)
     const [errorMessage, setErrorMessage] = useState<string | null>(null)
     const [isLoading, setIsLoading] = useState(true)
 
     useEffect(() => {
         let active = true
         listMyDownloads()
-            .then((items) => {
+            .then((page) => {
                 if (active) {
-                    setDownloads(items)
+                    setDownloads(page.downloads)
+                    setHasMore(page.hasMore)
                     setIsLoading(false)
                 }
             })
@@ -60,6 +63,24 @@ export default function DownloadsPage(): React.JSX.Element {
             active = false
         }
     }, [errors, lang, router, tenantHost])
+
+    async function loadMore(): Promise<void> {
+        setIsLoadingMore(true)
+        setErrorMessage(null)
+        try {
+            const page = await listMyDownloads(downloads.length, 50)
+            setDownloads((current) => [...current, ...page.downloads])
+            setHasMore(page.hasMore)
+        } catch (error: unknown) {
+            if (error instanceof Error && error.message === AUTH_REQUIRED) {
+                router.replace(localizedPath(lang, '/login'))
+                return
+            }
+            setErrorMessage(userFacingDownloadsError(error, errors))
+        } finally {
+            setIsLoadingMore(false)
+        }
+    }
 
     return (
         <PageStack className="page-container">
@@ -87,7 +108,7 @@ export default function DownloadsPage(): React.JSX.Element {
             {downloads.length > 0 ? (
                 <>
                     <p className="text-sm text-muted-foreground">
-                        {interpolate(copy.downloadsCountAvailable, {
+                        {interpolate(hasMore ? copy.downloadsCountPartial : copy.downloadsCountAvailable, {
                             count: downloads.length,
                             noun:
                                 downloads.length === 1
@@ -141,6 +162,18 @@ export default function DownloadsPage(): React.JSX.Element {
                             )
                         })}
                     </ul>
+                    {hasMore ? (
+                        <div>
+                            <Button
+                                disabled={isLoadingMore}
+                                onClick={() => void loadMore()}
+                                type="button"
+                                variant="outline"
+                            >
+                                {isLoadingMore ? common.loading : copy.loadMore}
+                            </Button>
+                        </div>
+                    ) : null}
                 </>
             ) : null}
         </PageStack>

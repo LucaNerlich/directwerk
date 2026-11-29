@@ -92,10 +92,10 @@ public class SubscriberPortalAccessService {
      * @param user   the signed-in subscriber
      * @param offset zero-based offset
      * @param limit  page size, capped at {@value #MAX_DOWNLOADS}
-     * @return the page of downloads
+     * @return the page of downloads and whether more candidates follow it (#1368)
      */
     @Transactional(readOnly = true)
-    public List<AssetDownload> listDownloads(DirectwerkUserPrincipal user, int offset, int limit) {
+    public DownloadPage listDownloadPage(DirectwerkUserPrincipal user, int offset, int limit) {
         int pageSize = Math.max(1, Math.min(limit, MAX_DOWNLOADS));
         int pageOffset = Math.max(0, offset);
         moduleGateService.requireModule(BonusContentModule.KEY);
@@ -129,17 +129,31 @@ public class SubscriberPortalAccessService {
                     });
         }
 
+        // Judged on the candidates, not the resolved page: the entitlement gate can drop rows
+        // from a page, so a short page is not an end marker.
+        boolean hasMore = candidates.size() > (long) pageOffset + pageSize;
         List<MediaAsset> page = candidates.stream()
                 .skip(pageOffset)
                 .limit(pageSize)
                 .toList();
-        return assetAccessApi.resolveDownloadUrls(page, user).stream()
+        List<AssetDownload> downloads = assetAccessApi.resolveDownloadUrls(page, user).stream()
                 .map(resolved -> new AssetDownload(
                         resolved.asset(),
                         resolved.url(),
                         titlesByAssetId.get(resolved.asset().getId())
                 ))
                 .toList();
+        return new DownloadPage(downloads, hasMore);
+    }
+
+    /** One page of the download library plus whether more candidates exist after it. */
+    public record DownloadPage(List<AssetDownload> downloads, boolean hasMore) {
+    }
+
+    /** Page-only view of {@link #listDownloadPage} for callers that do not need the flag. */
+    @Transactional(readOnly = true)
+    public List<AssetDownload> listDownloads(DirectwerkUserPrincipal user, int offset, int limit) {
+        return listDownloadPage(user, offset, limit).downloads();
     }
 
     @Transactional(readOnly = true)

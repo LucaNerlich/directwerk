@@ -62,6 +62,7 @@ Accept: application/json
         client.assert(response.status === 200 || response.status === 403, "Expected 200 or module gate 403");
         if (response.status === 200) {
             client.assert(Array.isArray(response.body.data), "Expected downloads array");
+            client.assert(typeof response.body.metadata.hasMore === "boolean", "Expected hasMore in metadata");
         }
     });
 %}
