@@ -207,16 +207,23 @@ class SubscriptionServiceTest {
     @Test
     void listSubscriptionsBySourcePagesWithTheRequestedOffset() {
         when(subscriptionRepository.findDetailedByTenantIdAndSource(
-                eq(TENANT_ID), eq(SubscriptionSource.MANUAL), any(Pageable.class)))
+                eq(TENANT_ID), eq(SubscriptionSource.MANUAL), any(), any(Pageable.class)))
                 .thenReturn(java.util.List.of());
         ArgumentCaptor<Pageable> page = ArgumentCaptor.forClass(Pageable.class);
 
         service.listSubscriptionsBySource(TENANT_ID, SubscriptionSource.MANUAL, 2, 25);
 
         verify(subscriptionRepository).findDetailedByTenantIdAndSource(
-                eq(TENANT_ID), eq(SubscriptionSource.MANUAL), page.capture());
+                eq(TENANT_ID), eq(SubscriptionSource.MANUAL), any(), page.capture());
         assertThat(page.getValue().getPageSize()).isEqualTo(25);
         assertThat(page.getValue().getOffset()).isEqualTo(50);
+    }
+
+    @Test
+    void listSubscriptionsBySourceReturnsNothingForAnOverflowingPage() {
+        assertThat(service.listSubscriptionsBySource(TENANT_ID, SubscriptionSource.MANUAL, 20_000_000, 200))
+                .isEmpty();
+        verify(subscriptionRepository, never()).findDetailedByTenantIdAndSource(any(), any(), any(), any());
     }
 
     private static User user() {

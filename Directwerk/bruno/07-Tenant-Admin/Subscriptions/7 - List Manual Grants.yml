@@ -27,6 +27,11 @@ runtime:
         test("returns expected status", function() {
           expect(res.getStatus() === 200 || res.getStatus() === 403).to.equal(true);
         });
+        test("returns paging metadata when allowed", function() {
+          if (res.getStatus() === 200) {
+            expect(typeof res.body.metadata.totalElements).to.equal("number");
+          }
+        });
 
 settings:
   encodeUrl: true

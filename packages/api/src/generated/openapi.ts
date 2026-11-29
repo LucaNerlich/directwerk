@@ -567,7 +567,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * List subscriptions by billing source
+         * @description Newest first. The default MANUAL source feeds the studio grants page.
+         */
+        get: operations["listSubscriptions"];
         put?: never;
         post: operations["grantSubscription"];
         delete?: never;
@@ -2991,7 +2995,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["listSubscriptions"];
+        get: operations["listSubscriptions_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3990,6 +3994,8 @@ export interface components {
             /** Format: int32 */
             requiredLevelSortOrder?: number;
             clearCoverAsset?: boolean;
+            /** @description Remove the episode number; takes precedence over episodeNumber */
+            clearEpisodeNumber?: boolean;
         };
         CategoryView: {
             /** Format: int64 */
@@ -4268,6 +4274,7 @@ export interface components {
             productTitle?: string;
             status?: string;
             source?: string;
+            externalSubscriptionId?: string;
         };
         OnboardRequest: {
             returnUrl?: string;
@@ -5121,6 +5128,16 @@ export interface components {
             statusCode?: number;
             statusMessage?: string;
             data?: components["schemas"]["EffectiveRightsView"];
+            errors?: components["schemas"]["ErrorDetail"][];
+            metadata?: {
+                [key: string]: unknown;
+            };
+        };
+        ResponseListSubscriptionView: {
+            /** Format: int32 */
+            statusCode?: number;
+            statusMessage?: string;
+            data?: components["schemas"]["SubscriptionView"][];
             errors?: components["schemas"]["ErrorDetail"][];
             metadata?: {
                 [key: string]: unknown;
@@ -6054,16 +6071,6 @@ export interface components {
             statusCode?: number;
             statusMessage?: string;
             data?: components["schemas"]["MeResponse"];
-            errors?: components["schemas"]["ErrorDetail"][];
-            metadata?: {
-                [key: string]: unknown;
-            };
-        };
-        ResponseListSubscriptionView: {
-            /** Format: int32 */
-            statusCode?: number;
-            statusMessage?: string;
-            data?: components["schemas"]["SubscriptionView"][];
             errors?: components["schemas"]["ErrorDetail"][];
             metadata?: {
                 [key: string]: unknown;
@@ -7645,6 +7652,30 @@ export interface operations {
             };
         };
     };
+    listSubscriptions: {
+        parameters: {
+            query?: {
+                source?: "MANUAL" | "SEED" | "STRIPE" | "PATREON" | "IMPORT";
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResponseListSubscriptionView"];
+                };
+            };
+        };
+    };
     grantSubscription: {
         parameters: {
             query?: never;
@@ -9064,6 +9095,8 @@ export interface operations {
                 limit?: number;
                 offset?: number;
                 sort?: "CREATED" | "PUBLISHED" | "UPDATED" | "TITLE";
+                seriesId?: number;
+                q?: string;
             };
             header?: never;
             path?: never;
@@ -11617,7 +11650,7 @@ export interface operations {
             };
         };
     };
-    listSubscriptions: {
+    listSubscriptions_1: {
         parameters: {
             query?: {
                 limit?: number;
@@ -11909,7 +11942,10 @@ export interface operations {
     };
     listDownloads: {
         parameters: {
-            query?: never;
+            query?: {
+                offset?: number;
+                limit?: number;
+            };
             header?: never;
             path?: never;
             cookie?: never;

@@ -83,8 +83,8 @@ public interface SubscriptionRepository extends JpaRepository<Subscription, Long
     );
 
     /**
-     * One page of the tenant's subscriptions of a billing source, newest first (#893).
-     * Join-fetches user and product so the caller can map a view outside the transaction.
+     * One page of the tenant's subscriptions of a billing source and status set, newest first
+     * (#893). Join-fetches user and product so the caller can map a view outside the transaction.
      */
     @Query("""
             SELECT s FROM Subscription s
@@ -92,12 +92,26 @@ public interface SubscriptionRepository extends JpaRepository<Subscription, Long
             JOIN FETCH s.user
             WHERE s.tenant.id = :tenantId
               AND s.source = :source
+              AND s.status IN :statuses
             ORDER BY s.id DESC
             """)
     List<Subscription> findDetailedByTenantIdAndSource(
             @Param("tenantId") Long tenantId,
             @Param("source") SubscriptionSource source,
+            @Param("statuses") java.util.Collection<SubscriptionStatus> statuses,
             Pageable pageable
+    );
+
+    @Query("""
+            SELECT COUNT(s) FROM Subscription s
+            WHERE s.tenant.id = :tenantId
+              AND s.source = :source
+              AND s.status IN :statuses
+            """)
+    long countByTenantIdAndSource(
+            @Param("tenantId") Long tenantId,
+            @Param("source") SubscriptionSource source,
+            @Param("statuses") java.util.Collection<SubscriptionStatus> statuses
     );
 
     @Query("""

@@ -32,6 +32,13 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiresModule(SubscriptionModule.MODULE_KEY)
 public class SubscriptionService {
 
+    /** Statuses the grants view can still revoke (#893); the API filters on these. */
+    private static final List<SubscriptionStatus> REVOCABLE_GRANT_STATUSES = List.of(
+            SubscriptionStatus.ACTIVE,
+            SubscriptionStatus.PAST_DUE,
+            SubscriptionStatus.INCOMPLETE
+    );
+
     private final SubscriptionRepository subscriptionRepository;
     private final SubscriptionProductService subscriptionProductService;
     private final UserRepository userRepository;
@@ -53,7 +60,8 @@ public class SubscriptionService {
 
     /**
      * One page of the tenant's subscriptions of a billing source, for the studio grants list
-     * (#893): the manual-grant view no longer walks the whole subscriber directory.
+     * (#893): the manual-grant view no longer walks the whole subscriber directory. Only rows
+     * the grants view can act on are returned, so a page is never emptied by the client filter.
      */
     @Transactional(readOnly = true)
     public List<Subscription> listSubscriptionsBySource(
@@ -62,10 +70,24 @@ public class SubscriptionService {
             int page,
             int size
     ) {
+        long offset = (long) page * size;
+        if (offset > Integer.MAX_VALUE) {
+            return List.of();
+        }
         return subscriptionRepository.findDetailedByTenantIdAndSource(
                 tenantId,
                 source,
-                OffsetLimitPageRequest.of(size, page * size)
+                REVOCABLE_GRANT_STATUSES,
+                OffsetLimitPageRequest.of(size, (int) offset)
+        );
+    }
+
+    @Transactional(readOnly = true)
+    public long countSubscriptionsBySource(Long tenantId, SubscriptionSource source) {
+        return subscriptionRepository.countByTenantIdAndSource(
+                tenantId,
+                source,
+                REVOCABLE_GRANT_STATUSES
         );
     }
 

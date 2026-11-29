@@ -14,6 +14,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import java.util.List;
+import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -65,7 +66,7 @@ public class TenantSubscriptionController {
     @GetMapping
     ResponseEntity<Response<List<SubscriptionView>>> listSubscriptions(
             @RequestParam(defaultValue = "MANUAL") SubscriptionSource source,
-            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "0") @Min(0) @Max(9_999_999) int page,
             @RequestParam(defaultValue = "100") @Min(1) @Max(200) int size
     ) {
         Long tenantId = TenantContext.requireTenantId();
@@ -74,7 +75,14 @@ public class TenantSubscriptionController {
                 .stream()
                 .map(TenantSubscriptionController::toView)
                 .toList();
-        return ResponseEntity.ok(Response.ok(subscriptions));
+        return ResponseEntity.ok(Response.ok(
+                subscriptions,
+                Map.of(
+                        "page", page,
+                        "size", size,
+                        "totalElements", subscriptionService.countSubscriptionsBySource(tenantId, source)
+                )
+        ));
     }
 
     @DeleteMapping("/{subscriptionId}")
@@ -96,7 +104,8 @@ public class TenantSubscriptionController {
                 product.getSlug(),
                 product.getTitle(),
                 subscription.getStatus().name(),
-                subscription.getSource().name()
+                subscription.getSource().name(),
+                subscription.getExternalSubscriptionId()
         );
     }
 
@@ -114,7 +123,8 @@ public class TenantSubscriptionController {
             String productSlug,
             String productTitle,
             String status,
-            String source
+            String source,
+            String externalSubscriptionId
     ) {
     }
 }
