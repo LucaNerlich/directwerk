@@ -1,6 +1,6 @@
 'use client'
 
-import {parseBillingDashboardEnvelope, parseLevelListEnvelope, parseProductEnvelope, parseProductListEnvelope, parseProductRuleListEnvelope, parseStripeOnboardEnvelope, parseStripeStatusEnvelope, parseSubscriptionGrantEnvelope, parseSubscriptionGrantPage, parseSubscriberFeedAdminEnvelope, parseSubscriberFeedAdminListEnvelope, parseArticleFeedAdminEnvelope, parseArticleFeedAdminListEnvelope} from '@directwerk/api/validation/catalog'
+import {parseBillingDashboardEnvelope, parseLevelListEnvelope, parseProductEnvelope, parseProductListEnvelope, parseProductRuleListEnvelope, parseStripeOnboardEnvelope, parseStripeStatusEnvelope, parseSubscriptionGrantEnvelope, parseSubscriptionGrantPage, parseSubscriberFeedAdminEnvelope, parseSubscriberFeedAdminPage, parseArticleFeedAdminEnvelope, parseArticleFeedAdminPage} from '@directwerk/api/validation/catalog'
 
 import type {
     ArticleFeedAdminView,
@@ -203,14 +203,21 @@ export async function listManualGrants(
     return parsed
 }
 
+/** One page of the admin subscriber feeds plus the tenant total (#1233). */
 export async function listSubscriberFeeds(
-    ): Promise<SubscriberFeedAdminView[]> {
-    return studioGet(
-        '/api/proxy/tenant/subscriber-feeds?page=0&size=200',
-        
-        parseSubscriberFeedAdminListEnvelope,
-        'Der Server hat eine ungültige Feed-Liste gesendet.',
+    page = 0,
+    size = 100,
+): Promise<DirectoryListPage<SubscriberFeedAdminView>> {
+    const parsed = parseSubscriberFeedAdminPage(
+        await authenticatedRequest(
+            `/api/proxy/tenant/subscriber-feeds?page=${page}&size=${size}`,
+            '',
+        ),
     )
+    if (parsed === null) {
+        throw new Error('Der Server hat eine ungültige Feed-Liste gesendet.')
+    }
+    return parsed
 }
 
 export async function setSubscriberFeedEnabled(
@@ -226,14 +233,21 @@ export async function setSubscriberFeedEnabled(
     )
 }
 
+/** One page of the admin article feeds plus the tenant total (#1233). */
 export async function listArticleFeeds(
-    ): Promise<ArticleFeedAdminView[]> {
-    return studioGet(
-        '/api/proxy/tenant/article-feeds?page=0&size=200',
-        
-        parseArticleFeedAdminListEnvelope,
-        'Der Server hat eine ungültige Feed-Liste gesendet.',
+    page = 0,
+    size = 100,
+): Promise<DirectoryListPage<ArticleFeedAdminView>> {
+    const parsed = parseArticleFeedAdminPage(
+        await authenticatedRequest(
+            `/api/proxy/tenant/article-feeds?page=${page}&size=${size}`,
+            '',
+        ),
     )
+    if (parsed === null) {
+        throw new Error('Der Server hat eine ungültige Feed-Liste gesendet.')
+    }
+    return parsed
 }
 
 export async function setArticleFeedEnabled(

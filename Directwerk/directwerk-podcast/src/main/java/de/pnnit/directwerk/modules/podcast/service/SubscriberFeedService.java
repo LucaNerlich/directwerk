@@ -108,9 +108,13 @@ public class SubscriberFeedService {
     /** One page of the admin feed list (#1233); the count grows with the subscriber population. */
     @Transactional(readOnly = true)
     public List<SubscriberFeed> listTenantFeeds(Long tenantId, int page, int size) {
+        long offset = (long) page * size;
+        if (offset > Integer.MAX_VALUE) {
+            return List.of();
+        }
         return subscriberFeedRepository.findByTenantIdOrderByIdAsc(
                 tenantId,
-                OffsetLimitPageRequest.of(size, page * size)
+                OffsetLimitPageRequest.of(size, (int) offset)
         );
     }
 

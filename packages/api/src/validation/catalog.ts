@@ -1985,12 +1985,43 @@ function parseSubscriberFeedAdminView(value: unknown): SubscriberFeedAdminView |
     }
 }
 
-export function parseSubscriberFeedAdminListEnvelope(
+function parseFeedPagingMeta(
+    metadata: unknown,
+): {page: number; size: number; totalElements: number} | null {
+    if (!isRecord(metadata)) {
+        return null
+    }
+    const {page, size, totalElements} = metadata
+    if (
+        typeof page !== 'number' ||
+        !Number.isSafeInteger(page) ||
+        page < 0 ||
+        typeof size !== 'number' ||
+        !Number.isSafeInteger(size) ||
+        size < 1 ||
+        size > 200 ||
+        typeof totalElements !== 'number' ||
+        !Number.isSafeInteger(totalElements) ||
+        totalElements < 0
+    ) {
+        return null
+    }
+    return {page, size, totalElements}
+}
+
+/** One page of the subscriber feed admin list with the server-side total (#1233). */
+export function parseSubscriberFeedAdminPage(
     value: unknown,
-): ApiEnvelope<SubscriberFeedAdminView[]> | null {
-    return parseEnvelope(value, (data) =>
-        parseBoundedArray(data, 1000, parseSubscriberFeedAdminView),
-    )
+): DirectoryListPage<SubscriberFeedAdminView> | null {
+    if (!isRecord(value) || !isValidHttpStatus(value.statusCode)) {
+        return null
+    }
+    const content = parseBoundedArray(value.data, 200, parseSubscriberFeedAdminView)
+    const meta = parseFeedPagingMeta(value.metadata)
+    if (content === null || meta === null) {
+        return null
+    }
+    return {content, ...meta}
 }
 
 export function parseSubscriberFeedAdminEnvelope(
@@ -2048,12 +2079,19 @@ function parseArticleFeedAdminView(value: unknown): ArticleFeedAdminView | null 
     }
 }
 
-export function parseArticleFeedAdminListEnvelope(
+/** One page of the article feed admin list with the server-side total (#1233). */
+export function parseArticleFeedAdminPage(
     value: unknown,
-): ApiEnvelope<ArticleFeedAdminView[]> | null {
-    return parseEnvelope(value, (data) =>
-        parseBoundedArray(data, 1000, parseArticleFeedAdminView),
-    )
+): DirectoryListPage<ArticleFeedAdminView> | null {
+    if (!isRecord(value) || !isValidHttpStatus(value.statusCode)) {
+        return null
+    }
+    const content = parseBoundedArray(value.data, 200, parseArticleFeedAdminView)
+    const meta = parseFeedPagingMeta(value.metadata)
+    if (content === null || meta === null) {
+        return null
+    }
+    return {content, ...meta}
 }
 
 export function parseArticleFeedAdminEnvelope(
