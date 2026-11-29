@@ -59,6 +59,67 @@ public class SubscriptionService {
     }
 
     /**
+     * Aggregated billing dashboard data (#1281): counts, distinct members, per-currency monthly
+     * value and only the requested membership rows, so a dashboard view no longer materialises
+     * the tenant's whole subscription table plus joins in Java.
+     */
+    @Transactional(readOnly = true)
+    public BillingInsights billingInsights(
+            Long tenantId,
+            Instant now,
+            Instant monthStart,
+            Instant nextMonthStart,
+            int membershipLimit
+    ) {
+        long paid = 0;
+        long active = 0;
+        for (SubscriptionRepository.ActiveSourceCount row : subscriptionRepository.countActiveBySource(tenantId, now)) {
+            active += row.getTotal();
+            if (row.getSource() == SubscriptionSource.STRIPE) {
+                paid += row.getTotal();
+            }
+        }
+        List<CurrencyTotal> monthlyTotals = subscriptionRepository.monthlyTotalsByCurrency(tenantId, now).stream()
+                .map(row -> new CurrencyTotal(row.getCurrency(), row.getAmountCents()))
+                .toList();
+        return new BillingInsights(
+                active,
+                paid,
+                active - paid,
+                subscriptionRepository.countDistinctActiveMembers(tenantId, now),
+                subscriptionRepository.countStartedBetween(tenantId, monthStart, nextMonthStart),
+                subscriptionRepository.countCanceledBetween(tenantId, monthStart, nextMonthStart),
+                subscriptionRepository.countByTenantIdAndStatus(tenantId, SubscriptionStatus.PAST_DUE),
+                subscriptionRepository.countByTenantIdAndStatus(tenantId, SubscriptionStatus.INCOMPLETE),
+                subscriptionRepository.countByTenantId(tenantId),
+                monthlyTotals,
+                subscriptionRepository.findDashboardMemberships(
+                        tenantId,
+                        OffsetLimitPageRequest.of(membershipLimit, 0)
+                )
+        );
+    }
+
+    public record BillingInsights(
+            long activeSubscriptions,
+            long activePaidSubscriptions,
+            long activeGrantSubscriptions,
+            long uniqueActiveMembers,
+            long newThisMonth,
+            long canceledThisMonth,
+            long pastDueSubscriptions,
+            long incompleteSubscriptions,
+            long totalMemberships,
+            List<CurrencyTotal> monthlyTotals,
+            List<Subscription> memberships
+    ) {
+    }
+
+    /** Monthly recurring value in minor units, kept per currency (#1075). */
+    public record CurrencyTotal(String currency, long amountCents) {
+    }
+
+    /**
      * One page of the tenant's subscriptions of a billing source, for the studio grants list
      * (#893): the manual-grant view no longer walks the whole subscriber directory. Only rows
      * the grants view can act on are returned, so a page is never emptied by the client filter.
