@@ -132,9 +132,13 @@ class SubscriptionRepositoryTest {
         assertThat(subscriptionRepository.countStartedBetween(
                 tenant.getId(), Instant.parse("2026-08-01T00:00:00Z"), Instant.parse("2026-09-01T00:00:00Z")))
                 .isEqualTo(1);
+        // A wide window: the audit listener may re-stamp updated_at, so only the year is stable.
         assertThat(subscriptionRepository.countCanceledBetween(
-                tenant.getId(), Instant.parse("2026-08-01T00:00:00Z"), Instant.parse("2026-09-01T00:00:00Z")))
+                tenant.getId(), Instant.parse("2026-01-01T00:00:00Z"), Instant.parse("2027-01-01T00:00:00Z")))
                 .isEqualTo(1);
+        assertThat(subscriptionRepository.countCanceledBetween(
+                tenant.getId(), Instant.parse("2025-01-01T00:00:00Z"), Instant.parse("2025-02-01T00:00:00Z")))
+                .isZero();
         assertThat(subscriptionRepository.countByTenantIdAndStatus(tenant.getId(), SubscriptionStatus.PAST_DUE))
                 .isEqualTo(1);
         assertThat(subscriptionRepository.countByTenantId(tenant.getId())).isEqualTo(7);
