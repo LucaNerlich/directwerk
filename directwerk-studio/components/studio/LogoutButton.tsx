@@ -16,7 +16,7 @@ import {useLocalizedPath} from '@/components/i18n/useLocalizedPath'
 import ModeToggle from '@/components/mode-toggle'
 import {t} from '@/lib/i18n/dictionary'
 import {useOptionalMe} from '@/lib/auth/MeProvider'
-import {clearSessionTokens} from '@/lib/auth/session'
+import {clearSessionTokens, invalidatePendingRefresh} from '@/lib/auth/session'
 import {safeLinkHref} from '@/lib/url/safeUrl'
 
 async function endStudioSession(): Promise<boolean> {
@@ -106,6 +106,10 @@ export default function LogoutButton({
                     onClick={() => {
                         void (async () => {
                             setActionError(null)
+                            // Abort a refresh that is already in flight before the logout
+                            // request: clearSessionTokens() only runs after it succeeds, and a
+                            // refresh landing in between would write a rotated cookie (#1197).
+                            invalidatePendingRefresh()
                             const loggedOut = await endStudioSession()
                             if (!loggedOut) {
                                 setActionError(dict.shell.logoutFailed)

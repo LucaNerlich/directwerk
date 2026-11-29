@@ -4,15 +4,16 @@ import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import LogoutButton from '@/components/studio/LogoutButton'
 import {renderWithLocale} from '@/lib/i18n/testUtils'
 
-const {push, clearSessionTokens, clearAllCachedTenantData} = vi.hoisted(() => ({
+const {push, clearSessionTokens, invalidatePendingRefresh, clearAllCachedTenantData} = vi.hoisted(() => ({
     push: vi.fn(),
     clearSessionTokens: vi.fn(),
+    invalidatePendingRefresh: vi.fn(),
     clearAllCachedTenantData: vi.fn(),
 }))
 
 vi.mock('next/navigation', () => ({useRouter: () => ({push})}))
 vi.mock('@/lib/auth/MeProvider', () => ({useOptionalMe: () => null}))
-vi.mock('@/lib/auth/session', () => ({clearSessionTokens}))
+vi.mock('@/lib/auth/session', () => ({clearSessionTokens, invalidatePendingRefresh}))
 vi.mock('@directwerk/api/client/useCachedTenantQuery', () => ({clearAllCachedTenantData}))
 vi.mock('@directwerk/api/tenant', () => ({
     getClientTenantHost: () => 'tenant.test',
@@ -38,6 +39,10 @@ describe('LogoutButton', () => {
         fireEvent.click(screen.getByRole('button', {name: 'Abmelden'}))
 
         await waitFor(() => expect(push).toHaveBeenCalledWith('/de/login'))
+        expect(invalidatePendingRefresh).toHaveBeenCalledOnce()
+        expect(invalidatePendingRefresh.mock.invocationCallOrder[0]).toBeLessThan(
+            clearSessionTokens.mock.invocationCallOrder[0],
+        )
         expect(clearSessionTokens).toHaveBeenCalledOnce()
         expect(clearAllCachedTenantData).toHaveBeenCalledOnce()
         expect(fetch).toHaveBeenCalledWith(
@@ -59,6 +64,7 @@ describe('LogoutButton', () => {
         fireEvent.click(screen.getByRole('button', {name: 'Abmelden'}))
 
         expect(await screen.findByRole('alert')).toHaveTextContent('Abmeldung fehlgeschlagen')
+        expect(invalidatePendingRefresh).toHaveBeenCalledOnce()
         expect(clearSessionTokens).not.toHaveBeenCalled()
         expect(clearAllCachedTenantData).not.toHaveBeenCalled()
         expect(push).not.toHaveBeenCalled()
