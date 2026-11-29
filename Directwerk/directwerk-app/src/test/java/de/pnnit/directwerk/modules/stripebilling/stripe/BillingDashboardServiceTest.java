@@ -1,7 +1,6 @@
 package de.pnnit.directwerk.modules.stripebilling.stripe;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 
@@ -43,7 +42,12 @@ class BillingDashboardServiceTest {
                 stripeConnectService,
                 clock
         );
-        when(subscriptionService.billingInsights(eq(4L), any(Instant.class), any(Instant.class), any(Instant.class), eq(100)))
+        when(subscriptionService.billingInsights(
+                eq(4L),
+                eq(Instant.parse("2026-08-13T12:00:00Z")),
+                eq(Instant.parse("2026-08-01T00:00:00Z")),
+                eq(Instant.parse("2026-09-01T00:00:00Z")),
+                eq(100)))
                 .thenReturn(new SubscriptionService.BillingInsights(
                         2,
                         1,
@@ -98,7 +102,12 @@ class BillingDashboardServiceTest {
                 stripeConnectService,
                 clock
         );
-        when(subscriptionService.billingInsights(eq(4L), any(Instant.class), any(Instant.class), any(Instant.class), eq(100)))
+        when(subscriptionService.billingInsights(
+                eq(4L),
+                eq(Instant.parse("2026-08-13T12:00:00Z")),
+                eq(Instant.parse("2026-08-01T00:00:00Z")),
+                eq(Instant.parse("2026-09-01T00:00:00Z")),
+                eq(100)))
                 .thenReturn(new SubscriptionService.BillingInsights(
                         2,
                         2,

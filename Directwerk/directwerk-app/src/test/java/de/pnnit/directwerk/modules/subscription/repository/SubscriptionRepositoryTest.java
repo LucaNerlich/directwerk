@@ -103,7 +103,7 @@ class SubscriptionRepositoryTest {
 
         subscription(tenant, first, persistPricedProduct(tenant, "monthly", 990, "EUR", BillingInterval.MONTH),
                 SubscriptionSource.STRIPE, SubscriptionStatus.ACTIVE, "2026-08-01T10:00:00Z", now.plusSeconds(86_400));
-        subscription(tenant, first, persistPricedProduct(tenant, "yearly", 12000, "EUR", BillingInterval.YEAR),
+        subscription(tenant, first, persistPricedProduct(tenant, "yearly", 1006, "EUR", BillingInterval.YEAR),
                 SubscriptionSource.STRIPE, SubscriptionStatus.ACTIVE, "2026-07-01T10:00:00Z", null);
         subscription(tenant, second, persistPricedProduct(tenant, "usd", 500, "USD", BillingInterval.MONTH),
                 SubscriptionSource.STRIPE, SubscriptionStatus.ACTIVE, "2026-06-01T10:00:00Z", null);
@@ -145,7 +145,7 @@ class SubscriptionRepositoryTest {
         assertThat(subscriptionRepository.monthlyTotalsByCurrency(tenant.getId(), now))
                 .extracting(SubscriptionRepository.CurrencyMonthlyTotal::getCurrency,
                         SubscriptionRepository.CurrencyMonthlyTotal::getAmountCents)
-                .containsExactlyInAnyOrder(tuple("EUR", 1990L), tuple("USD", 500L));
+                .containsExactlyInAnyOrder(tuple("EUR", 1074L), tuple("USD", 500L));
     }
 
     @Test

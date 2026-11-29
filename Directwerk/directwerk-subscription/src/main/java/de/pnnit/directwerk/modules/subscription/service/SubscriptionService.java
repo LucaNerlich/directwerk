@@ -53,11 +53,6 @@ public class SubscriptionService {
         return subscriptionRepository.findByTenantIdAndUserId(tenantId, userId);
     }
 
-    @Transactional(readOnly = true)
-    public List<Subscription> listSubscriptionsForTenant(Long tenantId) {
-        return subscriptionRepository.findDetailedByTenantId(tenantId);
-    }
-
     /**
      * Aggregated billing dashboard data (#1281): counts, distinct members, per-currency monthly
      * value and only the requested membership rows, so a dashboard view no longer materialises

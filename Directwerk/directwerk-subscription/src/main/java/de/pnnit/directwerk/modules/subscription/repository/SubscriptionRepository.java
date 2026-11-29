@@ -58,15 +58,6 @@ public interface SubscriptionRepository extends JpaRepository<Subscription, Long
 
     Optional<Subscription> findByTenantIdAndExternalPaymentId(Long tenantId, String externalPaymentId);
 
-    @Query("""
-            SELECT s FROM Subscription s
-            JOIN FETCH s.product
-            JOIN FETCH s.user
-            WHERE s.tenant.id = :tenantId
-            ORDER BY s.user.id ASC, s.id ASC
-            """)
-    List<Subscription> findDetailedByTenantId(@Param("tenantId") Long tenantId);
-
     /**
      * Active rows per billing source for the billing dashboard (#1281). One grouped query
      * replaces materialising the tenant's whole subscription table in Java.
@@ -143,6 +134,7 @@ public interface SubscriptionRepository extends JpaRepository<Subscription, Long
               AND (s.endsAt IS NULL OR s.endsAt > :now)
               AND s.source = de.pnnit.directwerk.modules.subscription.entity.SubscriptionSource.STRIPE
             GROUP BY COALESCE(NULLIF(TRIM(p.currency), ''), 'EUR')
+            ORDER BY COALESCE(NULLIF(TRIM(p.currency), ''), 'EUR')
             """)
     List<CurrencyMonthlyTotal> monthlyTotalsByCurrency(
             @Param("tenantId") Long tenantId,
