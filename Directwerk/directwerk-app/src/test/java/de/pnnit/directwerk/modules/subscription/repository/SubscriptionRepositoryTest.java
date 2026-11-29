@@ -113,10 +113,10 @@ class SubscriptionRepositoryTest {
         subscription(tenant, second, persistPricedProduct(tenant, "expired", 990, "EUR", BillingInterval.MONTH),
                 SubscriptionSource.STRIPE, SubscriptionStatus.ACTIVE,
                 "2025-01-01T10:00:00Z", Instant.parse("2026-08-01T00:00:00Z"));
-        Subscription canceled = subscription(tenant, second,
+        subscription(tenant, second,
                 persistPricedProduct(tenant, "canceled", 990, "EUR", BillingInterval.MONTH),
-                SubscriptionSource.STRIPE, SubscriptionStatus.CANCELED, "2025-02-01T10:00:00Z", null);
-        canceled.setUpdatedAt(Instant.parse("2026-08-05T09:00:00Z"));
+                SubscriptionSource.STRIPE, SubscriptionStatus.CANCELED, "2025-02-01T10:00:00Z", null,
+                Instant.parse("2026-08-05T09:00:00Z"));
         subscription(tenant, second, persistPricedProduct(tenant, "past-due", 990, "EUR", BillingInterval.MONTH),
                 SubscriptionSource.STRIPE, SubscriptionStatus.PAST_DUE, "2025-03-01T10:00:00Z", null);
         entityManager.flush();
@@ -224,6 +224,20 @@ class SubscriptionRepositoryTest {
             String startedAt,
             Instant endsAt
     ) {
+        return subscription(tenant, user, product, source, status, startedAt, endsAt, null);
+    }
+
+    /** {@code updatedAt} is set before persisting: a post-persist change is not flushed reliably. */
+    private Subscription subscription(
+            Tenant tenant,
+            User user,
+            SubscriptionProduct product,
+            SubscriptionSource source,
+            SubscriptionStatus status,
+            String startedAt,
+            Instant endsAt,
+            Instant updatedAt
+    ) {
         Subscription subscription = new Subscription();
         subscription.setTenant(tenant);
         subscription.setUser(user);
@@ -232,7 +246,11 @@ class SubscriptionRepositoryTest {
         subscription.setStatus(status);
         subscription.setStartedAt(Instant.parse(startedAt));
         subscription.setEndsAt(endsAt);
-        return entityManager.persist(stamp(subscription));
+        stamp(subscription);
+        if (updatedAt != null) {
+            subscription.setUpdatedAt(updatedAt);
+        }
+        return entityManager.persist(subscription);
     }
 
     private SubscriptionProduct persistProduct(Tenant tenant, boolean active) {
