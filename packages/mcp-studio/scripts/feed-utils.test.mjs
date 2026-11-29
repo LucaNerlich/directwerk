@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import {test} from 'node:test'
 
-import {allocateSlug, audioVisibility, day, parseFeedDate, publicAudioEpisodes, storedDay} from './feed-utils.mjs'
+import {allocateSlug, audioVisibility, day, draftTitlesOf, parseFeedDate, publicAudioEpisodes, storedDay} from './feed-utils.mjs'
 
 test('audio for a PAID show is uploaded private', () => {
     assert.equal(audioVisibility({accessPolicy: 'PAID'}), 'PRIVATE')
@@ -59,4 +59,24 @@ test('publicAudioEpisodes ignores episodes whose asset is not in the audio folde
         [{id: 20, accessPolicy: 'PAID', audioAssetId: 9}], new Map(), 'PRIVATE')
 
     assert.deepEqual(found, [])
+})
+
+test('draftTitlesOf normalizes the titles of draft episodes only', () => {
+    const titles = draftTitlesOf([
+        {status: 'DRAFT', title: '  Episode   One '},
+        {status: 'PUBLISHED', title: 'Episode Two'},
+        {status: 'DRAFT', title: null},
+    ])
+
+    assert.deepEqual([...titles], ['episode one', ''])
+})
+
+test('publicAudioEpisodes skips draft-overlaid rows', () => {
+    const assets = new Map([[1, {id: 1, status: 'READY', visibility: 'PUBLIC'}]])
+    const found = publicAudioEpisodes([
+        {id: 10, accessPolicy: 'PAID', audioAssetId: 1, hasWorkingDraft: true},
+        {id: 11, accessPolicy: 'PAID', audioAssetId: 1, hasWorkingDraft: false},
+    ], assets, 'PRIVATE')
+
+    assert.deepEqual(found.map(entry => entry.episode.id), [11])
 })

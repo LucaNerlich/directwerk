@@ -25,6 +25,12 @@ their audio has to stay public and the API rejects it.
 
 The scan only sees assets in the show's `audioFolderId`. An asset moved out of
 that folder by hand is reported by the API's media list, not by this script.
+Episodes with a pending working draft are skipped: their listed policy/audio is
+the draft overlay, and publishing or discarding the draft already settles audio
+visibility on the live row.
+
+A draft episode with the same title counts as already imported, so a re-run
+does not create a duplicate next to the draft.
 
 ## Environment
 

@@ -19,7 +19,7 @@ import {join, resolve} from 'node:path'
 import {realpathSync} from 'node:fs'
 import {pathToFileURL} from 'node:url'
 
-import {audioVisibility, day, parseFeedDate, publicAudioEpisodes, storedDay} from './feed-utils.mjs'
+import {audioVisibility, day, draftTitlesOf, parseFeedDate, publicAudioEpisodes, storedDay} from './feed-utils.mjs'
 
 const MIME_AUDIO = 'audio/mpeg'
 let skippedItems = 0
@@ -261,6 +261,9 @@ async function syncShow(show, options, tenantSlugs) {
     const items = parseFeed(xml)
     const existingEpisodes = await listAllEpisodes(show.seriesId)
     const seen = new Set(existingEpisodes.map(episode => `${cleanTitle(episode.title).toLowerCase()}|${storedDay(episode)}`))
+    // A draft with the same title counts as already imported, so a re-run does not create a
+    // duplicate next to the draft (#1301).
+    const draftTitles = draftTitlesOf(existingEpisodes)
     // Slugs are unique per tenant, so a slug allocated for an earlier show in this
     // run must be visible here too: share one set across the whole run.
     for (const episode of existingEpisodes) {

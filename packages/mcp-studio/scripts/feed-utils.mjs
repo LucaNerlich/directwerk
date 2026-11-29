@@ -44,6 +44,12 @@ export function publicAudioEpisodes(episodes, assetsById, desiredVisibility) {
         if ((episode.accessPolicy ?? 'PAID') === 'FREE') {
             continue
         }
+        // The studio view overlays the working draft for accessPolicy/audioAssetId while the
+        // demote endpoint acts on live fields. Leave draft-overlaid rows to publish/unpublish,
+        // which already settle audio visibility, instead of failing or skipping the live fix.
+        if (episode.hasWorkingDraft === true) {
+            continue
+        }
         found.push({episode, asset})
     }
     return found
@@ -59,6 +65,21 @@ export function parseFeedDate(value) {
     }
     const parsed = new Date(value)
     return Number.isNaN(parsed.getTime()) ? null : parsed.toISOString()
+}
+
+/**
+ * Titles (normalized the way the sync compares them) of episodes that exist as a DRAFT.
+ * A feed item with one of these titles counts as already imported (#1301).
+ */
+export function draftTitlesOf(episodes) {
+    const titles = new Set()
+    for (const episode of episodes) {
+        if (episode?.status !== 'DRAFT') {
+            continue
+        }
+        titles.add((episode.title ?? '').replace(/\s+/g, ' ').trim().toLowerCase())
+    }
+    return titles
 }
 
 /** ASCII slug used for episode URLs (mirrors the server's rule). */
