@@ -382,6 +382,34 @@ public class EpisodeService {
     }
 
     /**
+     * Demotes the episode's audio back to private, in place.
+     *
+     * <p>Repairs episodes imported while their audio was still uploaded as PUBLIC for a
+     * PAID show: the asset is copied to the private prefix and the episode keeps the same
+     * asset id, so the public CDN URL stops serving the file. Idempotent when the audio is
+     * already private. FREE episodes are rejected — their audio has to stay public.</p>
+     */
+    @Transactional
+    @RequiresModule(PodcastModule.KEY)
+    public Episode demoteAudio(Long tenantId, Long episodeId) {
+        Episode episode = requireEpisode(tenantId, episodeId);
+        permissionService.requireEpisodeAccess(ContentOperation.UPDATE, episode.getCreatedBy());
+        MediaAsset audio = episode.getAudioAsset();
+        if (audio == null || audio.getId() == null) {
+            throw new EpisodeValidationException("Episode audio asset is required");
+        }
+        if (episode.getAccessPolicy() == AccessPolicy.FREE) {
+            throw new EpisodeValidationException("FREE episode audio must stay public");
+        }
+        MediaAsset readyAudio = episodeMediaApi.requireReadyAudio(audio.getId());
+        if (readyAudio.getVisibility() == AssetVisibility.PRIVATE) {
+            return episode;
+        }
+        episode.setAudioAsset(episodeMediaApi.demoteToPrivate(readyAudio.getId()));
+        return episodeRepository.save(episode);
+    }
+
+    /**
      * Applies a working-draft overlay onto live columns and join tables (over-publish / unpublish).
      */
     @Transactional

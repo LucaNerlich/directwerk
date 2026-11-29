@@ -1,0 +1,26 @@
+info:
+  name: 7b - Demote Episode Audio
+  type: http
+  seq: 7.5
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/v1/episodes/{{podcastEpisodeId}}/audio/demote"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("returns expected status", function() {
+          expect(res.getStatus() === 200 || res.getStatus() === 400 || res.getStatus() === 404).to.equal(true);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: Repairs a PAID episode whose audio is still PUBLIC (copy to the private prefix, same asset id). Idempotent; FREE episodes return 400 EPISODE_VALIDATION_FAILED.

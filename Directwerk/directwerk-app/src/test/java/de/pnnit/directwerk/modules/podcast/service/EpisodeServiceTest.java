@@ -25,6 +25,7 @@ import de.pnnit.directwerk.modules.core.repository.TenantRepository;
 import de.pnnit.directwerk.modules.core.service.MembershipPermissionService;
 import de.pnnit.directwerk.modules.core.repository.MembershipPermissionOverrideRepository;
 import de.pnnit.directwerk.modules.digital.api.EpisodeMediaApi;
+import de.pnnit.directwerk.modules.digital.entity.AccessPolicy;
 import de.pnnit.directwerk.modules.digital.entity.AssetVisibility;
 import de.pnnit.directwerk.modules.digital.entity.MediaAsset;
 import de.pnnit.directwerk.modules.digital.service.CategoryService;
@@ -32,6 +33,7 @@ import de.pnnit.directwerk.modules.digital.service.HtmlSanitizer;
 import de.pnnit.directwerk.modules.podcast.entity.Episode;
 import de.pnnit.directwerk.modules.podcast.entity.EpisodeStatus;
 import de.pnnit.directwerk.modules.podcast.exception.EpisodeNotFoundException;
+import de.pnnit.directwerk.modules.podcast.exception.EpisodeValidationException;
 import de.pnnit.directwerk.modules.podcast.job.RssFeedRefreshJobProducer;
 import de.pnnit.directwerk.modules.podcast.repository.EpisodeRepository;
 import de.pnnit.directwerk.modules.search.SearchIndex;
@@ -384,6 +386,64 @@ class EpisodeServiceTest {
         episodeService.deleteEpisode(TENANT_ID, EPISODE_ID);
 
         verify(episodeMediaApi).demoteToPrivate(77L);
+    }
+
+    @Test
+    void demotingPublicAudioRepointsTheEpisodeToThePrivateAsset() {
+        Episode published = episode(EpisodeStatus.PUBLISHED);
+        published.setAccessPolicy(AccessPolicy.PAID);
+        MediaAsset publicAudio = new MediaAsset();
+        publicAudio.setId(77L);
+        publicAudio.setVisibility(AssetVisibility.PUBLIC);
+        published.setAudioAsset(publicAudio);
+        MediaAsset privateAudio = new MediaAsset();
+        privateAudio.setId(77L);
+        privateAudio.setVisibility(AssetVisibility.PRIVATE);
+        when(episodeRepository.findByIdAndTenantId(EPISODE_ID, TENANT_ID)).thenReturn(Optional.of(published));
+        when(episodeMediaApi.requireReadyAudio(77L)).thenReturn(publicAudio);
+        when(episodeMediaApi.demoteToPrivate(77L)).thenReturn(privateAudio);
+        when(episodeRepository.save(published)).thenReturn(published);
+        authenticate(5L, Role.TENANT_ADMIN);
+
+        Episode updated = episodeService.demoteAudio(TENANT_ID, EPISODE_ID);
+
+        assertThat(updated.getAudioAsset().getVisibility()).isEqualTo(AssetVisibility.PRIVATE);
+        verify(episodeMediaApi).demoteToPrivate(77L);
+    }
+
+    @Test
+    void demotingFreeEpisodeAudioIsRejected() {
+        Episode published = episode(EpisodeStatus.PUBLISHED);
+        published.setAccessPolicy(AccessPolicy.FREE);
+        MediaAsset publicAudio = new MediaAsset();
+        publicAudio.setId(77L);
+        publicAudio.setVisibility(AssetVisibility.PUBLIC);
+        published.setAudioAsset(publicAudio);
+        when(episodeRepository.findByIdAndTenantId(EPISODE_ID, TENANT_ID)).thenReturn(Optional.of(published));
+        authenticate(5L, Role.TENANT_ADMIN);
+
+        assertThatThrownBy(() -> episodeService.demoteAudio(TENANT_ID, EPISODE_ID))
+                .isInstanceOf(EpisodeValidationException.class)
+                .hasMessageContaining("FREE");
+        verify(episodeMediaApi, never()).demoteToPrivate(77L);
+    }
+
+    @Test
+    void demotingAlreadyPrivateAudioLeavesTheAssetAlone() {
+        Episode draft = episode(EpisodeStatus.DRAFT);
+        draft.setAccessPolicy(AccessPolicy.PAID);
+        MediaAsset privateAudio = new MediaAsset();
+        privateAudio.setId(77L);
+        privateAudio.setVisibility(AssetVisibility.PRIVATE);
+        draft.setAudioAsset(privateAudio);
+        when(episodeRepository.findByIdAndTenantId(EPISODE_ID, TENANT_ID)).thenReturn(Optional.of(draft));
+        when(episodeMediaApi.requireReadyAudio(77L)).thenReturn(privateAudio);
+        authenticate(5L, Role.TENANT_ADMIN);
+
+        episodeService.demoteAudio(TENANT_ID, EPISODE_ID);
+
+        verify(episodeMediaApi, never()).demoteToPrivate(anyLong());
+        verify(episodeRepository, never()).save(any());
     }
 
     private static void authenticate(Long userId, Role... roles) {

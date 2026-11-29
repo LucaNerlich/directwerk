@@ -19,7 +19,7 @@ import {join, resolve} from 'node:path'
 import {realpathSync} from 'node:fs'
 import {pathToFileURL} from 'node:url'
 
-import {audioVisibility, day, parseFeedDate, storedDay} from './feed-utils.mjs'
+import {audioVisibility, day, parseFeedDate, publicAudioEpisodes, storedDay} from './feed-utils.mjs'
 
 const MIME_AUDIO = 'audio/mpeg'
 let skippedItems = 0
@@ -277,6 +277,38 @@ async function syncShow(show, options, tenantSlugs) {
         knownMedia.set(asset.originalFilename, {id: asset.id, status: asset.status, visibility: asset.visibility})
     }
 
+    // Legacy imports uploaded PAID audio as PUBLIC. Those episodes are deduplicated out of
+    // `pending`, so the upload() re-upload path never revisits them; demote them explicitly.
+    const assetsById = new Map(audioExisting.map(asset => [asset.id, asset]))
+    const publicAudio = publicAudioEpisodes(existingEpisodes, assetsById, audioVisibility(show))
+    let demoted = 0
+    let demoteFailed = 0
+    if (publicAudio.length > 0) {
+        console.log(`   ${publicAudio.length} episode(s) still carry PUBLIC audio`)
+        if (options.dryRun) {
+            for (const {episode} of publicAudio) {
+                console.log(`   ! would demote ${day(storedDay(episode))} ${episode.title}`)
+            }
+            demoted = publicAudio.length
+        } else {
+            for (const {episode, asset} of publicAudio) {
+                try {
+                    await api('POST', `/api/v1/episodes/${episode.id}/audio/demote`, {})
+                    const known = knownMedia.get(asset.originalFilename)
+                    if (known) {
+                        known.visibility = 'PRIVATE'
+                    }
+                    asset.visibility = 'PRIVATE'
+                    demoted++
+                } catch (error) {
+                    demoteFailed++
+                    console.error(`   FAILED to demote ${episode.title}: ${error.message}`)
+                }
+            }
+            console.log(`   demoted ${demoted} of ${publicAudio.length}`)
+        }
+    }
+
     let pending = items.filter(item => {
         const keyTitle = cleanTitle(item.title).toLowerCase()
         return !seen.has(`${keyTitle}|${day(item.publishedAt)}`) && !draftTitles.has(keyTitle)
@@ -286,17 +318,17 @@ async function syncShow(show, options, tenantSlugs) {
     }
     console.log(`   feed ${items.length} items, ${existingEpisodes.length} in studio, ${pending.length} new`)
     if (pending.length === 0) {
-        return {added: 0, skipped: 0}
+        return {added: 0, skipped: 0, demoted, failed: demoteFailed}
     }
     if (options.dryRun) {
         for (const item of pending) {
             console.log(`   + ${day(item.publishedAt)} ${item.title}`)
         }
-        return {added: 0, skipped: pending.length, dryRun: true}
+        return {added: 0, skipped: pending.length, dryRun: true, demoted, failed: demoteFailed}
     }
 
     let added = 0
-    let failed = 0
+    let failed = demoteFailed
     const workDir = join(tmpdir(), `directwerk-feed-sync-${process.pid}`)
     await mkdir(workDir, {recursive: true})
 
@@ -361,7 +393,7 @@ async function syncShow(show, options, tenantSlugs) {
     }
 
     await rm(workDir, {recursive: true, force: true})
-    return {added, failed}
+    return {added, failed, demoted}
 }
 
 async function main() {
@@ -390,17 +422,20 @@ async function main() {
     }
     let added = 0
     let failed = 0
+    let demoted = 0
     for (const show of shows) {
         try {
             const result = await syncShow(show, options, tenantSlugs)
             added += result.added
             failed += result.failed ?? 0
+            demoted += result.demoted ?? 0
         } catch (error) {
             failed++
             console.error(`== ${show.name}: ${error.message}`)
         }
     }
-    console.log(`\n${options.dryRun ? 'dry-run: ' : ''}${added} added, ${failed} failed, ${skippedItems} skipped`)
+    const demoteLabel = options.dryRun ? `${demoted} to demote` : `${demoted} demoted`
+    console.log(`\n${options.dryRun ? 'dry-run: ' : ''}${added} added, ${failed} failed, ${skippedItems} skipped, ${demoteLabel}`)
     if (skippedItems > 0) {
         console.warn(`${skippedItems} feed items were skipped (missing or unparseable pubDate)`)
     }

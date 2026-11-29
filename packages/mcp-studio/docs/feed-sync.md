@@ -9,6 +9,23 @@ match, so re-runs and partial failures are safe. Slugs are derived from the
 title and de-duplicated across the tenant, so shows that reuse an episode title get distinct slugs. Audio assets are reused by
 `originalFilename` when a previous run uploaded before failing.
 
+## Repair PUBLIC audio on PAID shows
+
+Audio for a PAID show is uploaded PRIVATE, but imports from before that rule
+uploaded it PUBLIC. Those episodes are already in the studio, so the
+title+date dedupe skips them and the upload reuse path never runs for them.
+
+Each run therefore scans the show's existing episodes and demotes any audio
+that is still `PUBLIC` through `POST /api/v1/episodes/{id}/audio/demote`, which
+copies the asset to the private prefix in place (same asset id, so the episode
+and its RSS enclosure keep working) and drops the public object. `--dry-run`
+lists them as `! would demote <date> <title>` and reports `N to demote` in the
+summary; a real run reports `N demoted`. `FREE` episodes are never demoted -
+their audio has to stay public and the API rejects it.
+
+The scan only sees assets in the show's `audioFolderId`. An asset moved out of
+that folder by hand is reported by the API's media list, not by this script.
+
 ## Environment
 
 ```sh

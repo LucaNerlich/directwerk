@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import {test} from 'node:test'
 
-import {allocateSlug, audioVisibility, day, parseFeedDate, storedDay} from './feed-utils.mjs'
+import {allocateSlug, audioVisibility, day, parseFeedDate, publicAudioEpisodes, storedDay} from './feed-utils.mjs'
 
 test('audio for a PAID show is uploaded private', () => {
     assert.equal(audioVisibility({accessPolicy: 'PAID'}), 'PRIVATE')
@@ -33,4 +33,30 @@ test('allocateSlug makes repeated titles unique within one shared tenant set', (
     assert.equal(allocateSlug(used, 'Episode 1'), 'episode-1')
     assert.equal(allocateSlug(used, 'Episode 1'), 'episode-1-2')
     assert.equal(allocateSlug(used, 'Episode 1'), 'episode-1-3')
+})
+
+test('publicAudioEpisodes finds PAID-show episodes whose audio is still public', () => {
+    const assets = new Map([
+        [1, {id: 1, status: 'READY', visibility: 'PUBLIC'}],
+        [2, {id: 2, status: 'READY', visibility: 'PRIVATE'}],
+        [3, {id: 3, status: 'READY', visibility: 'PUBLIC'}],
+    ])
+    const episodes = [
+        {id: 10, accessPolicy: 'PAID', audioAssetId: 1},
+        {id: 11, accessPolicy: 'PAID', audioAssetId: 2},
+        {id: 12, accessPolicy: 'FREE', audioAssetId: 3},
+        {id: 13, accessPolicy: 'PAID', audioAssetId: null},
+    ]
+
+    const found = publicAudioEpisodes(episodes, assets, 'PRIVATE')
+
+    assert.deepEqual(found.map(entry => entry.episode.id), [10])
+    assert.deepEqual(publicAudioEpisodes(episodes, assets, 'PUBLIC'), [])
+})
+
+test('publicAudioEpisodes ignores episodes whose asset is not in the audio folder', () => {
+    const found = publicAudioEpisodes(
+        [{id: 20, accessPolicy: 'PAID', audioAssetId: 9}], new Map(), 'PRIVATE')
+
+    assert.deepEqual(found, [])
 })
