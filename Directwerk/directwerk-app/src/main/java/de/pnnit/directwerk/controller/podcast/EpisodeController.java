@@ -170,6 +170,24 @@ public class EpisodeController {
         );
     }
 
+    @Operation(summary = "Demote the episode's audio to private",
+            description = "Repairs an episode whose audio was uploaded as PUBLIC for a PAID show: "
+                    + "the asset moves to the private prefix and stays attached to the same episode. "
+                    + "Idempotent when the audio is already private; rejected for FREE episodes.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Episode returned with private audio"),
+            @ApiResponse(responseCode = "400", description = "FREE episode or missing audio (EPISODE_VALIDATION_FAILED)"),
+            @ApiResponse(responseCode = "404", description = "Unknown episode (EPISODE_NOT_FOUND)")
+    })
+    @PostMapping("/{episodeId}/audio/demote")
+    ResponseEntity<Response<EpisodeView>> demoteAudio(@PathVariable Long episodeId) {
+        Long tenantId = TenantContext.requireTenantId();
+        return ContentEndpointSupport.ok(
+                episodeService.demoteAudio(tenantId, episodeId),
+                publicEpisodeViewMapper::toStudioView
+        );
+    }
+
     @PutMapping("/{episodeId}/enclosure-enabled")
     ResponseEntity<Response<EpisodeView>> setEnclosureEnabled(
             @PathVariable Long episodeId,
