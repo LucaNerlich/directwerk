@@ -1,6 +1,7 @@
 export {
     buildProxyPath,
     buildSafeDirectoryListQueryString,
+    buildSafeFeedListQueryString,
     buildSafeMediaFolderDeleteQueryString,
     buildSafeMediaListQueryString,
     buildSafePreviewQueryString,

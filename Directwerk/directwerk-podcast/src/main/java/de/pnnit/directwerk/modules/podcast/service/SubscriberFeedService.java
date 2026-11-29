@@ -14,6 +14,7 @@ import de.pnnit.directwerk.modules.podcast.entity.Format;
 import de.pnnit.directwerk.modules.podcast.job.RssFeedRefreshJobProducer;
 import de.pnnit.directwerk.modules.podcast.repository.FormatRepository;
 import de.pnnit.directwerk.modules.core.util.FeedTokenGenerator;
+import de.pnnit.directwerk.modules.core.util.OffsetLimitPageRequest;
 import de.pnnit.directwerk.modules.core.util.TokenHashUtil;
 import de.pnnit.directwerk.modules.podcast.feed.FeedBuilderException;
 import de.pnnit.directwerk.modules.podcast.feed.SubscriberFeed;
@@ -104,9 +105,18 @@ public class SubscriberFeedService {
         return subscriberFeedRepository.findByTenantIdAndUserIdOrderByDefaultFeedDescIdAsc(tenantId, userId);
     }
 
+    /** One page of the admin feed list (#1233); the count grows with the subscriber population. */
     @Transactional(readOnly = true)
-    public List<SubscriberFeed> listTenantFeeds(Long tenantId) {
-        return subscriberFeedRepository.findByTenantIdOrderByIdAsc(tenantId);
+    public List<SubscriberFeed> listTenantFeeds(Long tenantId, int page, int size) {
+        return subscriberFeedRepository.findByTenantIdOrderByIdAsc(
+                tenantId,
+                OffsetLimitPageRequest.of(size, page * size)
+        );
+    }
+
+    @Transactional(readOnly = true)
+    public long countTenantFeeds(Long tenantId) {
+        return subscriberFeedRepository.countByTenantId(tenantId);
     }
 
     @Transactional(readOnly = true)

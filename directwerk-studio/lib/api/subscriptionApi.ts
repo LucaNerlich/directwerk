@@ -206,7 +206,7 @@ export async function listManualGrants(
 export async function listSubscriberFeeds(
     ): Promise<SubscriberFeedAdminView[]> {
     return studioGet(
-        '/api/proxy/tenant/subscriber-feeds',
+        '/api/proxy/tenant/subscriber-feeds?page=0&size=200',
         
         parseSubscriberFeedAdminListEnvelope,
         'Der Server hat eine ungültige Feed-Liste gesendet.',
@@ -229,7 +229,7 @@ export async function setSubscriberFeedEnabled(
 export async function listArticleFeeds(
     ): Promise<ArticleFeedAdminView[]> {
     return studioGet(
-        '/api/proxy/tenant/article-feeds',
+        '/api/proxy/tenant/article-feeds?page=0&size=200',
         
         parseArticleFeedAdminListEnvelope,
         'Der Server hat eine ungültige Feed-Liste gesendet.',

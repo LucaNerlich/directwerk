@@ -6,6 +6,15 @@ info:
 http:
   method: GET
   url: "{{baseUrl}}/api/v1/tenant/subscriber-feeds"
+  params:
+    - name: page
+      value: "0"
+      type: query
+      disabled: true
+    - name: size
+      value: "50"
+      type: query
+      disabled: true
   headers:
     - name: Accept
       value: application/json
@@ -19,6 +28,7 @@ runtime:
           expect(res.getStatus()).to.equal(200);
           expect(Array.isArray(res.body.data)).to.equal(true);
           expect(typeof res.body.data[0].userEmail).to.equal("string");
+          expect(typeof res.body.metadata.totalElements).to.equal("number");
         });
   actions:
     - type: set-variable
