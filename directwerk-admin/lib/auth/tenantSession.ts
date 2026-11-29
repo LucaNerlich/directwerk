@@ -22,7 +22,8 @@ const session = createAuthSession({
     parseTokens: parseTokenResponse,
 })
 
-function invalidatePendingTenantRefresh(): void {
+/** Aborts a tenant refresh that is currently in flight (logout must call this first). */
+export function invalidatePendingTenantRefresh(): void {
     session.invalidatePendingRefresh()
 }
 

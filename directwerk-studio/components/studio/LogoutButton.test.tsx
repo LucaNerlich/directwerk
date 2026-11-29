@@ -40,6 +40,10 @@ describe('LogoutButton', () => {
 
         await waitFor(() => expect(push).toHaveBeenCalledWith('/de/login'))
         expect(invalidatePendingRefresh).toHaveBeenCalledOnce()
+        // The abort must precede the logout request, not only the local clear.
+        expect(invalidatePendingRefresh.mock.invocationCallOrder[0]).toBeLessThan(
+            vi.mocked(fetch).mock.invocationCallOrder[0],
+        )
         expect(invalidatePendingRefresh.mock.invocationCallOrder[0]).toBeLessThan(
             clearSessionTokens.mock.invocationCallOrder[0],
         )
@@ -65,6 +69,9 @@ describe('LogoutButton', () => {
 
         expect(await screen.findByRole('alert')).toHaveTextContent('Abmeldung fehlgeschlagen')
         expect(invalidatePendingRefresh).toHaveBeenCalledOnce()
+        expect(invalidatePendingRefresh.mock.invocationCallOrder[0]).toBeLessThan(
+            vi.mocked(fetch).mock.invocationCallOrder[0],
+        )
         expect(clearSessionTokens).not.toHaveBeenCalled()
         expect(clearAllCachedTenantData).not.toHaveBeenCalled()
         expect(push).not.toHaveBeenCalled()
