@@ -107,6 +107,43 @@ class PublicPodcastControllerTest {
                 .andExpect(status().isBadRequest());
     }
 
+    @Test
+    void listSeriesPassesTheRequestedPage() throws Exception {
+        TenantContext.setTenantId(10L);
+        MockMvc mockMvc = MockMvcBuilders.standaloneSetup(controller()).build();
+        when(publicPodcastQueryService.listPublishedSeries(10L, 5, 2)).thenReturn(List.of());
+
+        mockMvc.perform(get("/api/v1/public/series")
+                        .param("limit", "5")
+                        .param("offset", "2"))
+                .andExpect(status().isOk());
+
+        verify(publicPodcastQueryService).listPublishedSeries(10L, 5, 2);
+    }
+
+    @Test
+    void listFormatsPassesTheRequestedPage() throws Exception {
+        TenantContext.setTenantId(10L);
+        MockMvc mockMvc = MockMvcBuilders.standaloneSetup(controller()).build();
+        when(publicPodcastQueryService.listActiveFormats(10L, 5, 2)).thenReturn(List.of());
+
+        mockMvc.perform(get("/api/v1/public/formats")
+                        .param("limit", "5")
+                        .param("offset", "2"))
+                .andExpect(status().isOk());
+
+        verify(publicPodcastQueryService).listActiveFormats(10L, 5, 2);
+    }
+
+    @Test
+    void listSeriesRejectsAnOutOfRangeLimit() throws Exception {
+        TenantContext.setTenantId(10L);
+        MockMvc mockMvc = MockMvcBuilders.standaloneSetup(controller()).build();
+
+        mockMvc.perform(get("/api/v1/public/series").param("limit", "201"))
+                .andExpect(status().isBadRequest());
+    }
+
     private PublicPodcastController controller() {
         return new PublicPodcastController(
                 publicPodcastQueryService,

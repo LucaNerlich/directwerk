@@ -3,6 +3,7 @@ package de.pnnit.directwerk.modules.podcast.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -18,8 +19,10 @@ import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Pageable;
 
 @ExtendWith(MockitoExtension.class)
 class FormatServiceTest {
@@ -92,6 +95,21 @@ class FormatServiceTest {
                 .thenReturn(List.of(active));
 
         assertThat(formatService.listFormats(10L, true)).containsExactly(active);
+    }
+
+    @Test
+    void listFormatsPagedPassesTheOffsetToTheRepository() {
+        when(formatRepository.findByTenantIdAndActiveTrueOrderBySortOrderAscIdAsc(
+                eq(10L), any(Pageable.class)))
+                .thenReturn(List.of());
+        ArgumentCaptor<Pageable> page = ArgumentCaptor.forClass(Pageable.class);
+
+        formatService.listFormats(10L, true, 25, 50);
+
+        verify(formatRepository).findByTenantIdAndActiveTrueOrderBySortOrderAscIdAsc(
+                eq(10L), page.capture());
+        assertThat(page.getValue().getPageSize()).isEqualTo(25);
+        assertThat(page.getValue().getOffset()).isEqualTo(50);
     }
 
     @Test

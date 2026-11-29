@@ -8,6 +8,7 @@ import de.pnnit.directwerk.modules.core.repository.TenantRepository;
 import de.pnnit.directwerk.modules.core.service.MembershipPermissionService;
 import de.pnnit.directwerk.modules.core.util.FieldConstraints;
 import de.pnnit.directwerk.modules.core.util.FeedUrls;
+import de.pnnit.directwerk.modules.core.util.OffsetLimitPageRequest;
 import de.pnnit.directwerk.modules.core.util.SlugNormalizer;
 import de.pnnit.directwerk.modules.core.util.TitleNormalizer;
 import de.pnnit.directwerk.modules.digital.entity.AssetVisibility;
@@ -26,6 +27,7 @@ import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
@@ -59,6 +61,18 @@ public class SeriesService {
     @Transactional(readOnly = true)
     public List<PodcastSeries> listSeries(Long tenantId, boolean publishedOnly, int limit) {
         PageRequest page = PageRequest.of(0, limit);
+        if (publishedOnly) {
+            return podcastSeriesRepository.findByTenantIdAndStatusOrderByTitleAscIdAsc(
+                    tenantId, SeriesStatus.PUBLISHED, page);
+        }
+        return podcastSeriesRepository.findByTenantIdOrderByTitleAscIdAsc(tenantId, page);
+    }
+
+    /** Same page bound with an offset, for the anonymous catalog (#1194): rows, and so
+     * descriptions, are limited in SQL instead of after loading the whole table. */
+    @Transactional(readOnly = true)
+    public List<PodcastSeries> listSeries(Long tenantId, boolean publishedOnly, int limit, int offset) {
+        Pageable page = OffsetLimitPageRequest.of(limit, offset);
         if (publishedOnly) {
             return podcastSeriesRepository.findByTenantIdAndStatusOrderByTitleAscIdAsc(
                     tenantId, SeriesStatus.PUBLISHED, page);

@@ -49,11 +49,16 @@ public class PublicPodcastController {
     }
 
     @GetMapping("/series")
-    ResponseEntity<Response<List<PublicSeriesView>>> listSeries(HttpServletRequest request) {
+    ResponseEntity<Response<List<PublicSeriesView>>> listSeries(
+            HttpServletRequest request,
+            @RequestParam(defaultValue = "50") @Min(1) @Max(200) int limit,
+            @RequestParam(defaultValue = "0") @Min(0) int offset
+    ) {
         // Issue #379: fail closed on an unmatched Host instead of running tenant-less queries.
         Long tenantId = TenantContext.requireTenantId();
         String tenantSlug = rssFeedSnapshotService.publicRssTenantSlug(tenantId).orElse(null);
-        List<PublicSeriesView> series = publicPodcastQueryService.listPublishedSeries(tenantId).stream()
+        // #1194: bound the anonymous catalog in SQL; descriptions can reach 100k chars per row.
+        List<PublicSeriesView> series = publicPodcastQueryService.listPublishedSeries(tenantId, limit, offset).stream()
                 .map(item -> toSeriesView(item, request, tenantSlug))
                 .toList();
         return ResponseEntity.ok(Response.ok(series));
@@ -85,10 +90,13 @@ public class PublicPodcastController {
     }
 
     @GetMapping("/formats")
-    ResponseEntity<Response<List<PublicFormatView>>> listFormats() {
+    ResponseEntity<Response<List<PublicFormatView>>> listFormats(
+            @RequestParam(defaultValue = "50") @Min(1) @Max(200) int limit,
+            @RequestParam(defaultValue = "0") @Min(0) int offset
+    ) {
         // Issue #379: fail closed on an unmatched Host instead of running tenant-less queries.
         Long tenantId = TenantContext.requireTenantId();
-        List<PublicFormatView> formats = publicPodcastQueryService.listActiveFormats(tenantId).stream()
+        List<PublicFormatView> formats = publicPodcastQueryService.listActiveFormats(tenantId, limit, offset).stream()
                 .map(PublicPodcastController::toFormatView)
                 .toList();
         return ResponseEntity.ok(Response.ok(formats));

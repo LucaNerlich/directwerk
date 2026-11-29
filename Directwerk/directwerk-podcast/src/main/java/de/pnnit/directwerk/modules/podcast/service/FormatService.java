@@ -5,6 +5,7 @@ import de.pnnit.directwerk.modules.core.exception.ConflictCodes;
 import de.pnnit.directwerk.modules.core.RequiresModule;
 import de.pnnit.directwerk.modules.core.repository.TenantRepository;
 import de.pnnit.directwerk.modules.core.util.FieldConstraints;
+import de.pnnit.directwerk.modules.core.util.OffsetLimitPageRequest;
 import de.pnnit.directwerk.modules.core.util.SlugNormalizer;
 import de.pnnit.directwerk.modules.digital.entity.MediaAsset;
 import de.pnnit.directwerk.modules.podcast.PodcastModule;
@@ -15,6 +16,7 @@ import de.pnnit.directwerk.modules.podcast.repository.FormatRepository;
 import java.util.List;
 import java.util.Objects;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -42,6 +44,16 @@ public class FormatService {
             return formatRepository.findByTenantIdAndActiveTrueOrderBySortOrderAscIdAsc(tenantId);
         }
         return formatRepository.findByTenantIdOrderBySortOrderAscIdAsc(tenantId);
+    }
+
+    /** Page bound with an offset for the anonymous catalog (#1194). */
+    @Transactional(readOnly = true)
+    public List<Format> listFormats(Long tenantId, boolean activeOnly, int limit, int offset) {
+        Pageable page = OffsetLimitPageRequest.of(limit, offset);
+        if (activeOnly) {
+            return formatRepository.findByTenantIdAndActiveTrueOrderBySortOrderAscIdAsc(tenantId, page);
+        }
+        return formatRepository.findByTenantIdOrderBySortOrderAscIdAsc(tenantId, page);
     }
 
     @Transactional(readOnly = true)
