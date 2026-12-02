@@ -15,6 +15,7 @@ import de.pnnit.directwerk.modules.core.authorization.ContentEntityType;
 import de.pnnit.directwerk.modules.core.audit.PlatformAuditService;
 import de.pnnit.directwerk.modules.core.authorization.ContentOperation;
 import de.pnnit.directwerk.modules.core.authorization.RestrictionScope;
+import de.pnnit.directwerk.modules.core.content.PublicationSort;
 import de.pnnit.directwerk.modules.core.entity.Role;
 import de.pnnit.directwerk.modules.core.entity.Tenant;
 import de.pnnit.directwerk.modules.core.exception.ContentAccessDeniedException;
@@ -37,6 +38,7 @@ import de.pnnit.directwerk.modules.newsletter.exception.ArticleNotFoundException
 import de.pnnit.directwerk.modules.newsletter.exception.ArticleValidationException;
 import de.pnnit.directwerk.modules.newsletter.job.ArticleRssFeedRefreshJobProducer;
 import de.pnnit.directwerk.modules.newsletter.repository.ArticleRepository;
+import de.pnnit.directwerk.modules.search.SearchIndex;
 import de.pnnit.directwerk.security.DirectwerkUserPrincipal;
 import java.util.Arrays;
 import java.util.List;
@@ -46,8 +48,10 @@ import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Pageable;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -102,7 +106,8 @@ class ArticleServiceTest {
                 articleRssFeedRefreshScheduler,
                 new MembershipPermissionService(
                         overrideRepository, tenantMembershipRepository, tenantRepository,
-                        platformAuditService)
+                        platformAuditService),
+                SearchIndex.NOOP
         );
         authenticate(5L, Role.EDITOR);
     }
@@ -110,6 +115,32 @@ class ArticleServiceTest {
     @AfterEach
     void clearAuthentication() {
         SecurityContextHolder.clearContext();
+    }
+
+    @Test
+    void listArticlesPassesTrueRowOffsetToRepository() {
+        when(articleRepository.findByTenantId(eq(TENANT_ID), any(Pageable.class)))
+                .thenReturn(List.of());
+
+        articleService.listArticles(TENANT_ID, 100, 50);
+
+        ArgumentCaptor<Pageable> pageable = ArgumentCaptor.forClass(Pageable.class);
+        verify(articleRepository).findByTenantId(eq(TENANT_ID), pageable.capture());
+        assertThat(pageable.getValue().getOffset()).isEqualTo(50);
+        assertThat(pageable.getValue().getPageSize()).isEqualTo(100);
+        assertThat(pageable.getValue().getSort().getOrderFor("createdAt")).isNotNull();
+    }
+
+    @Test
+    void listArticlesAppliesRequestedSort() {
+        when(articleRepository.findByTenantId(eq(TENANT_ID), any(Pageable.class)))
+                .thenReturn(List.of());
+
+        articleService.listArticles(TENANT_ID, 100, 0, PublicationSort.PUBLISHED);
+
+        ArgumentCaptor<Pageable> pageable = ArgumentCaptor.forClass(Pageable.class);
+        verify(articleRepository).findByTenantId(eq(TENANT_ID), pageable.capture());
+        assertThat(pageable.getValue().getSort().getOrderFor("publishedAt")).isNotNull();
     }
 
     @Test
@@ -155,6 +186,38 @@ class ArticleServiceTest {
         assertThat(created.getExcerpt()).isEqualTo("excerpt");
         assertThat(created.getSeoDescription()).isEqualTo("SEO text");
         assertThat(created.getStatus()).isEqualTo(ArticleStatus.DRAFT);
+    }
+
+    @Test
+    void createImportedDraftDropsAFuturePublishedAt() {
+        Tenant tenant = tenant();
+        when(articleRepository.existsByTenantIdAndSlug(TENANT_ID, "imported")).thenReturn(false);
+        when(tenantRepository.getReferenceById(TENANT_ID)).thenReturn(tenant);
+        when(categoryService.resolveActiveCategories(eq(TENANT_ID), eq(Set.of()), any())).thenReturn(Set.of());
+        when(articleRepository.save(any(Article.class))).thenAnswer(invocation -> {
+            Article article = invocation.getArgument(0);
+            article.setId(ARTICLE_ID);
+            return article;
+        });
+        when(articleRepository.findByIdAndTenantId(ARTICLE_ID, TENANT_ID)).thenReturn(Optional.of(draftArticle()));
+
+        articleService.createImportedDraft(
+                TENANT_ID,
+                "imported",
+                "Imported",
+                "<p>body</p>",
+                null,
+                null,
+                AccessPolicy.FREE,
+                null,
+                Set.of(),
+                "a".repeat(64),
+                java.time.Instant.now().plusSeconds(3600)
+        );
+
+        org.mockito.ArgumentCaptor<Article> captor = org.mockito.ArgumentCaptor.forClass(Article.class);
+        org.mockito.Mockito.verify(articleRepository).save(captor.capture());
+        assertThat(captor.getValue().getPublishedAt()).isNull();
     }
 
     @Test
@@ -236,10 +299,56 @@ class ArticleServiceTest {
     }
 
     @Test
-    void updateDraftRejectsPublishedArticle() {
+    void updateDraftStagesWorkingDraftOnPublishedArticle() {
         Article published = draftArticle();
         published.setStatus(ArticleStatus.PUBLISHED);
+        published.setTitle("Live title");
+        published.setBody("<p>Live</p>");
         when(articleRepository.findByIdAndTenantId(ARTICLE_ID, TENANT_ID)).thenReturn(Optional.of(published));
+        when(articleRepository.save(published)).thenReturn(published);
+
+        Article updated = articleService.updateDraft(
+                TENANT_ID,
+                ARTICLE_ID,
+                null,
+                "New title",
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null
+        );
+
+        assertThat(updated.getTitle()).isEqualTo("Live title");
+        assertThat(updated.getWorkingDraft()).isNotNull();
+        assertThat(updated.getWorkingDraft().get("title")).isEqualTo("New title");
+        assertThat(updated.getStatus()).isEqualTo(ArticleStatus.PUBLISHED);
+    }
+
+    @Test
+    void applyWorkingDraftCopiesOverlayOntoLiveColumns() {
+        Article published = draftArticle();
+        published.setStatus(ArticleStatus.PUBLISHED);
+        published.setTitle("Live title");
+        published.setBody("<p>Live</p>");
+        published.setWorkingDraft(java.util.Map.of(
+                "title", "Draft title",
+                "body", "<p>Draft body</p>"));
+
+        articleService.applyWorkingDraft(TENANT_ID, published);
+
+        assertThat(published.getTitle()).isEqualTo("Draft title");
+        assertThat(published.getBody()).contains("Draft body");
+        assertThat(published.getWorkingDraft()).isNull();
+    }
+
+    @Test
+    void updateDraftRejectsScheduledArticle() {
+        Article scheduled = draftArticle();
+        scheduled.setStatus(ArticleStatus.SCHEDULED);
+        when(articleRepository.findByIdAndTenantId(ARTICLE_ID, TENANT_ID)).thenReturn(Optional.of(scheduled));
 
         assertThatThrownBy(() -> articleService.updateDraft(
                 TENANT_ID,
@@ -254,7 +363,7 @@ class ArticleServiceTest {
                 null,
                 null
         )).isInstanceOf(ArticleValidationException.class)
-                .hasMessageContaining("DRAFT");
+                .hasMessageContaining("DRAFT or PUBLISHED");
     }
 
     @Test

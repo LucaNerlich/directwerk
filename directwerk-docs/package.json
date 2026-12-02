@@ -1,10 +1,13 @@
 {
   "name": "directwerk-docs",
-  "version": "0.1.1",
+  "version": "0.7.0",
   "private": true,
   "type": "module",
   "scripts": {
+    "sync-changelog": "node scripts/sync-changelog.mjs",
+    "predev": "node scripts/sync-changelog.mjs",
     "dev": "vitepress dev docs",
+    "prebuild": "node scripts/sync-changelog.mjs",
     "build": "vitepress build docs && node scripts/write-serve-config.mjs",
     "preview": "vitepress preview docs",
     "start": "serve docs/.vitepress/dist --listen tcp://0.0.0.0:${PORT:-3006} --no-clipboard",

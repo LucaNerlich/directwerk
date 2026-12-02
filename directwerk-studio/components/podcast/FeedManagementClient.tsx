@@ -25,6 +25,9 @@ import type {SeriesSummary, SubscriberFeedAdminView} from '@directwerk/api/types
 import {useSiteConfig} from '@/lib/site/SiteConfigProvider'
 import {useAuthRequired} from '@directwerk/api/auth/useAuthRequired'
 import {useDictionary} from '@/components/i18n/LocaleProvider'
+import {t} from '@/lib/i18n/dictionary'
+
+const FEED_PAGE_SIZE = 100
 
 /**
  * Renders the podcast feed management interface.
@@ -37,6 +40,8 @@ export default function FeedManagementClient(): React.JSX.Element {
     const config = useSiteConfig()
     const [series, setSeries] = useState<SeriesSummary[]>([])
     const [subscriberFeeds, setSubscriberFeeds] = useState<SubscriberFeedAdminView[]>([])
+    const [feedPage, setFeedPage] = useState(0)
+    const [feedTotal, setFeedTotal] = useState(0)
     const [errorMessage, setErrorMessage] = useState<string | null>(null)
     const [isLoading, setIsLoading] = useState(true)
     const [busyFeedId, setBusyFeedId] = useState<number | null>(null)
@@ -64,13 +69,14 @@ export default function FeedManagementClient(): React.JSX.Element {
             try {
                 const [loadedSeries, loadedFeeds] = await Promise.all([
                     listSeries(),
-                    showSubscriberFeeds ? listSubscriberFeeds() : Promise.resolve([]),
+                    showSubscriberFeeds ? listSubscriberFeeds(feedPage, FEED_PAGE_SIZE) : Promise.resolve(null),
                 ])
                 if (!active) {
                     return
                 }
                 setSeries(loadedSeries)
-                setSubscriberFeeds(loadedFeeds)
+                setSubscriberFeeds(loadedFeeds?.content ?? [])
+                setFeedTotal(loadedFeeds?.totalElements ?? 0)
             } catch (error) {
                 if (!active) {
                     return
@@ -88,7 +94,7 @@ export default function FeedManagementClient(): React.JSX.Element {
         return () => {
             active = false
         }
-    }, [handleAuthError, reloadToken, showSubscriberFeeds])
+    }, [feedPage, handleAuthError, reloadToken, showSubscriberFeeds])
 
     async function handleCopy(url: string): Promise<void> {
         setErrorMessage(null)
@@ -321,6 +327,33 @@ export default function FeedManagementClient(): React.JSX.Element {
                             viewMode={viewMode}
                         />
                     )}
+                    <p className="text-sm text-muted-foreground" aria-live="polite">
+                        {t(dict.common.feedsPageSummary, {
+                            page: feedPage + 1,
+                            shown: subscriberFeedItems.length,
+                            total: feedTotal,
+                        })}
+                    </p>
+                    <div className="flex flex-wrap items-center gap-2">
+                        <Button
+                            aria-label={dict.common.previousPage}
+                            disabled={feedPage === 0}
+                            onClick={() => setFeedPage((current) => Math.max(0, current - 1))}
+                            type="button"
+                            variant="outline"
+                        >
+                            {dict.common.previousPage}
+                        </Button>
+                        <Button
+                            aria-label={dict.common.nextPage}
+                            disabled={(feedPage + 1) * FEED_PAGE_SIZE >= feedTotal}
+                            onClick={() => setFeedPage((current) => current + 1)}
+                            type="button"
+                            variant="outline"
+                        >
+                            {dict.common.nextPage}
+                        </Button>
+                    </div>
                 </section>
             ) : null}
         </PageStack>

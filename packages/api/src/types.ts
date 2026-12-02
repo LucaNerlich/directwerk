@@ -3,6 +3,7 @@ import type {
     ASSET_TYPES,
     ASSET_VISIBILITIES,
     JOB_STATUSES,
+    PUBLICATION_SORTS,
     TenantInvitableRole,
 } from './constants'
 import {MODULE_PRESETS} from './constants'
@@ -55,6 +56,10 @@ export interface StudioWorkspace {
     slug: string
     name: string
     host: string
+    /** Branding favicon CDN/public URL when set; otherwise null. */
+    faviconUrl: string | null
+    /** Branding logo CDN/public URL when set; otherwise null. */
+    logoUrl: string | null
 }
 
 // ---------------------------------------------------------------------------
@@ -66,6 +71,21 @@ export type StudioHome = 'OVERVIEW' | 'WRITE_DESK' | 'PODCAST_DESK'
 export type StudioDesk = 'WRITE' | 'PODCAST'
 
 export type PublicationStatus = 'DRAFT' | 'SCHEDULED' | 'PUBLISHED' | 'ARCHIVED'
+
+/** State-valid action reported by the API (`availableActions`). */
+export type PublicationAction =
+    | 'EDIT'
+    | 'PUBLISH'
+    | 'SCHEDULE'
+    | 'CANCEL_SCHEDULE'
+    | 'UNPUBLISH'
+    | 'ARCHIVE'
+    | 'UNARCHIVE'
+    | 'DISCARD_DRAFT'
+    | 'NOTIFY'
+    | 'DELETE'
+
+export type PublicationSort = (typeof PUBLICATION_SORTS)[number]
 
 export type AccessPolicy = 'FREE' | 'PAID'
 
@@ -138,6 +158,13 @@ export interface EpisodeDetail extends EpisodeSummary {
     createdBy: number | null
     formats: FormatTag[]
     categories: CategoryTag[]
+    /**
+     * True when a draft-over-publish overlay is staged on a PUBLISHED episode.
+     * Studio fields already reflect the overlay; public/RSS still show live columns.
+     */
+    hasWorkingDraft?: boolean
+    /** State-valid next actions; permissions are enforced separately by the API. */
+    availableActions: PublicationAction[]
 }
 
 export interface ArticleDetail extends ArticleSummary {
@@ -145,6 +172,8 @@ export interface ArticleDetail extends ArticleSummary {
     excerpt: string | null
     seoDescription: string | null
     heroAssetId: number | null
+    /** Public CDN hero URL; null while private or unset (same policy as episode coverImageUrl). */
+    heroImageUrl: string | null
     requiredLevelSortOrder: number | null
     scheduledAt: string | null
     /** When subscriber email notify was claimed for this article (ISO), if any. */
@@ -153,6 +182,13 @@ export interface ArticleDetail extends ArticleSummary {
     createdBy: number | null
     categories: CategoryTag[]
     newsletterLists: NewsletterListTag[]
+    /**
+     * True when a draft-over-publish overlay is staged on a PUBLISHED article.
+     * Studio fields already reflect the overlay; public/RSS still show live columns.
+     */
+    hasWorkingDraft?: boolean
+    /** State-valid next actions; permissions are enforced separately by the API. */
+    availableActions: PublicationAction[]
 }
 
 /** Studio EMAIL_NOTIFY preview for publish checkbox / failure recovery. */
@@ -200,6 +236,8 @@ export interface SeriesSummary {
     title: string
     status: SeriesStatus
     rssUrl: string | null
+    /** State-valid next actions; permissions are enforced separately by the API. */
+    availableActions: PublicationAction[]
 }
 
 export interface SeriesDetail {
@@ -216,6 +254,8 @@ export interface SeriesDetail {
     status: SeriesStatus
     /** Creator user id; null for legacy rows. */
     createdBy: number | null
+    /** State-valid next actions; permissions are enforced separately by the API. */
+    availableActions: PublicationAction[]
 }
 
 export interface CreateArticleInput {
@@ -616,6 +656,8 @@ export interface DigitalPublication {
     createdBy: number | null
     createdAt: string
     updatedAt: string
+    /** State-valid next actions; permissions are enforced separately by the API. */
+    availableActions: PublicationAction[]
 }
 
 export interface CreateDigitalPublicationInput {
@@ -960,6 +1002,7 @@ export interface SubscriptionGrant {
     productTitle: string
     status: string
     source: string
+    externalSubscriptionId: string | null
 }
 
 export interface GrantSubscriptionInput {
@@ -1017,8 +1060,12 @@ export interface BillingStats {
     pastDueSubscriptions: number
     incompleteSubscriptions: number
     totalMemberships: number
-    estimatedMonthlyCents: number
+    monthlyTotals: BillingMonthlyTotal[]
+}
+
+export interface BillingMonthlyTotal {
     currency: string
+    amountCents: number
 }
 
 export interface BillingMembership {
@@ -1204,6 +1251,16 @@ export interface UpdateTenantBrandingInput {
     umamiHostUrl?: string | null
 }
 
+/** Podcast RSS/iTunes owner mailbox (`GET/PUT /api/v1/tenant/contact-email`). */
+export interface TenantContactEmail {
+    contactEmail: string | null
+}
+
+export interface UpdateTenantContactEmailInput {
+    /** Required non-blank mailbox for podcast RSS/iTunes owner tags. */
+    contactEmail: string
+}
+
 export interface TenantSubscriber {
     userId: number
     email: string
@@ -1294,6 +1351,30 @@ export interface TenantDomain {
     host: string
     primary: boolean
     verified: boolean
+}
+
+/** Tenant inbound API key (hash-only; raw secret only on create). */
+export type TenantApiKeyScope = 'content:read' | 'content:write'
+
+export interface TenantApiKey {
+    id: number
+    name: string
+    prefix: string
+    scopes: TenantApiKeyScope[]
+    createdAt: string
+    lastUsedAt: string | null
+    expiresAt: string | null
+    revokedAt: string | null
+}
+
+export interface CreatedTenantApiKey extends TenantApiKey {
+    /** Raw secret shown once at create time (`dwk_<prefix>_…`). */
+    secret: string
+}
+
+export interface CreateTenantApiKeyInput {
+    name: string
+    scopes: TenantApiKeyScope[]
 }
 
 export interface AddTenantDomainInput {
@@ -1399,6 +1480,8 @@ export interface TenantDetail {
     domains: TenantDomainSummary[]
     /** Per-type upload overrides; absent on older backends. */
     uploadLimits?: TenantUploadLimits | null
+    /** Podcast RSS/iTunes owner email; null omits owner tags from feeds. */
+    contactEmail?: string | null
 }
 
 export interface TenantDetailResponse {

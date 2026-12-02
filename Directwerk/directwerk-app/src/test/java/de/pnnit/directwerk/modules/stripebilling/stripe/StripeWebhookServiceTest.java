@@ -1,9 +1,11 @@
 package de.pnnit.directwerk.modules.stripebilling.stripe;
 
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
@@ -18,6 +20,7 @@ import de.pnnit.directwerk.modules.stripebilling.StripeConnectService;
 import de.pnnit.directwerk.modules.stripebilling.StripeOperations;
 import de.pnnit.directwerk.modules.stripebilling.StripeWebhookService;
 import de.pnnit.directwerk.modules.stripebilling.entity.TenantStripeAccount;
+import de.pnnit.directwerk.modules.stripebilling.exception.StripeSubscriptionRebindRefusedException;
 import de.pnnit.directwerk.modules.stripebilling.repository.ProcessedWebhookEventRepository;
 import de.pnnit.directwerk.modules.subscription.repository.SubscriptionProductRepository;
 import de.pnnit.directwerk.modules.subscription.repository.SubscriptionRepository;
@@ -116,7 +119,8 @@ class StripeWebhookServiceTest {
                 "cus_1",
                 SubscriptionStatus.ACTIVE,
                 Instant.parse("2026-09-01T00:00:00Z"),
-                "pi_1"
+                "pi_1",
+                false
         );
     }
 
@@ -156,7 +160,7 @@ class StripeWebhookServiceTest {
         service.applyParsedEvent(service.parseAndValidate("{}", "t=1,v1=sig"));
 
         verify(stripeSubscriptionSyncService, never()).upsertStripeSubscription(
-                any(), any(), any(), any(), any(), any(), any(), any()
+                any(), any(), any(), any(), any(), any(), any(), any(), anyBoolean()
         );
     }
 
@@ -211,7 +215,8 @@ class StripeWebhookServiceTest {
                 eq(7L), eq(3L), eq(11L), eq("sub_2"), eq("cus_1"),
                 eq(SubscriptionStatus.ACTIVE),
                 eq(Instant.parse("2026-09-01T00:00:00Z")),
-                isNull()
+                isNull(),
+                eq(true)
         );
     }
 
@@ -242,9 +247,45 @@ class StripeWebhookServiceTest {
         service.applyParsedEvent(service.parseAndValidate("{}", "sig"));
 
         verify(stripeSubscriptionSyncService, never()).upsertStripeSubscription(
-                any(), any(), any(), any(), any(), any(), any(), any()
+                any(), any(), any(), any(), any(), any(), any(), any(), anyBoolean()
         );
-        verify(stripeSubscriptionSyncService, never()).syncStripeSubscriptionByExternalId(any(), any(), any(), any());
+        verify(stripeSubscriptionSyncService, never()).syncStripeSubscriptionByExternalId(any(), any(), any(), any(), anyBoolean());
+    }
+
+    @Test
+    void stalePaymentFailedDoesNotDowngradeALiveActiveSubscription() {
+        StripeOperations.StripeWebhookPayload payload = new StripeOperations.StripeWebhookPayload(
+                "evt_fail_stale",
+                "invoice.payment_failed",
+                "acct_1",
+                "cus_1",
+                "sub_9",
+                null,
+                null,
+                "past_due",
+                true,
+                true,
+                true,
+                Map.of(),
+                null,
+                false,
+                null,
+                true
+        );
+        when(stripeOperations.parseWebhook("{}", "sig")).thenReturn(payload);
+        when(processedWebhookEventRepository.insertIfAbsent("evt_fail_stale", "invoice.payment_failed", "acct_1"))
+                .thenReturn(1);
+        when(stripeConnectService.findByStripeAccountId("acct_1")).thenReturn(account(7L, "acct_1"));
+        Subscription active = new Subscription();
+        active.setStatus(SubscriptionStatus.ACTIVE);
+        when(subscriptionRepository.findByTenantIdAndExternalSubscriptionId(7L, "sub_9"))
+                .thenReturn(Optional.of(active));
+        when(stripeOperations.retrieveSubscriptionStatus("acct_1", "sub_9")).thenReturn("active");
+
+        service.applyParsedEvent(service.parseAndValidate("{}", "sig"));
+
+        verify(stripeSubscriptionSyncService, never()).syncStripeSubscriptionByExternalId(
+                any(), any(), any(), any());
     }
 
     @Test
@@ -283,6 +324,72 @@ class StripeWebhookServiceTest {
     }
 
     @Test
+    void asyncPaymentFailedClearsTheOpenIncompleteSubscription() {
+        StripeOperations.StripeWebhookPayload payload = new StripeOperations.StripeWebhookPayload(
+                "evt_async_fail",
+                "checkout.session.async_payment_failed",
+                "acct_1",
+                "cus_1",
+                "sub_9",
+                null,
+                null,
+                "incomplete",
+                true,
+                true,
+                true,
+                Map.of(),
+                null,
+                false,
+                "unpaid",
+                true
+        );
+        when(stripeOperations.parseWebhook("{}", "sig")).thenReturn(payload);
+        when(processedWebhookEventRepository.insertIfAbsent("evt_async_fail", "checkout.session.async_payment_failed", "acct_1"))
+                .thenReturn(1);
+        when(stripeConnectService.findByStripeAccountId("acct_1")).thenReturn(account(7L, "acct_1"));
+        service.applyParsedEvent(service.parseAndValidate("{}", "sig"));
+
+        // The status filter now runs under the row lock inside the sync service.
+        verify(stripeSubscriptionSyncService).cancelIfOpen(7L, "sub_9");
+    }
+
+    @Test
+    void incompleteExpiredMapsToCanceled() {
+        StripeOperations.StripeWebhookPayload payload = new StripeOperations.StripeWebhookPayload(
+                "evt_expired",
+                "customer.subscription.updated",
+                "acct_1",
+                "cus_1",
+                "sub_9",
+                null,
+                null,
+                "incomplete_expired",
+                true,
+                true,
+                true,
+                Map.of(),
+                null,
+                false,
+                null,
+                true
+        );
+        when(stripeOperations.parseWebhook("{}", "sig")).thenReturn(payload);
+        when(processedWebhookEventRepository.insertIfAbsent("evt_expired", "customer.subscription.updated", "acct_1"))
+                .thenReturn(1);
+        when(stripeConnectService.findByStripeAccountId("acct_1")).thenReturn(account(7L, "acct_1"));
+
+        service.applyParsedEvent(service.parseAndValidate("{}", "sig"));
+
+        verify(stripeSubscriptionSyncService).syncStripeSubscriptionByExternalId(
+                eq(7L),
+                eq("sub_9"),
+                eq(SubscriptionStatus.CANCELED),
+                eq(null),
+                anyBoolean()
+        );
+    }
+
+    @Test
     void pausedSubscriptionStatusMapsToPastDue() {
         StripeOperations.StripeWebhookPayload payload = new StripeOperations.StripeWebhookPayload(
                 "evt_paused",
@@ -313,7 +420,8 @@ class StripeWebhookServiceTest {
                 eq(7L),
                 eq("sub_9"),
                 eq(SubscriptionStatus.PAST_DUE),
-                eq(null)
+                eq(null),
+                anyBoolean()
         );
     }
 
@@ -348,7 +456,8 @@ class StripeWebhookServiceTest {
                 eq(7L),
                 eq("sub_9"),
                 eq(SubscriptionStatus.PAST_DUE),
-                eq(null)
+                eq(null),
+                anyBoolean()
         );
     }
 
@@ -380,7 +489,7 @@ class StripeWebhookServiceTest {
 
         verify(stripeSubscriptionSyncService).markInvoicePaid(
                 7L, "sub_9", Instant.parse("2026-10-01T00:00:00Z"));
-        verify(stripeSubscriptionSyncService, never()).syncStripeSubscriptionByExternalId(any(), any(), any(), any());
+        verify(stripeSubscriptionSyncService, never()).syncStripeSubscriptionByExternalId(any(), any(), any(), any(), anyBoolean());
     }
 
     @Test
@@ -470,7 +579,7 @@ class StripeWebhookServiceTest {
         service.applyParsedEvent(service.parseAndValidate("{}", "sig"));
 
         verify(stripeSubscriptionSyncService, never()).upsertStripeSubscription(
-                any(), any(), any(), any(), any(), any(), any(), any()
+                any(), any(), any(), any(), any(), any(), any(), any(), anyBoolean()
         );
         verify(subscriptionProductRepository, never()).findByIdAndTenantId(any(), any());
     }
@@ -503,9 +612,9 @@ class StripeWebhookServiceTest {
         service.applyParsedEvent(service.parseAndValidate("{}", "sig"));
 
         verify(stripeSubscriptionSyncService, never()).upsertStripeSubscription(
-                any(), any(), any(), any(), any(), any(), any(), any()
+                any(), any(), any(), any(), any(), any(), any(), any(), anyBoolean()
         );
-        verify(stripeSubscriptionSyncService, never()).syncStripeSubscriptionByExternalId(any(), any(), any(), any());
+        verify(stripeSubscriptionSyncService, never()).syncStripeSubscriptionByExternalId(any(), any(), any(), any(), anyBoolean());
     }
 
     @Test
@@ -544,7 +653,8 @@ class StripeWebhookServiceTest {
                 eq(7L), eq(3L), eq(22L), eq("sub_2"), eq("cus_1"),
                 eq(SubscriptionStatus.ACTIVE),
                 eq(Instant.parse("2026-09-01T00:00:00Z")),
-                isNull()
+                isNull(),
+                eq(false)
         );
     }
 
@@ -586,7 +696,8 @@ class StripeWebhookServiceTest {
                 eq("cus_1"),
                 eq(SubscriptionStatus.INCOMPLETE),
                 eq(Instant.parse("2026-09-01T00:00:00Z")),
-                eq("pi_1")
+                eq("pi_1"),
+                eq(false)
         );
     }
 
@@ -629,7 +740,7 @@ class StripeWebhookServiceTest {
         service.applyParsedEvent(service.parseAndValidate("{}", "sig"));
 
         verify(stripeSubscriptionSyncService, never()).upsertStripeSubscription(
-                any(), any(), any(), any(), any(), any(), any(), any()
+                any(), any(), any(), any(), any(), any(), any(), any(), anyBoolean()
         );
     }
 
@@ -668,7 +779,7 @@ class StripeWebhookServiceTest {
         service.applyParsedEvent(service.parseAndValidate("{}", "sig"));
 
         verify(stripeSubscriptionSyncService, never()).upsertStripeSubscription(
-                any(), any(), any(), any(), any(), any(), any(), any()
+                any(), any(), any(), any(), any(), any(), any(), any(), anyBoolean()
         );
     }
 
@@ -729,6 +840,110 @@ class StripeWebhookServiceTest {
         service.applyParsedEvent(service.parseAndValidate("{}", "sig"));
 
         verify(stripeConnectService).applyAccountUpdate("acct_1", true, true, true);
+    }
+
+    @Test
+    void checkoutCompletedCancelsOrphanWhenRebindIsRefused() {
+        // #944: dual checkout race — second webhook must cancel the unbound Stripe sub and still
+        // keep the event processed (do not throw / fail the job).
+        StripeOperations.StripeWebhookPayload payload = new StripeOperations.StripeWebhookPayload(
+                "evt_rebind",
+                "checkout.session.completed",
+                "acct_1",
+                "cus_1",
+                "sub_orphan",
+                "price_1",
+                Instant.parse("2026-09-01T00:00:00Z"),
+                "active",
+                true,
+                true,
+                true,
+                Map.of("tenant_id", "7", "user_id", "3", "product_id", "11"),
+                "pi_1",
+                false,
+                "paid",
+                true
+        );
+        when(stripeOperations.parseWebhook("{}", "sig")).thenReturn(payload);
+        when(processedWebhookEventRepository.insertIfAbsent("evt_rebind", "checkout.session.completed", "acct_1"))
+                .thenReturn(1);
+        TenantStripeAccount account = account(7L, "acct_1");
+        when(stripeConnectService.findByStripeAccountId("acct_1")).thenReturn(account);
+        SubscriptionProduct product = new SubscriptionProduct();
+        product.setId(11L);
+        when(subscriptionProductRepository.findByIdAndTenantId(11L, 7L)).thenReturn(Optional.of(product));
+        when(stripeSubscriptionSyncService.upsertStripeSubscription(
+                7L,
+                3L,
+                11L,
+                "sub_orphan",
+                "cus_1",
+                SubscriptionStatus.ACTIVE,
+                Instant.parse("2026-09-01T00:00:00Z"),
+                "pi_1",
+                false
+        )).thenThrow(new StripeSubscriptionRebindRefusedException(7L, 99L, "sub_old", "sub_orphan"));
+        when(stripeOperations.isConfigured()).thenReturn(true);
+
+        service.applyParsedEvent(service.parseAndValidate("{}", "sig"));
+
+        verify(stripeOperations).cancelSubscription("acct_1", "sub_orphan");
+        verify(transactionManager).commit(any());
+        verify(processedWebhookEventRepository, never()).deleteByEventId(any());
+    }
+
+    @Test
+    void checkoutCompletedUnmarksProcessedWhenOrphanCancelFails() {
+        // After processed commit, a Stripe cancel failure must drop the marker so the next
+        // job attempt re-enters the refuse path instead of insertIfAbsent==0 skipping cancel.
+        StripeOperations.StripeWebhookPayload payload = new StripeOperations.StripeWebhookPayload(
+                "evt_rebind_cancel_fail",
+                "checkout.session.completed",
+                "acct_1",
+                "cus_1",
+                "sub_orphan",
+                "price_1",
+                Instant.parse("2026-09-01T00:00:00Z"),
+                "active",
+                true,
+                true,
+                true,
+                Map.of("tenant_id", "7", "user_id", "3", "product_id", "11"),
+                "pi_1",
+                false,
+                "paid",
+                true
+        );
+        when(stripeOperations.parseWebhook("{}", "sig")).thenReturn(payload);
+        when(processedWebhookEventRepository.insertIfAbsent(
+                        "evt_rebind_cancel_fail", "checkout.session.completed", "acct_1"))
+                .thenReturn(1);
+        TenantStripeAccount account = account(7L, "acct_1");
+        when(stripeConnectService.findByStripeAccountId("acct_1")).thenReturn(account);
+        SubscriptionProduct product = new SubscriptionProduct();
+        product.setId(11L);
+        when(subscriptionProductRepository.findByIdAndTenantId(11L, 7L)).thenReturn(Optional.of(product));
+        when(stripeSubscriptionSyncService.upsertStripeSubscription(
+                7L,
+                3L,
+                11L,
+                "sub_orphan",
+                "cus_1",
+                SubscriptionStatus.ACTIVE,
+                Instant.parse("2026-09-01T00:00:00Z"),
+                "pi_1",
+                false
+        )).thenThrow(new StripeSubscriptionRebindRefusedException(7L, 99L, "sub_old", "sub_orphan"));
+        when(stripeOperations.isConfigured()).thenReturn(true);
+        doThrow(new IllegalStateException("stripe down"))
+                .when(stripeOperations)
+                .cancelSubscription("acct_1", "sub_orphan");
+
+        assertThatThrownBy(() -> service.applyParsedEvent(service.parseAndValidate("{}", "sig")))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("stripe down");
+
+        verify(processedWebhookEventRepository).deleteByEventId("evt_rebind_cancel_fail");
     }
 
     private static TenantStripeAccount account(Long tenantId, String stripeAccountId) {

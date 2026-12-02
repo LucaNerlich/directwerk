@@ -5,6 +5,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -14,6 +16,7 @@ import de.pnnit.directwerk.modules.core.authorization.ContentEntityType;
 import de.pnnit.directwerk.modules.core.audit.PlatformAuditService;
 import de.pnnit.directwerk.modules.core.authorization.ContentOperation;
 import de.pnnit.directwerk.modules.core.authorization.RestrictionScope;
+import de.pnnit.directwerk.modules.core.content.PublicationSort;
 import de.pnnit.directwerk.modules.core.entity.Role;
 import de.pnnit.directwerk.modules.core.entity.Tenant;
 import de.pnnit.directwerk.modules.core.exception.ContentAccessDeniedException;
@@ -22,14 +25,18 @@ import de.pnnit.directwerk.modules.core.repository.TenantRepository;
 import de.pnnit.directwerk.modules.core.service.MembershipPermissionService;
 import de.pnnit.directwerk.modules.core.repository.MembershipPermissionOverrideRepository;
 import de.pnnit.directwerk.modules.digital.api.EpisodeMediaApi;
+import de.pnnit.directwerk.modules.digital.entity.AccessPolicy;
+import de.pnnit.directwerk.modules.digital.entity.AssetVisibility;
 import de.pnnit.directwerk.modules.digital.entity.MediaAsset;
 import de.pnnit.directwerk.modules.digital.service.CategoryService;
 import de.pnnit.directwerk.modules.digital.service.HtmlSanitizer;
 import de.pnnit.directwerk.modules.podcast.entity.Episode;
 import de.pnnit.directwerk.modules.podcast.entity.EpisodeStatus;
 import de.pnnit.directwerk.modules.podcast.exception.EpisodeNotFoundException;
+import de.pnnit.directwerk.modules.podcast.exception.EpisodeValidationException;
 import de.pnnit.directwerk.modules.podcast.job.RssFeedRefreshJobProducer;
 import de.pnnit.directwerk.modules.podcast.repository.EpisodeRepository;
+import de.pnnit.directwerk.modules.search.SearchIndex;
 import de.pnnit.directwerk.modules.podcast.repository.FormatRepository;
 import de.pnnit.directwerk.security.DirectwerkUserPrincipal;
 import java.util.Arrays;
@@ -39,8 +46,10 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Pageable;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -104,7 +113,8 @@ class EpisodeServiceTest {
                 rssFeedRefreshScheduler,
                 new MembershipPermissionService(
                         overrideRepository, tenantMembershipRepository, tenantRepository,
-                        platformAuditService)
+                        platformAuditService),
+                SearchIndex.NOOP
         );
         authenticate(5L, Role.EDITOR);
     }
@@ -112,6 +122,42 @@ class EpisodeServiceTest {
     @AfterEach
     void clearAuthentication() {
         SecurityContextHolder.clearContext();
+    }
+
+    @Test
+    void listEpisodesPassesTrueRowOffsetToRepository() {
+        when(episodeRepository.searchIdsByTenantId(eq(TENANT_ID), eq(0L), eq(""), any(Pageable.class)))
+                .thenReturn(List.of());
+
+        episodeService.listEpisodes(TENANT_ID, null, null, 100, 50, PublicationSort.CREATED);
+
+        ArgumentCaptor<Pageable> pageable = ArgumentCaptor.forClass(Pageable.class);
+        verify(episodeRepository).searchIdsByTenantId(eq(TENANT_ID), eq(0L), eq(""), pageable.capture());
+        assertThat(pageable.getValue().getOffset()).isEqualTo(50);
+        assertThat(pageable.getValue().getPageSize()).isEqualTo(100);
+        assertThat(pageable.getValue().getSort().getOrderFor("createdAt")).isNotNull();
+    }
+
+    @Test
+    void listEpisodesAppliesRequestedSort() {
+        when(episodeRepository.searchIdsByTenantId(eq(TENANT_ID), eq(0L), eq(""), any(Pageable.class)))
+                .thenReturn(List.of());
+
+        episodeService.listEpisodes(TENANT_ID, null, null, 100, 0, PublicationSort.TITLE);
+
+        ArgumentCaptor<Pageable> pageable = ArgumentCaptor.forClass(Pageable.class);
+        verify(episodeRepository).searchIdsByTenantId(eq(TENANT_ID), eq(0L), eq(""), pageable.capture());
+        assertThat(pageable.getValue().getSort().getOrderFor("title")).isNotNull();
+    }
+
+    @Test
+    void listEpisodesNormalisesBlankSearchToNoFilter() {
+        when(episodeRepository.searchIdsByTenantId(eq(TENANT_ID), eq(0L), eq(""), any(Pageable.class)))
+                .thenReturn(List.of());
+
+        episodeService.listEpisodes(TENANT_ID, null, "   ", 100, 0, PublicationSort.CREATED);
+
+        verify(episodeRepository).searchIdsByTenantId(eq(TENANT_ID), eq(0L), eq(""), any(Pageable.class));
     }
 
     @Test
@@ -203,10 +249,37 @@ class EpisodeServiceTest {
                 null,
                 null,
                 null,
-                true
+                true,
+                null
         );
 
         assertThat(updated.getCoverAsset()).isNull();
+        verify(episodeRepository).save(draft);
+    }
+
+    @Test
+    void updateDraftCanClearEpisodeNumber() {
+        Episode draft = episode(EpisodeStatus.DRAFT);
+        draft.setEpisodeNumber(7);
+        when(episodeRepository.findByIdAndTenantId(EPISODE_ID, TENANT_ID)).thenReturn(Optional.of(draft));
+        when(episodeRepository.save(draft)).thenReturn(draft);
+
+        Episode updated = episodeService.updateDraft(
+                TENANT_ID,
+                EPISODE_ID,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                true
+        );
+
+        assertThat(updated.getEpisodeNumber()).isNull();
         verify(episodeRepository).save(draft);
     }
 
@@ -232,7 +305,7 @@ class EpisodeServiceTest {
         authenticate(5L, Role.EDITOR);
 
         assertThatThrownBy(() -> episodeService.updateDraft(
-                        TENANT_ID, EPISODE_ID, null, null, null, null, null, null, null, null, null))
+                        TENANT_ID, EPISODE_ID, null, null, null, null, null, null, null, null, null, null))
                 .isInstanceOf(ContentAccessDeniedException.class)
                 .extracting(ex -> ((ContentAccessDeniedException) ex).getCode())
                 .isEqualTo(ContentAccessDeniedException.NOT_CONTENT_OWNER);
@@ -249,7 +322,7 @@ class EpisodeServiceTest {
                 override(ContentEntityType.EPISODE, ContentOperation.UPDATE, RestrictionScope.OTHERS_ONLY)));
         authenticate(5L, Role.EDITOR);
 
-        episodeService.updateDraft(TENANT_ID, EPISODE_ID, null, null, null, null, null, null, null, null, null);
+        episodeService.updateDraft(TENANT_ID, EPISODE_ID, null, null, null, null, null, null, null, null, null, null);
 
         verify(episodeRepository).save(draft);
     }
@@ -281,6 +354,96 @@ class EpisodeServiceTest {
 
         verify(episodeRepository).delete(draft);
         verify(overrideRepository, never()).findByTenantIdAndUserId(anyLong(), anyLong());
+    }
+
+    @Test
+    void bulkDeleteWithAnUnknownLaterIdDemotesNothing() {
+        Episode published = episode(EpisodeStatus.PUBLISHED);
+        MediaAsset audio = new MediaAsset();
+        audio.setId(77L);
+        audio.setVisibility(AssetVisibility.PUBLIC);
+        published.setAudioAsset(audio);
+        when(episodeRepository.findByIdAndTenantId(EPISODE_ID, TENANT_ID)).thenReturn(Optional.of(published));
+        when(episodeRepository.findByIdAndTenantId(99L, TENANT_ID)).thenReturn(Optional.empty());
+        authenticate(5L, Role.TENANT_ADMIN);
+
+        assertThatThrownBy(() -> episodeService.bulkDelete(TENANT_ID, List.of(EPISODE_ID, 99L)))
+                .isInstanceOf(de.pnnit.directwerk.modules.podcast.exception.EpisodeNotFoundException.class);
+        verify(episodeMediaApi, never()).demoteToPrivate(77L);
+        verify(episodeRepository, never()).delete(published);
+    }
+
+    @Test
+    void deletingAPublishedEpisodeDemotesItsPromotedAudio() {
+        Episode published = episode(EpisodeStatus.PUBLISHED);
+        MediaAsset audio = new MediaAsset();
+        audio.setId(77L);
+        audio.setVisibility(AssetVisibility.PUBLIC);
+        published.setAudioAsset(audio);
+        when(episodeRepository.findByIdAndTenantId(EPISODE_ID, TENANT_ID)).thenReturn(Optional.of(published));
+        authenticate(5L, Role.TENANT_ADMIN);
+
+        episodeService.deleteEpisode(TENANT_ID, EPISODE_ID);
+
+        verify(episodeMediaApi).demoteToPrivate(77L);
+    }
+
+    @Test
+    void demotingPublicAudioRepointsTheEpisodeToThePrivateAsset() {
+        Episode published = episode(EpisodeStatus.PUBLISHED);
+        published.setAccessPolicy(AccessPolicy.PAID);
+        MediaAsset publicAudio = new MediaAsset();
+        publicAudio.setId(77L);
+        publicAudio.setVisibility(AssetVisibility.PUBLIC);
+        published.setAudioAsset(publicAudio);
+        MediaAsset privateAudio = new MediaAsset();
+        privateAudio.setId(77L);
+        privateAudio.setVisibility(AssetVisibility.PRIVATE);
+        when(episodeRepository.findByIdAndTenantId(EPISODE_ID, TENANT_ID)).thenReturn(Optional.of(published));
+        when(episodeMediaApi.requireReadyAudio(77L)).thenReturn(publicAudio);
+        when(episodeMediaApi.demoteToPrivate(77L)).thenReturn(privateAudio);
+        when(episodeRepository.save(published)).thenReturn(published);
+        authenticate(5L, Role.TENANT_ADMIN);
+
+        Episode updated = episodeService.demoteAudio(TENANT_ID, EPISODE_ID);
+
+        assertThat(updated.getAudioAsset().getVisibility()).isEqualTo(AssetVisibility.PRIVATE);
+        verify(episodeMediaApi).demoteToPrivate(77L);
+    }
+
+    @Test
+    void demotingFreeEpisodeAudioIsRejected() {
+        Episode published = episode(EpisodeStatus.PUBLISHED);
+        published.setAccessPolicy(AccessPolicy.FREE);
+        MediaAsset publicAudio = new MediaAsset();
+        publicAudio.setId(77L);
+        publicAudio.setVisibility(AssetVisibility.PUBLIC);
+        published.setAudioAsset(publicAudio);
+        when(episodeRepository.findByIdAndTenantId(EPISODE_ID, TENANT_ID)).thenReturn(Optional.of(published));
+        authenticate(5L, Role.TENANT_ADMIN);
+
+        assertThatThrownBy(() -> episodeService.demoteAudio(TENANT_ID, EPISODE_ID))
+                .isInstanceOf(EpisodeValidationException.class)
+                .hasMessageContaining("FREE");
+        verify(episodeMediaApi, never()).demoteToPrivate(77L);
+    }
+
+    @Test
+    void demotingAlreadyPrivateAudioLeavesTheAssetAlone() {
+        Episode draft = episode(EpisodeStatus.DRAFT);
+        draft.setAccessPolicy(AccessPolicy.PAID);
+        MediaAsset privateAudio = new MediaAsset();
+        privateAudio.setId(77L);
+        privateAudio.setVisibility(AssetVisibility.PRIVATE);
+        draft.setAudioAsset(privateAudio);
+        when(episodeRepository.findByIdAndTenantId(EPISODE_ID, TENANT_ID)).thenReturn(Optional.of(draft));
+        when(episodeMediaApi.requireReadyAudio(77L)).thenReturn(privateAudio);
+        authenticate(5L, Role.TENANT_ADMIN);
+
+        episodeService.demoteAudio(TENANT_ID, EPISODE_ID);
+
+        verify(episodeMediaApi, never()).demoteToPrivate(anyLong());
+        verify(episodeRepository, never()).save(any());
     }
 
     private static void authenticate(Long userId, Role... roles) {

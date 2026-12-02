@@ -3,18 +3,21 @@ package de.pnnit.directwerk.modules.core.service;
 import de.pnnit.directwerk.modules.core.entity.MembershipStatus;
 import de.pnnit.directwerk.modules.core.entity.Role;
 import de.pnnit.directwerk.modules.core.entity.Tenant;
+import de.pnnit.directwerk.modules.core.entity.TenantBranding;
 import de.pnnit.directwerk.modules.core.entity.TenantDomain;
 import de.pnnit.directwerk.modules.core.entity.TenantMembership;
 import de.pnnit.directwerk.modules.core.entity.User;
 import de.pnnit.directwerk.modules.core.entity.UserStatus;
+import de.pnnit.directwerk.modules.core.repository.TenantBrandingRepository;
 import de.pnnit.directwerk.modules.core.repository.TenantDomainRepository;
 import de.pnnit.directwerk.modules.core.repository.TenantMembershipRepository;
 import de.pnnit.directwerk.modules.core.repository.UserRepository;
 import de.pnnit.directwerk.modules.core.util.EmailNormalizer;
-import de.pnnit.directwerk.modules.core.util.PasswordPolicy;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -32,9 +35,16 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class StudioWorkspaceDiscoveryService {
 
+    /**
+     * Sentinel user id used only so missing-email paths still pay the membership
+     * lookup cost before the shared 401 (timing equalization with known users).
+     */
+    static final long MISSING_USER_SENTINEL_ID = -1L;
+
     private final UserRepository userRepository;
     private final TenantMembershipRepository tenantMembershipRepository;
     private final TenantDomainRepository tenantDomainRepository;
+    private final TenantBrandingRepository tenantBrandingRepository;
     private final PasswordEncoder passwordEncoder;
 
     private volatile String missingUserEncodedPassword;
@@ -51,24 +61,25 @@ public class StudioWorkspaceDiscoveryService {
      */
     @Transactional(readOnly = true)
     public List<StudioWorkspaceView> discoverWorkspaces(String email, String password) {
-        PasswordPolicy.validate(password);
-
+        // No policy check here: this verifies an existing credential, and bcrypt still matches
+        // legacy >72-byte hashes on the truncating check path (#1102 review).
         Optional<User> user = userRepository.findByEmailIgnoreCase(EmailNormalizer.normalize(email))
                 .filter(found -> found.getStatus() == UserStatus.ACTIVE);
 
         String hashToVerify = user.map(User::getPasswordHash).orElseGet(this::missingUserEncodedPassword);
         boolean passwordMatches = passwordEncoder.matches(password, hashToVerify);
 
-        if (user.isEmpty()) {
-            throw invalidCredentials();
-        }
+        // Unknown emails still run the membership/domain/branding discovery path
+        // (against a sentinel id that yields no rows) so timing matches known users
+        // before the shared 401.
+        long discoveryUserId = user.map(User::getId).orElse(MISSING_USER_SENTINEL_ID);
 
         List<TenantMembership> memberships = tenantMembershipRepository.findActiveMembershipsByUserId(
-                user.get().getId(),
+                discoveryUserId,
                 MembershipStatus.ACTIVE
         );
 
-        List<StudioWorkspaceView> workspaces = new ArrayList<>();
+        List<EligibleTenant> eligible = new ArrayList<>();
         for (TenantMembership membership : memberships) {
             if (!hasStudioAccess(membership)) {
                 continue;
@@ -81,25 +92,47 @@ public class StudioWorkspaceDiscoveryService {
             if (host.isEmpty()) {
                 continue;
             }
+            eligible.add(new EligibleTenant(tenant, host.get()));
+        }
+
+        Map<Long, TenantBranding> brandingByTenantId = loadBrandingByTenantId(eligible);
+
+        List<StudioWorkspaceView> workspaces = new ArrayList<>(eligible.size());
+        for (EligibleTenant item : eligible) {
+            TenantBranding branding = brandingByTenantId.get(item.tenant().getId());
             workspaces.add(new StudioWorkspaceView(
-                    tenant.getId(),
-                    tenant.getSlug(),
-                    tenant.getName(),
-                    host.get()
+                    item.tenant().getId(),
+                    item.tenant().getSlug(),
+                    item.tenant().getName(),
+                    item.host(),
+                    branding != null ? branding.getFaviconUrl() : null,
+                    branding != null ? branding.getLogoUrl() : null
             ));
         }
 
         workspaces.sort(Comparator.comparing(StudioWorkspaceView::name, String.CASE_INSENSITIVE_ORDER));
 
-        if (!passwordMatches || workspaces.isEmpty()) {
+        if (user.isEmpty() || !passwordMatches || workspaces.isEmpty()) {
             // Same 401 as bad credentials: distinguishing "valid login, no
             // studio access" (403) would let attackers verify guessed passwords.
-            // Active users take the same bounded membership/domain discovery
-            // path regardless of whether the submitted password is correct.
+            // Active users and unknown emails take the same bounded
+            // membership/domain discovery path before this throw.
             throw invalidCredentials();
         }
 
         return workspaces;
+    }
+
+    private Map<Long, TenantBranding> loadBrandingByTenantId(List<EligibleTenant> eligible) {
+        if (eligible.isEmpty()) {
+            return Map.of();
+        }
+        List<Long> tenantIds = eligible.stream().map(item -> item.tenant().getId()).toList();
+        Map<Long, TenantBranding> brandingByTenantId = new HashMap<>();
+        for (TenantBranding branding : tenantBrandingRepository.findByTenantIdIn(tenantIds)) {
+            brandingByTenantId.put(branding.getTenantId(), branding);
+        }
+        return brandingByTenantId;
     }
 
     private static boolean hasStudioAccess(TenantMembership membership) {
@@ -135,6 +168,16 @@ public class StudioWorkspaceDiscoveryService {
         return value;
     }
 
-    public record StudioWorkspaceView(Long tenantId, String slug, String name, String host) {
+    private record EligibleTenant(Tenant tenant, String host) {
+    }
+
+    public record StudioWorkspaceView(
+            Long tenantId,
+            String slug,
+            String name,
+            String host,
+            String faviconUrl,
+            String logoUrl
+    ) {
     }
 }

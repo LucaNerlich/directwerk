@@ -12,10 +12,12 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import de.pnnit.directwerk.modules.digital.entity.AccessPolicy;
+import de.pnnit.directwerk.modules.digital.exception.UploadValidationException;
 import de.pnnit.directwerk.modules.email.EmailTemplate;
 import de.pnnit.directwerk.modules.email.TransactionalEmailService;
 import de.pnnit.directwerk.modules.podcast.entity.Episode;
 import de.pnnit.directwerk.modules.podcast.exception.RssImportException;
+import de.pnnit.directwerk.modules.podcast.exception.SeriesNotFoundException;
 import de.pnnit.directwerk.modules.podcast.service.PodcastImportService;
 import de.pnnit.directwerk.modules.queue.JobStatus;
 import de.pnnit.directwerk.modules.queue.QueueJob;
@@ -50,11 +52,11 @@ class RssBulkImportJobHandlerTest {
 
     @Test
     void importsNewEpisodesSkipsImportedAndEmailsSummary() {
-        when(podcastImportService.preview("https://example.com/feed.xml")).thenReturn(preview());
+        when(podcastImportService.previewForBulk("https://example.com/feed.xml")).thenReturn(preview());
         when(podcastImportService.importEpisode(any())).thenAnswer(invocation -> new PodcastImportService.ImportedEpisode(
                 mock(Episode.class), false));
         when(podcastImportService.importEpisode(argThat(cmd -> "guid-fails".equals(cmd.guid()))))
-                .thenThrow(new RuntimeException("boom"));
+                .thenThrow(new RssImportException(400, "RSS_ITEM_INVALID", "boom"));
 
         handler.handle(job(new RssBulkImportPayload(
                 3L,
@@ -70,7 +72,7 @@ class RssBulkImportJobHandlerTest {
         )));
 
         var commands = ArgumentCaptor.forClass(PodcastImportService.ImportEpisodeCommand.class);
-        verify(podcastImportService).preview("https://example.com/feed.xml");
+        verify(podcastImportService).previewForBulk("https://example.com/feed.xml");
         verify(podcastImportService, times(2)).importEpisode(commands.capture());
         assertThat(commands.getAllValues())
                 .extracting(PodcastImportService.ImportEpisodeCommand::guid)
@@ -96,8 +98,103 @@ class RssBulkImportJobHandlerTest {
     }
 
     @Test
+    void aMissingSeriesIsCountedInsteadOfAbortingTheRun() {
+        when(podcastImportService.previewForBulk("https://example.com/feed.xml")).thenReturn(preview());
+        when(podcastImportService.importEpisode(any())).thenAnswer(invocation -> {
+            PodcastImportService.ImportEpisodeCommand cmd = invocation.getArgument(0);
+            if ("guid-new".equals(cmd.guid())) {
+                throw new SeriesNotFoundException(3L);
+            }
+            return new PodcastImportService.ImportedEpisode(mock(Episode.class), false);
+        });
+
+        handler.handle(job(new RssBulkImportPayload(
+                3L,
+                "https://example.com/feed.xml",
+                Set.of(),
+                AccessPolicy.FREE,
+                null,
+                true,
+                true,
+                "editor@example.com",
+                "Eddie",
+                7L
+        )));
+
+        verify(emailService).sendFromPayload(
+                any(UUID.class),
+                eq(10L),
+                eq("editor@example.com"),
+                eq(EmailTemplate.RSS_BULK_IMPORT_FINISHED),
+                any()
+        );
+    }
+
+    @Test
+    void unexpectedRuntimeExceptionPropagatesForJobRetry() {
+        when(podcastImportService.previewForBulk("https://example.com/feed.xml")).thenReturn(preview());
+        when(podcastImportService.importEpisode(any()))
+                .thenThrow(new IllegalStateException("storage down"));
+
+        assertThatThrownBy(() -> handler.handle(job(new RssBulkImportPayload(
+                3L,
+                "https://example.com/feed.xml",
+                Set.of(),
+                AccessPolicy.FREE,
+                null,
+                true,
+                true,
+                "editor@example.com",
+                "Eddie",
+                7L
+        )))).isInstanceOf(IllegalStateException.class)
+                .hasMessage("storage down");
+    }
+
+    @Test
+    void aFailingRemoteAssetIsCountedInsteadOfAbortingTheRun() {
+        when(podcastImportService.previewForBulk("https://example.com/feed.xml")).thenReturn(preview());
+        when(podcastImportService.importEpisode(any())).thenAnswer(invocation -> {
+            PodcastImportService.ImportEpisodeCommand cmd = invocation.getArgument(0);
+            if ("guid-new".equals(cmd.guid())) {
+                throw new UploadValidationException("REMOTE_ASSET_FAILED", "Could not stream remote asset");
+            }
+            return new PodcastImportService.ImportedEpisode(mock(Episode.class), false);
+        });
+
+        handler.handle(job(new RssBulkImportPayload(
+                3L,
+                "https://example.com/feed.xml",
+                Set.of(),
+                AccessPolicy.FREE,
+                null,
+                true,
+                true,
+                "editor@example.com",
+                "Eddie",
+                7L
+        )));
+
+        @SuppressWarnings("unchecked")
+        var emailVars = ArgumentCaptor.forClass(Map.class);
+        verify(emailService).sendFromPayload(
+                any(UUID.class),
+                eq(10L),
+                eq("editor@example.com"),
+                eq(EmailTemplate.RSS_BULK_IMPORT_FINISHED),
+                emailVars.capture()
+        );
+        assertThat(emailVars.getValue())
+                .containsEntry("importedCount", "1")
+                .containsEntry("skippedCount", "1")
+                .containsEntry("failedCount", "1");
+    }
+
+    @Test
     void honorsAudioAndImageFlags() {
-        when(podcastImportService.preview("https://example.com/feed.xml")).thenReturn(preview());
+        when(podcastImportService.previewForBulk("https://example.com/feed.xml")).thenReturn(preview());
+        when(podcastImportService.importEpisode(any()))
+                .thenReturn(new PodcastImportService.ImportedEpisode(mock(Episode.class), false));
 
         handler.handle(job(new RssBulkImportPayload(
                 3L,
@@ -128,7 +225,7 @@ class RssBulkImportJobHandlerTest {
     void countsAnEpisodeImportedByAnotherRunAsSkipped() {
         // #747: the summary hardcoded IMPORTED and discarded ImportedEpisode.alreadyImported,
         // so a race with another import reported new episodes that were never added.
-        when(podcastImportService.preview("https://example.com/feed.xml")).thenReturn(preview());
+        when(podcastImportService.previewForBulk("https://example.com/feed.xml")).thenReturn(preview());
         when(podcastImportService.importEpisode(any()))
                 .thenAnswer(invocation -> new PodcastImportService.ImportedEpisode(
                         mock(Episode.class), true));
@@ -175,7 +272,7 @@ class RssBulkImportJobHandlerTest {
                 preview().episodes(),
                 true
         );
-        when(podcastImportService.preview("https://example.com/feed.xml")).thenReturn(truncatedPreview);
+        when(podcastImportService.previewForBulk("https://example.com/feed.xml")).thenReturn(truncatedPreview);
 
         assertThatThrownBy(() -> handler.handle(job(new RssBulkImportPayload(
                 3L,
@@ -190,7 +287,7 @@ class RssBulkImportJobHandlerTest {
                 7L
         ))))
                 .isInstanceOf(RssImportException.class)
-                .hasMessageContaining("truncated");
+                .hasMessageContaining("feed has more items");
 
         verify(podcastImportService, never()).importEpisode(any());
         verify(emailService, never()).sendFromPayload(any(), any(), any(), any(), any());
@@ -198,7 +295,7 @@ class RssBulkImportJobHandlerTest {
 
     @Test
     void runsTheImportAsTheRequestingEditorAndRestoresTheContext() {
-        when(podcastImportService.preview("https://example.com/feed.xml")).thenReturn(preview());
+        when(podcastImportService.previewForBulk("https://example.com/feed.xml")).thenReturn(preview());
         List<Long> creatorsSeenDuringImport = new ArrayList<>();
         when(podcastImportService.importEpisode(any())).thenAnswer(invocation -> {
             creatorsSeenDuringImport.add(SecurityUtils.currentUserId());

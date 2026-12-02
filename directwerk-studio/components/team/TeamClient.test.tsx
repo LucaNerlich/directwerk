@@ -1,9 +1,9 @@
 import {fireEvent, screen, waitFor, within} from '@testing-library/react'
 import {renderWithLocale} from '@/lib/i18n/testUtils'
-import {describe, expect, it, vi} from 'vitest'
+import {afterEach, describe, expect, it, vi} from 'vitest'
 
 import TeamClient from '@/components/team/TeamClient'
-import {listTenantUsers, replaceUserRestrictions} from '@/lib/api/tenantSettingsApi'
+import {listTenantUsers, listUserRestrictions, replaceUserRestrictions} from '@/lib/api/tenantSettingsApi'
 import {MeProvider} from '@/lib/auth/MeProvider'
 import type {TenantUser} from '@directwerk/api/types'
 
@@ -25,6 +25,11 @@ vi.mock('@/lib/api/tenantSettingsApi', () => ({
     reactivateTenantUser: vi.fn(),
     listUserRestrictions: vi.fn().mockResolvedValue([]),
     replaceUserRestrictions: vi.fn(),
+}))
+
+const listAllTenantEditorsMock = vi.fn().mockResolvedValue([])
+vi.mock('@/lib/api/listAllTenantEditors', () => ({
+    listAllTenantEditors: (...args: unknown[]) => listAllTenantEditorsMock(...args),
 }))
 
 const admin: TenantUser = {
@@ -61,9 +66,14 @@ function renderTeam() {
     )
 }
 
+afterEach(() => {
+    vi.clearAllMocks()
+})
+
 describe('TeamClient RBAC', () => {
     it('shows the rights section with a member picker for editors', async () => {
         vi.mocked(listTenantUsers).mockResolvedValue(pageOf(admin, editor))
+        listAllTenantEditorsMock.mockResolvedValue([editor])
         renderTeam()
 
         expect(await screen.findByText('Zugriffsrechte')).toBeInTheDocument()
@@ -74,10 +84,12 @@ describe('TeamClient RBAC', () => {
         expect(listTenantUsers).toHaveBeenCalledWith(
             expect.objectContaining({page: 0, size: 50}),
         )
+        expect(listAllTenantEditorsMock).toHaveBeenCalledTimes(1)
     })
 
     it('saves restriction changes for the selected member', async () => {
         vi.mocked(listTenantUsers).mockResolvedValue(pageOf(admin, editor))
+        listAllTenantEditorsMock.mockResolvedValue([editor])
         vi.mocked(replaceUserRestrictions).mockResolvedValue([
             {entityType: 'EPISODE', operation: 'DELETE', scope: 'DENY'},
         ])
@@ -97,6 +109,7 @@ describe('TeamClient RBAC', () => {
 
     it('hides the rights editor when no editors exist', async () => {
         vi.mocked(listTenantUsers).mockResolvedValue(pageOf(admin))
+        listAllTenantEditorsMock.mockResolvedValue([])
         renderTeam()
 
         expect(await screen.findByText('Zugriffsrechte')).toBeInTheDocument()
@@ -106,10 +119,38 @@ describe('TeamClient RBAC', () => {
         expect(within(document.body).queryByLabelText('Folgen: Löschen')).not.toBeInTheDocument()
     })
 
-    it('sends server-side search to the directory endpoint', async () => {
+    it('does not show rights empty-state while editors are still loading', async () => {
+        let resolveEditors!: (users: TenantUser[]) => void
+        listAllTenantEditorsMock.mockReturnValue(
+            new Promise<TenantUser[]>((resolve) => {
+                resolveEditors = resolve
+            }),
+        )
+        vi.mocked(listTenantUsers).mockResolvedValue(pageOf(admin))
+        renderTeam()
+
+        expect(await screen.findByText('Zugriffsrechte')).toBeInTheDocument()
+        expect(screen.queryByText(/Keine aktiven Redakteure vorhanden/)).not.toBeInTheDocument()
+
+        resolveEditors([])
+        expect(
+            await screen.findByText(/Keine aktiven Redakteure vorhanden/),
+        ).toBeInTheDocument()
+    })
+
+    it('sends server-side search to the directory endpoint without re-walking editors', async () => {
         vi.mocked(listTenantUsers).mockResolvedValue(pageOf(admin, editor))
+        listAllTenantEditorsMock.mockResolvedValue([editor])
+        vi.mocked(listUserRestrictions).mockResolvedValue([
+            {entityType: 'ARTICLE', operation: 'PUBLISH', scope: 'DENY'},
+        ])
         renderTeam()
         await screen.findByText('Zugriffsrechte')
+        expect(listAllTenantEditorsMock).toHaveBeenCalledTimes(1)
+
+        const publishRight = await screen.findByLabelText('Beiträge: Veröffentlichen')
+        fireEvent.change(publishRight, {target: {value: 'OWN_ONLY'}})
+        const restrictionCalls = vi.mocked(listUserRestrictions).mock.calls.length
 
         fireEvent.change(screen.getByLabelText('Suchen'), {target: {value: 'editor'}})
 
@@ -118,5 +159,9 @@ describe('TeamClient RBAC', () => {
                 expect.objectContaining({page: 0, size: 50, q: 'editor'}),
             ),
         )
+        expect(listAllTenantEditorsMock).toHaveBeenCalledTimes(1)
+        // A search keystroke must not remount the editor and drop the unsaved right (#1064).
+        expect(vi.mocked(listUserRestrictions).mock.calls.length).toBe(restrictionCalls)
+        expect(screen.getByLabelText('Beiträge: Veröffentlichen')).toHaveValue('OWN_ONLY')
     })
 })

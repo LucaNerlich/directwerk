@@ -20,8 +20,10 @@ import {resolveTenantOrigin} from '@/lib/site/siteOrigin'
 import {SiteConfigProvider} from '@/lib/site/SiteConfigProvider'
 import type {PublicSiteConfig} from '@directwerk/api/types'
 
-// Matches the light `--background` token in `@directwerk/ui/theme.css`.
-const FALLBACK_THEME_COLOR = '#fcfbf8'
+// Matches light / dark `--background` tokens in `@directwerk/ui/theme.css`
+// (`oklch(0.99 0.004 95)` / `oklch(0.21 0.012 70)` → sRGB).
+const FALLBACK_THEME_COLOR_LIGHT = '#fcfcf9'
+const FALLBACK_THEME_COLOR_DARK = '#1c1712'
 
 export function generateStaticParams(): Array<{lang: Locale}> {
     return locales.map((lang) => ({lang}))
@@ -39,8 +41,8 @@ async function resolveTenantSeo(lang: Locale): Promise<{
     config: PublicSiteConfig | null
 }> {
     const dictionary = await getDictionary(lang)
+    const host = await getTenantHost().catch(() => null)
     try {
-        const host = await getTenantHost()
         if (host === null) {
             throw new Error('Tenant host unresolved')
         }
@@ -61,7 +63,9 @@ async function resolveTenantSeo(lang: Locale): Promise<{
         }
     } catch {
         return {
-            origin: 'https://localhost',
+            // The host is already known; a config-fetch failure must not advertise localhost
+            // as the tenant's canonical origin (#1068).
+            origin: resolveTenantOrigin(host),
             title: dictionary.layoutSeo.fallbackTitle,
             description: dictionary.layoutSeo.fallbackDescription,
             primaryColor: null,
@@ -130,7 +134,7 @@ export async function generateMetadata({
             description: seo.description,
             type: 'website',
             locale: ogLocale,
-            url: `/${lang}`,
+            url: './',
         },
         twitter: {
             card: 'summary',
@@ -145,9 +149,17 @@ export async function generateMetadata({
 
 export async function generateViewport(): Promise<Viewport> {
     // Viewport is locale-agnostic; reuse DE SEO fetch for branding color only.
+    // When a tenant primary is set, use it for both schemes (brand chrome).
+    // Otherwise expose the shared light/dark background tokens for browser chrome.
     const seo = await resolveTenantSeo('de')
+    if (seo.primaryColor !== null) {
+        return {themeColor: seo.primaryColor}
+    }
     return {
-        themeColor: seo.primaryColor ?? FALLBACK_THEME_COLOR,
+        themeColor: [
+            {media: '(prefers-color-scheme: light)', color: FALLBACK_THEME_COLOR_LIGHT},
+            {media: '(prefers-color-scheme: dark)', color: FALLBACK_THEME_COLOR_DARK},
+        ],
     }
 }
 
@@ -168,9 +180,9 @@ export default async function LangLayout({
     const dictionary = await getDictionary(lang)
 
     let config: PublicSiteConfig
-    let origin = 'https://localhost'
+    const host = await getTenantHost().catch(() => null)
+    let origin = resolveTenantOrigin(host)
     try {
-        const host = await getTenantHost()
         if (host === null) {
             throw new Error('Tenant host unresolved')
         }
@@ -212,12 +224,14 @@ export default async function LangLayout({
                     primaryHex={primary}
                     secondaryHex={secondary}
                 >
-                    <AuthBootstrap>
-                        <AudioPlayerProvider>
-                            <SiteHeader>{children}</SiteHeader>
-                            <MiniPlayer />
-                        </AudioPlayerProvider>
-                    </AuthBootstrap>
+                    <AudioPlayerProvider>
+                        <SiteHeader>
+                            {/* Gate only the page content: unmounting the shell stopped
+                                playback and blanked the header on protected routes. */}
+                            <AuthBootstrap>{children}</AuthBootstrap>
+                        </SiteHeader>
+                        <MiniPlayer />
+                    </AudioPlayerProvider>
                 </BrandTheme>
             </SiteConfigProvider>
         </LocaleProvider>

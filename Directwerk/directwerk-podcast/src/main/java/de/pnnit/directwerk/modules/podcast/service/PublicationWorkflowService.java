@@ -2,6 +2,7 @@ package de.pnnit.directwerk.modules.podcast.service;
 
 import de.pnnit.directwerk.modules.content.ContentPublishedNotifier;
 import de.pnnit.directwerk.modules.content.ContentType;
+import de.pnnit.directwerk.modules.content.PublicationPhase;
 import de.pnnit.directwerk.modules.content.PublicationTexts;
 import de.pnnit.directwerk.modules.core.RequiresModule;
 import de.pnnit.directwerk.modules.core.authorization.ContentEntityType;
@@ -22,9 +23,13 @@ import de.pnnit.directwerk.modules.podcast.entity.SeriesStatus;
 import de.pnnit.directwerk.modules.podcast.exception.EpisodeValidationException;
 import de.pnnit.directwerk.modules.podcast.job.RssFeedRefreshJobProducer;
 import de.pnnit.directwerk.modules.podcast.repository.EpisodeRepository;
+import de.pnnit.directwerk.modules.search.SearchIndex;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.function.BiConsumer;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -44,6 +49,7 @@ public class PublicationWorkflowService extends PublicationWorkflow<Episode, Epi
     private final HtmlSanitizer htmlSanitizer;
     private final RssFeedRefreshJobProducer rssFeedRefreshScheduler;
     private final ObjectProvider<PublicationWorkflowService> self;
+    private final SearchIndex searchIndex;
 
     public PublicationWorkflowService(
             EpisodeRepository episodeRepository,
@@ -56,9 +62,11 @@ public class PublicationWorkflowService extends PublicationWorkflow<Episode, Epi
             SubscriberNotificationGate notificationGate,
             RssFeedRefreshJobProducer rssFeedRefreshScheduler,
             ObjectProvider<PublicationWorkflowService> self,
-            MembershipPermissionService permissionService
+            MembershipPermissionService permissionService,
+            SearchIndex searchIndex
     ) {
         super(scheduledPublicationExecutor, contentPublishedNotifier, notificationGate, permissionService);
+        this.searchIndex = searchIndex;
         this.episodeRepository = episodeRepository;
         this.episodeService = episodeService;
         this.formatService = formatService;
@@ -88,7 +96,13 @@ public class PublicationWorkflowService extends PublicationWorkflow<Episode, Epi
             boolean notifySubscribers,
             Instant publishedAt
     ) {
-        return publishContent(tenantId, episodeId, notifySubscribers, publishedAt);
+        Episode episode = publishContent(tenantId, episodeId, notifySubscribers, publishedAt);
+        EpisodeSearchIndex.mirror(searchIndex, episode);
+        // Preparing for publish attaches the audio through EpisodeMediaApi, whose bulk
+        // update clears the persistence context. The returned instance is therefore a merge
+        // result with lazy proxies, and controllers map it with open-in-view=false. Reload it
+        // so the response carries the same initialized associations as GET /episodes/{id}.
+        return episodeService.requireEpisode(tenantId, episode.getId());
     }
 
     @Transactional
@@ -112,19 +126,33 @@ public class PublicationWorkflowService extends PublicationWorkflow<Episode, Epi
     @Transactional
     @RequiresModule(PodcastModule.KEY)
     public Episode unpublish(Long tenantId, Long episodeId) {
-        return unpublishContent(tenantId, episodeId, true);
+        Episode episode = unpublishContent(tenantId, episodeId, true);
+        EpisodeSearchIndex.mirror(searchIndex, episode);
+        // Same merge-result problem as publish(): over-unpublishing a working draft attaches
+        // audio and clears the persistence context, and the controller maps outside a session.
+        return episodeService.requireEpisode(tenantId, episode.getId());
     }
 
     @Transactional
     @RequiresModule(PodcastModule.KEY)
     public Episode archive(Long tenantId, Long episodeId) {
-        return archiveContent(tenantId, episodeId);
+        Episode episode = archiveContent(tenantId, episodeId);
+        EpisodeSearchIndex.mirror(searchIndex, episode);
+        return episode;
     }
 
     @Transactional
     @RequiresModule(PodcastModule.KEY)
     public Episode unarchive(Long tenantId, Long episodeId) {
-        return unarchiveContent(tenantId, episodeId);
+        Episode episode = unarchiveContent(tenantId, episodeId);
+        EpisodeSearchIndex.mirror(searchIndex, episode);
+        return episode;
+    }
+
+    @Transactional
+    @RequiresModule(PodcastModule.KEY)
+    public Episode discardWorkingDraft(Long tenantId, Long episodeId) {
+        return discardWorkingDraftContent(tenantId, episodeId);
     }
 
     public int publishDueScheduled() {
@@ -135,6 +163,7 @@ public class PublicationWorkflowService extends PublicationWorkflow<Episode, Epi
     @RequiresModule(PodcastModule.KEY)
     public void publishScheduledEpisode(Long tenantId, Long episodeId) {
         publishScheduledContent(tenantId, episodeId);
+        episodeRepository.findById(episodeId).ifPresent(episode -> EpisodeSearchIndex.mirror(searchIndex, episode));
     }
 
     /**
@@ -150,7 +179,9 @@ public class PublicationWorkflowService extends PublicationWorkflow<Episode, Epi
             boolean notifySubscribers,
             Instant publishedAt
     ) {
-        return bulkPublishContent(tenantId, episodeIds, notifySubscribers, publishedAt);
+        List<Episode> published = bulkPublishContent(tenantId, episodeIds, notifySubscribers, publishedAt);
+        published.forEach(episode -> EpisodeSearchIndex.mirror(searchIndex, episode));
+        return reloadForView(tenantId, published);
     }
 
     /**
@@ -160,7 +191,26 @@ public class PublicationWorkflowService extends PublicationWorkflow<Episode, Epi
     @Transactional
     @RequiresModule(PodcastModule.KEY)
     public List<Episode> bulkUnpublish(Long tenantId, List<Long> episodeIds) {
-        return bulkUnpublishContent(tenantId, episodeIds);
+        List<Episode> unpublished = bulkUnpublishContent(tenantId, episodeIds);
+        unpublished.forEach(episode -> EpisodeSearchIndex.mirror(searchIndex, episode));
+        return reloadForView(tenantId, unpublished);
+    }
+
+    /**
+     * Reloads the mutated entities through the full studio graph. A media attach clears the
+     * persistence context, so the saved instances can be merge results with uninitialized
+     * associations that the controllers map outside a transaction ({@code open-in-view=false}).
+     * Request order is preserved.
+     */
+    private List<Episode> reloadForView(Long tenantId, List<Episode> episodes) {
+        if (episodes.isEmpty()) {
+            return episodes;
+        }
+        Map<Long, Episode> byId = episodeRepository.findPublicByIds(
+                        tenantId, episodes.stream().map(Episode::getId).toList())
+                .stream()
+                .collect(Collectors.toMap(Episode::getId, Function.identity()));
+        return episodes.stream().map(episode -> byId.getOrDefault(episode.getId(), episode)).toList();
     }
 
     @Override
@@ -182,17 +232,12 @@ public class PublicationWorkflowService extends PublicationWorkflow<Episode, Epi
     }
 
     @Override
-    protected Phase phaseOf(EpisodeStatus status) {
-        return switch (status) {
-            case DRAFT -> Phase.DRAFT;
-            case SCHEDULED -> Phase.SCHEDULED;
-            case PUBLISHED -> Phase.PUBLISHED;
-            case ARCHIVED -> Phase.ARCHIVED;
-        };
+    protected PublicationPhase phaseOf(EpisodeStatus status) {
+        return status.phase();
     }
 
     @Override
-    protected EpisodeStatus statusFor(Phase phase) {
+    protected EpisodeStatus statusFor(PublicationPhase phase) {
         return switch (phase) {
             case DRAFT -> EpisodeStatus.DRAFT;
             case SCHEDULED -> EpisodeStatus.SCHEDULED;
@@ -204,6 +249,11 @@ public class PublicationWorkflowService extends PublicationWorkflow<Episode, Epi
     @Override
     protected void requirePermission(ContentOperation operation, Episode episode) {
         permissionService.requireEpisodeAccess(operation, episode.getCreatedBy());
+    }
+
+    @Override
+    protected void applyWorkingDraft(Long tenantId, Episode episode) {
+        episodeService.applyWorkingDraft(tenantId, episode);
     }
 
     @Override
@@ -234,6 +284,10 @@ public class PublicationWorkflowService extends PublicationWorkflow<Episode, Epi
         if (episode.getAccessPolicy() == AccessPolicy.FREE) {
             MediaAsset publicAudio = episodeMediaApi.promoteToPublic(readyAudio.getId());
             episode.setAudioAsset(publicAudio);
+        } else if (readyAudio.getVisibility() == AssetVisibility.PUBLIC) {
+            // Over-publish FREE→PAID (or PAID with a still-public asset) must demote;
+            // unpublish used to be the only path that called demoteToPrivate.
+            episode.setAudioAsset(episodeMediaApi.demoteToPrivate(readyAudio.getId()));
         } else {
             episode.setAudioAsset(readyAudio);
         }
@@ -242,6 +296,24 @@ public class PublicationWorkflowService extends PublicationWorkflow<Episode, Epi
     @Override
     protected void beforeSchedule(Episode episode) {
         requirePublishedSeries(episode);
+        // Evaluate the cheap publish preconditions up front: otherwise the due-time publish
+        // throws, rolls back, leaves the row SCHEDULED with a past date and the worker retries
+        // it every minute forever.
+        if (episode.getTitle() == null || episode.getTitle().isBlank()) {
+            throw new EpisodeValidationException("Episode title is required");
+        }
+        MediaAsset audioAsset = episode.getAudioAsset();
+        if (audioAsset == null || audioAsset.getId() == null) {
+            throw new EpisodeValidationException("Episode audio asset is required");
+        }
+        episodeMediaApi.requireReadyAudio(audioAsset.getId());
+        if (formatService.hasActiveFormats(episode.getTenant().getId()) && episode.getFormats().isEmpty()) {
+            throw new EpisodeValidationException("At least one format is required before publishing");
+        }
+        if (episode.getFormats().stream().anyMatch(format -> !format.isActive())) {
+            throw new EpisodeValidationException(
+                    "Episode has a deactivated format assigned; update formats before publishing");
+        }
     }
 
     /**

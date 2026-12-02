@@ -3,6 +3,7 @@ package de.pnnit.directwerk.modules.subscription.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
@@ -26,12 +27,14 @@ import de.pnnit.directwerk.modules.subscription.repository.SubscriptionRepositor
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.data.domain.Pageable;
 
 @ExtendWith(MockitoExtension.class)
 class SubscriptionServiceTest {
@@ -126,6 +129,28 @@ class SubscriptionServiceTest {
     }
 
     @Test
+    void grantManualSubscriptionRejectsHybridManualRowWithLiveStripeIds() {
+        mockUserAndMembership();
+        SubscriptionProduct product = product();
+        when(subscriptionProductService.requireProduct(TENANT_ID, PRODUCT_ID)).thenReturn(product);
+        Subscription hybrid = subscription(SubscriptionSource.MANUAL, SubscriptionStatus.ACTIVE);
+        hybrid.setExternalSubscriptionId("sub_hybrid");
+        hybrid.setExternalPaymentId("in_hybrid");
+        when(subscriptionRepository.findByTenantIdAndUserIdAndProductIdForUpdate(TENANT_ID, USER_ID, PRODUCT_ID))
+                .thenReturn(Optional.of(hybrid));
+
+        assertThatThrownBy(() -> service.grantManualSubscription(TENANT_ID, "user@example.com", PRODUCT_ID))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("cancel it before granting manual access");
+
+        assertThat(hybrid.getExternalSubscriptionId()).isEqualTo("sub_hybrid");
+        assertThat(hybrid.getExternalPaymentId()).isEqualTo("in_hybrid");
+        assertThat(hybrid.getSource()).isEqualTo(SubscriptionSource.MANUAL);
+        verify(subscriptionRepository, never()).save(any());
+        verify(eventPublisher, never()).publishEvent(any());
+    }
+
+    @Test
     void revokeSubscriptionCallsTheProviderBeforeTheLocalWrite() {
         Subscription stripe = subscription(SubscriptionSource.STRIPE, SubscriptionStatus.ACTIVE);
         stripe.setId(99L);
@@ -177,6 +202,28 @@ class SubscriptionServiceTest {
         membership.setUser(user);
         membership.setStatus(MembershipStatus.ACTIVE);
         when(tenantMembershipRepository.findByUserIdAndTenantId(USER_ID, TENANT_ID)).thenReturn(Optional.of(membership));
+    }
+
+    @Test
+    void listSubscriptionsBySourcePagesWithTheRequestedOffset() {
+        when(subscriptionRepository.findDetailedByTenantIdAndSource(
+                eq(TENANT_ID), eq(SubscriptionSource.MANUAL), any(), any(Pageable.class)))
+                .thenReturn(java.util.List.of());
+        ArgumentCaptor<Pageable> page = ArgumentCaptor.forClass(Pageable.class);
+
+        service.listSubscriptionsBySource(TENANT_ID, SubscriptionSource.MANUAL, 2, 25);
+
+        verify(subscriptionRepository).findDetailedByTenantIdAndSource(
+                eq(TENANT_ID), eq(SubscriptionSource.MANUAL), any(), page.capture());
+        assertThat(page.getValue().getPageSize()).isEqualTo(25);
+        assertThat(page.getValue().getOffset()).isEqualTo(50);
+    }
+
+    @Test
+    void listSubscriptionsBySourceReturnsNothingForAnOverflowingPage() {
+        assertThat(service.listSubscriptionsBySource(TENANT_ID, SubscriptionSource.MANUAL, 20_000_000, 200))
+                .isEmpty();
+        verify(subscriptionRepository, never()).findDetailedByTenantIdAndSource(any(), any(), any(), any());
     }
 
     private static User user() {

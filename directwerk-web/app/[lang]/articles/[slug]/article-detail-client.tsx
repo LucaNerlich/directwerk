@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import {usePathname} from 'next/navigation'
 import {useSyncExternalStore} from 'react'
 
 import PageHeader from '@directwerk/ui/components/page-header'
@@ -9,7 +10,8 @@ import AccessPolicyBadge from '@/components/AccessPolicyBadge'
 import CatalogMediaThumb from '@/components/CatalogMediaThumb'
 import ContentMetaLine from '@/components/ContentMetaLine'
 import DetailShell, {DetailLockedPanel} from '@/components/DetailShell'
-import {sanitizeContentHtml} from '@/lib/sanitizeContentHtml'
+import {renderContentHtml} from '@/lib/renderContentHtml'
+import {loginHref} from '@/lib/auth/loginHref'
 import {
     getAccessToken,
     subscribeToTokenStore,
@@ -19,8 +21,6 @@ import {
     fetchPublicArticleBySlug,
 } from '@/lib/catalog/articleDetail'
 import {useEntitledDetail} from '@/lib/catalog/useEntitledDetail'
-import {findUnlockProduct, unlockHref} from '@/lib/catalog/unlock'
-import {usePublicProducts} from '@/lib/catalog/usePublicProducts'
 import type {PublicArticle} from '@directwerk/api/types'
 import {formatPublishedAt} from '@/lib/format/dateTime'
 import {useDictionary, useLocale} from '@/lib/i18n/LocaleProvider'
@@ -44,6 +44,7 @@ export default function ArticleDetailClient({
     initialPublicArticle?: PublicArticle | null
 }): React.JSX.Element {
     const lang = useLocale()
+    const pathname = usePathname()
     const {catalog, format} = useDictionary()
     const messages = {
         emptySlug: catalog.articleNotFound,
@@ -57,8 +58,6 @@ export default function ArticleDetailClient({
         readTokenServer,
     )
     const isAuthenticated = accessToken !== null
-    const products = usePublicProducts()
-    const unlockTarget = unlockHref(findUnlockProduct(products), lang)
     const {item: article, status, errorMessage, retry} = useEntitledDetail<PublicArticle>({
         slug,
         initial: initialPublicArticle,
@@ -93,7 +92,6 @@ export default function ArticleDetailClient({
                       }
                     : null
             }
-            unlockHref={unlockTarget}
         >
             {article !== null ? (
                 <article className="max-w-3xl space-y-8">
@@ -138,7 +136,7 @@ export default function ArticleDetailClient({
                                     ) : (
                                         <>
                                             {catalog.lockedArticleDescGuestBefore}
-                                            <Link href={localizedPath(lang, '/login')}>
+                                            <Link href={loginHref(lang, pathname)}>
                                                 {catalog.lockedArticleLoginLink}
                                             </Link>
                                             {catalog.lockedArticleDescGuestAfter}
@@ -151,15 +149,14 @@ export default function ArticleDetailClient({
                                 </>
                             }
                             isAuthenticated={isAuthenticated}
-                            unlockHref={unlockTarget}
                         />
                     ) : article.body !== null && article.body.length > 0 ? (
                         <div
                             className="content-prose"
-                            // Defense-in-depth: the API sanitizes on write, but
-                            // stored HTML is re-sanitized here so a compromised
-                            // or bypassed record cannot XSS the public site.
-                            dangerouslySetInnerHTML={{__html: sanitizeContentHtml(article.body)}}
+                            // TipTap stores HTML; MCP/Markdown imports often store
+                            // CommonMark (sometimes OWASP-escaped). renderContentHtml
+                            // converts MD when needed, then re-sanitizes.
+                            dangerouslySetInnerHTML={{__html: renderContentHtml(article.body)}}
                         />
                     ) : (
                         <p className="text-sm text-muted-foreground">

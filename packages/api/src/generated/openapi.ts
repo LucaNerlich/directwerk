@@ -100,6 +100,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/tenant/contact-email": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getContactEmail"];
+        put: operations["updateContactEmail"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/tenant/branding": {
         parameters: {
             query?: never;
@@ -551,7 +567,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * List subscriptions by billing source
+         * @description Newest first. The default MANUAL source feeds the studio grants page.
+         */
+        get: operations["listSubscriptions"];
         put?: never;
         post: operations["grantSubscription"];
         delete?: never;
@@ -650,6 +670,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["verifyDomain"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tenant/api-keys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listApiKeys"];
+        put?: never;
+        post: operations["createApiKey"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1392,6 +1428,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/episodes/{episodeId}/notify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send or retry subscriber notification for a published episode
+         * @description Clears the one-shot claim when needed and enqueues content-notify. Per-recipient markers still suppress duplicate addresses. Rejects in-flight jobs.
+         */
+        post: operations["notifySubscribers"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/episodes/{episodeId}/discard-draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Discard working draft
+         * @description Clears the draft-over-publish overlay on a PUBLISHED episode. Live columns stay unchanged; the public page and feeds are unaffected.
+         */
+        post: operations["discardWorkingDraft"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/episodes/{episodeId}/cancel-schedule": {
         parameters: {
             query?: never;
@@ -1418,6 +1494,26 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["attachAudio"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/episodes/{episodeId}/audio/demote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Demote the episode's audio to private
+         * @description Repairs an episode whose audio was uploaded as PUBLIC for a PAID show: the asset moves to the private prefix and stays attached to the same episode. Idempotent when the audio is already private; rejected for FREE episodes.
+         */
+        post: operations["demoteAudio"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1766,6 +1862,46 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["publish_2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/articles/{articleId}/notify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send or retry subscriber notification for a published article
+         * @description Clears the one-shot claim when needed and enqueues content-notify. Requires at least one ACTIVE attached list.
+         */
+        post: operations["notifySubscribers_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/articles/{articleId}/discard-draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Discard working draft
+         * @description Clears the draft-over-publish overlay on a PUBLISHED article. Live columns stay unchanged; the public page is unaffected.
+         */
+        post: operations["discardWorkingDraft_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2424,6 +2560,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/search-documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listSearchDocuments"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/public/products": {
         parameters: {
             query?: never;
@@ -2863,7 +3015,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["listSubscriptions"];
+        get: operations["listSubscriptions_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3164,6 +3316,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/episodes/{episodeId}/notify-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Notify preview for an episode
+         * @description Estimated opted-in recipients, last email_notified_at, and content-notify job status. EMAIL_NOTIFY gated via notifyAvailable; used by studio publish checkbox.
+         */
+        get: operations["notifyPreview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/articles/{articleId}/notify-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Notify preview for an article
+         * @description Deduped ACTIVE-list recipient estimate, last email_notified_at, and content-notify job status.
+         */
+        get: operations["notifyPreview_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/articles/import/assets/{assetId}": {
         parameters: {
             query?: never;
@@ -3191,6 +3383,22 @@ export interface paths {
         put?: never;
         post?: never;
         delete: operations["revokeSubscription"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tenant/api-keys/{keyId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["revokeApiKey"];
         options?: never;
         head?: never;
         patch?: never;
@@ -3460,6 +3668,22 @@ export interface components {
             /** Format: date-time */
             updatedAt?: string;
         };
+        ContactEmailUpdateRequest: {
+            contactEmail: string;
+        };
+        ContactEmailView: {
+            contactEmail?: string;
+        };
+        ResponseContactEmailView: {
+            /** Format: int32 */
+            statusCode?: number;
+            statusMessage?: string;
+            data?: components["schemas"]["ContactEmailView"];
+            errors?: components["schemas"]["ErrorDetail"][];
+            metadata?: {
+                [key: string]: unknown;
+            };
+        };
         BrandingUpdateRequest: {
             siteTitle?: string;
             primaryColor?: string;
@@ -3567,6 +3791,7 @@ export interface components {
             createdAt?: string;
             /** Format: date-time */
             updatedAt?: string;
+            availableActions?: ("EDIT" | "PUBLISH" | "SCHEDULE" | "CANCEL_SCHEDULE" | "UNPUBLISH" | "ARCHIVE" | "UNARCHIVE" | "DISCARD_DRAFT" | "NOTIFY" | "DELETE")[];
         };
         UpdateUploadLimitsRequest: {
             /** Format: int64 */
@@ -3789,6 +4014,8 @@ export interface components {
             /** Format: int32 */
             requiredLevelSortOrder?: number;
             clearCoverAsset?: boolean;
+            /** @description Remove the episode number; takes precedence over episodeNumber */
+            clearEpisodeNumber?: boolean;
         };
         CategoryView: {
             /** Format: int64 */
@@ -3825,6 +4052,8 @@ export interface components {
             publishedAt?: string;
             /** Format: date-time */
             scheduledAt?: string;
+            /** Format: date-time */
+            emailNotifiedAt?: string;
             formats?: components["schemas"]["FormatView"][];
             categories?: components["schemas"]["CategoryView"][];
             /** Format: int64 */
@@ -3833,6 +4062,8 @@ export interface components {
             createdAt?: string;
             /** Format: date-time */
             updatedAt?: string;
+            hasWorkingDraft?: boolean;
+            availableActions?: ("EDIT" | "PUBLISH" | "SCHEDULE" | "CANCEL_SCHEDULE" | "UNPUBLISH" | "ARCHIVE" | "UNARCHIVE" | "DISCARD_DRAFT" | "NOTIFY" | "DELETE")[];
         };
         ResponseEpisodeView: {
             /** Format: int32 */
@@ -3888,6 +4119,7 @@ export interface components {
             createdAt?: string;
             /** Format: date-time */
             updatedAt?: string;
+            availableActions?: ("EDIT" | "PUBLISH" | "SCHEDULE" | "CANCEL_SCHEDULE" | "UNPUBLISH" | "ARCHIVE" | "UNARCHIVE" | "DISCARD_DRAFT" | "NOTIFY" | "DELETE")[];
         };
         ResponseDigitalPublicationView: {
             /** Format: int32 */
@@ -3941,6 +4173,7 @@ export interface components {
             seoDescription?: string;
             /** Format: int64 */
             heroAssetId?: number;
+            heroImageUrl?: string;
             accessPolicy?: string;
             /** Format: int32 */
             requiredLevelSortOrder?: number;
@@ -3949,6 +4182,8 @@ export interface components {
             publishedAt?: string;
             /** Format: date-time */
             scheduledAt?: string;
+            /** Format: date-time */
+            emailNotifiedAt?: string;
             categories?: components["schemas"]["CategoryView"][];
             newsletterLists?: components["schemas"]["NewsletterListTag"][];
             /** Format: int64 */
@@ -3957,6 +4192,8 @@ export interface components {
             createdAt?: string;
             /** Format: date-time */
             updatedAt?: string;
+            hasWorkingDraft?: boolean;
+            availableActions?: ("EDIT" | "PUBLISH" | "SCHEDULE" | "CANCEL_SCHEDULE" | "UNPUBLISH" | "ARCHIVE" | "UNARCHIVE" | "DISCARD_DRAFT" | "NOTIFY" | "DELETE")[];
         };
         NewsletterListTag: {
             /** Format: int64 */
@@ -4057,6 +4294,7 @@ export interface components {
             productTitle?: string;
             status?: string;
             source?: string;
+            externalSubscriptionId?: string;
         };
         OnboardRequest: {
             returnUrl?: string;
@@ -4125,6 +4363,36 @@ export interface components {
             statusCode?: number;
             statusMessage?: string;
             data?: components["schemas"]["DomainView"];
+            errors?: components["schemas"]["ErrorDetail"][];
+            metadata?: {
+                [key: string]: unknown;
+            };
+        };
+        CreateApiKeyRequest: {
+            name: string;
+            scopes: string[];
+        };
+        CreatedApiKeyView: {
+            /** Format: int64 */
+            id?: number;
+            name?: string;
+            prefix?: string;
+            scopes?: string[];
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            lastUsedAt?: string;
+            /** Format: date-time */
+            expiresAt?: string;
+            /** Format: date-time */
+            revokedAt?: string;
+            secret?: string;
+        };
+        ResponseCreatedApiKeyView: {
+            /** Format: int32 */
+            statusCode?: number;
+            statusMessage?: string;
+            data?: components["schemas"]["CreatedApiKeyView"];
             errors?: components["schemas"]["ErrorDetail"][];
             metadata?: {
                 [key: string]: unknown;
@@ -4350,6 +4618,7 @@ export interface components {
             primaryDomain?: string;
             domains?: components["schemas"]["TenantDomainView"][];
             uploadLimits?: components["schemas"]["TenantUploadLimits"];
+            contactEmail?: string;
         };
         TenantDomainView: {
             host?: string;
@@ -4474,7 +4743,10 @@ export interface components {
         FailJobRequest: {
             worker: string;
             error: string;
-            /** Format: int64 */
+            /**
+             * Format: int64
+             * @description Base retry delay in seconds; the queue doubles it per attempt up to the configured ceiling.
+             */
             retryDelaySeconds?: number;
         };
         CompleteJobRequest: {
@@ -4696,6 +4968,8 @@ export interface components {
             slug?: string;
             name?: string;
             host?: string;
+            faviconUrl?: string;
+            logoUrl?: string;
         };
         StudioWorkspacesResponse: {
             workspaces?: components["schemas"]["StudioWorkspaceResponse"][];
@@ -4826,6 +5100,7 @@ export interface components {
         UpdateTenantRequest: {
             name?: string;
             slug?: string;
+            contactEmail?: string;
         };
         UpdateTenantUserRoleRequest: {
             role: string;
@@ -4873,6 +5148,16 @@ export interface components {
             statusCode?: number;
             statusMessage?: string;
             data?: components["schemas"]["EffectiveRightsView"];
+            errors?: components["schemas"]["ErrorDetail"][];
+            metadata?: {
+                [key: string]: unknown;
+            };
+        };
+        ResponseListSubscriptionView: {
+            /** Format: int32 */
+            statusCode?: number;
+            statusMessage?: string;
+            data?: components["schemas"]["SubscriptionView"][];
             errors?: components["schemas"]["ErrorDetail"][];
             metadata?: {
                 [key: string]: unknown;
@@ -5099,8 +5384,13 @@ export interface components {
             incompleteSubscriptions?: number;
             /** Format: int64 */
             totalMemberships?: number;
-            /** Format: int32 */
+            monthlyTotals?: components["schemas"]["MonthlyTotal"][];
+            /**
+             * Format: int32
+             * @deprecated
+             */
             estimatedMonthlyCents?: number;
+            /** @deprecated */
             currency?: string;
         };
         MembershipRow: {
@@ -5120,6 +5410,11 @@ export interface components {
             /** Format: date-time */
             endsAt?: string;
             externalSubscriptionId?: string;
+        };
+        MonthlyTotal: {
+            currency?: string;
+            /** Format: int32 */
+            amountCents?: number;
         };
         ResponseBillingDashboard: {
             /** Format: int32 */
@@ -5144,6 +5439,31 @@ export interface components {
             statusCode?: number;
             statusMessage?: string;
             data?: components["schemas"]["ArticleFeedAdminView"][];
+            errors?: components["schemas"]["ErrorDetail"][];
+            metadata?: {
+                [key: string]: unknown;
+            };
+        };
+        ApiKeyView: {
+            /** Format: int64 */
+            id?: number;
+            name?: string;
+            prefix?: string;
+            scopes?: string[];
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            lastUsedAt?: string;
+            /** Format: date-time */
+            expiresAt?: string;
+            /** Format: date-time */
+            revokedAt?: string;
+        };
+        ResponseListApiKeyView: {
+            /** Format: int32 */
+            statusCode?: number;
+            statusMessage?: string;
+            data?: components["schemas"]["ApiKeyView"][];
             errors?: components["schemas"]["ErrorDetail"][];
             metadata?: {
                 [key: string]: unknown;
@@ -5266,6 +5586,25 @@ export interface components {
             statusCode?: number;
             statusMessage?: string;
             data?: components["schemas"]["PublicSeriesView"][];
+            errors?: components["schemas"]["ErrorDetail"][];
+            metadata?: {
+                [key: string]: unknown;
+            };
+        };
+        PublicSearchDocumentView: {
+            kind?: string;
+            title?: string;
+            slug?: string;
+            excerpt?: string;
+            plainText?: string;
+            hrefPath?: string;
+            access?: string;
+        };
+        ResponseListPublicSearchDocumentView: {
+            /** Format: int32 */
+            statusCode?: number;
+            statusMessage?: string;
+            data?: components["schemas"]["PublicSearchDocumentView"][];
             errors?: components["schemas"]["ErrorDetail"][];
             metadata?: {
                 [key: string]: unknown;
@@ -5757,16 +6096,6 @@ export interface components {
                 [key: string]: unknown;
             };
         };
-        ResponseListSubscriptionView: {
-            /** Format: int32 */
-            statusCode?: number;
-            statusMessage?: string;
-            data?: components["schemas"]["SubscriptionView"][];
-            errors?: components["schemas"]["ErrorDetail"][];
-            metadata?: {
-                [key: string]: unknown;
-            };
-        };
         ResponseListSubscriberFeedView: {
             /** Format: int32 */
             statusCode?: number;
@@ -5922,6 +6251,28 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        ContentNotifyPreviewView: {
+            /** Format: int64 */
+            estimatedRecipients?: number;
+            /** Format: date-time */
+            emailNotifiedAt?: string;
+            /** Format: uuid */
+            jobId?: string;
+            jobStatus?: string;
+            lastError?: string;
+            notifyAvailable?: boolean;
+            canRetry?: boolean;
+        };
+        ResponseContentNotifyPreviewView: {
+            /** Format: int32 */
+            statusCode?: number;
+            statusMessage?: string;
+            data?: components["schemas"]["ContentNotifyPreviewView"];
+            errors?: components["schemas"]["ErrorDetail"][];
+            metadata?: {
+                [key: string]: unknown;
+            };
+        };
         ResponseListDigitalPublicationView: {
             /** Format: int32 */
             statusCode?: number;
@@ -5937,6 +6288,16 @@ export interface components {
             statusCode?: number;
             statusMessage?: string;
             data?: components["schemas"]["CategoryView"][];
+            errors?: components["schemas"]["ErrorDetail"][];
+            metadata?: {
+                [key: string]: unknown;
+            };
+        };
+        ResponseApiKeyView: {
+            /** Format: int32 */
+            statusCode?: number;
+            statusMessage?: string;
+            data?: components["schemas"]["ApiKeyView"];
             errors?: components["schemas"]["ErrorDetail"][];
             metadata?: {
                 [key: string]: unknown;
@@ -6199,6 +6560,50 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ResponseTemplateView"];
+                };
+            };
+        };
+    };
+    getContactEmail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResponseContactEmailView"];
+                };
+            };
+        };
+    };
+    updateContactEmail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContactEmailUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResponseContactEmailView"];
                 };
             };
         };
@@ -7267,6 +7672,30 @@ export interface operations {
             };
         };
     };
+    listSubscriptions: {
+        parameters: {
+            query?: {
+                source?: "MANUAL" | "SEED" | "STRIPE" | "PATREON" | "IMPORT";
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResponseListSubscriptionView"];
+                };
+            };
+        };
+    };
     grantSubscription: {
         parameters: {
             query?: never;
@@ -7465,6 +7894,50 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ResponseDomainView"];
+                };
+            };
+        };
+    };
+    listApiKeys: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResponseListApiKeyView"];
+                };
+            };
+        };
+    };
+    createApiKey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateApiKeyRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResponseCreatedApiKeyView"];
                 };
             };
         };
@@ -8641,6 +9114,9 @@ export interface operations {
             query?: {
                 limit?: number;
                 offset?: number;
+                sort?: "CREATED" | "PUBLISHED" | "UPDATED" | "TITLE";
+                seriesId?: number;
+                q?: string;
             };
             header?: never;
             path?: never;
@@ -8779,6 +9255,50 @@ export interface operations {
             };
         };
     };
+    notifySubscribers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                episodeId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResponseEpisodeView"];
+                };
+            };
+        };
+    };
+    discardWorkingDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                episodeId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResponseEpisodeView"];
+                };
+            };
+        };
+    };
     cancelSchedule: {
         parameters: {
             query?: never;
@@ -8818,6 +9338,46 @@ export interface operations {
         responses: {
             /** @description OK */
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResponseEpisodeView"];
+                };
+            };
+        };
+    };
+    demoteAudio: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                episodeId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Episode returned with private audio */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResponseEpisodeView"];
+                };
+            };
+            /** @description FREE episode or missing audio (EPISODE_VALIDATION_FAILED) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResponseEpisodeView"];
+                };
+            };
+            /** @description Unknown episode (EPISODE_NOT_FOUND) */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -9318,6 +9878,7 @@ export interface operations {
             query?: {
                 limit?: number;
                 offset?: number;
+                sort?: "CREATED" | "PUBLISHED" | "UPDATED" | "TITLE";
             };
             header?: never;
             path?: never;
@@ -9444,6 +10005,50 @@ export interface operations {
                 "application/json": components["schemas"]["PublishOptionsRequest"];
             };
         };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResponseArticleView"];
+                };
+            };
+        };
+    };
+    notifySubscribers_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                articleId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResponseArticleView"];
+                };
+            };
+        };
+    };
+    discardWorkingDraft_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                articleId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description OK */
             200: {
@@ -10173,7 +10778,10 @@ export interface operations {
     };
     listFeeds_2: {
         parameters: {
-            query?: never;
+            query?: {
+                page?: number;
+                size?: number;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -10313,7 +10921,10 @@ export interface operations {
     };
     listFeeds_3: {
         parameters: {
-            query?: never;
+            query?: {
+                page?: number;
+                size?: number;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -10475,7 +11086,10 @@ export interface operations {
     };
     listSeries_1: {
         parameters: {
-            query?: never;
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -10489,6 +11103,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ResponseListPublicSeriesView"];
+                };
+            };
+        };
+    };
+    listSearchDocuments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResponseListPublicSearchDocumentView"];
                 };
             };
         };
@@ -10577,7 +11211,10 @@ export interface operations {
     };
     listFormats_1: {
         parameters: {
-            query?: never;
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -10599,6 +11236,8 @@ export interface operations {
         parameters: {
             query?: {
                 seriesId?: number;
+                limit?: number;
+                offset?: number;
             };
             header?: never;
             path?: never;
@@ -10681,7 +11320,10 @@ export interface operations {
     };
     listArticles_1: {
         parameters: {
-            query?: never;
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -11080,7 +11722,7 @@ export interface operations {
             };
         };
     };
-    listSubscriptions: {
+    listSubscriptions_1: {
         parameters: {
             query?: {
                 limit?: number;
@@ -11372,7 +12014,10 @@ export interface operations {
     };
     listDownloads: {
         parameters: {
-            query?: never;
+            query?: {
+                offset?: number;
+                limit?: number;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -11496,6 +12141,50 @@ export interface operations {
             };
         };
     };
+    notifyPreview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                episodeId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResponseContentNotifyPreviewView"];
+                };
+            };
+        };
+    };
+    notifyPreview_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                articleId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResponseContentNotifyPreviewView"];
+                };
+            };
+        };
+    };
     getIngestAsset_1: {
         parameters: {
             query?: never;
@@ -11536,6 +12225,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ResponseSubscriptionView"];
+                };
+            };
+        };
+    };
+    revokeApiKey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                keyId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResponseApiKeyView"];
                 };
             };
         };

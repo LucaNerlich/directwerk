@@ -18,12 +18,15 @@ import org.springframework.stereotype.Repository;
 @Repository
 public interface EpisodeRepository extends JpaRepository<Episode, Long> {
 
+    @EntityGraph(attributePaths = {"tenant", "series", "formats", "categories"})
+    List<Episode> findByTenantIdAndIdIn(Long tenantId, Collection<Long> ids);
+
     // Keep graphs complete for open-in-view=false: controllers map series.slug, formats,
     // categories.parent, cover fallback (episode/format/series), and publicCdnUrl needs audioAsset.tenant.slug.
 
     @EntityGraph(attributePaths = {
-            "tenant", "series", "series.coverAsset", "coverAsset", "coverAsset.tenant",
-            "audioAsset", "audioAsset.tenant", "formats", "formats.coverAsset",
+            "tenant", "series", "series.coverAsset", "series.coverAsset.tenant", "coverAsset", "coverAsset.tenant",
+            "audioAsset", "audioAsset.tenant", "formats", "formats.coverAsset", "formats.coverAsset.tenant",
             "categories", "categories.parent"
     })
     List<Episode> findByTenantIdOrderByCreatedAtDescIdDesc(Long tenantId);
@@ -32,17 +35,46 @@ public interface EpisodeRepository extends JpaRepository<Episode, Long> {
      * Paged variant (#310) — bounds the response instead of materialising every row.
      * The graph must match the unpaged sibling: the controller maps series.slug, formats and
      * categories outside the transaction (open-in-view=false) and throws without it (#531).
+     * Ordering comes from the pageable so studio can pick a sort.
      */
     @EntityGraph(attributePaths = {
-            "tenant", "series", "series.coverAsset", "coverAsset", "coverAsset.tenant",
-            "audioAsset", "audioAsset.tenant", "formats", "formats.coverAsset",
+            "tenant", "series", "series.coverAsset", "series.coverAsset.tenant", "coverAsset", "coverAsset.tenant",
+            "audioAsset", "audioAsset.tenant", "formats", "formats.coverAsset", "formats.coverAsset.tenant",
             "categories", "categories.parent"
     })
-    List<Episode> findByTenantIdOrderByCreatedAtDescIdDesc(Long tenantId, Pageable pageable);
+    List<Episode> findByTenantId(Long tenantId, Pageable pageable);
+
+    /**
+     * Studio list with optional series scope and title/slug search. Both filters are
+     * optional so the plain list call keeps its shape; the caller passes a
+     * {@link Pageable} with the requested sort.
+     */
+    /**
+     * Id page for the studio list. Deliberately fetches no collections: with
+     * {@code firstResult/maxResults} Hibernate would apply the limit in memory once
+     * formats/categories are join-fetched (HHH000104). The service loads the graph by id.
+     *
+     * <p>Filters use sentinels ({@code 0} / empty string) rather than NULL: PostgreSQL
+     * cannot infer the type of an untyped NULL bind in {@code :param is null}, which
+     * failed the unfiltered list with a 500 in production.
+     */
+    @Query("""
+            select e.id from Episode e
+            where e.tenant.id = :tenantId
+              and (:seriesId = 0 or e.series.id = :seriesId)
+              and (:q = ''
+                   or lower(e.title) like lower(concat('%', :q, '%')) escape '!'
+                   or lower(e.slug) like lower(concat('%', :q, '%')) escape '!')
+            """)
+    List<Long> searchIdsByTenantId(
+            @Param("tenantId") Long tenantId,
+            @Param("seriesId") Long seriesId,
+            @Param("q") String q,
+            Pageable pageable);
 
     @EntityGraph(attributePaths = {
-            "tenant", "series", "series.coverAsset", "coverAsset", "coverAsset.tenant",
-            "audioAsset", "audioAsset.tenant", "formats", "formats.coverAsset",
+            "tenant", "series", "series.coverAsset", "series.coverAsset.tenant", "coverAsset", "coverAsset.tenant",
+            "audioAsset", "audioAsset.tenant", "formats", "formats.coverAsset", "formats.coverAsset.tenant",
             "categories", "categories.parent"
     })
     List<Episode> findByTenantIdAndStatusAndSeriesStatusOrderByPublishedAtDescIdDesc(
@@ -52,8 +84,8 @@ public interface EpisodeRepository extends JpaRepository<Episode, Long> {
     );
 
     @EntityGraph(attributePaths = {
-            "tenant", "series", "series.coverAsset", "coverAsset", "coverAsset.tenant",
-            "audioAsset", "audioAsset.tenant", "formats", "formats.coverAsset",
+            "tenant", "series", "series.coverAsset", "series.coverAsset.tenant", "coverAsset", "coverAsset.tenant",
+            "audioAsset", "audioAsset.tenant", "formats", "formats.coverAsset", "formats.coverAsset.tenant",
             "categories", "categories.parent"
     })
     List<Episode> findByTenantIdAndSeriesIdAndStatusAndSeriesStatusOrderByPublishedAtDescIdDesc(
@@ -63,23 +95,66 @@ public interface EpisodeRepository extends JpaRepository<Episode, Long> {
             SeriesStatus seriesStatus
     );
 
+    // #1036 review: page the ids in SQL, then load the collection graph without paging so the
+    // public catalog never hydrates the whole tenant corpus.
+    @Query("""
+            select e.id from Episode e
+            where e.tenant.id = :tenantId
+              and e.status = :status
+              and e.series.status = :seriesStatus
+            order by e.publishedAt desc, e.id desc
+            """)
+    List<Long> findPublishedIds(
+            @Param("tenantId") Long tenantId,
+            @Param("status") EpisodeStatus status,
+            @Param("seriesStatus") SeriesStatus seriesStatus,
+            Pageable pageable
+    );
+
+    @Query("""
+            select e.id from Episode e
+            where e.tenant.id = :tenantId
+              and e.series.id = :seriesId
+              and e.status = :status
+              and e.series.status = :seriesStatus
+            order by e.publishedAt desc, e.id desc
+            """)
+    List<Long> findPublishedIdsForSeries(
+            @Param("tenantId") Long tenantId,
+            @Param("seriesId") Long seriesId,
+            @Param("status") EpisodeStatus status,
+            @Param("seriesStatus") SeriesStatus seriesStatus,
+            Pageable pageable
+    );
+
     @EntityGraph(attributePaths = {
-            "tenant", "series", "series.coverAsset", "coverAsset", "coverAsset.tenant",
-            "audioAsset", "audioAsset.tenant", "formats", "formats.coverAsset",
+            "tenant", "series", "series.coverAsset", "series.coverAsset.tenant", "coverAsset", "coverAsset.tenant",
+            "audioAsset", "audioAsset.tenant", "formats", "formats.coverAsset", "formats.coverAsset.tenant",
+            "categories", "categories.parent"
+    })
+    @Query("select e from Episode e where e.tenant.id = :tenantId and e.id in :ids")
+    List<Episode> findPublicByIds(@Param("tenantId") Long tenantId, @Param("ids") Collection<Long> ids);
+
+    @EntityGraph(attributePaths = {
+            "tenant", "series", "series.coverAsset", "series.coverAsset.tenant", "coverAsset", "coverAsset.tenant",
+            "audioAsset", "audioAsset.tenant", "formats", "formats.coverAsset", "formats.coverAsset.tenant",
             "categories", "categories.parent"
     })
     Optional<Episode> findByIdAndTenantId(Long id, Long tenantId);
 
     @EntityGraph(attributePaths = {
-            "tenant", "series", "series.coverAsset", "coverAsset", "coverAsset.tenant",
-            "audioAsset", "audioAsset.tenant", "formats", "formats.coverAsset",
+            "tenant", "series", "series.coverAsset", "series.coverAsset.tenant", "coverAsset", "coverAsset.tenant",
+            "audioAsset", "audioAsset.tenant", "formats", "formats.coverAsset", "formats.coverAsset.tenant",
             "categories", "categories.parent"
     })
     Optional<Episode> findBySeriesIdAndSlugAndTenantId(Long seriesId, String slug, Long tenantId);
 
+    /** Used when a series is published or withdrawn to refresh the search index. */
+    List<Episode> findByTenantIdAndSeriesId(Long tenantId, Long seriesId);
+
     @EntityGraph(attributePaths = {
-            "tenant", "series", "series.coverAsset", "coverAsset", "coverAsset.tenant",
-            "audioAsset", "audioAsset.tenant", "formats", "formats.coverAsset",
+            "tenant", "series", "series.coverAsset", "series.coverAsset.tenant", "coverAsset", "coverAsset.tenant",
+            "audioAsset", "audioAsset.tenant", "formats", "formats.coverAsset", "formats.coverAsset.tenant",
             "categories", "categories.parent"
     })
     Optional<Episode> findByTenantIdAndSlugAndStatusAndSeriesStatus(
@@ -98,8 +173,8 @@ public interface EpisodeRepository extends JpaRepository<Episode, Long> {
     boolean existsByTenantIdAndSlugAndIdNot(Long tenantId, String slug, Long id);
 
     @EntityGraph(attributePaths = {
-            "tenant", "series", "series.coverAsset", "coverAsset", "coverAsset.tenant",
-            "audioAsset", "audioAsset.tenant", "formats", "formats.coverAsset",
+            "tenant", "series", "series.coverAsset", "series.coverAsset.tenant", "coverAsset", "coverAsset.tenant",
+            "audioAsset", "audioAsset.tenant", "formats", "formats.coverAsset", "formats.coverAsset.tenant",
             "categories", "categories.parent"
     })
     Optional<Episode> findByTenantIdAndImportIdentity(Long tenantId, String importIdentity);
@@ -109,9 +184,11 @@ public interface EpisodeRepository extends JpaRepository<Episode, Long> {
 
     long countByTenantId(Long tenantId);
 
+    boolean existsByTenantIdAndIdAndAudioAssetId(Long tenantId, Long id, Long audioAssetId);
+
     @EntityGraph(attributePaths = {
-            "tenant", "series", "series.coverAsset", "coverAsset", "coverAsset.tenant",
-            "audioAsset", "audioAsset.tenant", "formats", "formats.coverAsset",
+            "tenant", "series", "series.coverAsset", "series.coverAsset.tenant", "coverAsset", "coverAsset.tenant",
+            "audioAsset", "audioAsset.tenant", "formats", "formats.coverAsset", "formats.coverAsset.tenant",
             "categories", "categories.parent"
     })
     List<Episode> findByStatusAndScheduledAtLessThanEqualOrderByScheduledAtAscIdAsc(

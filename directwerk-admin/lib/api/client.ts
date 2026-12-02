@@ -4,6 +4,7 @@ import {createAuthedRequest} from '@directwerk/api/client/authedRequest'
 import {platformAdminPolicy} from '@directwerk/api/client/policies'
 import {createPlatformApiCore, parsePaginatedApiEnvelope} from '@directwerk/api/client/platformApiCore'
 import type {
+    DirectoryListPage,
     EffectiveRights,
     JobListPage,
     JobListQuery,
@@ -15,6 +16,7 @@ import type {
     PlatformOverview,
     Tenant,
     TenantListPage,
+    TenantUser,
 } from '@directwerk/api/types'
 import {
     parseEffectiveRightsListEnvelope,
@@ -47,9 +49,12 @@ export async function deletePlatformData<T>(path: string): Promise<T> {
     return platformApi.delete<T>(path)
 }
 
+const EFFECTIVE_RIGHTS_BATCH_SIZE = 200
+
 /**
- * Effective rights for several members in one request (#345). The tenant page needs a row per
- * editor; calling the single-member helper per editor cost one HTTP round trip each.
+ * Effective rights for several members, batched at the API's 200-id cap (#345). The tenant page
+ * needs a row per editor; calling the single-member helper per editor cost one HTTP round trip
+ * each, and one query with more than 200 ids was rejected outright.
  */
 export async function getMembersEffectiveRights(
     tenantId: string,
@@ -58,11 +63,20 @@ export async function getMembersEffectiveRights(
     if (userIds.length === 0) {
         return []
     }
-    return platformApi.getEnvelope(
-        `tenants/${tenantId}/users/effective-rights?userIds=${userIds.join(',')}`,
-        parseEffectiveRightsListEnvelope,
-        'Invalid rights response.',
-    )
+    // The platform proxy caps the query at 200 ids; a 201st editor otherwise made the
+    // whole request 400, which the tenant page rendered as "Rights: unavailable" for all.
+    const results: EffectiveRights[] = []
+    for (let from = 0; from < userIds.length; from += EFFECTIVE_RIGHTS_BATCH_SIZE) {
+        const batch = userIds.slice(from, from + EFFECTIVE_RIGHTS_BATCH_SIZE)
+        results.push(
+            ...(await platformApi.getEnvelope(
+                `tenants/${tenantId}/users/effective-rights?userIds=${batch.join(',')}`,
+                parseEffectiveRightsListEnvelope,
+                'Invalid rights response.',
+            )),
+        )
+    }
+    return results
 }
 
 /**
@@ -87,6 +101,40 @@ export async function getPlatformAdminsPage(
 
     const metadata = isRecord(raw.metadata) ? raw.metadata : {}
     const content = raw.data
+
+    return {
+        content,
+        totalElements:
+            typeof metadata.totalElements === 'number' ? metadata.totalElements : content.length,
+        page: typeof metadata.page === 'number' ? metadata.page : page,
+        size: typeof metadata.size === 'number' ? metadata.size : size,
+    }
+}
+
+/**
+ * One page of a tenant's members with the paging metadata (#1255). `getPlatformData` unwraps
+ * only `data`, so the total has to be read from the raw envelope here.
+ */
+export async function getPlatformTenantUsersPage(
+    tenantId: string,
+    page: number,
+    size: number,
+): Promise<DirectoryListPage<TenantUser>> {
+    const raw = await authedFetch(
+        `/api/proxy/tenants/${tenantId}/users?page=${page}&size=${size}`,
+        {cache: 'no-store'},
+    )
+
+    if (raw === null) {
+        return {content: [], totalElements: 0, page, size}
+    }
+
+    if (!isRecord(raw) || !isRecord(raw.data) || !Array.isArray(raw.data.content)) {
+        throw new Error('Invalid tenant member response from the server.')
+    }
+
+    const metadata = isRecord(raw.metadata) ? raw.metadata : {}
+    const content = raw.data.content as TenantUser[]
 
     return {
         content,

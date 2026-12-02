@@ -27,6 +27,20 @@ public class QueueRepository {
             created_at, updated_at
             """;
 
+    private static final String INSERT_JOB = """
+            INSERT INTO jobs(
+                queue_name, payload, priority, available_at, max_attempts,
+                tenant_id, correlation_id, metadata
+            )
+            VALUES (?, ?::jsonb, ?, COALESCE(CAST(? AS timestamptz), clock_timestamp()), ?,
+                    ?, ?, ?::jsonb)
+            """;
+
+    private static final String COALESCE_ON_QUEUED = """
+            ON CONFLICT (queue_name, correlation_id, tenant_id)
+                WHERE status = 'QUEUED' AND correlation_id IS NOT NULL
+            DO NOTHING""";
+
     private final JdbcTemplate jdbcTemplate;
     private final ObjectMapper objectMapper;
 
@@ -103,26 +117,7 @@ public class QueueRepository {
             String correlationId,
             JsonNode metadata
     ) {
-        return jdbcTemplate.query("""
-                INSERT INTO jobs(
-                    queue_name, payload, priority, available_at, max_attempts,
-                    tenant_id, correlation_id, metadata
-                )
-                VALUES (?, ?::jsonb, ?, COALESCE(CAST(? AS timestamptz), clock_timestamp()), ?,
-                        ?, ?, ?::jsonb)
-                ON CONFLICT (queue_name, correlation_id, tenant_id)
-                    WHERE status = 'QUEUED' AND correlation_id IS NOT NULL
-                DO NOTHING
-                RETURNING %s
-                """.formatted(COLUMNS), this::mapJob,
-                queue,
-                payload.toString(),
-                priority,
-                availableAt == null ? null : OffsetDateTime.ofInstant(availableAt, ZoneOffset.UTC),
-                maxAttempts,
-                tenantId,
-                correlationId,
-                metadata == null ? null : metadata.toString()).stream().findFirst();
+        return insertJob(queue, payload, priority, availableAt, maxAttempts, tenantId, correlationId, metadata, true);
     }
 
     private QueueJob insert(
@@ -135,15 +130,25 @@ public class QueueRepository {
             String correlationId,
             JsonNode metadata
     ) {
-        return jdbcTemplate.queryForObject("""
-                INSERT INTO jobs(
-                    queue_name, payload, priority, available_at, max_attempts,
-                    tenant_id, correlation_id, metadata
-                )
-                VALUES (?, ?::jsonb, ?, COALESCE(CAST(? AS timestamptz), clock_timestamp()), ?,
-                        ?, ?, ?::jsonb)
-                RETURNING %s
-                """.formatted(COLUMNS), this::mapJob,
+        return insertJob(queue, payload, priority, availableAt, maxAttempts, tenantId, correlationId, metadata, false)
+                .orElseThrow(() -> new IllegalStateException("INSERT ... RETURNING produced no job row"));
+    }
+
+    private Optional<QueueJob> insertJob(
+            String queue,
+            JsonNode payload,
+            int priority,
+            Instant availableAt,
+            int maxAttempts,
+            Long tenantId,
+            String correlationId,
+            JsonNode metadata,
+            boolean skipQueuedDuplicate
+    ) {
+        String statement = (INSERT_JOB
+                + (skipQueuedDuplicate ? "\n" + COALESCE_ON_QUEUED : "")
+                + "\nRETURNING %s").formatted(COLUMNS);
+        return jdbcTemplate.query(statement, this::mapJob,
                 queue,
                 payload.toString(),
                 priority,
@@ -151,7 +156,7 @@ public class QueueRepository {
                 maxAttempts,
                 tenantId,
                 correlationId,
-                metadata == null ? null : metadata.toString());
+                metadata == null ? null : metadata.toString()).stream().findFirst();
     }
 
     /** {@code exhausted} fails leases that expired after their last allowed attempt; {@code candidates} then claims from what's left, skipping rows locked by a concurrent claim. */
@@ -226,18 +231,31 @@ public class QueueRepository {
                 .stream().findFirst();
     }
 
+    /**
+     * Fails a claimed job. A coalesced follow-up may already own the single QUEUED slot for this
+     * correlation (jobs_queued_correlation_uidx), so the transition is decided in the same
+     * statement: raising 23505 here would abort the caller's transaction and the retry could not
+     * run (#1009).
+     */
     public Optional<QueueJob> fail(UUID id, String worker, String error, Duration retryDelay) {
         return jdbcTemplate.query("""
-                UPDATE jobs
-                SET status = CASE WHEN attempts >= max_attempts THEN 'FAILED'::job_status
+                UPDATE jobs j
+                SET status = CASE WHEN j.attempts >= j.max_attempts
+                                   OR EXISTS (SELECT 1 FROM jobs sibling
+                                              WHERE sibling.queue_name = j.queue_name
+                                                AND sibling.tenant_id = j.tenant_id
+                                                AND sibling.correlation_id = j.correlation_id
+                                                AND sibling.status = 'QUEUED'
+                                                AND sibling.id <> j.id)
+                                  THEN 'FAILED'::job_status
                                   ELSE 'QUEUED'::job_status END,
                     available_at = clock_timestamp() + (? * interval '1 millisecond'),
                     locked_by = NULL,
                     locked_until = NULL,
                     last_error = ?,
                     updated_at = clock_timestamp()
-                WHERE id = ? AND status = 'PROCESSING' AND locked_by = ?
-                  AND locked_until > clock_timestamp()
+                WHERE j.id = ? AND j.status = 'PROCESSING' AND j.locked_by = ?
+                  AND j.locked_until > clock_timestamp()
                 RETURNING %s
                 """.formatted(COLUMNS), this::mapJob,
                 retryDelay.toMillis(), error, id, worker).stream().findFirst();
@@ -293,10 +311,6 @@ public class QueueRepository {
             where.append(" AND updated_at < ?");
             args.add(OffsetDateTime.ofInstant(query.updatedBefore(), ZoneOffset.UTC));
         }
-    }
-
-    public void clear() {
-        jdbcTemplate.update("DELETE FROM jobs");
     }
 
     /**

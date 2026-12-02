@@ -1,6 +1,10 @@
 import {cleanup, fireEvent, render, screen} from '@testing-library/react'
 import {afterEach, describe, expect, it, vi} from 'vitest'
 
+vi.mock('next/navigation', () => ({
+    usePathname: () => '/de/articles/mein-beitrag',
+}))
+
 import DetailShell from '@/components/DetailShell'
 import {TestLocale} from '@/lib/i18n/testWrapper'
 
@@ -17,7 +21,6 @@ describe('DetailShell', () => {
                 errorMessage={null}
                 onRetry={() => {}}
                 notFound={null}
-                unlockHref="/pricing"
             />,</TestLocale>
         )
 
@@ -38,7 +41,6 @@ describe('DetailShell', () => {
                     title: 'Beitrag nicht verfügbar',
                     description: 'Anmelden für bezahlte Inhalte.',
                 }}
-                unlockHref="/pricing#basis"
             /></TestLocale>,
         )
 
@@ -47,11 +49,11 @@ describe('DetailShell', () => {
         ).toBeInTheDocument()
         expect(screen.getByRole('link', {name: 'Anmelden'})).toHaveAttribute(
             'href',
-            '/de/login',
+            '/de/login?returnTo=%2Fde%2Farticles%2Fmein-beitrag',
         )
         expect(
             screen.getByRole('link', {name: 'Mitgliedschaft ansehen'}),
-        ).toHaveAttribute('href', '/pricing#basis')
+        ).toHaveAttribute('href', '/de/pricing')
         fireEvent.click(screen.getByRole('button', {name: 'Erneut versuchen'}))
         expect(onRetry).toHaveBeenCalledTimes(1)
     })
@@ -66,7 +68,6 @@ describe('DetailShell', () => {
                 errorMessage={null}
                 onRetry={() => {}}
                 notFound={{title: 'Folge nicht verfügbar', description: 'Gesperrt.'}}
-                unlockHref="/pricing"
             />,</TestLocale>
         )
 
@@ -87,7 +88,6 @@ describe('DetailShell', () => {
                 errorMessage="Folge konnte nicht geladen werden."
                 onRetry={onRetry}
                 notFound={null}
-                unlockHref="/pricing"
             /></TestLocale>,
         )
 

@@ -11,12 +11,15 @@ import de.pnnit.directwerk.modules.content.TenantEntitlementsChangedEvent;
 import de.pnnit.directwerk.modules.core.entity.User;
 import de.pnnit.directwerk.modules.core.repository.TenantRepository;
 import de.pnnit.directwerk.modules.core.repository.UserRepository;
+import de.pnnit.directwerk.modules.stripebilling.exception.StripeSubscriptionRebindRefusedException;
 import de.pnnit.directwerk.modules.subscription.entity.Subscription;
 import de.pnnit.directwerk.modules.subscription.entity.SubscriptionProduct;
 import de.pnnit.directwerk.modules.subscription.entity.SubscriptionSource;
 import de.pnnit.directwerk.modules.subscription.entity.SubscriptionStatus;
+import de.pnnit.directwerk.modules.subscription.event.SubscriptionMembershipActivatedEvent;
 import de.pnnit.directwerk.modules.subscription.repository.SubscriptionRepository;
 import de.pnnit.directwerk.modules.subscription.service.SubscriptionProductService;
+import java.lang.reflect.Method;
 import java.time.Instant;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -25,6 +28,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.transaction.annotation.Transactional;
 
 @ExtendWith(MockitoExtension.class)
 class StripeSubscriptionSyncServiceTest {
@@ -112,10 +116,119 @@ class StripeSubscriptionSyncServiceTest {
                 null,
                 null
         ))
-                .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Refusing to rebind");
+                .isInstanceOf(StripeSubscriptionRebindRefusedException.class)
+                .hasMessageContaining("Refusing to rebind")
+                .satisfies(ex -> {
+                    StripeSubscriptionRebindRefusedException refused =
+                            (StripeSubscriptionRebindRefusedException) ex;
+                    assertThat(refused.getTenantId()).isEqualTo(TENANT_ID);
+                    assertThat(refused.getRefusedExternalSubscriptionId()).isEqualTo("sub_new");
+                });
 
         assertThat(existing.getExternalSubscriptionId()).isEqualTo("sub_old");
+    }
+
+    @Test
+    void rebindRefusalDoesNotCommitStatusOrPeriodEnd() {
+        User user = user();
+        when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
+        SubscriptionProduct product = product();
+        when(subscriptionProductService.requireProduct(TENANT_ID, PRODUCT_ID)).thenReturn(product);
+
+        Subscription existing = subscription(SubscriptionSource.STRIPE, SubscriptionStatus.PAST_DUE);
+        existing.setExternalSubscriptionId("sub_old");
+        Instant periodEnd = Instant.parse("2026-12-01T00:00:00Z");
+        existing.setEndsAt(periodEnd);
+        when(subscriptionRepository.findByTenantIdAndExternalSubscriptionIdForUpdate(TENANT_ID, "sub_new"))
+                .thenReturn(Optional.empty());
+        when(subscriptionRepository.findByTenantIdAndUserIdAndProductIdForUpdate(TENANT_ID, USER_ID, PRODUCT_ID))
+                .thenReturn(Optional.of(existing));
+
+        assertThatThrownBy(() -> service.upsertStripeSubscription(
+                TENANT_ID,
+                USER_ID,
+                PRODUCT_ID,
+                "sub_new",
+                "cus_1",
+                SubscriptionStatus.ACTIVE,
+                Instant.parse("2027-01-01T00:00:00Z"),
+                null
+        )).isInstanceOf(StripeSubscriptionRebindRefusedException.class);
+
+        assertThat(existing.getStatus()).isEqualTo(SubscriptionStatus.PAST_DUE);
+        assertThat(existing.getEndsAt()).isEqualTo(periodEnd);
+        assertThat(existing.getExternalSubscriptionId()).isEqualTo("sub_old");
+    }
+
+    @Test
+    void stripeUpsertKeepsManualGrantFoundByExternalId() {
+        User user = user();
+        when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
+        SubscriptionProduct product = product();
+        when(subscriptionProductService.requireProduct(TENANT_ID, PRODUCT_ID)).thenReturn(product);
+
+        Subscription manual = subscription(SubscriptionSource.MANUAL, SubscriptionStatus.ACTIVE);
+        manual.setExternalSubscriptionId("sub_recorded");
+        when(subscriptionRepository.findByTenantIdAndExternalSubscriptionIdForUpdate(TENANT_ID, "sub_recorded"))
+                .thenReturn(Optional.of(manual));
+
+        Subscription result = service.upsertStripeSubscription(
+                TENANT_ID,
+                USER_ID,
+                PRODUCT_ID,
+                "sub_recorded",
+                "cus_1",
+                SubscriptionStatus.PAST_DUE,
+                null,
+                null
+        );
+
+        assertThat(result).isSameAs(manual);
+        assertThat(result.getSource()).isEqualTo(SubscriptionSource.MANUAL);
+        assertThat(result.getStatus()).isEqualTo(SubscriptionStatus.ACTIVE);
+    }
+
+    @Test
+    void canceledRowActivatesOnlyWithLiveConfirmation() {
+        User user = user();
+        when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
+        SubscriptionProduct product = product();
+        when(subscriptionProductService.requireProduct(TENANT_ID, PRODUCT_ID)).thenReturn(product);
+
+        Subscription canceled = subscription(SubscriptionSource.STRIPE, SubscriptionStatus.CANCELED);
+        canceled.setExternalSubscriptionId("sub_recorded");
+        when(subscriptionRepository.findByTenantIdAndExternalSubscriptionIdForUpdate(TENANT_ID, "sub_recorded"))
+                .thenReturn(Optional.of(canceled));
+        when(subscriptionRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        Subscription refused = service.upsertStripeSubscription(
+                TENANT_ID, USER_ID, PRODUCT_ID, "sub_recorded", "cus_1",
+                SubscriptionStatus.ACTIVE, null, null);
+        assertThat(refused.getStatus()).isEqualTo(SubscriptionStatus.CANCELED);
+
+        Subscription confirmed = service.upsertStripeSubscription(
+                TENANT_ID, USER_ID, PRODUCT_ID, "sub_recorded", "cus_1",
+                SubscriptionStatus.ACTIVE, null, null, true);
+        assertThat(confirmed.getStatus()).isEqualTo(SubscriptionStatus.ACTIVE);
+    }
+
+    @Test
+    void aOneTimeCheckoutWithoutSubscriptionIdReactivatesACanceledRow() {
+        User user = user();
+        when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
+        SubscriptionProduct product = product();
+        when(subscriptionProductService.requireProduct(TENANT_ID, PRODUCT_ID)).thenReturn(product);
+
+        Subscription canceled = subscription(SubscriptionSource.STRIPE, SubscriptionStatus.CANCELED);
+        when(subscriptionRepository.findByTenantIdAndUserIdAndProductIdForUpdate(TENANT_ID, USER_ID, PRODUCT_ID))
+                .thenReturn(Optional.of(canceled));
+        when(subscriptionRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        Subscription result = service.upsertStripeSubscription(
+                TENANT_ID, USER_ID, PRODUCT_ID, null, "cus_1",
+                SubscriptionStatus.ACTIVE, null, null);
+
+        assertThat(result.getStatus()).isEqualTo(SubscriptionStatus.ACTIVE);
     }
 
     @Test
@@ -235,6 +348,8 @@ class StripeSubscriptionSyncServiceTest {
 
         assertThat(overdue.getStatus()).isEqualTo(SubscriptionStatus.ACTIVE);
         assertThat(overdue.getEndsAt()).isEqualTo(endsAt);
+        verify(eventPublisher).publishEvent(any(TenantEntitlementsChangedEvent.class));
+        verify(eventPublisher).publishEvent(any(SubscriptionMembershipActivatedEvent.class));
     }
 
     @Test
@@ -250,6 +365,19 @@ class StripeSubscriptionSyncServiceTest {
 
         assertThat(overdue.getStatus()).isEqualTo(SubscriptionStatus.ACTIVE);
         assertThat(overdue.getEndsAt()).isEqualTo(existingEnd);
+        verify(eventPublisher).publishEvent(any(SubscriptionMembershipActivatedEvent.class));
+    }
+
+    @Test
+    void markInvoicePaidNoOpsWhenAlreadyActive() {
+        Subscription active = subscription(SubscriptionSource.STRIPE, SubscriptionStatus.ACTIVE);
+        when(subscriptionRepository.findByTenantIdAndExternalSubscriptionIdForUpdate(TENANT_ID, "sub_9"))
+                .thenReturn(Optional.of(active));
+
+        service.markInvoicePaid(TENANT_ID, "sub_9", Instant.parse("2026-10-01T00:00:00Z"));
+
+        verify(subscriptionRepository, never()).save(active);
+        verify(eventPublisher, never()).publishEvent(any());
     }
 
     @Test
@@ -293,5 +421,52 @@ class StripeSubscriptionSyncServiceTest {
         subscription.setSource(source);
         subscription.setStatus(status);
         return subscription;
+    }
+    @Test
+    void upsertDeclaresNoRollbackForRebindRefuse() throws Exception {
+        // Guards the webhook write-TX commit path: nested REQUIRED must not mark rollback-only
+        // when StripeSubscriptionRebindRefusedException is thrown (#944 review).
+        Method method = StripeSubscriptionSyncService.class.getMethod(
+                "upsertStripeSubscription",
+                Long.class,
+                Long.class,
+                Long.class,
+                String.class,
+                String.class,
+                SubscriptionStatus.class,
+                Instant.class,
+                String.class);
+        Transactional transactional = method.getAnnotation(Transactional.class);
+        assertThat(transactional).isNotNull();
+        assertThat(transactional.noRollbackFor())
+                .containsExactly(StripeSubscriptionRebindRefusedException.class);
+    }
+
+
+    @Test
+    void cancelIfOpenCancelsAnIncompleteRow() {
+        Subscription open = subscription(SubscriptionSource.STRIPE, SubscriptionStatus.INCOMPLETE);
+        when(subscriptionRepository.findByTenantIdAndExternalSubscriptionIdForUpdate(TENANT_ID, "sub_open"))
+                .thenReturn(Optional.of(open));
+        when(subscriptionRepository.save(open)).thenReturn(open);
+
+        service.cancelIfOpen(TENANT_ID, "sub_open");
+
+        org.assertj.core.api.Assertions.assertThat(open.getStatus())
+                .isEqualTo(SubscriptionStatus.CANCELED);
+        org.mockito.Mockito.verify(subscriptionRepository).save(open);
+    }
+
+    @Test
+    void cancelIfOpenLeavesAnActiveRowAlone() {
+        Subscription active = subscription(SubscriptionSource.STRIPE, SubscriptionStatus.ACTIVE);
+        when(subscriptionRepository.findByTenantIdAndExternalSubscriptionIdForUpdate(TENANT_ID, "sub_active"))
+                .thenReturn(Optional.of(active));
+
+        service.cancelIfOpen(TENANT_ID, "sub_active");
+
+        org.assertj.core.api.Assertions.assertThat(active.getStatus())
+                .isEqualTo(SubscriptionStatus.ACTIVE);
+        org.mockito.Mockito.verify(subscriptionRepository, org.mockito.Mockito.never()).save(active);
     }
 }

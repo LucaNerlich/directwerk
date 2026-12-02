@@ -1,7 +1,7 @@
 'use client'
 
 import {parseMeEnvelope} from '@directwerk/api/validation/catalog'
-import {parseAccessEnvelope, parseFeedPreviewEnvelope, parseSubscriberDownloadListEnvelope, parseSubscriberFeedEnvelope, parseSubscriberFeedListEnvelope, parseArticleFeedEnvelope, parseArticleFeedListEnvelope, parseArticleFeedPreviewEnvelope, parseNotificationPreferencesEnvelope} from '@directwerk/api/validation/public'
+import {parseAccessEnvelope, parseFeedPreviewEnvelope, parseSubscriberDownloadPageEnvelope, parseSubscriberFeedEnvelope, parseSubscriberFeedListEnvelope, parseArticleFeedEnvelope, parseArticleFeedListEnvelope, parseArticleFeedPreviewEnvelope, parseNotificationPreferencesEnvelope} from '@directwerk/api/validation/public'
 
 import type {
     Access,
@@ -15,10 +15,10 @@ import type {
     SubscriberDownload,
     SubscriberFeedView,
 } from '@directwerk/api/types'
-import {createWebPublicParsers} from '@/lib/publicContent/parsers'
+import {createWebCatalogParsers} from '@/lib/publicContent/catalogParsers'
 import {authedFetch, envelopeResult, jsonInit} from './transport'
 
-const publicParsers = createWebPublicParsers()
+const publicParsers = createWebCatalogParsers()
 const parsePublicEpisodeListEnvelope = publicParsers.parsePublicEpisodeListEnvelope
 
 export async function getMe(): Promise<ApiEnvelope<Me>> {
@@ -295,10 +295,14 @@ export async function updateNotificationPreferences(
 }
 
 export async function listMyDownloads(
-): Promise<SubscriberDownload[]> {
+    offset = 0,
+    limit = 50,
+): Promise<{downloads: SubscriberDownload[]; hasMore: boolean}> {
     return envelopeResult(
-        parseSubscriberDownloadListEnvelope,
-        await authedFetch('/api/proxy/me/downloads'),
+        parseSubscriberDownloadPageEnvelope,
+        await authedFetch(
+            `/api/proxy/me/downloads?offset=${offset}&limit=${limit}`,
+        ),
         'Der Server hat eine ungültige Download-Liste geliefert.',
     ).data
 }

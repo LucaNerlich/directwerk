@@ -27,12 +27,16 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
 @Slf4j
 public class PodcastImportService {
+
+    /** Bound the preview response; the article importer uses the same bound. */
+    private static final int MAX_PREVIEW_ITEMS = 200;
+    /** Bulk import enumerates the whole feed, but still rejects genuinely pathological ones. */
+    private static final int MAX_BULK_ITEMS = 5_000;
 
     private static final Duration FEED_TIMEOUT = Duration.ofSeconds(30);
     private static final FeedImportSupport.ImportErrorFactory RSS_IMPORT_ERRORS =
@@ -52,15 +56,31 @@ public class PodcastImportService {
      * @param feedUrl the RSS feed URL to preview
      * @return the parsed feed metadata and episode previews, including identifiers for episodes already imported by the tenant
      */
-    @Transactional(readOnly = true)
     @RequiresModule(PodcastModule.KEY)
     public Preview preview(String feedUrl) {
+        return buildPreview(feedUrl, MAX_PREVIEW_ITEMS);
+    }
+
+    /**
+     * Full-feed enumeration for bulk import: the interactive preview is capped, but a normal
+     * multi-hundred-episode show must still import completely (#1033 review).
+     */
+    @RequiresModule(PodcastModule.KEY)
+    public Preview previewForBulk(String feedUrl) {
+        return buildPreview(feedUrl, MAX_BULK_ITEMS);
+    }
+
+    private Preview buildPreview(String feedUrl, int maxItems) {
         Long tenantId = TenantContext.requireTenantId();
         ParsedRssFeed parsed = fetchAndParse(feedUrl);
+        boolean truncated = parsed.items().size() > maxItems;
+        List<ParsedRssFeed.Item> previewItems = truncated
+                ? parsed.items().subList(0, maxItems)
+                : parsed.items();
         // Issue #321: resolve every item's existing episode in one query instead of one lookup
         // per parsed item — an import preview for a large feed drove tens of thousands of
         // sequential queries from a single authenticated request.
-        List<String> importIdentities = parsed.items().stream()
+        List<String> importIdentities = previewItems.stream()
                 .map(item -> importIdentity(parsed.feedUrl(), item.guid()))
                 .toList();
         Map<String, Long> existingIdByImportIdentity = importIdentities.isEmpty()
@@ -72,7 +92,7 @@ public class PodcastImportService {
                                 (first, second) -> first));
 
         List<PreviewEpisode> episodes = new ArrayList<>();
-        for (ParsedRssFeed.Item item : parsed.items()) {
+        for (ParsedRssFeed.Item item : previewItems) {
             String importIdentity = importIdentity(parsed.feedUrl(), item.guid());
             Long existingId = existingIdByImportIdentity.get(importIdentity);
             episodes.add(new PreviewEpisode(
@@ -103,7 +123,7 @@ public class PodcastImportService {
                         FeedImportSupport.suggestSlug(channel.title(), "folge")
                 ),
                 episodes,
-                false
+                truncated
         );
     }
 

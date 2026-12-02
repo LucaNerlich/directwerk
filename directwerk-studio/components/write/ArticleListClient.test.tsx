@@ -68,12 +68,14 @@ const mockArticles: ArticleDetail[] = [
         slug: 'draft-post',
         title: 'Draft Post',
         status: 'DRAFT',
+        availableActions: ['EDIT', 'PUBLISH', 'SCHEDULE', 'DELETE'],
         accessPolicy: 'FREE',
         publishedAt: null,
         body: 'Draft content',
         excerpt: null,
         seoDescription: null,
         heroAssetId: null,
+        heroImageUrl: null,
         requiredLevelSortOrder: null,
         scheduledAt: null, emailNotifiedAt: null, createdBy: null,
         categories: [{id: 11, slug: 'interview', name: 'Interview'}],
@@ -84,12 +86,14 @@ const mockArticles: ArticleDetail[] = [
         slug: 'published-post',
         title: 'Published Post',
         status: 'PUBLISHED',
+        availableActions: ['EDIT', 'UNPUBLISH', 'NOTIFY', 'ARCHIVE', 'DELETE'],
         accessPolicy: 'FREE',
         publishedAt: '2026-08-01T12:00:00Z',
         body: 'Published content',
         excerpt: null,
         seoDescription: null,
         heroAssetId: null,
+        heroImageUrl: null,
         requiredLevelSortOrder: null,
         scheduledAt: null, emailNotifiedAt: null, createdBy: null,
         categories: [{id: 12, slug: 'news', name: 'News'}],
@@ -100,12 +104,14 @@ const mockArticles: ArticleDetail[] = [
         slug: 'scheduled-post',
         title: 'Scheduled Post',
         status: 'SCHEDULED',
+        availableActions: ['PUBLISH', 'CANCEL_SCHEDULE', 'DELETE'],
         accessPolicy: 'FREE',
         publishedAt: null,
         body: 'Scheduled content',
         excerpt: null,
         seoDescription: null,
         heroAssetId: null,
+        heroImageUrl: null,
         requiredLevelSortOrder: null,
         scheduledAt: '2026-09-01T12:00:00Z',
         emailNotifiedAt: null, createdBy: null,
@@ -117,12 +123,14 @@ const mockArticles: ArticleDetail[] = [
         slug: 'archived-post',
         title: 'Archived Post',
         status: 'ARCHIVED',
+        availableActions: ['UNARCHIVE', 'DELETE'],
         accessPolicy: 'FREE',
         publishedAt: null,
         body: 'Archived content',
         excerpt: null,
         seoDescription: null,
         heroAssetId: null,
+        heroImageUrl: null,
         requiredLevelSortOrder: null,
         scheduledAt: null, emailNotifiedAt: null, createdBy: null,
         categories: [],
@@ -148,7 +156,7 @@ describe('ArticleListClient', () => {
             expect(screen.getByText('Archived Post')).toBeInTheDocument()
         })
 
-        expect(listArticles).toHaveBeenCalledWith({limit: 100, offset: 0})
+        expect(listArticles).toHaveBeenCalledWith({limit: 100, offset: 0, sort: 'CREATED'})
         expect(screen.getByText('Interview')).toBeInTheDocument()
         expect(screen.getByText('News')).toBeInTheDocument()
         expect(screen.getByRole('button', {name: 'Zurückziehen'})).toBeInTheDocument()
@@ -161,6 +169,31 @@ describe('ArticleListClient', () => {
         expect(
             screen.getByRole('checkbox', {name: '„Archived Post“ auswählen'}),
         ).toHaveAttribute('aria-disabled', 'true')
+    })
+
+    it('renders public hero thumbs the same way episode covers appear', async () => {
+        vi.mocked(listArticles).mockResolvedValue([
+            {
+                ...mockArticles[0],
+                heroAssetId: 9,
+                heroImageUrl: 'https://cdn.test/heroes/draft.jpg',
+            },
+            {
+                ...mockArticles[1],
+                heroAssetId: 10,
+                heroImageUrl: null,
+            },
+        ])
+
+        renderWithLocale(<ArticleListClient />)
+
+        await waitFor(() => {
+            expect(screen.getByText('Draft Post')).toBeInTheDocument()
+        })
+
+        const thumb = screen.getByRole('img', {name: 'Titelbild: Draft Post'})
+        expect(thumb).toHaveAttribute('src', 'https://cdn.test/heroes/draft.jpg')
+        expect(screen.queryByRole('img', {name: 'Titelbild: Published Post'})).toBeNull()
     })
 
     it('unpublishes a published article putting it back into draft', async () => {
@@ -465,7 +498,7 @@ describe('ArticleListClient', () => {
         expect(await screen.findByRole('dialog')).toBeInTheDocument()
         expect(
             await screen.findByText(
-                '1 von 2 ausgewählten Beiträgen sind Entwürfe — veröffentlichte Beiträge werden übersprungen.',
+                '1 von 2 ausgewählten Einträgen sind Entwürfe — veröffentlichte Beiträge werden übersprungen.',
             ),
         ).toBeInTheDocument()
 
@@ -507,7 +540,7 @@ describe('ArticleListClient', () => {
         expect(await screen.findByRole('dialog')).toBeInTheDocument()
         expect(
             await screen.findByText(
-                '0 von 1 ausgewählten Beiträgen sind Entwürfe — veröffentlichte Beiträge werden übersprungen.',
+                '0 von 1 ausgewählten Einträgen sind Entwürfe — veröffentlichte Beiträge werden übersprungen.',
             ),
         ).toBeInTheDocument()
         expect(screen.getByRole('button', {name: 'Anwenden'})).toBeDisabled()

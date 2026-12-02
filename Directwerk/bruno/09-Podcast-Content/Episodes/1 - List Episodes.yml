@@ -5,7 +5,7 @@ info:
 
 http:
   method: GET
-  url: "{{baseUrl}}/api/v1/episodes?limit=100&offset=0"
+  url: "{{baseUrl}}/api/v1/episodes?limit=100&offset=0&sort=PUBLISHED"
   params:
     - name: limit
       value: "100"
@@ -14,7 +14,21 @@ http:
     - name: offset
       value: "0"
       type: query
-      description: Rows to skip (default 0). Studio list pages page with limit+offset via the tenant BFF.
+      description: Rows to skip (default 0), not pageIndex×limit — non-multiples of limit are valid (e.g. offset=50&limit=100).
+    - name: sort
+      value: PUBLISHED
+      type: query
+      description: CREATED (default), PUBLISHED (newest first), UPDATED (last modified), or TITLE (A–Z).
+    - name: seriesId
+      value: ""
+      type: query
+      description: Optional series id to scope the list to one show.
+      disabled: true
+    - name: q
+      value: ""
+      type: query
+      description: Optional case-insensitive search over episode title and slug.
+      disabled: true
   auth: inherit
 
 runtime:

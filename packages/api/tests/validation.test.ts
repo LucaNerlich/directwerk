@@ -24,7 +24,9 @@ import {
     parseRssImportPreviewEnvelope,
     parseStudioSiteConfigEnvelope,
     parsePublicSiteConfigEnvelope,
+    parseSubscriberDownloadPageEnvelope,
     parseSubscriberFeedAdminEnvelope,
+    parseSubscriptionGrantPage,
     parseTenantUserListEnvelope,
     parseTenantUserDirectoryPage,
     parseSubscriberDirectoryPage,
@@ -930,6 +932,7 @@ describe('digital publications / storage / integrations parsers', () => {
         createdBy: 3,
         createdAt: '2026-01-01T00:00:00Z',
         updatedAt: '2026-01-02T00:00:00Z',
+        availableActions: ['EDIT', 'PUBLISH', 'DELETE'],
     }
 
     it('parses digital publication envelopes', () => {
@@ -1082,5 +1085,92 @@ describe('digital publications / storage / integrations parsers', () => {
                 metadata: {},
             })?.data?.failedCount,
         ).toBe(1)
+    })
+})
+
+describe('parseSubscriptionGrantPage (#893)', () => {
+    const grant = {
+        id: 7,
+        userId: 5,
+        email: 'sub@example.test',
+        productId: 3,
+        productSlug: 'supporter',
+        productTitle: 'Supporter',
+        status: 'ACTIVE',
+        source: 'MANUAL',
+        externalSubscriptionId: 'sub_123',
+    }
+
+    it('reads content and the paging metadata', () => {
+        const page = parseSubscriptionGrantPage({
+            statusCode: 200,
+            statusMessage: 'OK',
+            data: [grant],
+            errors: [],
+            metadata: {page: 1, size: 100, totalElements: 350},
+        })
+
+        expect(page?.content).toHaveLength(1)
+        expect(page?.page).toBe(1)
+        expect(page?.totalElements).toBe(350)
+        expect(page?.content[0]?.externalSubscriptionId).toBe('sub_123')
+    })
+
+    it('rejects missing metadata or an out-of-range page size', () => {
+        expect(parseSubscriptionGrantPage({
+            statusCode: 200, statusMessage: 'OK', data: [], errors: [], metadata: {},
+        })).toBeNull()
+        expect(parseSubscriptionGrantPage({
+            statusCode: 200, statusMessage: 'OK', data: [],
+            errors: [], metadata: {page: 0, size: 201, totalElements: 0},
+        })).toBeNull()
+    })
+})
+
+describe('parseSubscriberDownloadPageEnvelope (#1368)', () => {
+    const download = {
+        id: 71,
+        title: 'bonus.pdf',
+        assetType: 'DOCUMENT',
+        mimeType: 'application/pdf',
+        sizeBytes: 1024,
+        downloadUrl: 'https://cdn.example.test/bonus.pdf',
+    }
+
+    it('reads the hasMore flag from the envelope metadata', () => {
+        const page = parseSubscriberDownloadPageEnvelope({
+            statusCode: 200,
+            statusMessage: 'OK',
+            data: [download],
+            errors: [],
+            metadata: {offset: 0, limit: 50, hasMore: true},
+        })
+
+        expect(page?.data.downloads).toHaveLength(1)
+        expect(page?.data.hasMore).toBe(true)
+    })
+
+    it('treats a missing flag as the last page', () => {
+        const page = parseSubscriberDownloadPageEnvelope({
+            statusCode: 200,
+            statusMessage: 'OK',
+            data: [],
+            errors: [],
+            metadata: {},
+        })
+
+        expect(page?.data.hasMore).toBe(false)
+    })
+
+    it('rejects a malformed item list', () => {
+        expect(
+            parseSubscriberDownloadPageEnvelope({
+                statusCode: 200,
+                statusMessage: 'OK',
+                data: [{id: 'nope'}],
+                errors: [],
+                metadata: {hasMore: true},
+            }),
+        ).toBeNull()
     })
 })

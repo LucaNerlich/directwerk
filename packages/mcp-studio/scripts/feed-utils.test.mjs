@@ -1,0 +1,170 @@
+import assert from 'node:assert/strict'
+import {test} from 'node:test'
+
+import {allocateSlug, audioVisibility, day, draftTitlesOf, mediaFile, parseFeedDate, publishThenVerify, publicAudioEpisodes, storedDay, urlExtension} from './feed-utils.mjs'
+
+test('audio for a PAID show is uploaded private', () => {
+    assert.equal(audioVisibility({accessPolicy: 'PAID'}), 'PRIVATE')
+    assert.equal(audioVisibility({}), 'PRIVATE')
+    assert.equal(audioVisibility({accessPolicy: 'FREE'}), 'PUBLIC')
+})
+
+test('day tolerates a missing publish date', () => {
+    assert.equal(day('2026-11-28T10:00:00.000Z'), '2026-11-28')
+    assert.equal(day(null), '')
+    assert.equal(day(undefined), '')
+})
+
+test('parseFeedDate rejects missing and malformed dates', () => {
+    assert.equal(parseFeedDate('Sat, 28 Nov 2026 10:00:00 GMT'), '2026-11-28T10:00:00.000Z')
+    assert.equal(parseFeedDate(''), null)
+    assert.equal(parseFeedDate(undefined), null)
+    assert.equal(parseFeedDate('not a date'), null)
+})
+
+test('storedDay falls back to scheduledAt for scheduled and draft rows', () => {
+    assert.equal(storedDay({publishedAt: '2026-11-28T10:00:00.000Z', scheduledAt: null}), '2026-11-28')
+    assert.equal(storedDay({publishedAt: null, scheduledAt: '2026-12-01T09:00:00.000Z'}), '2026-12-01')
+    assert.equal(storedDay({publishedAt: null, scheduledAt: null}), '')
+})
+
+test('allocateSlug makes repeated titles unique within one shared tenant set', () => {
+    const used = new Set(['existing'])
+    assert.equal(allocateSlug(used, 'Episode 1'), 'episode-1')
+    assert.equal(allocateSlug(used, 'Episode 1'), 'episode-1-2')
+    assert.equal(allocateSlug(used, 'Episode 1'), 'episode-1-3')
+})
+
+test('publicAudioEpisodes finds PAID-show episodes whose audio is still public', () => {
+    const assets = new Map([
+        [1, {id: 1, status: 'READY', visibility: 'PUBLIC'}],
+        [2, {id: 2, status: 'READY', visibility: 'PRIVATE'}],
+        [3, {id: 3, status: 'READY', visibility: 'PUBLIC'}],
+    ])
+    const episodes = [
+        {id: 10, accessPolicy: 'PAID', audioAssetId: 1},
+        {id: 11, accessPolicy: 'PAID', audioAssetId: 2},
+        {id: 12, accessPolicy: 'FREE', audioAssetId: 3},
+        {id: 13, accessPolicy: 'PAID', audioAssetId: null},
+    ]
+
+    const found = publicAudioEpisodes(episodes, assets, 'PRIVATE')
+
+    assert.deepEqual(found.map(entry => entry.episode.id), [10])
+    assert.deepEqual(publicAudioEpisodes(episodes, assets, 'PUBLIC'), [])
+})
+
+test('publicAudioEpisodes ignores episodes whose asset is not in the audio folder', () => {
+    const found = publicAudioEpisodes(
+        [{id: 20, accessPolicy: 'PAID', audioAssetId: 9}], new Map(), 'PRIVATE')
+
+    assert.deepEqual(found, [])
+})
+
+test('draftTitlesOf normalizes the titles of draft episodes only', () => {
+    const titles = draftTitlesOf([
+        {status: 'DRAFT', title: '  Episode   One '},
+        {status: 'PUBLISHED', title: 'Episode Two'},
+        {status: 'DRAFT', title: null},
+    ])
+
+    assert.deepEqual([...titles], ['episode one', ''])
+})
+
+test('publicAudioEpisodes skips draft-overlaid rows', () => {
+    const assets = new Map([[1, {id: 1, status: 'READY', visibility: 'PUBLIC'}]])
+    const found = publicAudioEpisodes([
+        {id: 10, accessPolicy: 'PAID', audioAssetId: 1, hasWorkingDraft: true},
+        {id: 11, accessPolicy: 'PAID', audioAssetId: 1, hasWorkingDraft: false},
+    ], assets, 'PRIVATE')
+
+    assert.deepEqual(found.map(entry => entry.episode.id), [11])
+})
+
+test('urlExtension ignores query strings and fragments', () => {
+    assert.equal(urlExtension('https://cdn.example/a/episode.m4a'), 'm4a')
+    assert.equal(urlExtension('https://cdn.example/a/episode.MP3?token=1'), 'mp3')
+    assert.equal(urlExtension('https://cdn.example/a/episode.jpg#t=10'), 'jpg')
+    assert.equal(urlExtension('https://cdn.example/download'), null)
+    assert.equal(urlExtension(null), null)
+})
+
+test('mediaFile keeps non-MP3 audio and its extension', () => {
+    assert.deepEqual(mediaFile('https://cdn.example/ep.m4a', 'audio/x-m4a', 'AUDIO'),
+        {mimeType: 'audio/x-m4a', extension: 'm4a'})
+    assert.deepEqual(mediaFile('https://cdn.example/ep.m4a', undefined, 'AUDIO'),
+        {mimeType: 'audio/x-m4a', extension: 'm4a'})
+    assert.deepEqual(mediaFile('https://cdn.example/ep.mp3', 'audio/mpeg', 'AUDIO'),
+        {mimeType: 'audio/mpeg', extension: 'mp3'})
+})
+
+test('mediaFile falls back to the URL, then to the asset type default', () => {
+    assert.deepEqual(mediaFile('https://cdn.example/ep.mp3', 'application/octet-stream', 'AUDIO'),
+        {mimeType: 'audio/mpeg', extension: 'mp3'})
+    assert.deepEqual(mediaFile('https://cdn.example/episode', null, 'AUDIO'),
+        {mimeType: 'audio/mpeg', extension: 'mp3'})
+    assert.deepEqual(mediaFile('https://cdn.example/art.png?token=1', null, 'IMAGE'),
+        {mimeType: 'image/png', extension: 'png'})
+    assert.deepEqual(mediaFile('https://cdn.example/art', 'image/jpg', 'IMAGE'),
+        {mimeType: 'image/jpeg', extension: 'jpg'})
+})
+
+test('mediaFile keeps a declared but unsupported type so the API rejects it', () => {
+    assert.deepEqual(mediaFile('https://cdn.example/ep.flac', 'audio/flac', 'AUDIO'),
+        {mimeType: 'audio/flac', extension: 'flac'})
+    assert.deepEqual(mediaFile('https://cdn.example/ep.aac', 'audio/aac', 'AUDIO'),
+        {mimeType: 'audio/aac', extension: 'aac'})
+    assert.deepEqual(mediaFile('https://cdn.example/download', 'audio/flac', 'AUDIO'),
+        {mimeType: 'audio/flac', extension: 'bin'})
+})
+
+test('publishThenVerify treats a committed publish error as success', async () => {
+    const calls = []
+    const api = async (...args) => {
+        calls.push(args)
+        if (args[0] === 'POST') {
+            throw new Error('POST /publish -> 500')
+        }
+        return {data: {status: 'PUBLISHED'}}
+    }
+
+    assert.equal(await publishThenVerify(api, 7, {notifySubscribers: false}), 'recovered')
+    assert.deepEqual(calls.map(call => call[0]), ['POST', 'GET'])
+    // No explicit retry count: the publish call keeps api()'s default budget.
+    assert.equal(calls[0].length, 3)
+})
+
+test('publishThenVerify removes the draft and rethrows a real failure', async () => {
+    const calls = []
+    const api = async method => {
+        calls.push(method)
+        if (method === 'POST') {
+            throw new Error('publish failed')
+        }
+        if (method === 'GET') {
+            return {data: {status: 'DRAFT'}}
+        }
+        return {}
+    }
+
+    await assert.rejects(() => publishThenVerify(api, 8, {}), /publish failed/)
+    assert.deepEqual(calls, ['POST', 'GET', 'DELETE'])
+})
+
+test('publishThenVerify rethrows the publish error when cleanup also fails', async () => {
+    const warnings = []
+    const api = async method => {
+        if (method === 'POST') {
+            throw new Error('publish failed')
+        }
+        if (method === 'GET') {
+            return {data: {status: 'DRAFT'}}
+        }
+        throw new Error('delete failed')
+    }
+
+    await assert.rejects(() => publishThenVerify(api, 9, {}, message => warnings.push(message)),
+        /publish failed/)
+    assert.equal(warnings.length, 1)
+    assert.match(warnings[0], /could not remove draft 9: delete failed/)
+})

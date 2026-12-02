@@ -3,6 +3,7 @@ package de.pnnit.directwerk.modules.stripebilling.service;
 import de.pnnit.directwerk.modules.content.TenantEntitlementsChangedEvent;
 import de.pnnit.directwerk.modules.core.entity.User;
 import de.pnnit.directwerk.modules.core.repository.UserRepository;
+import de.pnnit.directwerk.modules.stripebilling.exception.StripeSubscriptionRebindRefusedException;
 import de.pnnit.directwerk.modules.subscription.entity.Subscription;
 import de.pnnit.directwerk.modules.core.repository.TenantRepository;
 import de.pnnit.directwerk.modules.subscription.entity.SubscriptionProduct;
@@ -42,7 +43,10 @@ public class StripeSubscriptionSyncService {
         this.eventPublisher = eventPublisher;
     }
 
-    @Transactional
+    // noRollbackFor: callers (webhook write TX) catch rebind-refuse and still commit the
+    // processed-event insert, then cancel the orphan outside the TX (#944 review). Without this,
+    // REQUIRED nested @Transactional marks the shared TX rollback-only before rethrowing.
+    @Transactional(noRollbackFor = StripeSubscriptionRebindRefusedException.class)
     public Subscription upsertStripeSubscription(
             Long tenantId,
             Long userId,
@@ -53,6 +57,27 @@ public class StripeSubscriptionSyncService {
             Instant endsAt,
             String externalPaymentId
     ) {
+        return upsertStripeSubscription(
+                tenantId, userId, productId, externalSubscriptionId, stripeCustomerId,
+                status, endsAt, externalPaymentId, false);
+    }
+
+    /**
+     * @param reactivationLiveConfirmed the caller already confirmed with Stripe that a CANCELED row
+     *     may be rewritten to ACTIVE (webhook reactivation guard)
+     */
+    @Transactional(noRollbackFor = StripeSubscriptionRebindRefusedException.class)
+    public Subscription upsertStripeSubscription(
+            Long tenantId,
+            Long userId,
+            Long productId,
+            String externalSubscriptionId,
+            String stripeCustomerId,
+            SubscriptionStatus status,
+            Instant endsAt,
+            String externalPaymentId,
+            boolean reactivationLiveConfirmed
+    ) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
         SubscriptionProduct product = subscriptionProductService.requireProduct(tenantId, productId);
@@ -61,6 +86,13 @@ public class StripeSubscriptionSyncService {
             subscription = subscriptionRepository
                     .findByTenantIdAndExternalSubscriptionIdForUpdate(tenantId, externalSubscriptionId)
                     .orElse(null);
+        }
+        if (subscription != null
+                && subscription.getSource() == SubscriptionSource.MANUAL
+                && subscription.getStatus() != SubscriptionStatus.CANCELED) {
+            // A manual grant that recorded a Stripe id keeps its source and status: the recorded
+            // subscription is only needed so a revoke can cancel it (#1027).
+            return subscription;
         }
         if (subscription == null) {
             Subscription byUserAndProduct = subscriptionRepository
@@ -84,8 +116,42 @@ public class StripeSubscriptionSyncService {
         }
         SubscriptionStatus previousStatus = subscription.getStatus();
         SubscriptionStatus incoming = status != null ? status : SubscriptionStatus.ACTIVE;
+        if (previousStatus == SubscriptionStatus.CANCELED
+                && incoming == SubscriptionStatus.ACTIVE
+                && !reactivationLiveConfirmed
+                && externalSubscriptionId != null
+                && !externalSubscriptionId.isBlank()
+                && externalSubscriptionId.equals(subscription.getExternalSubscriptionId())) {
+            // #1025: the guard's live check and this write are not atomic. A delete that committed
+            // in between leaves the locked row CANCELED; without a live confirmation, refuse.
+            log.warn("Refusing to reactivate canceled subscription without live confirmation");
+            return subscription;
+        }
         if (isCanceledTerminalRewrite(previousStatus, incoming)) {
             return subscription;
+        }
+        if (externalSubscriptionId != null && !externalSubscriptionId.isBlank()) {
+            // #534: row identity is (tenant, user, product) while Stripe's is the subscription id,
+            // so a second checkout used to rebind this row to the new subscription and orphan the
+            // old one (still billed, no local row left to cancel it). Refuse instead of rebinding.
+            // #1011: check before any setter — the caller catches this refusal inside the
+            // transaction, so mutations made before the throw were committed by dirty checking.
+            String currentExternalId = subscription.getExternalSubscriptionId();
+            // A CANCELED row is terminal at Stripe: the stored id is no longer billed, so a new
+            // checkout for the same product may take the row over instead of paying into a void.
+            boolean currentIdStillBillable = previousStatus != SubscriptionStatus.CANCELED;
+            if (currentIdStillBillable
+                    && currentExternalId != null
+                    && !currentExternalId.isBlank()
+                    && !currentExternalId.equals(externalSubscriptionId)) {
+                // Leave the local row on the first Stripe id. Callers must cancel the refused
+                // (orphan) subscription at Stripe and treat the webhook as processed.
+                throw new StripeSubscriptionRebindRefusedException(
+                        tenantId,
+                        subscription.getId(),
+                        currentExternalId,
+                        externalSubscriptionId);
+            }
         }
         subscription.setUser(user);
         subscription.setProduct(product);
@@ -96,21 +162,6 @@ public class StripeSubscriptionSyncService {
         }
         subscription.setEndsAt(endsAt);
         if (externalSubscriptionId != null && !externalSubscriptionId.isBlank()) {
-            // #534: row identity is (tenant, user, product) while Stripe's is the subscription id,
-            // so a second checkout used to rebind this row to the new subscription and orphan the
-            // old one (still billed, no local row left to cancel it). Refuse instead of rebinding.
-            String currentExternalId = subscription.getExternalSubscriptionId();
-            // A CANCELED row is terminal at Stripe: the stored id is no longer billed, so a new
-            // checkout for the same product may take the row over instead of paying into a void.
-            boolean currentIdStillBillable = previousStatus != SubscriptionStatus.CANCELED;
-            if (currentIdStillBillable
-                    && currentExternalId != null
-                    && !currentExternalId.isBlank()
-                    && !currentExternalId.equals(externalSubscriptionId)) {
-                throw new IllegalStateException(
-                        "Refusing to rebind subscription " + subscription.getId()
-                                + " from " + currentExternalId + " to " + externalSubscriptionId);
-            }
             subscription.setExternalSubscriptionId(externalSubscriptionId);
         }
         if (stripeCustomerId != null && !stripeCustomerId.isBlank()) {
@@ -155,6 +206,21 @@ public class StripeSubscriptionSyncService {
             SubscriptionStatus status,
             Instant endsAt
     ) {
+        syncStripeSubscriptionByExternalId(tenantId, externalSubscriptionId, status, endsAt, false);
+    }
+
+    /**
+     * @param reactivationLiveConfirmed the caller confirmed with Stripe that a CANCELED row may be
+     *     rewritten to ACTIVE (webhook reactivation guard)
+     */
+    @Transactional
+    public void syncStripeSubscriptionByExternalId(
+            Long tenantId,
+            String externalSubscriptionId,
+            SubscriptionStatus status,
+            Instant endsAt,
+            boolean reactivationLiveConfirmed
+    ) {
         subscriptionRepository.findByTenantIdAndExternalSubscriptionIdForUpdate(tenantId, externalSubscriptionId)
                 .ifPresent(subscription -> {
                     if (subscription.getSource() == SubscriptionSource.MANUAL) {
@@ -163,10 +229,45 @@ public class StripeSubscriptionSyncService {
                     if (isCanceledTerminalRewrite(subscription.getStatus(), status)) {
                         return;
                     }
+                    if (subscription.getStatus() == SubscriptionStatus.CANCELED
+                            && status == SubscriptionStatus.ACTIVE
+                            && !reactivationLiveConfirmed) {
+                        return;
+                    }
                     subscription.setStatus(status);
                     if (endsAt != null) {
                         subscription.setEndsAt(endsAt);
                     }
+                    subscriptionRepository.save(subscription);
+                    eventPublisher.publishEvent(new TenantEntitlementsChangedEvent(tenantId));
+                });
+    }
+
+    /**
+     * Cancels a subscription only when the row is still open at the moment of the write.
+     * <p>
+     * The async-payment-failed webhook can race a retry's success event: reading the status
+     * before the lock and writing CANCELED after lets the failure overwrite ACTIVE, and the
+     * next invoice.paid refuses to repair a CANCELED row. Re-check under the row lock.
+     *
+     * @param tenantId tenant owning the subscription
+     * @param externalSubscriptionId Stripe subscription id
+     */
+    @Transactional
+    public void cancelIfOpen(Long tenantId, String externalSubscriptionId) {
+        if (externalSubscriptionId == null || externalSubscriptionId.isBlank()) {
+            return;
+        }
+        subscriptionRepository.findByTenantIdAndExternalSubscriptionIdForUpdate(tenantId, externalSubscriptionId)
+                .ifPresent(subscription -> {
+                    if (subscription.getSource() == SubscriptionSource.MANUAL) {
+                        return;
+                    }
+                    if (subscription.getStatus() != SubscriptionStatus.INCOMPLETE
+                            && subscription.getStatus() != SubscriptionStatus.PAST_DUE) {
+                        return;
+                    }
+                    subscription.setStatus(SubscriptionStatus.CANCELED);
                     subscriptionRepository.save(subscription);
                     eventPublisher.publishEvent(new TenantEntitlementsChangedEvent(tenantId));
                 });
@@ -192,6 +293,13 @@ public class StripeSubscriptionSyncService {
                     }
                     subscriptionRepository.save(subscription);
                     eventPublisher.publishEvent(new TenantEntitlementsChangedEvent(tenantId));
+                    // Same first-ACTIVE publish as upsertStripeSubscription: delayed pay
+                    // (checkout → INCOMPLETE, then invoice.paid) must still create the default feed.
+                    Long userId = subscription.getUser() != null ? subscription.getUser().getId() : null;
+                    if (userId != null) {
+                        eventPublisher.publishEvent(
+                                new SubscriptionMembershipActivatedEvent(tenantId, userId));
+                    }
                 });
     }
 

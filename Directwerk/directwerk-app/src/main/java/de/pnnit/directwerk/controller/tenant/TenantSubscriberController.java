@@ -1,5 +1,7 @@
 package de.pnnit.directwerk.controller.tenant;
 
+import de.pnnit.directwerk.api.dto.LevelView;
+import de.pnnit.directwerk.api.dto.PackageView;
 import de.pnnit.directwerk.api.response.Response;
 import de.pnnit.directwerk.subscription.SubscriberEntitlementExplainService;
 import de.pnnit.directwerk.subscription.SubscriberEntitlementExplainService.ContentCheckView;
@@ -8,7 +10,8 @@ import de.pnnit.directwerk.subscription.SubscriberEntitlementExplainService.Subj
 import de.pnnit.directwerk.subscription.SubscriberEntitlementExplainService.SubscriberAccessExplainView;
 import de.pnnit.directwerk.modules.core.RequiresModule;
 import de.pnnit.directwerk.modules.subscription.SubscriptionModule;
-import de.pnnit.directwerk.modules.subscription.service.SubscriberAccessQueryService;
+import de.pnnit.directwerk.modules.subscription.service.EntitlementService.LevelEntitlement;
+import de.pnnit.directwerk.modules.subscription.service.EntitlementService.PackageEntitlement;
 import de.pnnit.directwerk.modules.subscription.service.SubscriberDirectoryQueryService;
 import de.pnnit.directwerk.modules.subscription.service.SubscriberDirectoryQueryService.SubscriberDirectoryEntry;
 import de.pnnit.directwerk.modules.subscription.service.SubscriberDirectoryQueryService.SubscriberDirectoryPage;
@@ -124,11 +127,11 @@ public class TenantSubscriberController {
         );
     }
 
-    private static LevelView toLevelView(SubscriberAccessQueryService.LevelView level) {
+    private static LevelView toLevelView(LevelEntitlement level) {
         return new LevelView(level.id(), level.slug(), level.title(), level.sortOrder());
     }
 
-    private static PackageView toPackageView(SubscriberAccessQueryService.PackageView pkg) {
+    private static PackageView toPackageView(PackageEntitlement pkg) {
         return new PackageView(pkg.id(), pkg.slug(), pkg.title());
     }
 
@@ -222,12 +225,6 @@ public class TenantSubscriberController {
             List<PackageView> activePackages,
             ContentCheckApiView check
     ) {
-    }
-
-    public record LevelView(Long id, String slug, String title, int sortOrder) {
-    }
-
-    public record PackageView(Long id, String slug, String title) {
     }
 
     public record ContentCheckApiView(

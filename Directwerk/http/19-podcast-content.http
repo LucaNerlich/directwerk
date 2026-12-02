@@ -215,6 +215,9 @@ Accept: application/json
 > {%
     client.test("Get podcast series", function() {
         client.assert(response.status === 200 || response.status === 404, "Expected 200 or 404");
+        if (response.status === 200) {
+            client.assert(Array.isArray(response.body.data.availableActions), "Expected availableActions on series view");
+        }
     });
 %}
 
@@ -278,8 +281,11 @@ Accept: application/json
 ###
 
 ### @name listPodcastEpisodes
-### Page with ?limit=1..500 (default 100) and ?offset=<rows skipped> (default 0).
-GET {{baseUrl}}/api/v1/episodes?limit=100&offset=0
+### Page with ?limit=1..500 (default 100) and ?offset=<rows skipped> (default 0; not pageIndex×limit).
+### ?sort=CREATED (default) | PUBLISHED (newest first) | UPDATED (last modified) | TITLE (A–Z).
+GET {{baseUrl}}/api/v1/episodes?limit=100&offset=0&sort=PUBLISHED
+### Optional filters, use on their own (not in this assertion-driven request):
+# GET {{baseUrl}}/api/v1/episodes?seriesId={{podcastSeriesId}}&q=Harness
 Host: {{tenantAHost}}
 Authorization: Bearer {{tenantAAccessToken}}
 Accept: application/json
@@ -309,6 +315,7 @@ Accept: application/json
         client.assert(response.status === 200 || response.status === 404, "Expected 200 or 404");
         if (response.status === 200) {
             client.assert("coverImageUrl" in response.body.data, "Expected coverImageUrl on episode view");
+            client.assert(Array.isArray(response.body.data.availableActions), "Expected availableActions on episode view");
         }
     });
 %}
@@ -398,6 +405,23 @@ Accept: application/json
 
 ###
 
+### @name demotePodcastEpisodeAudio
+POST {{baseUrl}}/api/v1/episodes/{{podcastEpisodeId}}/audio/demote
+Host: {{tenantAHost}}
+Authorization: Bearer {{tenantAAccessToken}}
+Accept: application/json
+
+> {%
+    client.test("Demote podcast episode audio to private", function() {
+        client.assert(
+            response.status === 200 || response.status === 400 || response.status === 404,
+            "Expected 200 (private audio), 400 for a FREE episode, or 404"
+        );
+    });
+%}
+
+###
+
 ### @name schedulePodcastEpisode
 < {%
   client.global.set("scheduledAt", new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString());
@@ -459,6 +483,50 @@ Accept: application/json
         client.assert(
             response.status === 200 || response.status === 400 || response.status === 403 || response.status === 404,
             "Expected publish success or soft failure without READY audio/PODCAST"
+        );
+    });
+%}
+
+###
+
+### @name updatePublishedEpisodeWorkingDraft
+### Stages edits without unpublishing (same contract as articles).
+PUT {{baseUrl}}/api/v1/episodes/{{podcastEpisodeId}}
+Host: {{tenantAHost}}
+Authorization: Bearer {{tenantAAccessToken}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "title": "Harness Episode (working draft)"
+}
+
+> {%
+    client.test("Stage working draft on published episode", function() {
+        client.assert(
+            response.status === 200 || response.status === 400 || response.status === 404,
+            "Expected update response"
+        );
+        if (response.status === 200) {
+            client.assert(response.body.data.status === "PUBLISHED", "Status stays PUBLISHED");
+            client.assert(response.body.data.hasWorkingDraft === true, "hasWorkingDraft");
+        }
+    });
+%}
+
+###
+
+### @name discardEpisodeWorkingDraft
+POST {{baseUrl}}/api/v1/episodes/{{podcastEpisodeId}}/discard-draft
+Host: {{tenantAHost}}
+Authorization: Bearer {{tenantAAccessToken}}
+Accept: application/json
+
+> {%
+    client.test("Discard episode working draft", function() {
+        client.assert(
+            response.status === 200 || response.status === 404 || response.status === 409,
+            "Expected discard response"
         );
     });
 %}
@@ -558,7 +626,7 @@ Accept: application/json
 ###
 
 ### @name listPublicPodcastEpisodes
-GET {{baseUrl}}/api/v1/public/episodes
+GET {{baseUrl}}/api/v1/public/episodes?limit=50&offset=0
 Host: {{tenantAHost}}
 Accept: application/json
 

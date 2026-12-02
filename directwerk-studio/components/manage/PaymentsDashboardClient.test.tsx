@@ -56,8 +56,7 @@ function dashboard(overrides: Partial<BillingDashboard> = {}): BillingDashboard 
             pastDueSubscriptions: 1,
             incompleteSubscriptions: 0,
             totalMemberships: 5,
-            estimatedMonthlyCents: 1980,
-            currency: 'EUR',
+            monthlyTotals: [{ currency: 'EUR', amountCents: 1980 }],
         },
         memberships: [membership()],
         ...overrides,
@@ -83,6 +82,26 @@ describe('PaymentsDashboardClient', () => {
         expect(screen.getByRole('button', {name: 'Zugang beenden'})).toBeInTheDocument()
     })
 
+    it('explains the truncated list without promising the newest rows', async () => {
+        renderWithLocale(<PaymentsDashboardClient />)
+
+        const notice = await screen.findByText(/zeigt 1 von 5 Mitgliedschaften/)
+        expect(notice).toHaveTextContent(/nach\s+Status sortiert/)
+        expect(
+            screen.getByRole('link', {name: 'Alle Mitglieder durchsuchen'}),
+        ).toHaveAttribute('href', expect.stringMatching(/manage\/subscribers$/))
+    })
+
+    it('hides the truncation notice when every membership is shown', async () => {
+        vi.mocked(getBillingDashboard).mockResolvedValue(
+            dashboard({stats: {...dashboard().stats, totalMemberships: 1}}),
+        )
+        renderWithLocale(<PaymentsDashboardClient />)
+
+        await screen.findByText('member@example.com')
+        expect(screen.queryByText(/von 1 Mitgliedschaften/)).not.toBeInTheDocument()
+    })
+
     it('revokes an active membership after confirmation', async () => {
         const canceled = dashboard({
             memberships: [membership({status: 'CANCELED'})],
@@ -103,6 +122,7 @@ describe('PaymentsDashboardClient', () => {
                 productTitle: 'Supporter',
                 status: 'CANCELED',
                 source: 'STRIPE',
+                externalSubscriptionId: 'sub_123',
             }
         })
 
@@ -122,6 +142,31 @@ describe('PaymentsDashboardClient', () => {
         expect(await screen.findByText('Zugang beendet: member@example.com')).toBeInTheDocument()
         expect(screen.getByText(/Supporter · Gekündigt · Stripe/)).toBeInTheDocument()
         expect(screen.queryByRole('button', {name: 'Zugang beenden'})).not.toBeInTheDocument()
+    })
+
+    it('reports a failed refresh separately from a successful revoke', async () => {
+        vi.mocked(getBillingDashboard)
+            .mockResolvedValueOnce(dashboard())
+            .mockRejectedValueOnce(new Error('refresh down'))
+        vi.mocked(revokeSubscription).mockResolvedValue({
+            id: 9,
+            userId: 3,
+            email: 'member@example.com',
+            productId: 1,
+            productSlug: 'supporter',
+            productTitle: 'Supporter',
+            status: 'CANCELED',
+            source: 'STRIPE',
+            externalSubscriptionId: 'sub_123',
+        })
+
+        renderWithLocale(<PaymentsDashboardClient />)
+        await waitFor(() => expect(screen.getByText('member@example.com')).toBeInTheDocument())
+        fireEvent.click(screen.getByRole('button', {name: 'Zugang beenden'}))
+        fireEvent.click(await screen.findByRole('button', {name: 'Wirklich beenden'}))
+
+        expect(await screen.findByText('Zugang beendet: member@example.com')).toBeInTheDocument()
+        expect(screen.queryByText('Widerruf fehlgeschlagen.')).not.toBeInTheDocument()
     })
 
     it('resets the revoke confirmation after a failed revoke', async () => {

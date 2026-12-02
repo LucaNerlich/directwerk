@@ -20,6 +20,8 @@ vi.mock('@directwerk/api/tenant', () => ({getClientTenantHost: () => 'tenant.tes
 
 const getBranding = vi.fn()
 const updateBranding = vi.fn()
+const getContactEmail = vi.fn()
+const updateContactEmail = vi.fn()
 const siteConfig = {enabledModules: ['DIGITAL_CONTENT', 'PODCAST']}
 
 const {readyLogo, uploadMediaFile} = vi.hoisted(() => {
@@ -47,6 +49,8 @@ const {readyLogo, uploadMediaFile} = vi.hoisted(() => {
 vi.mock('@/lib/api/tenantSettingsApi', () => ({
     getBranding: (...args: unknown[]) => getBranding(...args),
     updateBranding: (...args: unknown[]) => updateBranding(...args),
+    getContactEmail: (...args: unknown[]) => getContactEmail(...args),
+    updateContactEmail: (...args: unknown[]) => updateContactEmail(...args),
 }))
 vi.mock('@/lib/site/SiteConfigProvider', () => ({
     useSiteConfig: () => siteConfig,
@@ -87,10 +91,16 @@ describe('BrandingEditor color picker', () => {
         vi.clearAllMocks()
         siteConfig.enabledModules = ['DIGITAL_CONTENT', 'PODCAST', 'ANALYTICS']
         getBranding.mockResolvedValue(branding)
+        getContactEmail.mockResolvedValue({contactEmail: 'podcast@show.example'})
         updateBranding.mockImplementation(
-            async (_host: unknown, input: Record<string, unknown>) => ({
+            async (input: Record<string, unknown>) => ({
                 ...branding,
                 ...input,
+            }),
+        )
+        updateContactEmail.mockImplementation(
+            async (input: {contactEmail: string}) => ({
+                contactEmail: input.contactEmail,
             }),
         )
     })
@@ -179,6 +189,9 @@ describe('BrandingEditor color picker', () => {
                 umamiHostUrl: 'https://umami.example.com',
             }),
         )
+        expect(updateContactEmail).toHaveBeenCalledWith({
+            contactEmail: 'podcast@show.example',
+        })
         await waitFor(() =>
             expect(screen.getByRole('status')).toHaveTextContent(
                 'Branding gespeichert.',
@@ -186,55 +199,78 @@ describe('BrandingEditor color picker', () => {
         )
     })
 
-    it('blocks save when Umami website ID is only whitespace', async () => {
+    it('loads and saves the podcast contact email', async () => {
+        getContactEmail.mockResolvedValue({contactEmail: 'owner@show.example'})
         renderWithLocale(<BrandingEditor />)
-        const websiteField = await screen.findByLabelText(/Umami Website-ID/)
-        fireEvent.change(websiteField, {target: {value: '   '}})
-        fireEvent.submit(websiteField.closest('form') as HTMLFormElement)
 
-        await waitFor(() =>
-            expect(screen.getByRole('alert')).toHaveTextContent(
-                'Umami Website-ID ist erforderlich.',
-            ),
-        )
-        expect(updateBranding).not.toHaveBeenCalled()
-    })
-
-    it('blocks save when Umami server is only whitespace', async () => {
-        renderWithLocale(<BrandingEditor />)
-        const serverField = await screen.findByLabelText(/Umami-Server/)
-        fireEvent.change(serverField, {target: {value: '   '}})
-        fireEvent.submit(serverField.closest('form') as HTMLFormElement)
-
-        await waitFor(() =>
-            expect(screen.getByRole('alert')).toHaveTextContent(
-                'Umami-Server ist erforderlich.',
-            ),
-        )
-        expect(updateBranding).not.toHaveBeenCalled()
-    })
-
-    it('marks Umami fields as required', async () => {
-        getBranding.mockResolvedValue({
-            ...branding,
-            umamiWebsiteId: null,
-            umamiHostUrl: null,
-        })
-        renderWithLocale(<BrandingEditor />)
-        const websiteField = await screen.findByLabelText(/Umami Website-ID/)
-        const serverField = screen.getByLabelText(/Umami-Server/)
-
-        expect(websiteField).toBeRequired()
-        expect(serverField).toBeRequired()
+        const contactField = await screen.findByLabelText(/Kontakt-E-Mail/)
+        expect(contactField).toHaveValue('owner@show.example')
+        expect(contactField).toBeRequired()
         expect(
-            screen.getByText(
-                'Website-Tracking mit Umami — Website-ID und Server sind erforderlich.',
-            ),
+            screen.getByText(/Erscheint im Podcast-Feed als Owner-E-Mail/),
         ).toBeInTheDocument()
 
-        fireEvent.submit(websiteField.closest('form') as HTMLFormElement)
+        fireEvent.change(contactField, {target: {value: 'new@show.example'}})
+        fireEvent.submit(contactField.closest('form') as HTMLFormElement)
+
+        await waitFor(() =>
+            expect(updateContactEmail).toHaveBeenCalledWith({
+                contactEmail: 'new@show.example',
+            }),
+        )
+        expect(updateBranding).toHaveBeenCalled()
+    })
+
+    it('rejects clearing the podcast contact email', async () => {
+        getContactEmail.mockResolvedValue({contactEmail: 'owner@show.example'})
+        renderWithLocale(<BrandingEditor />)
+
+        const contactField = await screen.findByLabelText(/Kontakt-E-Mail/)
+        fireEvent.change(contactField, {target: {value: '   '}})
+        fireEvent.submit(contactField.closest('form') as HTMLFormElement)
+
+        await waitFor(() =>
+            expect(screen.getByRole('alert')).toHaveTextContent(
+                'Kontakt-E-Mail ist erforderlich.',
+            ),
+        )
         expect(updateBranding).not.toHaveBeenCalled()
-        expect(screen.queryByRole('status')).not.toBeInTheDocument()
+        expect(updateContactEmail).not.toHaveBeenCalled()
+    })
+
+    it('rejects an invalid podcast contact email without saving', async () => {
+        renderWithLocale(<BrandingEditor />)
+        const contactField = await screen.findByLabelText(/Kontakt-E-Mail/)
+
+        fireEvent.change(contactField, {target: {value: 'not-an-email'}})
+        fireEvent.submit(contactField.closest('form') as HTMLFormElement)
+
+        await waitFor(() =>
+            expect(screen.getByRole('alert')).toHaveTextContent(
+                'Bitte eine gültige Kontakt-E-Mail eingeben.',
+            ),
+        )
+        expect(updateBranding).not.toHaveBeenCalled()
+        expect(updateContactEmail).not.toHaveBeenCalled()
+    })
+
+    it('preserves existing Umami fields when saving branding', async () => {
+        renderWithLocale(<BrandingEditor />)
+        await screen.findByLabelText('Primärfarbe')
+        expect(screen.queryByLabelText('Umami Website-ID')).not.toBeInTheDocument()
+
+        fireEvent.submit(
+            screen.getByLabelText('Primärfarbe').closest('form') as HTMLFormElement,
+        )
+
+        await waitFor(() =>
+            expect(updateBranding).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    umamiWebsiteId: 'abc12345',
+                    umamiHostUrl: 'https://umami.example.com',
+                }),
+            ),
+        )
     })
 
     it('previews saved primary and draft secondary colors live', async () => {
@@ -251,32 +287,6 @@ describe('BrandingEditor color picker', () => {
         expect(previewButton.closest('div[style]')).toHaveStyle({
             '--secondary': '#ff0000',
         })
-    })
-
-    it('warns when a website ID is set but the ANALYTICS module is off', async () => {
-        siteConfig.enabledModules = ['DIGITAL_CONTENT', 'PODCAST']
-        renderWithLocale(<BrandingEditor />)
-        await screen.findByLabelText(/Umami Website-ID/)
-
-        expect(screen.getByRole('alert')).toHaveTextContent(
-            'ANALYTICS-Modul ist für diesen Workspace nicht aktiv',
-        )
-    })
-
-    it('stays quiet without a website ID even when the module is off', async () => {
-        siteConfig.enabledModules = ['DIGITAL_CONTENT', 'PODCAST']
-        getBranding.mockResolvedValue({...branding, umamiWebsiteId: null})
-        renderWithLocale(<BrandingEditor />)
-        await screen.findByLabelText(/Umami Website-ID/)
-
-        expect(screen.queryByRole('alert')).not.toBeInTheDocument()
-    })
-
-    it('stays quiet with a website ID when the ANALYTICS module is active', async () => {
-        renderWithLocale(<BrandingEditor />)
-        await screen.findByLabelText(/Umami Website-ID/)
-
-        expect(screen.queryByRole('alert')).not.toBeInTheDocument()
     })
 
     it('fills the logo URL from a media library image and submits it', async () => {

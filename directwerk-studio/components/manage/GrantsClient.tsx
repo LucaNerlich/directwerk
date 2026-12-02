@@ -24,44 +24,23 @@ import {useEffect, useId, useState, type FormEvent} from 'react'
 import {useTwoStepConfirm} from '@/lib/hooks/useTwoStepConfirm'
 import {useRouter} from 'next/navigation'
 
-import {grantSubscription, listProducts, revokeSubscription} from '@/lib/api/subscriptionApi'
-import {listAllSubscribers} from '@/lib/api/tenantSettingsApi'
+import {grantSubscription, listManualGrants, listProducts, revokeSubscription} from '@/lib/api/subscriptionApi'
 import {offeringTypeLabel, subscriptionSourceLabel, subscriptionStatusLabel} from '@/lib/subscription/displayLabels'
 import type {
     SubscriptionGrant,
     SubscriptionProduct,
-    TenantSubscriber,
 } from '@directwerk/api/types'
 
 import {useAuthRequired} from '@directwerk/api/auth/useAuthRequired'
 import {isValidEmail} from '@directwerk/api/validation/input'
 
 const REVOCABLE_GRANT_STATUSES = new Set(['ACTIVE', 'PAST_DUE', 'INCOMPLETE'])
+const GRANT_PAGE_SIZE = 100
 
-function manualGrantsFromSubscribers(
-    subscribers: TenantSubscriber[],
-): SubscriptionGrant[] {
-    const grants: SubscriptionGrant[] = []
-    for (const subscriber of subscribers) {
-        for (const subscription of subscriber.subscriptions) {
-            if (
-                subscription.source === 'MANUAL' &&
-                REVOCABLE_GRANT_STATUSES.has(subscription.status)
-            ) {
-                grants.push({
-                    id: subscription.id,
-                    userId: subscriber.userId,
-                    email: subscriber.email,
-                    productId: subscription.productId,
-                    productSlug: subscription.productSlug,
-                    productTitle: subscription.productTitle,
-                    status: subscription.status,
-                    source: subscription.source,
-                })
-            }
-        }
-    }
-    return grants.sort((left, right) => right.id - left.id)
+function revocableGrants(grants: SubscriptionGrant[]): SubscriptionGrant[] {
+    return grants
+        .filter((grant) => REVOCABLE_GRANT_STATUSES.has(grant.status))
+        .sort((left, right) => right.id - left.id)
 }
 
 export default function GrantsClient(): React.JSX.Element {
@@ -73,6 +52,8 @@ export default function GrantsClient(): React.JSX.Element {
     const [email, setEmail] = useState('')
     const [productId, setProductId] = useState('')
     const [grants, setGrants] = useState<SubscriptionGrant[]>([])
+    const [grantPage, setGrantPage] = useState(0)
+    const [grantTotal, setGrantTotal] = useState(0)
     const [errorMessage, setErrorMessage] = useState<string | null>(null)
     const [loadError, setLoadError] = useState<string | null>(null)
     const [statusMessage, setStatusMessage] = useState<string | null>(null)
@@ -92,9 +73,9 @@ export default function GrantsClient(): React.JSX.Element {
         setLoadError(null)
         Promise.all([
             listProducts(),
-            listAllSubscribers(),
+            listManualGrants(grantPage, GRANT_PAGE_SIZE),
         ])
-            .then(([productResult, subscriberResult]) => {
+            .then(([productResult, grantPageResult]) => {
                 if (!active) {
                     return
                 }
@@ -103,7 +84,8 @@ export default function GrantsClient(): React.JSX.Element {
                 if (activeProducts[0]) {
                     setProductId(String(activeProducts[0].id))
                 }
-                setGrants(manualGrantsFromSubscribers(subscriberResult))
+                setGrants(revocableGrants(grantPageResult.content))
+                setGrantTotal(grantPageResult.totalElements)
                 setIsLoading(false)
             })
             .catch((error: unknown) => {
@@ -122,7 +104,7 @@ export default function GrantsClient(): React.JSX.Element {
         return () => {
             active = false
         }
-    }, [reloadToken, router])
+    }, [grantPage, reloadToken, router])
 
     async function handleGrant(event: FormEvent<HTMLFormElement>): Promise<void> {
         event.preventDefault()
@@ -150,9 +132,11 @@ export default function GrantsClient(): React.JSX.Element {
                 email: trimmedEmail,
                 productId: parsedProductId,
             })
-            setGrants((current) => [grant, ...current])
             setStatusMessage(`Freigeschaltet: ${grant.email} → ${grant.productTitle}`)
             setEmail('')
+            // Newest first: a fresh grant is on the first page.
+            setGrantPage(0)
+            setReloadToken((value) => value + 1)
         } catch (error) {
             if (authRedirect(error)) return
             setErrorMessage(
@@ -163,27 +147,28 @@ export default function GrantsClient(): React.JSX.Element {
         }
     }
 
-    async function handleRevoke(subscriptionId: number): Promise<void> {
+    async function handleRevoke(grant: SubscriptionGrant): Promise<void> {
         // Issue #584: access removal is irreversible — require the same arm-then-confirm second
         // step as the subscribers and payments lists instead of acting on the first click.
-        if (!armRevoke(subscriptionId)) {
-            setStatusMessage('Nochmal bestätigen: der Zugang entfällt sofort.')
+        // A rebound MANUAL row with a recorded Stripe id also cancels the live subscription.
+        if (!armRevoke(grant.id)) {
+            setStatusMessage(
+                grant.externalSubscriptionId !== null
+                    ? 'Nochmal bestätigen: das Stripe-Abo wird gekündigt.'
+                    : 'Nochmal bestätigen: der Zugang entfällt sofort.',
+            )
             return
         }
+        const subscriptionId = grant.id
 
         setIsBusy(true)
         setErrorMessage(null)
         setStatusMessage(null)
 
         try {
-            const revoked = await revokeSubscription(
-                subscriptionId,
-            )
-            setGrants((current) =>
-                current.map((grant) =>
-                    grant.id === subscriptionId ? revoked : grant,
-                ),
-            )
+            const revoked = await revokeSubscription(subscriptionId)
+            // The server filters revoked rows out of the list, so refetch the current page.
+            setReloadToken((value) => value + 1)
             resetRevoke()
             setStatusMessage(`Widerrufen: ${revoked.email}`)
         } catch (error) {
@@ -224,7 +209,7 @@ export default function GrantsClient(): React.JSX.Element {
                 <div className="flex flex-wrap gap-2">
                     <Button
                         disabled={isBusy}
-                        onClick={() => void handleRevoke(grant.id)}
+                        onClick={() => void handleRevoke(grant)}
                         size="sm"
                         type="button"
                         variant={pendingRevokeId === grant.id ? 'destructive' : 'outline'}
@@ -364,8 +349,12 @@ export default function GrantsClient(): React.JSX.Element {
             <section aria-labelledby="grants-list-heading" className="flex flex-col gap-4">
                 <SectionHeader
                     id="grants-list-heading"
-                    title={t(m.aktiveFreischaltungen, {'grants.length': grants.length})}
-                    description={m.manuellVergebeneZugaengeAbonnentenliste}
+                    title={t(m.aktiveFreischaltungen, {'grants.length': grantTotal})}
+                    description={t(m.grantsPageSummary, {
+                        page: grantPage + 1,
+                        shown: grants.length,
+                        total: grantTotal,
+                    })}
                 />
             {grants.length > 0 ? (
                 <EntityListSection
@@ -380,6 +369,26 @@ export default function GrantsClient(): React.JSX.Element {
                     description={m.grantFirstHint}
                 />
             )}
+            <div className="flex flex-wrap items-center gap-2">
+                <Button
+                    aria-label={m.vorherigeSeite}
+                    disabled={grantPage === 0}
+                    onClick={() => setGrantPage((current) => Math.max(0, current - 1))}
+                    type="button"
+                    variant="outline"
+                >
+                    {m.vorherigeSeite}
+                </Button>
+                <Button
+                    aria-label={m.naechsteSeite}
+                    disabled={(grantPage + 1) * GRANT_PAGE_SIZE >= grantTotal}
+                    onClick={() => setGrantPage((current) => current + 1)}
+                    type="button"
+                    variant="outline"
+                >
+                    {m.naechsteSeite}
+                </Button>
+            </div>
             </section>
             ) : null}
         </PageStack>

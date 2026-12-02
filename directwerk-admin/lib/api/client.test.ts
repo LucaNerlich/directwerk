@@ -1,6 +1,6 @@
 import {afterEach, describe, expect, it, vi} from 'vitest'
 
-import {getPlatformAuditPage} from './client'
+import {getMembersEffectiveRights, getPlatformAuditPage, getPlatformTenantUsersPage} from './client'
 
 vi.mock('../auth/session', () => ({
     clearSessionTokens: vi.fn(),
@@ -40,6 +40,74 @@ describe('getPlatformAuditPage', () => {
 
         await expect(getPlatformAuditPage({size: 20})).resolves.toEqual({
             content: [], totalElements: 0, page: 0, size: 20,
+        })
+    })
+})
+
+describe('getMembersEffectiveRights', () => {
+    it('batches at the API limit and merges both pages', async () => {
+        const calls: string[] = []
+        vi.stubGlobal('fetch', vi.fn(async (input: string | URL | Request) => {
+            const url = String(input)
+            calls.push(url)
+            const ids = new URL(url, 'http://admin.test').searchParams.get('userIds')?.split(',') ?? []
+            return Response.json({
+                statusCode: 200,
+                statusMessage: 'OK',
+                data: ids.map((id) => ({userId: Number(id), roles: ['EDITOR'], restrictions: [], effective: {}})),
+                errors: [],
+                metadata: {},
+            })
+        }))
+
+        const rights = await getMembersEffectiveRights(
+            '7',
+            Array.from({length: 201}, (_, i) => i + 1),
+        )
+
+        expect(calls).toHaveLength(2)
+        expect(new URL(calls[0], 'http://admin.test').searchParams.get('userIds')?.split(',')).toHaveLength(200)
+        expect(new URL(calls[1], 'http://admin.test').searchParams.get('userIds')?.split(',')).toHaveLength(1)
+        expect(rights).toHaveLength(201)
+    })
+})
+
+describe('getPlatformTenantUsersPage (#1255)', () => {
+    const member = {
+        userId: 7,
+        email: 'member@example.test',
+        name: 'Member',
+        roles: ['SUBSCRIBER'],
+        status: 'ACTIVE',
+        invitedAt: null,
+        lastLoginAt: null,
+    }
+
+    it('reads totalElements from the raw envelope metadata', async () => {
+        respondWith({
+            statusCode: 200,
+            statusMessage: 'OK',
+            data: {content: [member]},
+            errors: [],
+            metadata: {page: 1, size: 50, totalElements: 120},
+        })
+
+        await expect(getPlatformTenantUsersPage('9', 1, 50)).resolves.toEqual({
+            content: [member],
+            totalElements: 120,
+            page: 1,
+            size: 50,
+        })
+    })
+
+    it('falls back to the row count when the metadata is missing', async () => {
+        respondWith({statusCode: 200, statusMessage: 'OK', data: {content: [member]}, errors: []})
+
+        await expect(getPlatformTenantUsersPage('9', 0, 50)).resolves.toEqual({
+            content: [member],
+            totalElements: 1,
+            page: 0,
+            size: 50,
         })
     })
 })

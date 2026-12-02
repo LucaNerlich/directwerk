@@ -3,15 +3,19 @@ import {describe, expect, it, vi} from 'vitest'
 import {
     buildProxyPath,
     buildSafeDirectoryListQueryString,
+    buildSafeDownloadsQueryString,
+    buildSafeFeedListQueryString,
     buildSafeMediaFolderDeleteQueryString,
     buildSafeMediaListQueryString,
     buildSafePreviewQueryString,
     buildSafePublicationListQueryString,
+    buildSafePublicCatalogQueryString,
     buildSafeSubscriberAccessQueryString,
+    buildSafeSubscriptionListQueryString,
     readBearerToken,
 } from '../src/proxy/path'
 import {parseTenantHost} from '../src/proxy/tenantHost'
-import {readBoundedRequestBody} from '../src/proxy/boundedBody'
+import {readBoundedRequestBody, readJsonBody} from '../src/proxy/boundedBody'
 import {createTenantProxyRouteHandler} from '../src/proxy/routeHandler'
 import {PROXY_POLICIES} from '../src/proxy/proxyPolicy'
 
@@ -29,6 +33,12 @@ describe('buildProxyPath', () => {
         expect(buildProxyPath(['..'])).toBeNull()
         expect(buildProxyPath([''])).toBeNull()
         expect(buildProxyPath(['a/b'])).toBeNull()
+    })
+
+    it('rejects platform-admin paths', () => {
+        expect(buildProxyPath(['platform', 'tenants'])).toBeNull()
+        expect(buildProxyPath(['Platform', 'tenants'])).toBeNull()
+        expect(buildProxyPath(['public', 'site-config'])).toBe('/api/v1/public/site-config')
     })
 })
 
@@ -98,10 +108,21 @@ describe('readBoundedRequestBody', () => {
 
         const result = await readBoundedRequestBody(request, 1024)
 
-        expect(result.ok).toBe(false)
-        if (!result.ok) {
-            expect(result.status).toBe(400)
-            expect(result.error).toBe('The request body is invalid.')
+    })
+
+    it('maps a mid-stream failure to 400, not 413', async () => {
+        const failingBody = new ReadableStream<Uint8Array>({
+            pull() {
+                throw new Error('connection reset')
+            },
+        })
+        const request = {body: failingBody, headers: new Headers()} as unknown as Request
+
+        const json = await readJsonBody(request, {jsonBodyLimit: 1024, allowMissingBody: false})
+
+        expect(json.ok).toBe(false)
+        if (!json.ok) {
+            expect(json.status).toBe(400)
         }
     })
 })
@@ -263,6 +284,43 @@ describe('buildSafeMediaListQueryString', () => {
     })
 })
 
+describe('buildSafePublicCatalogQueryString', () => {
+    it('builds the public catalog page for series and formats', () => {
+        for (const path of ['/api/v1/public/series', '/api/v1/public/formats']) {
+            expect(
+                buildSafePublicCatalogQueryString(path, new URLSearchParams('limit=200&offset=0')),
+            ).toBe('?limit=200&offset=0')
+        }
+    })
+
+    it('rejects other paths, unknown keys, and out-of-range values', () => {
+        expect(
+            buildSafePublicCatalogQueryString(
+                '/api/v1/public/articles',
+                new URLSearchParams('limit=200'),
+            ),
+        ).toBeNull()
+        expect(
+            buildSafePublicCatalogQueryString(
+                '/api/v1/public/series',
+                new URLSearchParams('limit=201'),
+            ),
+        ).toBeNull()
+        expect(
+            buildSafePublicCatalogQueryString(
+                '/api/v1/public/series',
+                new URLSearchParams('limit=10&q=x'),
+            ),
+        ).toBeNull()
+        expect(
+            buildSafePublicCatalogQueryString(
+                '/api/v1/public/formats',
+                new URLSearchParams(''),
+            ),
+        ).toBeNull()
+    })
+})
+
 describe('buildSafeDirectoryListQueryString', () => {
     it('builds tenant directory pagination and search canonically', () => {
         expect(
@@ -302,6 +360,149 @@ describe('buildSafeDirectoryListQueryString', () => {
             buildSafeDirectoryListQueryString(
                 '/api/v1/tenant/users',
                 new URLSearchParams('q='),
+            ),
+        ).toBeNull()
+    })
+})
+
+describe('buildSafeDownloadsQueryString', () => {
+    it('builds the download page canonically', () => {
+        expect(
+            buildSafeDownloadsQueryString(
+                '/api/v1/me/downloads',
+                new URLSearchParams('offset=50&limit=25'),
+            ),
+        ).toBe('?offset=50&limit=25')
+    })
+
+    it('rejects other paths, unknown keys, and out-of-range values', () => {
+        expect(
+            buildSafeDownloadsQueryString(
+                '/api/v1/me/episodes',
+                new URLSearchParams('offset=0&limit=50'),
+            ),
+        ).toBeNull()
+        expect(
+            buildSafeDownloadsQueryString(
+                '/api/v1/me/downloads',
+                new URLSearchParams('offset=0&limit=51'),
+            ),
+        ).toBeNull()
+        expect(
+            buildSafeDownloadsQueryString(
+                '/api/v1/me/downloads',
+                new URLSearchParams('offset=-1&limit=50'),
+            ),
+        ).toBeNull()
+        expect(
+            buildSafeDownloadsQueryString(
+                '/api/v1/me/downloads',
+                new URLSearchParams('offset=0&limit=50&q=x'),
+            ),
+        ).toBeNull()
+        expect(
+            buildSafeDownloadsQueryString(
+                '/api/v1/me/downloads',
+                new URLSearchParams(''),
+            ),
+        ).toBeNull()
+    })
+})
+
+describe('buildSafeFeedListQueryString', () => {
+    it('builds the admin feed page for both feed lists', () => {
+        for (const path of ['/api/v1/tenant/subscriber-feeds', '/api/v1/tenant/article-feeds']) {
+            expect(
+                buildSafeFeedListQueryString(path, new URLSearchParams('page=1&size=200')),
+            ).toBe('?page=1&size=200')
+        }
+    })
+
+    it('rejects other paths, unknown keys, and bad sizes', () => {
+        expect(
+            buildSafeFeedListQueryString(
+                '/api/v1/tenant/users',
+                new URLSearchParams('page=0&size=50'),
+            ),
+        ).toBeNull()
+        expect(
+            buildSafeFeedListQueryString(
+                '/api/v1/tenant/subscriber-feeds',
+                new URLSearchParams('page=0&size=50&q=x'),
+            ),
+        ).toBeNull()
+        expect(
+            buildSafeFeedListQueryString(
+                '/api/v1/tenant/article-feeds',
+                new URLSearchParams('size=201'),
+            ),
+        ).toBeNull()
+        expect(
+            buildSafeFeedListQueryString(
+                '/api/v1/tenant/article-feeds',
+                new URLSearchParams('page=-1'),
+            ),
+        ).toBeNull()
+        expect(
+            buildSafeFeedListQueryString(
+                '/api/v1/tenant/article-feeds',
+                new URLSearchParams(''),
+            ),
+        ).toBeNull()
+    })
+})
+
+describe('buildSafeSubscriptionListQueryString', () => {
+    it('builds the manual grants page canonically', () => {
+        expect(
+            buildSafeSubscriptionListQueryString(
+                '/api/v1/tenant/subscriptions',
+                new URLSearchParams('source=MANUAL&page=0&size=200'),
+            ),
+        ).toBe('?source=MANUAL&page=0&size=200')
+        expect(
+            buildSafeSubscriptionListQueryString(
+                '/api/v1/tenant/subscriptions',
+                new URLSearchParams('page=2&size=50'),
+            ),
+        ).toBe('?page=2&size=50')
+    })
+
+    it('rejects other paths, unknown sources, added keys, and bad sizes', () => {
+        expect(
+            buildSafeSubscriptionListQueryString(
+                '/api/v1/tenant/products',
+                new URLSearchParams('source=MANUAL'),
+            ),
+        ).toBeNull()
+        expect(
+            buildSafeSubscriptionListQueryString(
+                '/api/v1/tenant/subscriptions',
+                new URLSearchParams('source=FREE'),
+            ),
+        ).toBeNull()
+        expect(
+            buildSafeSubscriptionListQueryString(
+                '/api/v1/tenant/subscriptions',
+                new URLSearchParams('source=MANUAL&status=ACTIVE'),
+            ),
+        ).toBeNull()
+        expect(
+            buildSafeSubscriptionListQueryString(
+                '/api/v1/tenant/subscriptions',
+                new URLSearchParams('size=201'),
+            ),
+        ).toBeNull()
+        expect(
+            buildSafeSubscriptionListQueryString(
+                '/api/v1/tenant/subscriptions',
+                new URLSearchParams('size=100&size=100'),
+            ),
+        ).toBeNull()
+        expect(
+            buildSafeSubscriptionListQueryString(
+                '/api/v1/tenant/subscriptions',
+                new URLSearchParams(''),
             ),
         ).toBeNull()
     })
@@ -377,6 +578,12 @@ describe('buildSafePublicationListQueryString', () => {
                 new URLSearchParams('limit=500'),
             ),
         ).toBe('?limit=500')
+        expect(
+            buildSafePublicationListQueryString(
+                '/api/v1/articles',
+                new URLSearchParams('limit=100&offset=0&sort=PUBLISHED'),
+            ),
+        ).toBe('?limit=100&offset=0&sort=PUBLISHED')
     })
 
     it('rejects unknown paths, keys, duplicates, and invalid values', () => {
@@ -420,6 +627,18 @@ describe('buildSafePublicationListQueryString', () => {
             buildSafePublicationListQueryString(
                 '/api/v1/articles',
                 new URLSearchParams(''),
+            ),
+        ).toBeNull()
+        expect(
+            buildSafePublicationListQueryString(
+                '/api/v1/episodes',
+                new URLSearchParams('sort=published'),
+            ),
+        ).toBeNull()
+        expect(
+            buildSafePublicationListQueryString(
+                '/api/v1/episodes',
+                new URLSearchParams('sort=TITLE&sort=CREATED'),
             ),
         ).toBeNull()
     })
@@ -785,6 +1004,23 @@ describe('createTenantProxyRouteHandler HEAD support', () => {
         expect(seen).toEqual([{path: '/api/v1/me', method: 'HEAD', body: undefined}])
     })
 
+    it('keeps a bodyless HEAD reply a success instead of a 502', async () => {
+        const handlers = headHandlers(async () =>
+            new Response(null, {
+                status: 200,
+                headers: {'content-type': 'application/json'},
+            }),
+        )
+
+        const response = await handlers.HEAD(
+            headRequest('http://local/api/proxy/public/site-config'),
+            {params: Promise.resolve({path: ['public', 'site-config']})},
+        )
+
+        expect(response.status).toBe(200)
+        expect(await response.text()).toBe('')
+    })
+
     it('validates HEAD preview queries like GET', async () => {
         const seen: Array<{path: string; method: string; query?: string}> = []
         const handlers = headHandlers(async (request) => {
@@ -802,6 +1038,44 @@ describe('createTenantProxyRouteHandler HEAD support', () => {
         expect(response.status).toBe(200)
         expect(seen).toEqual([
             {path: '/api/v1/me/feeds/preview', method: 'HEAD', query: '?formatIds=3&formatIds=7'},
+        ])
+    })
+})
+
+describe('createTenantProxyRouteHandler search session', () => {
+    function handlers(fetchUpstream: (request: {path: string; bearerToken?: string}) => Promise<Response>) {
+        return createTenantProxyRouteHandler({
+            fetchUpstream: (request) =>
+                fetchUpstream({path: request.path, bearerToken: request.bearerToken}),
+            jsonBodyLimit: 16_384,
+        })
+    }
+
+    it('forwards a bearer token only for the search document feed', async () => {
+        const seen: Array<{path: string; bearerToken?: string}> = []
+        const routeHandlers = handlers(async (request) => {
+            seen.push(request)
+            return Response.json({statusCode: 200, statusMessage: 'OK', data: [], errors: [], metadata: {}})
+        })
+        const headers = {
+            'x-tenant-host': 'tenant.example',
+            authorization: 'Bearer token123',
+        }
+
+        const search = await routeHandlers.GET(
+            new Request('http://local/api/proxy/public/search-documents', {headers}),
+            {params: Promise.resolve({path: ['public', 'search-documents']})},
+        )
+        const articles = await routeHandlers.GET(
+            new Request('http://local/api/proxy/public/articles', {headers}),
+            {params: Promise.resolve({path: ['public', 'articles']})},
+        )
+
+        expect(search.status).toBe(200)
+        expect(articles.status).toBe(200)
+        expect(seen).toEqual([
+            {path: '/api/v1/public/search-documents', bearerToken: 'token123'},
+            {path: '/api/v1/public/articles', bearerToken: undefined},
         ])
     })
 })

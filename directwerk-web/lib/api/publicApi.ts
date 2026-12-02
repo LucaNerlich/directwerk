@@ -8,11 +8,9 @@ import {
     parsePublicNewsletterListEnvelope,
     parsePublicNewsletterListListEnvelope,
     parsePublicProductListEnvelope,
-    parsePublicSiteConfigEnvelope,
 } from '@directwerk/api/validation/public'
 
 import type {
-    ApiEnvelope,
     LevelSummary,
     PublicArticle,
     PublicCategory,
@@ -21,24 +19,15 @@ import type {
     PublicNewsletterList,
     PublicProduct,
     PublicSeries,
-    PublicSiteConfig,
 } from '@directwerk/api/types'
-import {createWebPublicParsers} from '@/lib/publicContent/parsers'
+import {collectAllPages} from '@/lib/catalog/paging'
+import {createWebCatalogParsers} from '@/lib/publicContent/catalogParsers'
 import {envelopeResult, jsonRequest} from './transport'
 
-const publicParsers = createWebPublicParsers()
+const publicParsers = createWebCatalogParsers()
 const parsePublicArticleListEnvelope = publicParsers.parsePublicArticleListEnvelope
 const parsePublicSeriesListEnvelope = publicParsers.parsePublicSeriesListEnvelope
 const parsePublicEpisodeListEnvelope = publicParsers.parsePublicEpisodeListEnvelope
-
-export async function getSiteConfig(
-): Promise<ApiEnvelope<PublicSiteConfig>> {
-    return envelopeResult(
-        parsePublicSiteConfigEnvelope,
-        await jsonRequest('/api/proxy/public/site-config'),
-        'The server returned an invalid site configuration.',
-    )
-}
 
 export async function listPublicArticles(
 ): Promise<PublicArticle[]> {
@@ -49,13 +38,19 @@ export async function listPublicArticles(
     ).data
 }
 
+const CATALOG_PAGE_SIZE = 200
+
+/**
+ * The public series list defaults to 50 rows (#1194); page it so the feeds page and the
+ * series labels still see every series.
+ */
 export async function listPublicSeries(
 ): Promise<PublicSeries[]> {
-    return envelopeResult(
+    return collectAllPages(async (offset, limit) => envelopeResult(
         parsePublicSeriesListEnvelope,
-        await jsonRequest('/api/proxy/public/series'),
+        await jsonRequest(`/api/proxy/public/series?limit=${limit}&offset=${offset}`),
         'The server returned an invalid series list.',
-    ).data
+    ).data, CATALOG_PAGE_SIZE)
 }
 
 export async function listPublicEpisodes(
@@ -76,13 +71,14 @@ export async function listPublicLevels(
     ).data
 }
 
+/** Same paging rule as {@link listPublicSeries}: the format list defaults to 50 rows. */
 export async function listPublicFormats(
 ): Promise<PublicFormat[]> {
-    return envelopeResult(
+    return collectAllPages(async (offset, limit) => envelopeResult(
         parsePublicFormatListEnvelope,
-        await jsonRequest('/api/proxy/public/formats'),
+        await jsonRequest(`/api/proxy/public/formats?limit=${limit}&offset=${offset}`),
         'The server returned an invalid format list.',
-    ).data
+    ).data, CATALOG_PAGE_SIZE)
 }
 
 export async function listPublicArticleCategories(

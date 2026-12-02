@@ -4,6 +4,7 @@ import type {DeskAccess} from '@/lib/rbac/access'
 import type {
     AccessPolicy,
     ContentNotifyPreview,
+    PublicationAction,
     PublicationStatus,
     PublishOptions,
     RbacEntityType,
@@ -37,6 +38,7 @@ export interface ContentEditorApi<T> {
     unpublish: (id: number) => Promise<T>
     archive: (id: number) => Promise<T>
     unarchive: (id: number) => Promise<T>
+    discardDraft: (id: number) => Promise<T>
     delete: (id: number) => Promise<void>
 }
 
@@ -63,6 +65,8 @@ export interface ContentEditorModel<
         slug: string
         title: string
         createdBy?: number | null
+        hasWorkingDraft?: boolean
+        availableActions?: PublicationAction[]
     },
 > {
     descriptor: ContentEditorDescriptor<T>

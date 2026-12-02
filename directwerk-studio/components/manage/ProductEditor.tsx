@@ -103,6 +103,7 @@ export default function ProductEditor({
         setField,
         isNew,
         isLoading,
+        loadError,
         isSaving,
         isDeactivating,
         errorMessage,
@@ -125,7 +126,11 @@ export default function ProductEditor({
         deactivate: deactivateProduct,
         initialValues: INITIAL_VALUES,
         toValues: toProductValues,
-        validate: validatePrice,
+        validate: (current): string | null =>
+            validatePrice(current) ??
+            (product !== undefined && product !== null && product.priceCents !== null && current.priceEuros.trim() === ''
+                ? dict.manage.preisKannNichtEntferntWerden
+                : null),
         buildCreate: (current) => ({
             title: current.title.trim() || 'Ohne Titel',
             slug: resolveSlug(current),
@@ -146,13 +151,13 @@ export default function ProductEditor({
             billingInterval: current.billingInterval,
         }),
         redirectPath: (created) => `/manage/products/${created.id}`,
-        updateSuccessMessage: 'Produkt gespeichert.',
-        deactivateSuccessMessage: 'Produkt deaktiviert.',
+        updateSuccessMessage: dict.manage.produktGespeichert,
+        deactivateSuccessMessage: dict.manage.produktDeaktiviert,
         messages: {
-            notFound: 'Produkt wurde nicht gefunden.',
-            loadFailed: 'Produkt konnte nicht geladen werden.',
-            saveFailed: 'Aktion fehlgeschlagen.',
-            deactivateFailed: 'Deaktivierung fehlgeschlagen.',
+            notFound: dict.manage.produktGefunden,
+            loadFailed: dict.manage.produktKonnteGeladen,
+            saveFailed: dict.common.errorGeneric,
+            deactivateFailed: dict.manage.deaktivierungFehlgeschlagen,
         },
     })
 
@@ -164,9 +169,24 @@ export default function ProductEditor({
             async () => {
                 const updated = await syncProductStripe( productId)
                 applyEntity(updated)
-                setStatusMessage('Produkt mit Stripe synchronisiert.')
+                setStatusMessage(dict.manage.produktStripeSynchronisiert)
             },
-            {failedMessage: 'Stripe-Synchronisation fehlgeschlagen.'},
+            {failedMessage: dict.manage.stripeSynchronisationFehlgeschlagen},
+        )
+    }
+
+    if (loadError) {
+        return (
+            <PageStack>
+                <Alert variant="destructive">
+                    <AlertDescription>
+                        {loadError}{' '}
+                        <LocaleLink className="underline underline-offset-4" href="/manage/products">
+                            Zurück zur Liste
+                        </LocaleLink>
+                    </AlertDescription>
+                </Alert>
+            </PageStack>
         )
     }
 
@@ -175,7 +195,7 @@ export default function ProductEditor({
             <PageStack>
                 <PageHeader
                     eyebrow={dict.nav.verwaltung.subscriptions}
-                    title={isNew ? 'Neues Produkt' : 'Produkt bearbeiten'}
+                    title={isNew ? dict.manage.neuesProdukt : dict.manage.produktBearbeiten}
                     description={dict.manage.titelTypPreisAbrechnungsintervallBestimmen}
                 />
                 <p className="text-sm text-muted-foreground" role="status">Laden…</p>
@@ -188,8 +208,8 @@ export default function ProductEditor({
         <PageStack>
             <PageHeader
                 eyebrow={dict.nav.verwaltung.subscriptions}
-                title={isNew ? 'Neues Produkt' : 'Produkt bearbeiten'}
-                description="Typ bestimmt, was das Produkt freischaltet. Abrechnungsintervall bestimmt, wie bezahlt wird."
+                title={isNew ? dict.manage.neuesProdukt : dict.manage.produktBearbeiten}
+                description={dict.manage.typBestimmtWasProduktFreischaltetAbrechnung}
                 actions={
                     <Button nativeButton={false} render={<LocaleLink href="/manage/products" />} variant="outline">
                         Zurück zur Liste
@@ -266,8 +286,8 @@ export default function ProductEditor({
                     </SelectControl>
                     <p className="text-xs text-muted-foreground" id="product-offering-help">
                         {values.offeringType === 'PACKAGE'
-                            ? 'Nach dem Speichern Regeln setzen. Ohne Regeln schaltet ein Paket nichts frei.'
-                            : 'Stufen vergleichen die Sortierzahl mit der Mindest-Stufe: Zugriff hat, wessen höchste Stufe ≥ Mindest-Stufe ist.'}
+                            ? dict.manage.speichernRegelnSetzenOhneRegelnSchaltet
+                            : dict.manage.stufenVergleichenSortierzahlMindestStufeZug}
                     </p>
                 </div>
                 <div className="grid gap-2">

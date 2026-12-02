@@ -1,10 +1,13 @@
 package de.pnnit.directwerk.modules.subscription.repository;
 
 import de.pnnit.directwerk.modules.subscription.entity.Subscription;
+import de.pnnit.directwerk.modules.subscription.entity.SubscriptionSource;
 import de.pnnit.directwerk.modules.subscription.entity.SubscriptionStatus;
 import jakarta.persistence.LockModeType;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
@@ -55,14 +58,127 @@ public interface SubscriptionRepository extends JpaRepository<Subscription, Long
 
     Optional<Subscription> findByTenantIdAndExternalPaymentId(Long tenantId, String externalPaymentId);
 
+    /**
+     * Active rows per billing source for the billing dashboard (#1281). One grouped query
+     * replaces materialising the tenant's whole subscription table in Java.
+     */
+    @Query("""
+            SELECT s.source AS source, COUNT(s) AS total
+            FROM Subscription s
+            WHERE s.tenant.id = :tenantId
+              AND s.status = de.pnnit.directwerk.modules.subscription.entity.SubscriptionStatus.ACTIVE
+              AND (s.endsAt IS NULL OR s.endsAt > :now)
+            GROUP BY s.source
+            """)
+    List<ActiveSourceCount> countActiveBySource(@Param("tenantId") Long tenantId, @Param("now") Instant now);
+
+    @Query("""
+            SELECT COUNT(DISTINCT s.user.id)
+            FROM Subscription s
+            WHERE s.tenant.id = :tenantId
+              AND s.status = de.pnnit.directwerk.modules.subscription.entity.SubscriptionStatus.ACTIVE
+              AND (s.endsAt IS NULL OR s.endsAt > :now)
+            """)
+    long countDistinctActiveMembers(@Param("tenantId") Long tenantId, @Param("now") Instant now);
+
+    @Query("""
+            SELECT COUNT(s)
+            FROM Subscription s
+            WHERE s.tenant.id = :tenantId
+              AND s.startedAt >= :from
+              AND s.startedAt < :to
+            """)
+    long countStartedBetween(
+            @Param("tenantId") Long tenantId,
+            @Param("from") Instant from,
+            @Param("to") Instant to
+    );
+
+    @Query("""
+            SELECT COUNT(s)
+            FROM Subscription s
+            WHERE s.tenant.id = :tenantId
+              AND s.status = de.pnnit.directwerk.modules.subscription.entity.SubscriptionStatus.CANCELED
+              AND s.updatedAt >= :from
+              AND s.updatedAt < :to
+            """)
+    long countCanceledBetween(
+            @Param("tenantId") Long tenantId,
+            @Param("from") Instant from,
+            @Param("to") Instant to
+    );
+
+    long countByTenantId(Long tenantId);
+
+    long countByTenantIdAndStatus(Long tenantId, SubscriptionStatus status);
+
+    /**
+     * Monthly recurring value of currently active Stripe subscriptions, grouped per currency
+     * (#1075: minor units never mix). Yearly prices are divided by twelve and rounded to the
+     * nearest cent, matching the previous in-Java calculation.
+     */
+    @Query("""
+            SELECT COALESCE(NULLIF(TRIM(p.currency), ''), 'EUR') AS currency,
+                   SUM(CASE
+                         WHEN p.priceCents IS NULL OR p.priceCents <= 0 THEN 0
+                         WHEN p.billingInterval = de.pnnit.directwerk.modules.subscription.entity.BillingInterval.YEAR
+                             THEN CAST(ROUND(p.priceCents / 12.0) AS integer)
+                         WHEN p.billingInterval = de.pnnit.directwerk.modules.subscription.entity.BillingInterval.MONTH
+                             THEN p.priceCents
+                         ELSE 0
+                       END) AS amountCents
+            FROM Subscription s
+            JOIN s.product p
+            WHERE s.tenant.id = :tenantId
+              AND s.status = de.pnnit.directwerk.modules.subscription.entity.SubscriptionStatus.ACTIVE
+              AND (s.endsAt IS NULL OR s.endsAt > :now)
+              AND s.source = de.pnnit.directwerk.modules.subscription.entity.SubscriptionSource.STRIPE
+            GROUP BY COALESCE(NULLIF(TRIM(p.currency), ''), 'EUR')
+            ORDER BY COALESCE(NULLIF(TRIM(p.currency), ''), 'EUR')
+            """)
+    List<CurrencyMonthlyTotal> monthlyTotalsByCurrency(
+            @Param("tenantId") Long tenantId,
+            @Param("now") Instant now
+    );
+
+    /**
+     * Only the dashboard's membership rows, ordered exactly like the old in-Java sort
+     * (status rank, then newest start first) and bounded by the caller's page size.
+     */
     @Query("""
             SELECT s FROM Subscription s
-            JOIN FETCH s.product
             JOIN FETCH s.user
+            JOIN FETCH s.product
             WHERE s.tenant.id = :tenantId
-            ORDER BY s.user.id ASC, s.id ASC
+            ORDER BY
+              CASE
+                WHEN s.status = de.pnnit.directwerk.modules.subscription.entity.SubscriptionStatus.PAST_DUE THEN 0
+                WHEN s.status = de.pnnit.directwerk.modules.subscription.entity.SubscriptionStatus.INCOMPLETE THEN 1
+                WHEN s.status = de.pnnit.directwerk.modules.subscription.entity.SubscriptionStatus.ACTIVE THEN 2
+                ELSE 3
+              END,
+              s.startedAt DESC NULLS LAST,
+              s.user.id ASC,
+              s.id ASC
             """)
-    List<Subscription> findDetailedByTenantId(@Param("tenantId") Long tenantId);
+    List<Subscription> findDashboardMemberships(
+            @Param("tenantId") Long tenantId,
+            Pageable pageable
+    );
+
+    /** One row per billing source for currently active subscriptions. */
+    interface ActiveSourceCount {
+        SubscriptionSource getSource();
+
+        long getTotal();
+    }
+
+    /** Monthly recurring value in minor units for one currency. */
+    interface CurrencyMonthlyTotal {
+        String getCurrency();
+
+        long getAmountCents();
+    }
 
     /**
      * Hydrates subscription rows for one page of directory user ids (#561).
@@ -78,6 +194,38 @@ public interface SubscriptionRepository extends JpaRepository<Subscription, Long
     List<Subscription> findDetailedByTenantIdAndUserIdIn(
             @Param("tenantId") Long tenantId,
             @Param("userIds") java.util.Collection<Long> userIds
+    );
+
+    /**
+     * One page of the tenant's subscriptions of a billing source and status set, newest first
+     * (#893). Join-fetches user and product so the caller can map a view outside the transaction.
+     */
+    @Query("""
+            SELECT s FROM Subscription s
+            JOIN FETCH s.product
+            JOIN FETCH s.user
+            WHERE s.tenant.id = :tenantId
+              AND s.source = :source
+              AND s.status IN :statuses
+            ORDER BY s.id DESC
+            """)
+    List<Subscription> findDetailedByTenantIdAndSource(
+            @Param("tenantId") Long tenantId,
+            @Param("source") SubscriptionSource source,
+            @Param("statuses") java.util.Collection<SubscriptionStatus> statuses,
+            Pageable pageable
+    );
+
+    @Query("""
+            SELECT COUNT(s) FROM Subscription s
+            WHERE s.tenant.id = :tenantId
+              AND s.source = :source
+              AND s.status IN :statuses
+            """)
+    long countByTenantIdAndSource(
+            @Param("tenantId") Long tenantId,
+            @Param("source") SubscriptionSource source,
+            @Param("statuses") java.util.Collection<SubscriptionStatus> statuses
     );
 
     @Query("""

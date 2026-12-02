@@ -35,11 +35,13 @@ vi.mock('@/lib/api/tenantSettingsApi', () => ({
 const getArticle = vi.fn().mockResolvedValue({
     id: 1, slug: 'beitrag', title: 'Beitrag', status: 'DRAFT', accessPolicy: 'FREE', publishedAt: null,
     body: null, excerpt: null, seoDescription: null, heroAssetId: null,
+        heroImageUrl: null,
     requiredLevelSortOrder: null, scheduledAt: null, emailNotifiedAt: null, categories: [], newsletterLists: [],
 })
 const updateArticle = vi.fn().mockResolvedValue({
     id: 1, slug: 'beitrag', title: 'Beitrag', status: 'DRAFT', accessPolicy: 'FREE', publishedAt: null,
     body: null, excerpt: null, seoDescription: null, heroAssetId: null,
+        heroImageUrl: null,
     requiredLevelSortOrder: null, scheduledAt: null, emailNotifiedAt: null, categories: [], newsletterLists: [],
 })
 const listPublicLevels = vi.fn().mockResolvedValue([
@@ -50,12 +52,21 @@ const listPublicLevels = vi.fn().mockResolvedValue([
 const replaceArticleCategories = vi.fn().mockResolvedValue({
     id: 1, slug: 'beitrag', title: 'Beitrag', status: 'DRAFT', accessPolicy: 'FREE', publishedAt: null,
     body: null, excerpt: null, seoDescription: null, heroAssetId: null,
+        heroImageUrl: null,
     requiredLevelSortOrder: null, scheduledAt: null, emailNotifiedAt: null, categories: [{id: 1, slug: 'news', name: 'News'}], newsletterLists: [],
+})
+
+const createArticle = vi.fn().mockResolvedValue({
+    id: 2, slug: 'beitrag', title: 'Ohne Titel', status: 'DRAFT', accessPolicy: 'FREE', publishedAt: null,
+    body: null, excerpt: null, seoDescription: null, heroAssetId: null,
+    heroImageUrl: null,
+    requiredLevelSortOrder: null, scheduledAt: null, emailNotifiedAt: null, categories: [], newsletterLists: [],
 })
 
 vi.mock('@/lib/api/writeApi', () => ({
     getArticle: (...args: unknown[]) => getArticle(...args),
     updateArticle: (...args: unknown[]) => updateArticle(...args),
+    createArticle: (...args: unknown[]) => createArticle(...args),
     listArticles: vi.fn().mockResolvedValue([]),
 }))
 vi.mock('@/lib/api/subscriptionApi', () => ({
@@ -69,6 +80,7 @@ vi.mock('@/lib/api/catalogApi', () => ({
     replaceArticleNewsletterLists: vi.fn().mockImplementation(async () => ({
         id: 1, slug: 'beitrag', title: 'Beitrag', status: 'DRAFT', accessPolicy: 'FREE', publishedAt: null,
         body: null, excerpt: null, seoDescription: null, heroAssetId: null,
+        heroImageUrl: null,
         requiredLevelSortOrder: null, scheduledAt: null, emailNotifiedAt: null, categories: [{id: 1, slug: 'news', name: 'News'}],
         newsletterLists: [],
     })),
@@ -77,6 +89,7 @@ vi.mock('@/lib/api/newsletterListsApi', () => ({
     listNewsletterLists: vi.fn().mockResolvedValue([]),
 }))
 vi.mock('@/lib/api/mediaApi', () => ({
+    getMediaUploadLimits: vi.fn().mockResolvedValue(null),
     listMedia: vi.fn().mockResolvedValue([]),
     getMediaPreviewUrl: vi.fn().mockResolvedValue('https://cdn.example/preview.jpg'),
 }))
@@ -88,6 +101,7 @@ describe('ArticleEditor tagging', () => {
         getArticle.mockResolvedValueOnce({
             id: 1, slug: 'beitrag', title: 'Beitrag', status: 'DRAFT', accessPolicy: 'FREE', publishedAt: null,
             body: null, excerpt: null, seoDescription: null, heroAssetId: 12,
+        heroImageUrl: null,
             requiredLevelSortOrder: null, scheduledAt: null, emailNotifiedAt: null, categories: [], newsletterLists: [],
         })
         renderWithLocale(<ArticleEditor articleId={1} />)
@@ -122,6 +136,24 @@ describe('ArticleEditor tagging', () => {
         )
     })
 
+    it('creates a new article and persists its tags', async () => {
+        const user = userEvent.setup()
+        createArticle.mockClear()
+        replaceArticleCategories.mockClear()
+        renderWithLocale(<ArticleEditor />)
+
+        await user.click(await screen.findByRole('button', {name: 'Speichern'}))
+
+        await waitFor(() =>
+            expect(createArticle).toHaveBeenCalledWith(
+                expect.objectContaining({slug: 'beitrag'}),
+            ),
+        )
+        await waitFor(() =>
+            expect(replaceArticleCategories).toHaveBeenCalledWith(2, []),
+        )
+    })
+
     it('disables Mindest-Stufe for free articles', async () => {
         renderWithLocale(<ArticleEditor articleId={1} />)
 
@@ -135,6 +167,7 @@ describe('ArticleEditor tagging', () => {
         getArticle.mockResolvedValueOnce({
             id: 1, slug: 'beitrag', title: 'Beitrag', status: 'DRAFT', accessPolicy: 'PAID', publishedAt: null,
             body: null, excerpt: null, seoDescription: null, heroAssetId: null,
+        heroImageUrl: null,
             requiredLevelSortOrder: null, scheduledAt: null, emailNotifiedAt: null, categories: [], newsletterLists: [],
         })
         renderWithLocale(<ArticleEditor articleId={1} />)
@@ -174,6 +207,7 @@ describe('ArticleEditor RBAC', () => {
         getArticle.mockResolvedValueOnce({
             id: 1, slug: 'beitrag', title: 'Beitrag', status: 'DRAFT', accessPolicy: 'FREE', publishedAt: null,
             body: null, excerpt: null, seoDescription: null, heroAssetId: null,
+        heroImageUrl: null,
             requiredLevelSortOrder: null, scheduledAt: null, emailNotifiedAt: null, categories: [], newsletterLists: [], createdBy: 99,
         })
         renderWithLocale(<ArticleEditor articleId={1} />)

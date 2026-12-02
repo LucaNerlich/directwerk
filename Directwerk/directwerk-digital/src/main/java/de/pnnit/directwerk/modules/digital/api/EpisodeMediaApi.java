@@ -15,4 +15,10 @@ public interface EpisodeMediaApi {
     MediaAsset demoteToPrivate(Long assetId);
 
     Optional<URL> publicCdnUrl(MediaAsset asset);
+
+    /**
+     * Same URL resolution for an asset the caller already loaded through an entity graph
+     * ({@code publicCdnUrl} re-selects it by id, one SELECT per row on list surfaces).
+     */
+    Optional<URL> publicCdnUrlLoaded(MediaAsset asset);
 }

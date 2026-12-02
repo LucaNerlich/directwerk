@@ -48,21 +48,22 @@ export default function TenantUserActions({
     }, [roleState, onChanged])
 
     async function handleToggleStatus(): Promise<void> {
-        const deactivating = user.status === 'ACTIVE'
+        // INVITED memberships can only be cancelled, not reactivated; the old
+        // non-ACTIVE fallback called /reactivate and always got a 409.
+        const activating = user.status === 'DISABLED'
         if (
-            deactivating &&
+            !activating &&
             !window.confirm(
-                `Deactivate this user (${user.email})? They will immediately lose access.`,
+                user.status === 'INVITED'
+                    ? `Cancel the pending invite for ${user.email}?`
+                    : `Deactivate this user (${user.email})? They will immediately lose access.`,
             )
         ) {
             return
         }
         setIsTogglingStatus(true)
         setStatusError(null)
-        const path =
-            user.status === 'ACTIVE'
-                ? `tenants/${tenantId}/users/${user.userId}/deactivate`
-                : `tenants/${tenantId}/users/${user.userId}/reactivate`
+        const path = `tenants/${tenantId}/users/${user.userId}/${activating ? 'reactivate' : 'deactivate'}`
 
         try {
             await postPlatformData(path, {})
@@ -127,6 +128,12 @@ export default function TenantUserActions({
         }
     }
 
+    // Role names arrive alphabetically sorted, so EDITOR precedes TENANT_ADMIN; prefer the
+    // highest-privilege invitable role so an untouched submit never demotes an admin.
+    const currentRole = PLATFORM_TENANT_INVITABLE_ROLES.find((role) => user.roles.includes(role))
+        ?? user.roles[0]
+        ?? ''
+
     return (
         <>
             {user.roles.length > 1 ? (
@@ -136,18 +143,26 @@ export default function TenantUserActions({
                     ).join(', ')}. Saving replaces them with one role.
                 </p>
             ) : null}
-            <form action={roleAction} className="flex min-w-64 flex-wrap gap-2">
-                <select className="native-select w-auto flex-1" aria-label={`Role for ${user.email}`} defaultValue={user.roles[0] ?? 'EDITOR'} key={user.roles[0] ?? 'EDITOR'} name="role">
-                    {PLATFORM_TENANT_INVITABLE_ROLES.map((role) => (
-                        <option key={role} value={role}>
-                            {getTenantRoleLabel(role)}
-                        </option>
-                    ))}
-                </select>
-                <Button disabled={rolePending} type="submit" variant="outline">
-                    {rolePending ? 'Saving…' : 'Change role'}
-                </Button>
-            </form>
+            {isTenantInvitableRole(currentRole) ? (
+                <form action={roleAction} className="flex min-w-64 flex-wrap gap-2">
+                    <select className="native-select w-auto flex-1" aria-label={`Role for ${user.email}`} defaultValue={currentRole} key={currentRole} name="role">
+                        {PLATFORM_TENANT_INVITABLE_ROLES.map((role) => (
+                            <option key={role} value={role}>
+                                {getTenantRoleLabel(role)}
+                            </option>
+                        ))}
+                    </select>
+                    <Button disabled={rolePending} type="submit" variant="outline">
+                        {rolePending ? 'Saving…' : 'Change role'}
+                    </Button>
+                </form>
+            ) : (
+                // A reader role is not staff; offering staff options as the default
+                // silently escalated a subscriber, and posting the reader role is rejected.
+                <p className="text-sm text-muted-foreground" role="note">
+                    Reader role: {user.roles[0]}. Staff roles are granted by invitation.
+                </p>
+            )}
             {roleState.error ? <Alert variant="destructive"><AlertDescription>{roleState.error}</AlertDescription></Alert> : null}
             {user.status === 'INVITED' ? (
                 <Button
@@ -170,13 +185,15 @@ export default function TenantUserActions({
                 disabled={isTogglingStatus}
                 onClick={() => void handleToggleStatus()}
                 type="button"
-                variant={user.status === 'ACTIVE' ? 'destructive' : 'outline'}
+                variant={user.status === 'DISABLED' ? 'outline' : 'destructive'}
             >
                 {isTogglingStatus
                     ? 'Working…'
-                    : user.status === 'ACTIVE'
-                      ? 'Deactivate'
-                      : 'Reactivate'}
+                    : user.status === 'DISABLED'
+                      ? 'Reactivate'
+                      : user.status === 'INVITED'
+                        ? 'Cancel invite'
+                        : 'Deactivate'}
             </Button>
             {statusError ? <Alert variant="destructive"><AlertDescription>{statusError}</AlertDescription></Alert> : null}
         </>

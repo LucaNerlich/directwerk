@@ -1,11 +1,15 @@
 export {
     buildProxyPath,
     buildSafeDirectoryListQueryString,
+    buildSafeDownloadsQueryString,
+    buildSafeFeedListQueryString,
     buildSafeMediaFolderDeleteQueryString,
     buildSafeMediaListQueryString,
     buildSafePreviewQueryString,
     buildSafeProxyQuery,
     buildSafePublicationListQueryString,
+    buildSafePublicCatalogQueryString,
+    buildSafeSubscriptionListQueryString,
     hasUnsupportedProxyQuery,
     readBearerToken,
 } from './path'

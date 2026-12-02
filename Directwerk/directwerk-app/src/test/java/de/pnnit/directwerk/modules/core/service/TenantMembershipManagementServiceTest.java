@@ -2,18 +2,22 @@ package de.pnnit.directwerk.modules.core.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import de.pnnit.directwerk.modules.content.TenantMembershipActivatedEvent;
 import de.pnnit.directwerk.modules.core.audit.PlatformAuditActions;
 import de.pnnit.directwerk.modules.core.audit.PlatformAuditService;
 import de.pnnit.directwerk.modules.core.entity.MembershipStatus;
 import de.pnnit.directwerk.modules.core.entity.Role;
 import de.pnnit.directwerk.modules.core.entity.TenantMembership;
 import de.pnnit.directwerk.modules.core.entity.User;
+import de.pnnit.directwerk.modules.core.exception.ConflictCodes;
+import de.pnnit.directwerk.modules.core.exception.ConflictException;
 import de.pnnit.directwerk.modules.core.repository.TenantMembershipRepository;
 import de.pnnit.directwerk.modules.core.service.MembershipPermissionService;
 import de.pnnit.directwerk.security.DirectwerkUserPrincipal;
@@ -105,6 +109,7 @@ class TenantMembershipManagementServiceTest {
 
         assertThat(result.status()).isEqualTo("ACTIVE");
         assertThat(membership.getStatus()).isEqualTo(MembershipStatus.ACTIVE);
+        verify(eventPublisher).publishEvent(new TenantMembershipActivatedEvent(TENANT_ID, 5L));
         verify(platformAuditService).record(
                 eq(PlatformAuditActions.MEMBERSHIP_REACTIVATED),
                 eq(TENANT_ID),
@@ -125,6 +130,37 @@ class TenantMembershipManagementServiceTest {
 
         assertThat(result.status()).isEqualTo("ACTIVE");
         verify(tenantMembershipRepository, never()).findByTenantId(TENANT_ID);
+    }
+
+    @Test
+    void reactivateAlreadyActiveIsIdempotentWithoutEvent() {
+        TenantMembership membership = membership(5L, MembershipStatus.ACTIVE, Role.EDITOR);
+        when(tenantMembershipRepository.findByUserIdAndTenantId(5L, TENANT_ID)).thenReturn(Optional.of(membership));
+
+        TenantUserQueryService.TenantUserView result = service.reactivateMembership(TENANT_ID, 5L);
+
+        assertThat(result.status()).isEqualTo("ACTIVE");
+        verify(tenantMembershipRepository, never()).save(membership);
+        verify(eventPublisher, never()).publishEvent(org.mockito.ArgumentMatchers.any());
+        verify(platformAuditService, never()).record(
+                eq(PlatformAuditActions.MEMBERSHIP_REACTIVATED),
+                eq(TENANT_ID),
+                eq(Map.of("userId", 5L))
+        );
+    }
+
+    @Test
+    void reactivateInvitedMembershipIsRejected() {
+        TenantMembership membership = membership(5L, MembershipStatus.INVITED, Role.EDITOR);
+        when(tenantMembershipRepository.findByUserIdAndTenantId(5L, TENANT_ID)).thenReturn(Optional.of(membership));
+
+        assertThatThrownBy(() -> service.reactivateMembership(TENANT_ID, 5L))
+                .isInstanceOf(ConflictException.class)
+                .extracting("code")
+                .isEqualTo(ConflictCodes.INVALID_MEMBERSHIP_STATE);
+
+        verify(tenantMembershipRepository, never()).save(membership);
+        verify(eventPublisher, never()).publishEvent(org.mockito.ArgumentMatchers.any());
     }
 
     @Test
@@ -233,6 +269,23 @@ class TenantMembershipManagementServiceTest {
         service.updateRole(TENANT_ID, 5L, "TENANT_ADMIN");
 
         verify(membershipPermissionService).clearForMembership(TENANT_ID, membershipId);
+    }
+
+    @Test
+    void updateRoleToTheSameRoleKeepsRestrictions() {
+        Long membershipId = 7L;
+        TenantMembership membership = membership(5L, MembershipStatus.ACTIVE, Role.EDITOR);
+        membership.setId(membershipId);
+        when(tenantMembershipRepository.findByUserIdAndTenantId(5L, TENANT_ID)).thenReturn(Optional.of(membership));
+
+        TenantUserQueryService.TenantUserView updated = service.updateRole(TENANT_ID, 5L, "EDITOR");
+
+        assertThat(updated.roles()).containsExactly("EDITOR");
+        verify(tenantMembershipRepository, never()).save(membership);
+        verify(membershipPermissionService, never()).clearForMembership(TENANT_ID, membershipId);
+        verify(platformAuditService, never()).record(
+                eq(PlatformAuditActions.MEMBERSHIP_ROLE_CHANGED), eq(TENANT_ID), any()
+        );
     }
 
     @Test

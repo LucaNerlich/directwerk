@@ -9,6 +9,7 @@ import de.pnnit.directwerk.modules.email.EmailJobProducer;
 import de.pnnit.directwerk.modules.email.repository.ContentNotificationMarkerRepository;
 import de.pnnit.directwerk.modules.email.EmailTemplate;
 import de.pnnit.directwerk.modules.email.content.TenantContentBrandingResolver;
+import de.pnnit.directwerk.modules.newsletter.entity.Article;
 import de.pnnit.directwerk.modules.newsletter.entity.NewsletterList;
 import de.pnnit.directwerk.modules.newsletter.entity.NewsletterListStatus;
 import de.pnnit.directwerk.modules.newsletter.entity.NewsletterSubscription;
@@ -44,6 +45,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class NewsletterNotificationService implements NewsletterNotificationApi {
 
     private final ArticleRepository articleRepository;
+    private final NewsletterListService newsletterListService;
     private final NewsletterSubscriptionRepository subscriptionRepository;
     private final FeedTokenProtector feedTokenProtector;
     private final PublicContentUrlResolver publicContentUrlResolver;
@@ -57,10 +59,7 @@ public class NewsletterNotificationService implements NewsletterNotificationApi 
         // Preview only needs a deduped count — do not decrypt unsubscribe tokens.
         return articleRepository.findByIdAndTenantId(articleId, tenantId)
                 .map(article -> {
-                    Set<Long> listIds = article.getNewsletterLists().stream()
-                            .filter(list -> list.getStatus() == NewsletterListStatus.ACTIVE)
-                            .map(NewsletterList::getId)
-                            .collect(Collectors.toCollection(LinkedHashSet::new));
+                    Set<Long> listIds = activeEffectiveListIds(tenantId, article);
                     if (listIds.isEmpty()) {
                         return 0L;
                     }
@@ -70,6 +69,14 @@ public class NewsletterNotificationService implements NewsletterNotificationApi 
                             .count();
                 })
                 .orElse(0L);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public boolean hasActiveArticleAudience(Long tenantId, Long articleId) {
+        return articleRepository.findByIdAndTenantId(articleId, tenantId)
+                .map(article -> !activeEffectiveListIds(tenantId, article).isEmpty())
+                .orElse(false);
     }
 
     @Override
@@ -84,8 +91,8 @@ public class NewsletterNotificationService implements NewsletterNotificationApi 
         TenantContentBrandingResolver.BrandingContext branding = tenantContentBrandingResolver.resolve(tenantId);
         String contentUrl = publicContentUrlResolver.contentPageUrl(tenantId, ContentType.ARTICLE, event.slug());
         for (Recipient recipient : recipients) {
-            // Issue #539: a retried CONTENT_NOTIFY job re-runs this fan-out. Claim each address
-            // once so a lease takeover cannot enqueue a second campaign to the same recipient.
+            // Claim first: exists-then-enqueue-then-claim raced with a second fan-out (#1035).
+            // The enclosing transaction rolls the claim back if the enqueue throws.
             if (!contentNotificationMarkerRepository.claimNewsletterRecipient(
                     tenantId, event.contentId(), recipient.email())) {
                 continue;
@@ -94,7 +101,7 @@ public class NewsletterNotificationService implements NewsletterNotificationApi 
             // protected-token channel (protectForQueue) and let the handler build the URL, instead
             // of persisting the full unsubscribe URL — and with it the raw token — in cleartext in
             // the job payload.
-            emailJobProducer.enqueueTokenizedContentNotification(
+            var job = emailJobProducer.enqueueTokenizedContentNotification(
                     tenantId,
                     recipient.email(),
                     EmailTemplate.NEWSLETTER_ARTICLE_PUBLISHED,
@@ -102,21 +109,21 @@ public class NewsletterNotificationService implements NewsletterNotificationApi 
                     recipient.rawUnsubscribeToken(),
                     correlationId(event.contentId(), recipient.email())
             );
+            if (job == null) {
+                throw new IllegalStateException("Email delivery is disabled");
+            }
         }
     }
 
     /**
-     * ACTIVE subscriptions on the article's ACTIVE lists, deduped by email.
-     * The unsubscribe token of any one subscription is enough — unsubscribing
-     * removes the address from every list in the tenant.
+     * ACTIVE subscriptions on the article's effective ACTIVE lists (draft overlay when
+     * present), deduped by email. The unsubscribe token of any one subscription is enough —
+     * unsubscribing removes the address from every list in the tenant.
      */
     private List<Recipient> resolveRecipients(Long tenantId, Long articleId) {
         return articleRepository.findByIdAndTenantId(articleId, tenantId)
                 .map(article -> {
-                    Set<Long> listIds = article.getNewsletterLists().stream()
-                            .filter(list -> list.getStatus() == NewsletterListStatus.ACTIVE)
-                            .map(NewsletterList::getId)
-                            .collect(Collectors.toCollection(LinkedHashSet::new));
+                    Set<Long> listIds = activeEffectiveListIds(tenantId, article);
                     if (listIds.isEmpty()) {
                         return List.<Recipient>of();
                     }
@@ -132,6 +139,30 @@ public class NewsletterNotificationService implements NewsletterNotificationApi 
                     return new ArrayList<>(byEmail.values());
                 })
                 .orElse(List.of());
+    }
+
+    /**
+     * ACTIVE list ids from the draft-overlaid set Studio shows, falling back to live joins.
+     * Unknown or non-ACTIVE draft ids are skipped (same fail-soft as live ARCHIVED filters).
+     */
+    private Set<Long> activeEffectiveListIds(Long tenantId, Article article) {
+        Set<Long> effectiveIds = ArticleNewsletterAudience.effectiveListIds(article);
+        if (effectiveIds.isEmpty()) {
+            return Set.of();
+        }
+        if (!ArticleNewsletterAudience.hasDraftListOverlay(article)) {
+            return article.getNewsletterLists().stream()
+                    .filter(list -> list.getStatus() == NewsletterListStatus.ACTIVE)
+                    .map(NewsletterList::getId)
+                    .collect(Collectors.toCollection(LinkedHashSet::new));
+        }
+        Set<Long> active = new LinkedHashSet<>();
+        for (Long listId : effectiveIds) {
+            newsletterListService.findList(tenantId, listId)
+                    .filter(list -> list.getStatus() == NewsletterListStatus.ACTIVE)
+                    .ifPresent(list -> active.add(list.getId()));
+        }
+        return active;
     }
 
     private static Map<String, String> variables(

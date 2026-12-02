@@ -20,6 +20,10 @@ vi.mock('next/navigation', () => ({useRouter: () => mockRouter}))
 
 const listSeriesMock = vi.fn()
 const listSubscriberFeedsMock = vi.fn()
+
+function page<T>(content: T[]) {
+    return {content, totalElements: content.length, page: 0, size: 100}
+}
 const setSubscriberFeedEnabledMock = vi.fn()
 
 vi.mock('@directwerk/api/tenant', () => ({
@@ -72,7 +76,7 @@ describe('FeedManagementClient', () => {
                 rssUrl: null,
             },
         ])
-        listSubscriberFeedsMock.mockResolvedValue([
+        listSubscriberFeedsMock.mockResolvedValue(page([
             {
                 id: 42,
                 userId: 7,
@@ -97,7 +101,7 @@ describe('FeedManagementClient', () => {
                 createdAt: '2026-07-20T12:00:00Z',
                 updatedAt: '2026-07-20T12:00:00Z',
             },
-        ])
+        ]))
 
         renderWithLocale(
             <SiteConfigProvider config={config()}>
@@ -131,7 +135,7 @@ describe('FeedManagementClient', () => {
 
     it('hides the subscriber section when SUBSCRIPTION is not enabled', async () => {
         listSeriesMock.mockResolvedValue([])
-        listSubscriberFeedsMock.mockResolvedValue([])
+        listSubscriberFeedsMock.mockResolvedValue(page([]))
 
         renderWithLocale(
             <SiteConfigProvider
@@ -164,7 +168,7 @@ describe('FeedManagementClient', () => {
             updatedAt: '2026-07-20T12:00:00Z',
         }
         listSeriesMock.mockResolvedValue([])
-        listSubscriberFeedsMock.mockResolvedValue([original])
+        listSubscriberFeedsMock.mockResolvedValue(page([original]))
         setSubscriberFeedEnabledMock.mockResolvedValue({...original, enabled: false})
 
         renderWithLocale(

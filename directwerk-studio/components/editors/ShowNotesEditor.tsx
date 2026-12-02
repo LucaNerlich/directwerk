@@ -4,6 +4,7 @@ import {Button} from '@directwerk/ui/components/button'
 
 import Link from '@tiptap/extension-link'
 import Image from '@tiptap/extension-image'
+import {TableKit} from '@tiptap/extension-table'
 import {EditorContent, useEditor, useEditorState, type Editor} from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import {
@@ -22,15 +23,22 @@ import {
     Strikethrough,
     Undo2,
 } from 'lucide-react'
-import {useEffect, useId, useState, type ReactNode} from 'react'
+import dynamic from 'next/dynamic'
+import {useCallback, useEffect, useId, useRef, useState, type ReactNode} from 'react'
 
-import MediaInlinePickerDialog, {
-    inlineInsertKind,
-} from '@/components/media/MediaInlinePickerDialog'
 import type {MediaAsset} from '@directwerk/api/types'
 import {sanitizeContentHtml} from '@directwerk/api/content/sanitizeContentHtml'
 import {safeImageSrc, safeLinkHref} from '@/lib/url/safeUrl'
 import {useDictionary} from '@/components/i18n/LocaleProvider'
+
+/** Push HTML to the parent after typing settles; blur/unmount flush immediately. */
+const BODY_PUSH_DEBOUNCE_MS = 200
+
+/** Load media-insert UI only on first Medium click — keep it out of the TipTap chunk. */
+const MediaInlinePickerDialog = dynamic(
+    () => import('@/components/media/MediaInlinePickerDialog'),
+    {ssr: false},
+)
 
 
 function escapeHtml(value: string): string {
@@ -330,6 +338,47 @@ export default function ShowNotesEditor({
     const labelId = useId()
     const helperId = useId()
     const [mediaDialogOpen, setMediaDialogOpen] = useState(false)
+    const [mediaDialogLoaded, setMediaDialogLoaded] = useState(false)
+    const onChangeRef = useRef(onChange)
+    useEffect(() => {
+        // Writing the ref during render makes the React Compiler bail out (#417).
+        onChangeRef.current = onChange
+    }, [onChange])
+    /** Last HTML we pushed (or accepted from props) — skips setContent feedback thrash. */
+    const syncedHtmlRef = useRef(value)
+    const pendingHtmlRef = useRef<string | null>(null)
+    const pushTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+    const flushBody = useCallback((): void => {
+        if (pushTimerRef.current !== null) {
+            clearTimeout(pushTimerRef.current)
+            pushTimerRef.current = null
+        }
+        const pending = pendingHtmlRef.current
+        if (pending === null) {
+            return
+        }
+        pendingHtmlRef.current = null
+        syncedHtmlRef.current = pending
+        onChangeRef.current(pending)
+    }, [])
+
+    const scheduleBodyPush = useCallback(
+        (html: string): void => {
+            pendingHtmlRef.current = html
+            if (pushTimerRef.current !== null) {
+                clearTimeout(pushTimerRef.current)
+            }
+            pushTimerRef.current = setTimeout(() => {
+                pushTimerRef.current = null
+                flushBody()
+            }, BODY_PUSH_DEBOUNCE_MS)
+        },
+        [flushBody],
+    )
+
+    useEffect(() => () => flushBody(), [flushBody])
+
     const editor = useEditor({
         // Required for Next.js App Router — avoids SSR/client hydration mismatch.
         immediatelyRender: false,
@@ -348,10 +397,15 @@ export default function ShowNotesEditor({
                 allowBase64: false,
                 HTMLAttributes: {loading: 'lazy'},
             }),
+            // Schema-only: preserves GFM/MCP table HTML on round-trip; no toolbar.
+            TableKit.configure({table: {resizable: false}}),
         ],
         content: value,
         onUpdate: ({editor: currentEditor}) => {
-            onChange(currentEditor.getHTML())
+            scheduleBodyPush(currentEditor.getHTML())
+        },
+        onBlur: () => {
+            flushBody()
         },
         editorProps: {
             attributes: {
@@ -370,9 +424,20 @@ export default function ShowNotesEditor({
         if (!editor) {
             return
         }
+        // Skip echoes of our own pushes and unflushed local edits only.
+        if (value === syncedHtmlRef.current || value === pendingHtmlRef.current) {
+            return
+        }
+        // Divergent parent value (soft-nav / reload) — drop pending debounce and apply.
+        if (pushTimerRef.current !== null) {
+            clearTimeout(pushTimerRef.current)
+            pushTimerRef.current = null
+        }
+        pendingHtmlRef.current = null
         if (editor.getHTML() !== value) {
             editor.commands.setContent(value, {emitUpdate: false})
         }
+        syncedHtmlRef.current = value
     }, [editor, value])
 
     useEffect(() => {
@@ -388,7 +453,7 @@ export default function ShowNotesEditor({
 
     const handleInsertMedia = (asset: MediaAsset): void => {
         const fileLabel = asset.originalFilename ?? `Datei ${asset.id}`
-        if (inlineInsertKind(asset) === 'image') {
+        if (asset.assetType === 'IMAGE') {
             const src = safeImageSrc(asset.cdnUrl)
             if (src === null) {
                 return
@@ -409,6 +474,11 @@ export default function ShowNotesEditor({
             .run()
     }
 
+    const openMediaDialog = (): void => {
+        setMediaDialogLoaded(true)
+        setMediaDialogOpen(true)
+    }
+
     return (
         <div className="grid gap-2">
             <p className="text-sm font-medium" id={labelId}>{label}</p>
@@ -417,7 +487,7 @@ export default function ShowNotesEditor({
                 disabled={disabled}
                 editor={editor}
                 formatLabel={label}
-                onOpenMedia={() => setMediaDialogOpen(true)}
+                onOpenMedia={openMediaDialog}
             />
             <div aria-labelledby={labelId}>
                 <EditorContent editor={editor} />
@@ -425,7 +495,7 @@ export default function ShowNotesEditor({
             <p className="text-xs font-normal text-muted-foreground" id={helperId}>
                 {helperText ?? 'Formatierung über die Werkzeugleiste. Links brauchen https://, http://, mailto: oder tel:.'}
             </p>
-            {allowMediaInsert ? (
+            {allowMediaInsert && mediaDialogLoaded ? (
                 <MediaInlinePickerDialog
                     onAuthRequired={onAuthRequired ?? (() => {})}
                     onInsert={handleInsertMedia}

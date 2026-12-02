@@ -23,6 +23,8 @@
     "navigation": "Navigation",
     "menuOpen": "Menü öffnen",
     "skipToContent": "Zum Inhalt springen",
+    "themeToDark": "Zum dunklen Modus wechseln",
+    "themeToLight": "Zum hellen Modus wechseln",
     "myAccount": "Mein Konto",
     "newsletter": "Newsletter",
     "podcast": "Podcast",
@@ -34,6 +36,16 @@
     "toAccount": "Zum Konto",
     "toHome": "Zur Startseite",
     "viewPlans": "Tarife ansehen"
+  },
+  "search": {
+    "open": "Suchen",
+    "close": "Suche schließen",
+    "placeholder": "Titel, Themen, Seiten",
+    "hint": "Suchbegriff eingeben",
+    "empty": "Keine Treffer",
+    "loading": "Index wird geladen",
+    "error": "Suche gerade nicht verfügbar",
+    "locked": "Abo nötig"
   },
   "common": {
     "activate": "Aktivieren",
@@ -149,7 +161,12 @@
     "resetToLogin": "Zur Anmeldung",
     "resetTokenLabel": "Reset-Token",
     "tokenLabel": "Einladungs-Token",
-    "tokenRequired": "Bitte gib das Token ein."
+    "tokenRequired": "Bitte gib das Token ein.",
+    "verifyInvalid": "Dieser Bestätigungslink ist ungültig oder abgelaufen. Bitte fordere eine neue Bestätigungs-E-Mail an.",
+    "verifyMissingToken": "Diesem Link fehlt das Bestätigungs-Token. Öffne den Link aus der E-Mail erneut.",
+    "verifyPending": "E-Mail-Adresse wird bestätigt…",
+    "verifySuccess": "E-Mail-Adresse bestätigt. Du kannst dich jetzt anmelden.",
+    "verifyTitle": "E-Mail bestätigen"
   },
   "errors": {
     "articlesAuthRequired": "Sitzung abgelaufen — bitte erneut anmelden, um freigeschaltete Beiträge zu lesen.",
@@ -311,7 +328,19 @@
     "seriesDescriptionBefore": "Übersicht der Sendungen.",
     "seriesTitle": "Sendungen",
     "visibleCountArticles": "{count} {noun} sichtbar.",
-    "visibleCountEpisodes": "{count} {noun} sichtbar."
+    "visibleCountEpisodes": "{count} {noun} sichtbar.",
+    "searchArticlesLabel": "Beiträge durchsuchen",
+    "searchEpisodesLabel": "Folgen durchsuchen",
+    "searchPlaceholder": "Titel, Slug, Kategorie…",
+    "searchEpisodesPlaceholder": "Titel, Sendung, Format, Kategorie…",
+    "clearSearch": "Suche zurücksetzen",
+    "clearFilters": "Filter zurücksetzen",
+    "categoriesLegend": "Kategorien",
+    "formatsLegend": "Formate",
+    "uncategorized": "Ohne Kategorie",
+    "noBrowseMatchesTitle": "Keine Treffer",
+    "noBrowseMatchesDescription": "Anderen Suchbegriff versuchen oder Filter zurücksetzen.",
+    "hitCount": "{count} Treffer"
   },
   "billing": {
     "cancelDescription": "Es wurde nichts berechnet. Du kannst später ein anderes Produkt wählen.",
@@ -507,9 +536,11 @@
   "downloads": {
     "description": "PDFs und andere Dateien, die dein Abo freischaltet. Downloads sind an dein Konto gebunden.",
     "downloadsCountAvailable": "{count} {noun} verfügbar.",
+    "downloadsCountPartial": "{count} {noun} geladen.",
     "downloadsCountHint": "Bonusdateien werden über Pakete freigeschaltet.",
     "emptyDescription": "Bonusdateien gibt es nur mit bestimmten Paketen — Stufen allein schalten keine Downloads frei. Sobald ein Paket eine Datei freischaltet, erscheint sie hier.",
     "emptyTitle": "Noch keine Bonusdateien",
+    "loadMore": "Weitere Dateien laden",
     "invalidDownloadLink": "Download-Link ungültig.",
     "nounFile": "Datei",
     "nounFiles": "Dateien",

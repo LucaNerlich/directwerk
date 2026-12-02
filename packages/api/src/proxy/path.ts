@@ -1,4 +1,4 @@
-import {ASSET_STATUSES, ASSET_TYPES} from '../constants'
+import {ASSET_STATUSES, ASSET_TYPES, PUBLICATION_SORTS} from '../constants'
 
 // Allow '.' so domain hosts (e.g. podcast.example.com) can be path segments.
 const SAFE_PATH_SEGMENT = /^[A-Za-z0-9_.-]+$/
@@ -185,16 +185,17 @@ export function buildSafeMediaFolderDeleteQueryString(
 }
 
 /**
- * Studio episode/article list pages page with `limit`/`offset`
+ * Studio episode/article list pages page with `limit`/`offset` and sort
  * (`GET /api/v1/episodes`, `GET /api/v1/articles` — Spring caps limit at
  * 500). Same strict allowlist pattern as the media library: known keys
  * only, no duplicates, rebuilt canonically.
  */
 const PUBLICATION_LIST_PATHS = new Set(['/api/v1/episodes', '/api/v1/articles'])
 const MAX_PUBLICATION_LIST_LIMIT = 500
+const ALLOWED_PUBLICATION_SORTS = new Set<string>(PUBLICATION_SORTS)
 
 /**
- * Builds a canonical `?limit=&offset=` query for episode/article lists.
+ * Builds a canonical `?limit=&offset=&sort=` query for episode/article lists.
  * Returns `null` for any other path, unknown key, duplicate key, or
  * invalid value.
  */
@@ -225,6 +226,72 @@ export function buildSafePublicationListQueryString(
                 }
                 const limit = Number.parseInt(value, 10)
                 if (limit < 1 || limit > MAX_PUBLICATION_LIST_LIMIT) {
+                    return null
+                }
+                break
+            }
+            case 'offset': {
+                if (!/^\d{1,9}$/.test(value)) {
+                    return null
+                }
+                break
+            }
+            case 'sort': {
+                if (!ALLOWED_PUBLICATION_SORTS.has(value)) {
+                    return null
+                }
+                break
+            }
+            default:
+                return null
+        }
+
+        safeParams.set(name, value)
+    }
+
+    return `?${safeParams.toString()}`
+}
+
+/**
+ * Public catalog lists (#1194): `GET /api/v1/public/series?limit=&offset=` and
+ * `/api/v1/public/formats`. The reference web client pages them after the
+ * endpoints gained a 50-row default, so the web BFF needs this allowlist.
+ */
+const PUBLIC_CATALOG_PATHS = new Set(['/api/v1/public/series', '/api/v1/public/formats'])
+const MAX_PUBLIC_CATALOG_LIMIT = 200
+
+/**
+ * Builds a canonical `?limit=&offset=` query for the public catalog lists.
+ * Returns `null` for any other path, unknown key, duplicate key, empty query, or
+ * out-of-range values.
+ */
+export function buildSafePublicCatalogQueryString(
+    apiPath: string,
+    searchParams: URLSearchParams,
+): string | null {
+    if (!PUBLIC_CATALOG_PATHS.has(apiPath)) {
+        return null
+    }
+
+    const names = [...searchParams.keys()]
+    if (names.length === 0 || new Set(names).size !== names.length) {
+        return null
+    }
+
+    const safeParams = new URLSearchParams()
+    for (const name of names) {
+        const value = singleValue(searchParams, name)
+        if (value === null) {
+            return null
+        }
+
+        switch (name) {
+            case 'limit': {
+                if (!POSITIVE_ID.test(value)) {
+                    return null
+                }
+                const limit = Number.parseInt(value, 10)
+                if (limit < 1 || limit > MAX_PUBLIC_CATALOG_LIMIT) {
                     return null
                 }
                 break
@@ -320,6 +387,128 @@ export function buildSafeDirectoryListQueryString(
 }
 
 /**
+ * Admin feed lists (#1233): `GET /api/v1/tenant/subscriber-feeds?page=&size=` and
+ * `GET /api/v1/tenant/article-feeds?page=&size=`. Only page/size are accepted; the
+ * endpoints have no search.
+ */
+const FEED_LIST_PATHS = new Set([
+    '/api/v1/tenant/subscriber-feeds',
+    '/api/v1/tenant/article-feeds',
+])
+const MAX_FEED_PAGE_SIZE = 200
+
+/**
+ * Builds a canonical `?page=&size=` query for the tenant admin feed lists.
+ * Returns `null` for any other path, unknown key, duplicate key, empty query,
+ * or out-of-range page size.
+ */
+export function buildSafeFeedListQueryString(
+    apiPath: string,
+    searchParams: URLSearchParams,
+): string | null {
+    if (!FEED_LIST_PATHS.has(apiPath)) {
+        return null
+    }
+
+    const names = [...searchParams.keys()]
+    if (names.length === 0 || new Set(names).size !== names.length) {
+        return null
+    }
+
+    const safeParams = new URLSearchParams()
+    for (const name of names) {
+        const value = singleValue(searchParams, name)
+        if (value === null) {
+            return null
+        }
+
+        switch (name) {
+            case 'page': {
+                if (!/^\d{1,9}$/.test(value)) {
+                    return null
+                }
+                break
+            }
+            case 'size': {
+                if (!POSITIVE_ID.test(value)) {
+                    return null
+                }
+                const size = Number.parseInt(value, 10)
+                if (size < 1 || size > MAX_FEED_PAGE_SIZE) {
+                    return null
+                }
+                break
+            }
+            default:
+                return null
+        }
+
+        safeParams.set(name, value)
+    }
+
+    return `?${safeParams.toString()}`
+}
+
+/**
+ * Download library paging (#1368): `GET /api/v1/me/downloads?offset=&limit=`.
+ * The web BFF needs this allowlist; offset is a non-negative integer and limit is 1-50.
+ */
+const DOWNLOADS_PATH = '/api/v1/me/downloads'
+const MAX_DOWNLOAD_PAGE_SIZE = 50
+
+/**
+ * Builds a canonical `?offset=&limit=` query for the subscriber download library.
+ * Returns `null` for any other path, unknown key, duplicate key, empty query, or
+ * out-of-range values.
+ */
+export function buildSafeDownloadsQueryString(
+    apiPath: string,
+    searchParams: URLSearchParams,
+): string | null {
+    if (apiPath !== DOWNLOADS_PATH) {
+        return null
+    }
+
+    const names = [...searchParams.keys()]
+    if (names.length === 0 || new Set(names).size !== names.length) {
+        return null
+    }
+
+    const safeParams = new URLSearchParams()
+    for (const name of names) {
+        const value = singleValue(searchParams, name)
+        if (value === null) {
+            return null
+        }
+
+        switch (name) {
+            case 'offset': {
+                if (!/^\d{1,9}$/.test(value)) {
+                    return null
+                }
+                break
+            }
+            case 'limit': {
+                if (!POSITIVE_ID.test(value)) {
+                    return null
+                }
+                const limit = Number.parseInt(value, 10)
+                if (limit < 1 || limit > MAX_DOWNLOAD_PAGE_SIZE) {
+                    return null
+                }
+                break
+            }
+            default:
+                return null
+        }
+
+        safeParams.set(name, value)
+    }
+
+    return `?${safeParams.toString()}`
+}
+
+/**
  * Subscriber entitlement debugger (#77):
  * `GET /api/v1/tenant/subscribers/{userId}/access?episodeId=` or `?articleId=`
  * (at most one). Studio hits this via the tenant BFF; without an allowlist the
@@ -327,6 +516,74 @@ export function buildSafeDirectoryListQueryString(
  */
 const SUBSCRIBER_ACCESS_PATH =
     /^\/api\/v1\/tenant\/subscribers\/\d+\/access$/
+
+/**
+ * Manual grants list (#893):
+ * `GET /api/v1/tenant/subscriptions?source=MANUAL&page=&size=`.
+ * The grants page reads one page instead of walking the subscriber directory, so
+ * the tenant BFF needs this allowlist; only known billing sources pass.
+ */
+const SUBSCRIPTION_LIST_PATH = '/api/v1/tenant/subscriptions'
+const SUBSCRIPTION_SOURCES = new Set(['MANUAL', 'SEED', 'STRIPE', 'PATREON', 'IMPORT'])
+const MAX_SUBSCRIPTION_PAGE_SIZE = 200
+
+/**
+ * Builds a canonical `?source=&page=&size=` query for the tenant subscription
+ * list. Returns `null` for any other path, unknown key, duplicate key, empty
+ * query, unknown source, or out-of-range page size.
+ */
+export function buildSafeSubscriptionListQueryString(
+    apiPath: string,
+    searchParams: URLSearchParams,
+): string | null {
+    if (apiPath !== SUBSCRIPTION_LIST_PATH) {
+        return null
+    }
+
+    const names = [...searchParams.keys()]
+    if (names.length === 0 || new Set(names).size !== names.length) {
+        return null
+    }
+
+    const safeParams = new URLSearchParams()
+    for (const name of names) {
+        const value = singleValue(searchParams, name)
+        if (value === null) {
+            return null
+        }
+
+        switch (name) {
+            case 'source': {
+                if (!SUBSCRIPTION_SOURCES.has(value)) {
+                    return null
+                }
+                break
+            }
+            case 'page': {
+                if (!/^\d{1,9}$/.test(value)) {
+                    return null
+                }
+                break
+            }
+            case 'size': {
+                if (!POSITIVE_ID.test(value)) {
+                    return null
+                }
+                const size = Number.parseInt(value, 10)
+                if (size < 1 || size > MAX_SUBSCRIPTION_PAGE_SIZE) {
+                    return null
+                }
+                break
+            }
+            default:
+                return null
+        }
+
+        safeParams.set(name, value)
+    }
+
+    return `?${safeParams.toString()}`
+}
 
 /**
  * Builds a canonical `?episodeId=` or `?articleId=` query for subscriber
@@ -382,7 +639,11 @@ export function buildSafeProxyQuery(
             buildSafePreviewQueryString(apiPath, searchParams) ??
             buildSafeMediaListQueryString(apiPath, searchParams) ??
             buildSafePublicationListQueryString(apiPath, searchParams) ??
+            buildSafePublicCatalogQueryString(apiPath, searchParams) ??
             buildSafeDirectoryListQueryString(apiPath, searchParams) ??
+            buildSafeFeedListQueryString(apiPath, searchParams) ??
+            buildSafeDownloadsQueryString(apiPath, searchParams) ??
+            buildSafeSubscriptionListQueryString(apiPath, searchParams) ??
             buildSafeSubscriberAccessQueryString(apiPath, searchParams)
         )
     }
@@ -402,7 +663,10 @@ export function buildProxyPath(segments: string[]): string | null {
                 segment === '.' ||
                 segment === '..' ||
                 !SAFE_PATH_SEGMENT.test(segment),
-        )
+        ) ||
+        // The tenant proxy must never reach the platform-admin API; its only
+        // barrier would otherwise be a PLATFORM_ADMIN rule on each endpoint.
+        segments[0].toLowerCase() === 'platform'
     ) {
         return null
     }

@@ -19,7 +19,9 @@ import SectionHeader from '@directwerk/ui/components/section-header'
 import {Skeleton} from '@directwerk/ui/components/skeleton'
 import StatCard from '@directwerk/ui/components/stat-card'
 
-import {listEpisodes, listSeries} from '@/lib/api/podcastApi'
+import {listAllArticles} from '@/lib/api/listAllArticles'
+import {listAllEpisodes} from '@/lib/api/listAllEpisodes'
+import {listSeries} from '@/lib/api/podcastApi'
 import {getBillingDashboard} from '@/lib/api/subscriptionApi'
 import type {BillingDashboard} from '@directwerk/api/types'
 import {
@@ -29,7 +31,6 @@ import {
     type UmamiRange,
     type UmamiStats,
 } from '@/lib/api/umamiApi'
-import {listArticles} from '@/lib/api/writeApi'
 import {useDictionary} from '@/components/i18n/LocaleProvider'
 
 interface AnalyticsDashboardProps {
@@ -205,7 +206,7 @@ export default function AnalyticsDashboardClient({
     const [articles, setArticles] = useState<ArticleSummary[]>([])
     const [series, setSeries] = useState<SeriesSummary[]>([])
     const [billing, setBilling] = useState<BillingDashboard | null>(null)
-    const [billingUnavailable, setBillingUnavailable] = useState(false)
+    const [billingFailure, setBillingFailure] = useState<'forbidden' | 'failed' | null>(null)
     const [umami, setUmami] = useState<UmamiStats | null>(null)
     const [umamiRange, setUmamiRange] = useState<UmamiRange>('30d')
     const [umamiKeyMissing, setUmamiKeyMissing] = useState(false)
@@ -222,12 +223,11 @@ export default function AnalyticsDashboardClient({
 
         async function load(): Promise<void> {
             setErrorMessage(null)
-            setBillingUnavailable(false)
             setIsLoading(true)
             try {
                 const [loadedArticles, loadedEpisodes, loadedSeries] = await Promise.all([
-                    showWrite ? listArticles() : Promise.resolve([]),
-                    showPodcast ? listEpisodes() : Promise.resolve([]),
+                    showWrite ? listAllArticles() : Promise.resolve([]),
+                    showPodcast ? listAllEpisodes() : Promise.resolve([]),
                     showPodcast ? listSeries() : Promise.resolve([]),
                 ])
                 if (!active) {
@@ -236,22 +236,6 @@ export default function AnalyticsDashboardClient({
                 setArticles(loadedArticles)
                 setEpisodes(loadedEpisodes)
                 setSeries(loadedSeries)
-                if (subscriptionEnabled) {
-                    try {
-                        setBilling(await getBillingDashboard())
-                    } catch (billingError: unknown) {
-                        if (
-                            billingError instanceof Error &&
-                            authRedirect(billingError)
-                        ) {
-                            return
-                        }
-                        // Editors get 403 here (dashboard needs TENANT_ADMIN) —
-                        // content stats still render, audience stays hidden.
-                        setBilling(null)
-                        setBillingUnavailable(true)
-                    }
-                }
             } catch (error: unknown) {
                 if (!active) {
                     return
@@ -274,7 +258,45 @@ export default function AnalyticsDashboardClient({
         return () => {
             active = false
         }
-    }, [a.loadFailed, authRedirect, attempt, showPodcast, showWrite, subscriptionEnabled])
+    }, [a.loadFailed, authRedirect, attempt, showPodcast, showWrite])
+
+    // Billing is independent of the content desks: a subscription-only tenant has no
+    // WRITE/PODCAST desk, and the content effect returned early before fetching it (#1066).
+    useEffect(() => {
+        if (!subscriptionEnabled) {
+            return
+        }
+        let active = true
+
+        void (async () => {
+            try {
+                const loaded = await getBillingDashboard()
+                if (active) {
+                    setBilling(loaded)
+                    setBillingFailure(null)
+                }
+            } catch (billingError: unknown) {
+                if (!active) {
+                    return
+                }
+                if (billingError instanceof Error && authRedirect(billingError)) {
+                    return
+                }
+                // Only a 403 means "editors cannot see this"; a 500/timeout must not tell an
+                // admin they lack rights and must stay retryable (#1066 review).
+                setBilling(null)
+                setBillingFailure(
+                    (billingError as {status?: number} | null)?.status === 403
+                        ? 'forbidden'
+                        : 'failed',
+                )
+            }
+        })()
+
+        return () => {
+            active = false
+        }
+    }, [attempt, authRedirect, subscriptionEnabled])
 
     useEffect(() => {
         if (!umamiActive) {
@@ -473,19 +495,39 @@ export default function AnalyticsDashboardClient({
                             />
                             <StatCard
                                 label={dict.analytics.geschaetzterMonatsumsatz}
-                                value={formatMoney(
-                                    billing.stats.estimatedMonthlyCents,
-                                    billing.stats.currency,
-                                )}
+                                value={billing.stats.monthlyTotals.length === 0
+                                    ? '–'
+                                    : billing.stats.monthlyTotals
+                                          .map((total) => formatMoney(total.amountCents, total.currency))
+                                          .join(" · ")}
                                 hint={`+${billing.stats.newThisMonth} / −${billing.stats.canceledThisMonth} diesen Monat`}
                             />
                         </div>
-                    ) : (
+                    ) : billingFailure === 'forbidden' ? (
                         <Card>
                             <CardContent className="pt-6 text-sm text-muted-foreground">
-                                {billingUnavailable
-                                    ? 'Abo-Kennzahlen sind nur für Tenant-Admins sichtbar.'
-                                    : 'Abo-Kennzahlen konnten nicht geladen werden.'}
+                                Abo-Kennzahlen sind nur für Tenant-Admins sichtbar.
+                            </CardContent>
+                        </Card>
+                    ) : billingFailure === 'failed' ? (
+                        <Card>
+                            <CardContent className="flex flex-col items-start gap-3 pt-6 text-sm text-muted-foreground">
+                                <p>Abo-Kennzahlen konnten nicht geladen werden.</p>
+                                <Button
+                                    onClick={() => {
+                                        setAttempt((value) => value + 1)
+                                    }}
+                                    type="button"
+                                    variant="outline"
+                                >
+                                    {a.reload}
+                                </Button>
+                            </CardContent>
+                        </Card>
+                    ) : (
+                        <Card aria-busy="true">
+                            <CardContent className="pt-6 text-sm text-muted-foreground" role="status">
+                                Abo-Kennzahlen werden geladen…
                             </CardContent>
                         </Card>
                     )}
@@ -551,8 +593,8 @@ export default function AnalyticsDashboardClient({
                         <CardContent className="flex flex-col gap-2 text-sm text-muted-foreground">
                             <p>
                                 {analyticsModuleEnabled
-                                    ? 'Hinterlege die Umami-Website-ID im Branding, danach erscheint hier der Direktlink zum Dashboard.'
-                                    : 'Aktiviere das ANALYTICS-Modul und hinterlege die Umami-Website-ID im Branding.'}
+                                    ? a.hinterlegeUmamiWebsiteBrandingDanach
+                                    : a.aktiviereAnalyticsModulHinterlegeUmamiWebsi}
                             </p>
                         </CardContent>
                     </Card>

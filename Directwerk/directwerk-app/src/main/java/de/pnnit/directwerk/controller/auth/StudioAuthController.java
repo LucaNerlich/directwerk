@@ -51,7 +51,9 @@ public class StudioAuthController {
                         workspace.tenantId(),
                         workspace.slug(),
                         workspace.name(),
-                        workspace.host()
+                        workspace.host(),
+                        workspace.faviconUrl(),
+                        workspace.logoUrl()
                 ))
                 .toList();
         return ResponseEntity.ok(Response.ok(new StudioWorkspacesResponse(items)));
@@ -59,13 +61,20 @@ public class StudioAuthController {
 
     public record StudioWorkspacesRequest(
             @NotBlank @Email String email,
-            @NotBlank @Size(min = 8, max = 128) String password
+            @NotBlank @Size(min = 8, max = 72) String password
     ) {
     }
 
     public record StudioWorkspacesResponse(List<StudioWorkspaceResponse> workspaces) {
     }
 
-    public record StudioWorkspaceResponse(Long tenantId, String slug, String name, String host) {
+    public record StudioWorkspaceResponse(
+            Long tenantId,
+            String slug,
+            String name,
+            String host,
+            String faviconUrl,
+            String logoUrl
+    ) {
     }
 }

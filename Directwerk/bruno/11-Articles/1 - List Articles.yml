@@ -5,7 +5,7 @@ info:
 
 http:
   method: GET
-  url: "{{baseUrl}}/api/v1/articles?limit=100&offset=0"
+  url: "{{baseUrl}}/api/v1/articles?limit=100&offset=0&sort=PUBLISHED"
   params:
     - name: limit
       value: "100"
@@ -14,8 +14,32 @@ http:
     - name: offset
       value: "0"
       type: query
-      description: Rows to skip (default 0). Studio list pages page with limit+offset via the tenant BFF.
+      description: Rows to skip (default 0), not pageIndex×limit — non-multiples of limit are valid (e.g. offset=50&limit=100).
+    - name: sort
+      value: PUBLISHED
+      type: query
+      description: CREATED (default), PUBLISHED (newest first), UPDATED (last modified), or TITLE (A–Z).
   auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("returns expected status", function() {
+          expect([200, 403].includes(res.getStatus())).to.equal(true);
+        });
+
+        test("article views expose heroImageUrl", function() {
+          if (res.getStatus() !== 200) {
+            return;
+          }
+          const data = res.body && res.body.data;
+          expect(Array.isArray(data)).to.equal(true);
+          if (data.length === 0) {
+            return;
+          }
+          expect('heroImageUrl' in data[0]).to.equal(true);
+        });
 
 settings:
   encodeUrl: true

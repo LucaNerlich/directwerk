@@ -13,7 +13,7 @@ import PublicationListSection, {
 import BulkEditDialog, {type BulkEditOperation} from '@/components/publication/BulkEditDialog'
 import BulkDeletePublicationDialog from '@/components/publication/BulkDeletePublicationDialog'
 import DeletePublicationDialog from '@/components/publication/DeletePublicationDialog'
-import type {CategorySummary, FormatSummary, PublicationStatus} from '@directwerk/api/types'
+import type {CategorySummary, FormatSummary, PublicationAction, PublicationStatus} from '@directwerk/api/types'
 import {
     usePublicationListPage,
     type PublicationListPageConfig,
@@ -23,6 +23,7 @@ type PublicationListEntity = {
     id: number
     title: string
     status: PublicationStatus
+    availableActions: PublicationAction[]
     slug?: string
     publishedAt: string | null
 }
@@ -108,6 +109,8 @@ export default function PublicationListClient<T extends PublicationListEntity>({
         allSelected,
         viewMode,
         setViewMode,
+        sort,
+        setSort,
         toggleSelection,
         toggleSelectAll,
         publishableCount,
@@ -295,6 +298,8 @@ export default function PublicationListClient<T extends PublicationListEntity>({
                         selectedIds={selectedIds}
                         unpublishableCount={unpublishableCount}
                         viewMode={viewMode}
+                        sort={sort}
+                        onSortChange={setSort}
                     />
                     <DeletePublicationDialog
                         contentLabel={contentLabel}
@@ -324,7 +329,7 @@ export default function PublicationListClient<T extends PublicationListEntity>({
                     <BulkEditDialog
                         busy={isBulkBusy}
                         categories={categories}
-                        contentLabel={contentLabel}
+                        contentLabelPlural={contentLabelPlural}
                         draftCount={draftCount}
                         formats={formats}
                         onApply={(operation) => void handleBulkEditApply(operation)}

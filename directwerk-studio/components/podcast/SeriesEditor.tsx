@@ -31,7 +31,7 @@ import type {
     SeriesStatus,
     UpdateSeriesInput,
 } from '@directwerk/api/types'
-import {mediaLimitLabel} from '@/lib/media/limits'
+import {mediaLimitLabelFor} from '@/lib/media/limits'
 import {useCoverImageUpload} from '@/lib/media/useCoverImageUpload'
 
 import {useAuthRequired} from '@directwerk/api/auth/useAuthRequired'
@@ -343,7 +343,7 @@ export default function SeriesEditor({seriesId}: SeriesEditorProps): React.JSX.E
                             onChange={(event) => setField('slug', event.target.value)}
                             required
                             pattern={HTML_SLUG_PATTERN}
-                            maxLength={63}
+                            maxLength={64}
                         />
                         <p className="text-xs font-normal text-muted-foreground">
                             Kleinbuchstaben, Zahlen und Bindestriche. Wird in Feed-URL und Links verwendet.
@@ -434,7 +434,7 @@ export default function SeriesEditor({seriesId}: SeriesEditorProps): React.JSX.E
                         type="file"
                     />
                     <span className="text-xs font-normal text-muted-foreground">
-                        Max. {mediaLimitLabel('IMAGE')}.
+                        Max. {mediaLimitLabelFor(coverUpload.limits, 'IMAGE')}.
                     </span>
                     <MediaLibraryPicker
                         assetType="IMAGE"

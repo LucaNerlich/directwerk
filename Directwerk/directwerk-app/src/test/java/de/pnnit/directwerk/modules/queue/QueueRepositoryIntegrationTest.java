@@ -57,7 +57,7 @@ class QueueRepositoryIntegrationTest {
 
     @BeforeEach
     void clearJobs() {
-        queueRepository.clear();
+        jdbcTemplate.update("DELETE FROM jobs");
         jdbcTemplate.update("INSERT INTO tenants (id, slug, name) VALUES (10, 'tenant-10', 'Tenant 10') ON CONFLICT (id) DO NOTHING");
         jdbcTemplate.update("INSERT INTO tenants (id, slug, name) VALUES (20, 'tenant-20', 'Tenant 20') ON CONFLICT (id) DO NOTHING");
     }
@@ -278,10 +278,10 @@ class QueueRepositoryIntegrationTest {
     void enqueueWithSameCorrelationIdDoesNotCreateASecondQueuedJob() {
         ObjectNode payload = objectMapper.createObjectNode().put("tenantId", 10);
         QueueJob first = queueRepository.enqueue(
-                "mail", payload, 0, Instant.now(), 3, 10L, "podcast-rss-feed-refresh-10", null
+                "mail", payload, 0, Instant.now().minusSeconds(5), 3, 10L, "podcast-rss-feed-refresh-10", null
         );
         QueueJob second = queueRepository.enqueue(
-                "mail", payload, 0, Instant.now(), 3, 10L, "podcast-rss-feed-refresh-10", null
+                "mail", payload, 0, Instant.now().minusSeconds(5), 3, 10L, "podcast-rss-feed-refresh-10", null
         );
 
         assertThat(second.id()).isEqualTo(first.id());
@@ -296,10 +296,10 @@ class QueueRepositoryIntegrationTest {
     void enqueueWithSameCorrelationIdDifferentTenantsCreatesSeparateJobs() {
         ObjectNode payload = objectMapper.createObjectNode().put("tenantId", 10);
         QueueJob first = queueRepository.enqueue(
-                "mail", payload, 0, Instant.now(), 3, 10L, "podcast-rss-feed-refresh", null
+                "mail", payload, 0, Instant.now().minusSeconds(5), 3, 10L, "podcast-rss-feed-refresh", null
         );
         QueueJob second = queueRepository.enqueue(
-                "mail", payload, 0, Instant.now(), 3, 20L, "podcast-rss-feed-refresh", null
+                "mail", payload, 0, Instant.now().minusSeconds(5), 3, 20L, "podcast-rss-feed-refresh", null
         );
 
         assertThat(second.id()).isNotEqualTo(first.id());
@@ -314,13 +314,13 @@ class QueueRepositoryIntegrationTest {
     void enqueueAllowsAFollowUpWhileAMatchingJobIsProcessing() {
         ObjectNode payload = objectMapper.createObjectNode().put("tenantId", 10);
         QueueJob first = queueRepository.enqueue(
-                "mail", payload, 0, Instant.now(), 3, 10L, "podcast-rss-feed-refresh-10", null
+                "mail", payload, 0, Instant.now().minusSeconds(5), 3, 10L, "podcast-rss-feed-refresh-10", null
         );
         List<QueueJob> claimed = queueRepository.claim("mail", "worker-1", 1, Duration.ofSeconds(60));
         assertThat(claimed).extracting(QueueJob::id).containsExactly(first.id());
 
         QueueJob followUp = queueRepository.enqueue(
-                "mail", payload, 0, Instant.now(), 3, 10L, "podcast-rss-feed-refresh-10", null
+                "mail", payload, 0, Instant.now().minusSeconds(5), 3, 10L, "podcast-rss-feed-refresh-10", null
         );
 
         assertThat(followUp.id()).isNotEqualTo(first.id());
@@ -330,6 +330,28 @@ class QueueRepositoryIntegrationTest {
                 Integer.class,
                 "podcast-rss-feed-refresh-10"
         )).isEqualTo(2);
+    }
+
+    @Test
+    void failAfterAFollowUpWasCoalescedRecordsTheFailureInsteadOfColliding() {
+        ObjectNode payload = objectMapper.createObjectNode().put("tenantId", 10);
+        QueueJob first = queueRepository.enqueue(
+                "mail", payload, 0, Instant.now().minusSeconds(5), 3, 10L, "requeue-collision-10", null
+        );
+        List<QueueJob> claimed = queueRepository.claim("mail", "worker-1", 1, Duration.ofSeconds(60));
+        assertThat(claimed).extracting(QueueJob::id).containsExactly(first.id());
+
+        QueueJob followUp = queueRepository.enqueue(
+                "mail", payload, 0, Instant.now().minusSeconds(5), 3, 10L, "requeue-collision-10", null
+        );
+
+        QueueJob failed = queueRepository.fail(first.id(), "worker-1", "boom", Duration.ofSeconds(30))
+                .orElseThrow();
+
+        assertThat(failed.status()).isEqualTo(JobStatus.FAILED);
+        assertThat(failed.lastError()).isEqualTo("boom");
+        assertThat(queueRepository.find(followUp.id()).orElseThrow().status())
+                .isEqualTo(JobStatus.QUEUED);
     }
 
     @Test
@@ -344,7 +366,7 @@ class QueueRepositoryIntegrationTest {
                 futures.add(executor.submit(() -> {
                     start.await(5, TimeUnit.SECONDS);
                     return queueRepository.enqueue(
-                            "mail", payload, 0, Instant.now(), 3, 10L, "podcast-rss-feed-refresh-10", null
+                            "mail", payload, 0, Instant.now().minusSeconds(5), 3, 10L, "podcast-rss-feed-refresh-10", null
                     );
                 }));
             }
@@ -380,6 +402,11 @@ class QueueRepositoryIntegrationTest {
     private QueueJob enqueue(String queue, int priority, Instant availableAt, int maxAttempts) {
         ObjectNode payload = objectMapper.createObjectNode();
         payload.put("to", "a@example.com");
-        return queueRepository.enqueue(queue, payload, priority, availableAt, maxAttempts, null, null, null);
+        // The JVM clock and Postgres clock_timestamp() can differ by a few ms; an "immediate" job
+        // created with Instant.now() may otherwise still be in the future when claim() runs.
+        Instant now = Instant.now();
+        boolean immediate = availableAt.isBefore(now.plusSeconds(2));
+        Instant available = immediate ? availableAt.minusSeconds(10) : availableAt;
+        return queueRepository.enqueue(queue, payload, priority, available, maxAttempts, null, null, null);
     }
 }

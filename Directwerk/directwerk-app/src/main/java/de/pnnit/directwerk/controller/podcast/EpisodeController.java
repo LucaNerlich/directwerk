@@ -12,6 +12,7 @@ import de.pnnit.directwerk.api.dto.ReplaceCategoriesRequest;
 import de.pnnit.directwerk.api.response.Response;
 import de.pnnit.directwerk.controller.support.ContentEndpointSupport;
 import de.pnnit.directwerk.modules.core.RequiresModule;
+import de.pnnit.directwerk.modules.core.content.PublicationSort;
 import de.pnnit.directwerk.modules.email.content.ContentNotifyStudioService;
 import de.pnnit.directwerk.modules.podcast.PodcastModule;
 import de.pnnit.directwerk.modules.digital.entity.AccessPolicy;
@@ -21,6 +22,7 @@ import de.pnnit.directwerk.modules.podcast.service.PublicationWorkflowService;
 import de.pnnit.directwerk.multitenancy.TenantContext;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
@@ -70,11 +72,14 @@ public class EpisodeController {
     @GetMapping
     ResponseEntity<Response<List<EpisodeView>>> listEpisodes(
             @RequestParam(defaultValue = "100") @Min(1) @Max(500) int limit,
-            @RequestParam(defaultValue = "0") @Min(0) int offset
+            @RequestParam(defaultValue = "0") @Min(0) int offset,
+            @RequestParam(defaultValue = "CREATED") PublicationSort sort,
+            @RequestParam(required = false) @Min(1) Long seriesId,
+            @RequestParam(required = false) @Size(max = 200) String q
     ) {
         Long tenantId = TenantContext.requireTenantId();
         return ContentEndpointSupport.okList(
-                episodeService.listEpisodes(tenantId, limit, offset),
+                episodeService.listEpisodes(tenantId, seriesId, q, limit, offset, sort),
                 publicEpisodeViewMapper::toStudioView);
     }
 
@@ -123,7 +128,8 @@ public class EpisodeController {
                 request.durationSeconds(),
                 request.accessPolicy(),
                 request.requiredLevelSortOrder(),
-                request.clearCoverAsset()
+                request.clearCoverAsset(),
+                request.clearEpisodeNumber()
         );
         return ContentEndpointSupport.ok(episode, publicEpisodeViewMapper::toStudioView);
     }
@@ -160,6 +166,24 @@ public class EpisodeController {
         Long tenantId = TenantContext.requireTenantId();
         return ContentEndpointSupport.ok(
                 episodeService.attachAudio(tenantId, episodeId, request.audioAssetId()),
+                publicEpisodeViewMapper::toStudioView
+        );
+    }
+
+    @Operation(summary = "Demote the episode's audio to private",
+            description = "Repairs an episode whose audio was uploaded as PUBLIC for a PAID show: "
+                    + "the asset moves to the private prefix and stays attached to the same episode. "
+                    + "Idempotent when the audio is already private; rejected for FREE episodes.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Episode returned with private audio"),
+            @ApiResponse(responseCode = "400", description = "FREE episode or missing audio (EPISODE_VALIDATION_FAILED)"),
+            @ApiResponse(responseCode = "404", description = "Unknown episode (EPISODE_NOT_FOUND)")
+    })
+    @PostMapping("/{episodeId}/audio/demote")
+    ResponseEntity<Response<EpisodeView>> demoteAudio(@PathVariable Long episodeId) {
+        Long tenantId = TenantContext.requireTenantId();
+        return ContentEndpointSupport.ok(
+                episodeService.demoteAudio(tenantId, episodeId),
                 publicEpisodeViewMapper::toStudioView
         );
     }
@@ -258,6 +282,20 @@ public class EpisodeController {
         Long tenantId = TenantContext.requireTenantId();
         return ContentEndpointSupport.ok(
                 publicationWorkflowService.unarchive(tenantId, episodeId),
+                publicEpisodeViewMapper::toStudioView
+        );
+    }
+
+    @Operation(
+            summary = "Discard working draft",
+            description = "Clears the draft-over-publish overlay on a PUBLISHED episode. "
+                    + "Live columns stay unchanged; the public page and feeds are unaffected."
+    )
+    @PostMapping("/{episodeId}/discard-draft")
+    ResponseEntity<Response<EpisodeView>> discardWorkingDraft(@PathVariable Long episodeId) {
+        Long tenantId = TenantContext.requireTenantId();
+        return ContentEndpointSupport.ok(
+                publicationWorkflowService.discardWorkingDraft(tenantId, episodeId),
                 publicEpisodeViewMapper::toStudioView
         );
     }
@@ -376,7 +414,9 @@ public class EpisodeController {
             @Min(1) Integer durationSeconds,
             AccessPolicy accessPolicy,
             @Min(0) Integer requiredLevelSortOrder,
-            Boolean clearCoverAsset
+            Boolean clearCoverAsset,
+            @Schema(description = "Remove the episode number; takes precedence over episodeNumber")
+            Boolean clearEpisodeNumber
     ) {
     }
 

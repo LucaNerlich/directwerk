@@ -32,6 +32,7 @@ import {
     isRecord,
     isSafeInteger,
     isStringArray,
+    isValidHttpStatus,
     parseBoundedArray,
     parseEnvelope,
 } from './primitives'
@@ -217,7 +218,7 @@ export interface PublicContentPolicy {
     sanitizeHtml: (html: string) => string
 }
 
-function parsePublicCategoryInternal(value: unknown): PublicCategory | null {
+export function parsePublicCategory(value: unknown): PublicCategory | null {
     if (
         !isRecord(value) ||
         !isPositiveSafeInteger(value.id) ||
@@ -240,7 +241,7 @@ export function parsePublicCategoryListEnvelope(
     value: unknown,
 ): ApiEnvelope<PublicCategory[]> | null {
     return parseEnvelope(value, (data) =>
-        parseBoundedArray(data, 500, parsePublicCategoryInternal),
+        parseBoundedArray(data, 500, parsePublicCategory),
     )
 }
 
@@ -287,7 +288,7 @@ export function createPublicContentParsers(policy: PublicContentPolicy) {
         const categories = parseBoundedArray(
             value.categories,
             100,
-            parsePublicCategoryInternal,
+            parsePublicCategory,
         )
         if (categories === null) {
             return null
@@ -419,7 +420,7 @@ export function createPublicContentParsers(policy: PublicContentPolicy) {
         const categories = parseBoundedArray(
             rawCategories,
             100,
-            parsePublicCategoryInternal,
+            parsePublicCategory,
         )
         if (formats === null || categories === null) {
             return null
@@ -665,7 +666,7 @@ function parseArticleFeedView(value: unknown): ArticleFeedView | null {
     const categories =
         value.categories === undefined
             ? []
-            : parseBoundedArray(value.categories, 50, parsePublicCategoryInternal)
+            : parseBoundedArray(value.categories, 50, parsePublicCategory)
     if (categoryIds === null || categories === null) {
         return null
     }
@@ -750,12 +751,30 @@ function parseSubscriberDownload(value: unknown): SubscriberDownload | null {
     }
 }
 
-export function parseSubscriberDownloadListEnvelope(
+/** One page of the download library plus the `hasMore` flag from the envelope metadata (#1368). */
+export interface SubscriberDownloadPage {
+    downloads: SubscriberDownload[]
+    hasMore: boolean
+}
+
+export function parseSubscriberDownloadPageEnvelope(
     value: unknown,
-): ApiEnvelope<SubscriberDownload[]> | null {
-    return parseEnvelope(value, (data) =>
-        parseBoundedArray(data, 50, parseSubscriberDownload),
-    )
+): ApiEnvelope<SubscriberDownloadPage> | null {
+    if (!isRecord(value) || !isValidHttpStatus(value.statusCode)) {
+        return null
+    }
+    const downloads = parseBoundedArray(value.data, 50, parseSubscriberDownload)
+    if (downloads === null) {
+        return null
+    }
+    const metadata = isRecord(value.metadata) ? value.metadata : null
+    return {
+        statusCode: value.statusCode,
+        statusMessage: isBoundedString(value.statusMessage) ? value.statusMessage : '',
+        data: {downloads, hasMore: metadata?.hasMore === true},
+        errors: [],
+        metadata: {},
+    }
 }
 
 

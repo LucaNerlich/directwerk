@@ -1,9 +1,17 @@
 import {screen, within} from '@testing-library/react'
 import {renderWithLocale} from '@/lib/i18n/testUtils'
 import userEvent from '@testing-library/user-event'
-import {describe, expect, it, vi} from 'vitest'
+import {beforeEach, describe, expect, it, vi} from 'vitest'
 
 import PublicationEditorLayout from '@/components/publication/PublicationEditorLayout'
+
+const renderContentHtml = vi.hoisted(() =>
+    vi.fn((html: string) =>
+        html
+            .replace(/<script[\s\S]*?<\/script>/gi, '')
+            .replace(/\s*src="javascript:[^"]*"/gi, ''),
+    ),
+)
 
 vi.mock('next/link', () => ({
     default: ({children, href}: {children: React.ReactNode; href: string}) => (
@@ -15,6 +23,9 @@ vi.mock('@/lib/dynamic/ShowNotesEditor', () => ({
 }))
 vi.mock('@/components/studio/LevelSelect', () => ({
     default: () => <select aria-label="Mindest-Stufe" />,
+}))
+vi.mock('@directwerk/api/content/renderContentHtml', () => ({
+    renderContentHtml,
 }))
 
 function renderLayout(body = '<p>Text</p>') {
@@ -42,6 +53,7 @@ function renderLayout(body = '<p>Text</p>') {
             publishedAt=""
             scheduledAt=""
             showNotify={false}
+            availableActions={['EDIT', 'PUBLISH', 'SCHEDULE', 'DELETE']}
             status="DRAFT"
             title="Beitrag"
         />,
@@ -74,6 +86,7 @@ describe('PublicationEditorLayout locale', () => {
                 publishedAt=""
                 scheduledAt=""
                 showNotify={false}
+                availableActions={['EDIT', 'PUBLISH', 'SCHEDULE', 'DELETE']}
                 status="DRAFT"
                 title="Post"
             />,
@@ -86,6 +99,20 @@ describe('PublicationEditorLayout locale', () => {
 })
 
 describe('PublicationEditorLayout tabs', () => {
+    beforeEach(() => {
+        renderContentHtml.mockClear()
+    })
+
+    it('does not render body HTML while the Write tab is active', () => {
+        renderLayout('<p>Draft</p><script>alert(1)</script>')
+
+        expect(renderContentHtml).not.toHaveBeenCalled()
+        expect(screen.getByRole('tab', {name: 'Schreiben'})).toHaveAttribute(
+            'aria-selected',
+            'true',
+        )
+    })
+
     it('links tabs and panels and supports arrow-key navigation with wraparound', async () => {
         const user = userEvent.setup()
         renderLayout()
@@ -121,11 +148,13 @@ describe('PublicationEditorLayout tabs', () => {
         expect(previewTab).toHaveAttribute('aria-selected', 'true')
     })
 
-    it('sanitizes draft HTML in the preview', async () => {
+    it('renders sanitized draft HTML in the preview', async () => {
         const user = userEvent.setup()
         renderLayout('<p>Safe</p><img src="javascript:alert(1)"><script>alert(2)</script>')
 
+        expect(renderContentHtml).not.toHaveBeenCalled()
         await user.click(screen.getByRole('tab', {name: 'Vorschau'}))
+        expect(renderContentHtml).toHaveBeenCalled()
         const previewPanel = screen.getByRole('tabpanel', {name: 'Vorschau'})
 
         expect(within(previewPanel).getByText('Safe')).toBeInTheDocument()

@@ -4,6 +4,7 @@ import static de.pnnit.directwerk.testsupport.RbacTestFixtures.override;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -23,7 +24,9 @@ import de.pnnit.directwerk.modules.digital.service.HtmlSanitizer;
 import de.pnnit.directwerk.modules.podcast.entity.PodcastSeries;
 import de.pnnit.directwerk.modules.podcast.entity.SeriesStatus;
 import de.pnnit.directwerk.modules.podcast.job.RssFeedRefreshJobProducer;
+import de.pnnit.directwerk.modules.podcast.repository.EpisodeRepository;
 import de.pnnit.directwerk.modules.podcast.repository.PodcastSeriesRepository;
+import de.pnnit.directwerk.modules.search.SearchIndex;
 import de.pnnit.directwerk.security.DirectwerkUserPrincipal;
 import java.util.Arrays;
 import java.util.List;
@@ -32,8 +35,10 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Pageable;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -46,6 +51,9 @@ class SeriesServiceTest {
 
     @Mock
     private PodcastSeriesRepository podcastSeriesRepository;
+
+    @Mock
+    private EpisodeRepository episodeRepository;
 
     @Mock
     private TenantRepository tenantRepository;
@@ -74,13 +82,15 @@ class SeriesServiceTest {
     void wireService() {
         seriesService = new SeriesService(
                 podcastSeriesRepository,
+                episodeRepository,
                 tenantRepository,
                 podcastCoverAssetResolver,
                 rssFeedRefreshScheduler,
                 htmlSanitizer,
                 new MembershipPermissionService(
                         overrideRepository, tenantMembershipRepository, tenantRepository,
-                        platformAuditService));
+                        platformAuditService),
+                SearchIndex.NOOP);
         SecurityContextHolder.clearContext();
     }
 
@@ -126,6 +136,21 @@ class SeriesServiceTest {
                 .extracting(ex -> ((ContentAccessDeniedException) ex).getCode())
                 .isEqualTo(ContentAccessDeniedException.NOT_CONTENT_OWNER);
         verify(podcastSeriesRepository, never()).save(any(PodcastSeries.class));
+    }
+
+    @Test
+    void listPublishedSeriesPagedPassesTheOffsetToTheRepository() {
+        when(podcastSeriesRepository.findByTenantIdAndStatusOrderByTitleAscIdAsc(
+                eq(TENANT_ID), eq(SeriesStatus.PUBLISHED), any(Pageable.class)))
+                .thenReturn(List.of());
+        ArgumentCaptor<Pageable> page = ArgumentCaptor.forClass(Pageable.class);
+
+        seriesService.listSeries(TENANT_ID, true, 25, 30);
+
+        verify(podcastSeriesRepository).findByTenantIdAndStatusOrderByTitleAscIdAsc(
+                eq(TENANT_ID), eq(SeriesStatus.PUBLISHED), page.capture());
+        assertThat(page.getValue().getPageSize()).isEqualTo(25);
+        assertThat(page.getValue().getOffset()).isEqualTo(30);
     }
 
     private static PodcastSeries series() {

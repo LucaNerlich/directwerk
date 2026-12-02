@@ -1,5 +1,9 @@
 import {cleanup, render, screen} from '@testing-library/react'
-import {afterEach, describe, expect, it} from 'vitest'
+import {afterEach, describe, expect, it, vi} from 'vitest'
+
+vi.mock('next/navigation', () => ({
+    usePathname: () => '/de/episodes',
+}))
 
 import AccessPolicyBadge from '@/components/AccessPolicyBadge'
 import CatalogRow, {LockedCatalogAction} from '@/components/CatalogRow'
@@ -8,7 +12,7 @@ import {TestLocale} from '@/lib/i18n/testWrapper'
 afterEach(cleanup)
 
 describe('CatalogRow', () => {
-    it('unifies badge placement, meta order and CTA', () => {
+    it('unifies badge placement, meta order and CTA in a grid tile', () => {
         const {container} = render(
             <TestLocale><ul>
                 <CatalogRow
@@ -17,11 +21,12 @@ describe('CatalogRow', () => {
                     badge={<AccessPolicyBadge policy="PAID" />}
                     metaItems={['Kategorie A', '01.01.2026']}
                     excerpt="Kurzer Teaser."
-                    action={<LockedCatalogAction isAuthenticated unlockHref="/pricing#basis" />}
+                    action={<LockedCatalogAction isAuthenticated />}
                 />
             </ul></TestLocale>
         )
 
+        expect(container.querySelector('li[data-dw-surface="panel"]')).not.toBeNull()
         expect(
             screen.getByRole('link', {name: 'Mein Beitrag'}),
         ).toHaveAttribute('href', '/articles/mein-beitrag')
@@ -30,7 +35,7 @@ describe('CatalogRow', () => {
         expect(screen.getByText('Kurzer Teaser.')).toBeInTheDocument()
         expect(
             screen.getByRole('link', {name: 'Freischalten'}),
-        ).toHaveAttribute('href', '/pricing#basis')
+        ).toHaveAttribute('href', '/de/pricing')
     })
 
     it('sends guests to login for locked rows', () => {
@@ -42,7 +47,7 @@ describe('CatalogRow', () => {
                     badge={<AccessPolicyBadge policy="PAID" />}
                     metaItems={['serie', '02.01.2026', '10:00']}
                     action={
-                        <LockedCatalogAction isAuthenticated={false} unlockHref="/pricing" />
+                        <LockedCatalogAction isAuthenticated={false}  />
                     }
                 />
             </ul></TestLocale>
@@ -50,7 +55,7 @@ describe('CatalogRow', () => {
 
         expect(screen.getByRole('link', {name: 'Anmelden'})).toHaveAttribute(
             'href',
-            '/de/login',
+            '/de/login?returnTo=%2Fde%2Fepisodes',
         )
     })
 

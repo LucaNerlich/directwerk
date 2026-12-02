@@ -17,6 +17,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletResponse;
@@ -166,6 +167,28 @@ class TenantMembershipGuardFilterTest {
     }
 
     @Test
+    void rejectsEditorTaxonomyWriteButAllowsTheRead() throws Exception {
+        authenticate(1L, RoleConstants.EDITOR);
+        TenantContext.setTenantId(1L);
+        when(membershipRepository.findByUserIdAndTenantId(5L, 1L))
+                .thenReturn(Optional.of(activeMembership(Role.EDITOR)));
+        FilterChain chain = mock(FilterChain.class);
+
+        HttpServletRequest write = mock(HttpServletRequest.class);
+        when(write.getRequestURI()).thenReturn("/api/v1/formats");
+        when(write.getMethod()).thenReturn("POST");
+        assertThatThrownBy(() -> filter.doFilter(write, new MockHttpServletResponse(), chain))
+                .isInstanceOf(TenantMismatchException.class);
+
+        HttpServletRequest read = mock(HttpServletRequest.class);
+        when(read.getRequestURI()).thenReturn("/api/v1/formats");
+        when(read.getMethod()).thenReturn("GET");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        filter.doFilter(read, response, chain);
+        verify(chain).doFilter(read, response);
+    }
+
+    @Test
     void rejectsDeactivatedEditorOnContentPath() throws Exception {
         authenticate(1L, RoleConstants.EDITOR);
         TenantContext.setTenantId(1L);
@@ -180,6 +203,95 @@ class TenantMembershipGuardFilterTest {
 
         assertThatThrownBy(() -> filter.doFilter(request, new MockHttpServletResponse(), chain))
                 .isInstanceOf(TenantMismatchException.class);
+    }
+
+    @Test
+    void rejectsEncodedTenantAdminContentPathForEditor() throws Exception {
+        authenticate(1L, RoleConstants.EDITOR);
+        TenantContext.setTenantId(1L);
+        when(membershipRepository.findByUserIdAndTenantId(5L, 1L))
+                .thenReturn(Optional.of(activeMembership(Role.EDITOR)));
+
+        HttpServletRequest request = mock(HttpServletRequest.class);
+        when(request.getRequestURI()).thenReturn("/api/v1/%66ormats/1");
+        // Taxonomy writes are tenant-admin only; the decoded path must classify as such.
+        when(request.getMethod()).thenReturn("POST");
+        FilterChain chain = mock(FilterChain.class);
+
+        assertThatThrownBy(() -> filter.doFilter(request, new MockHttpServletResponse(), chain))
+                .isInstanceOf(TenantMismatchException.class);
+    }
+
+    @Test
+    void allowsApiKeyOnContentPathWithoutMembershipLookup() throws Exception {
+        authenticateApiKey(1L, Set.of("content:write"));
+        TenantContext.setTenantId(1L);
+
+        HttpServletRequest request = mock(HttpServletRequest.class);
+        when(request.getRequestURI()).thenReturn("/api/v1/articles");
+        when(request.getMethod()).thenReturn("GET");
+        FilterChain chain = mock(FilterChain.class);
+        MockHttpServletResponse response = new MockHttpServletResponse();
+
+        filter.doFilter(request, response, chain);
+        verify(chain).doFilter(request, response);
+    }
+
+    @Test
+    void rejectsApiKeyOnTenantAdminPath() throws Exception {
+        authenticateApiKey(1L, Set.of("content:write"));
+        TenantContext.setTenantId(1L);
+
+        HttpServletRequest request = mock(HttpServletRequest.class);
+        when(request.getRequestURI()).thenReturn("/api/v1/tenant/users");
+        when(request.getMethod()).thenReturn("GET");
+        FilterChain chain = mock(FilterChain.class);
+
+        assertThatThrownBy(() -> filter.doFilter(request, new MockHttpServletResponse(), chain))
+                .isInstanceOf(TenantMismatchException.class);
+    }
+
+    @Test
+    void rejectsApiKeyOnDeferredNewsletterLists() throws Exception {
+        authenticateApiKey(1L, Set.of("content:write"));
+        TenantContext.setTenantId(1L);
+
+        HttpServletRequest request = mock(HttpServletRequest.class);
+        when(request.getRequestURI()).thenReturn("/api/v1/newsletter-lists");
+        when(request.getMethod()).thenReturn("GET");
+        FilterChain chain = mock(FilterChain.class);
+
+        assertThatThrownBy(() -> filter.doFilter(request, new MockHttpServletResponse(), chain))
+                .isInstanceOf(TenantMismatchException.class);
+    }
+
+    @Test
+    void rejectsApiKeyReadScopeOnPost() throws Exception {
+        authenticateApiKey(1L, Set.of("content:read"));
+        TenantContext.setTenantId(1L);
+
+        HttpServletRequest request = mock(HttpServletRequest.class);
+        when(request.getRequestURI()).thenReturn("/api/v1/articles");
+        when(request.getMethod()).thenReturn("POST");
+        FilterChain chain = mock(FilterChain.class);
+
+        assertThatThrownBy(() -> filter.doFilter(request, new MockHttpServletResponse(), chain))
+                .isInstanceOf(TenantMismatchException.class);
+    }
+
+    @Test
+    void allowsApiKeyReadScopeOnMcpPost() throws Exception {
+        authenticateApiKey(1L, Set.of("content:read"));
+        TenantContext.setTenantId(1L);
+
+        HttpServletRequest request = mock(HttpServletRequest.class);
+        when(request.getRequestURI()).thenReturn("/mcp");
+        when(request.getMethod()).thenReturn("POST");
+        FilterChain chain = mock(FilterChain.class);
+        MockHttpServletResponse response = new MockHttpServletResponse();
+
+        filter.doFilter(request, response, chain);
+        verify(chain).doFilter(request, response);
     }
 
     private static TenantMembership activeMembership(Role role) {
@@ -203,6 +315,21 @@ class TenantMembershipGuardFilterTest {
         );
         SecurityContextHolder.getContext().setAuthentication(
                 UsernamePasswordAuthenticationToken.authenticated(principal, null, principal.getAuthorities())
+        );
+    }
+
+    private static void authenticateApiKey(Long tenantId, Set<String> scopes) {
+        List<SimpleGrantedAuthority> authorities =
+                TenantApiKeyAuthenticationFilter.authoritiesFor(scopes);
+        DirectwerkUserPrincipal principal = new DirectwerkUserPrincipal(
+                5L,
+                "admin@example.com",
+                null,
+                tenantId,
+                authorities
+        );
+        SecurityContextHolder.getContext().setAuthentication(
+                new TenantApiKeyAuthenticationToken(principal, 99L, scopes, authorities)
         );
     }
 }

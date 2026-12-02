@@ -1,6 +1,6 @@
 'use client'
 
-import {useCallback, useRef, useState} from 'react'
+import {useCallback, useEffect, useLayoutEffect, useRef, useState} from 'react'
 
 import {useDraftAutosave} from '@/lib/editor/useDraftAutosave'
 import type {PublicationStatus} from '@directwerk/api/types'
@@ -48,26 +48,36 @@ export function usePublicationEditorWorkflow<T extends {
     authRedirect: (error: unknown) => boolean
 }): PublicationEditorWorkflowState<T> {
     const [isSaving, setIsSaving] = useState(false)
+    const [isAutosaving, setIsAutosaving] = useState(false)
+    const autosaveInFlightRef = useRef<Promise<unknown> | null>(null)
     const [errorMessage, setErrorMessage] = useState<string | null>(null)
     const [saveHint, setSaveHint] = useState<string | null>(null)
     const [isDirty, setIsDirty] = useState(false)
     const [dirtyRevision, setDirtyRevision] = useState(0)
     const publicationRef = useRef(publication)
-    publicationRef.current = publication
+    // Refs are written in a layout effect, not during render: a discarded concurrent render must
+    // not publish its props, and React Compiler can then optimise the editor (#1087).
+    useLayoutEffect(() => {
+        publicationRef.current = publication
+    }, [publication])
 
-    const isDraftPublication = useCallback((): boolean => {
-        const current = publicationRef.current
-        return (current?.status ?? 'DRAFT') === 'DRAFT'
+    // DRAFT writes live columns; PUBLISHED stages a working-draft overlay. Pure so the render
+    // output never reads the layout-effect ref (#1087 review).
+    const isEditableStatus = (status: string | null | undefined): boolean =>
+        status === null || status === undefined || status === 'DRAFT' || status === 'PUBLISHED'
+
+    const isEditablePublication = useCallback((): boolean => {
+        return isEditableStatus(publicationRef.current?.status)
     }, [])
 
     const canAutosave = useCallback((): boolean => {
-        return publicationId !== undefined && isDraftPublication()
-    }, [publicationId, isDraftPublication])
+        return publicationId !== undefined && isEditablePublication()
+    }, [publicationId, isEditablePublication])
 
     const dirtyRevisionRef = useRef(0)
 
     const markDirty = useCallback(() => {
-        if (!isDraftPublication()) {
+        if (!isEditablePublication()) {
             return
         }
         setIsDirty(true)
@@ -76,7 +86,7 @@ export function usePublicationEditorWorkflow<T extends {
         dirtyRevisionRef.current += 1
         setDirtyRevision((current) => current + 1)
         setSaveHint('Ungespeicherte Änderungen')
-    }, [isDraftPublication])
+    }, [isEditablePublication])
 
     const save = useCallback(
         async (options?: {
@@ -88,21 +98,35 @@ export function usePublicationEditorWorkflow<T extends {
                 return null
             }
 
-            if (!isDraftPublication()) {
+            if (options?.fromWorkflow === true && autosaveInFlightRef.current !== null) {
+                // A workflow action (publish/archive/...) must not overlap an autosave PUT that
+                // is still in flight, or the older text can land after the action.
+                await autosaveInFlightRef.current.catch(() => null)
+            }
+
+            if (!isEditablePublication()) {
                 if (options?.autosave === true) {
                     setIsDirty(false)
                 }
                 return publicationRef.current
             }
 
-            if (!options?.fromWorkflow) {
+            const userInitiated = !options?.fromWorkflow && options?.autosave !== true
+            if (userInitiated) {
                 setIsSaving(true)
+            }
+            if (options?.autosave === true) {
+                setIsAutosaving(true)
             }
             setErrorMessage(null)
             const revisionAtStart = dirtyRevisionRef.current
 
             try {
-                const result = await saveImpl(options)
+                const pending = saveImpl(options)
+                if (options?.autosave === true) {
+                    autosaveInFlightRef.current = pending
+                }
+                const result = await pending
                 if (result !== null) {
                     // #557: only clear the dirty flag when nothing was typed while the request was
                     // in flight — otherwise the editor reported "Automatisch gespeichert" while the
@@ -127,18 +151,63 @@ export function usePublicationEditorWorkflow<T extends {
                 )
                 return null
             } finally {
-                if (!options?.fromWorkflow) {
+                if (userInitiated) {
                     setIsSaving(false)
+                }
+                if (options?.autosave === true) {
+                    setIsAutosaving(false)
+                    autosaveInFlightRef.current = null
                 }
             }
         },
-        [authRedirect, isDraftPublication, loadError, saveImpl],
+        [authRedirect, isEditablePublication, loadError, saveImpl],
     )
 
+    // New items cannot autosave (no id yet), and no editor registered an unload guard, so a
+    // reload or tab close silently discarded the whole draft (#1056).
+    useEffect(() => {
+        if (!isDirty) {
+            return
+        }
+        const guard = (event: BeforeUnloadEvent): void => {
+            event.preventDefault()
+            event.returnValue = ''
+        }
+        // In-app navigation never unloads the document, so the back link and side nav need their
+        // own guard while the draft is dirty (#1056 review).
+        const onClick = (event: MouseEvent): void => {
+            if (event.defaultPrevented || event.button !== 0 ||
+                event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+                return
+            }
+            const anchor = (event.target as HTMLElement | null)?.closest?.('a')
+            if (anchor === null || anchor === undefined) {
+                return
+            }
+            const href = anchor.getAttribute('href')
+            if (href === null || href.startsWith('#') || anchor.target === '_blank') {
+                return
+            }
+            if (new URL(anchor.href, window.location.href).origin !== window.location.origin) {
+                return
+            }
+            if (!window.confirm('Ungespeicherte Änderungen verwerfen?')) {
+                event.preventDefault()
+                event.stopPropagation()
+            }
+        }
+        window.addEventListener('beforeunload', guard)
+        document.addEventListener('click', onClick, true)
+        return () => {
+            window.removeEventListener('beforeunload', guard)
+            document.removeEventListener('click', onClick, true)
+        }
+    }, [isDirty])
+
     useDraftAutosave({
-        enabled: canAutosave(),
+        enabled: publicationId !== undefined && isEditableStatus(publication?.status),
         isDirty,
-        isSaving: isSaving || autosaveBlocked,
+        isSaving: isSaving || isAutosaving || autosaveBlocked,
         canSave: canAutosave,
         onSave: async () => {
             await save({autosave: true})
@@ -156,7 +225,11 @@ export function usePublicationEditorWorkflow<T extends {
             try {
                 const status = publicationRef.current?.status ?? 'DRAFT'
                 let current: T | null
-                if (publicationId === undefined || status === 'DRAFT') {
+                if (
+                    publicationId === undefined ||
+                    status === 'DRAFT' ||
+                    status === 'PUBLISHED'
+                ) {
                     current = await save({fromWorkflow: true})
                 } else {
                     current = publicationRef.current

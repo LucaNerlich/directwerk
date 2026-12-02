@@ -3,7 +3,7 @@ import {renderWithLocale} from '@/lib/i18n/testUtils'
 import {describe, expect, it, vi} from 'vitest'
 
 import ProductEditor from '@/components/manage/ProductEditor'
-import {createProduct} from '@/lib/api/subscriptionApi'
+import {createProduct, listProducts, updateProduct} from '@/lib/api/subscriptionApi'
 import type {SubscriptionProduct} from '@directwerk/api/types'
 
 // Stable across renders, like the real Next.js useRouter().
@@ -27,6 +27,18 @@ vi.mock('@/lib/api/subscriptionApi', () => ({
     syncProductStripe: vi.fn(),
     listPublicLevels: vi.fn().mockResolvedValue([]),
 }))
+
+describe('ProductEditor load error', () => {
+    it('shows the error screen instead of an empty form when the product cannot load', async () => {
+        vi.mocked(listProducts).mockRejectedValueOnce(new Error('nicht erreichbar'))
+        renderWithLocale(<ProductEditor productId={5} />)
+
+        expect(await screen.findByRole('alert')).toBeInTheDocument()
+        expect(screen.getByText('Zurück zur Liste')).toBeInTheDocument()
+        expect(screen.queryByLabelText('Titel')).not.toBeInTheDocument()
+        expect(updateProduct).not.toHaveBeenCalled()
+    })
+})
 
 describe('ProductEditor price validation', () => {
     it('rejects an invalid price with a German error instead of silently dropping it', async () => {
@@ -68,5 +80,36 @@ describe('ProductEditor price validation', () => {
             ),
         )
         expect(mockRouter.replace).toHaveBeenCalledWith('/de/manage/products/3')
+    })
+
+    it('refuses to clear an existing price instead of silently keeping it', async () => {
+        vi.mocked(listProducts).mockResolvedValue([
+            {
+                id: 7,
+                title: 'Supporter',
+                slug: 'supporter',
+                sortOrder: 1,
+                offeringType: 'LEVEL',
+                description: '',
+                priceCents: 1490,
+                currency: 'EUR',
+                billingInterval: 'MONTHLY',
+                active: true,
+                stripePriceId: null,
+                stripeProductId: null,
+                createdAt: '2026-01-01T00:00:00Z',
+            } as unknown as SubscriptionProduct,
+        ])
+        vi.mocked(updateProduct).mockClear()
+        renderWithLocale(<ProductEditor productId={7} />)
+
+        const price = await screen.findByLabelText('Preis')
+        fireEvent.change(price, {target: {value: ''}})
+        fireEvent.submit(price.closest('form') as HTMLFormElement)
+
+        expect(await screen.findByRole('alert')).toHaveTextContent(
+            'Ein hinterlegter Preis kann nicht entfernt werden',
+        )
+        expect(updateProduct).not.toHaveBeenCalled()
     })
 })

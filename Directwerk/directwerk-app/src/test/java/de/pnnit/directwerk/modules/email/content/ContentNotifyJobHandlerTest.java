@@ -125,6 +125,8 @@ class ContentNotifyJobHandlerTest {
                 .thenReturn(List.of(membership(2L, "grace@example.com", null)));
         when(contentNotificationMarkerRepository.claim(TENANT_ID, ContentType.EPISODE.name(), 3L, 2L))
                 .thenReturn(true);
+        when(emailJobProducer.enqueueContentNotification(any(), any(), any(), any(), any()))
+                .thenReturn(org.mockito.Mockito.mock(QueueJob.class));
 
         handler.handle(job(ContentNotifyJobPayload.from(
                 ContentType.EPISODE, 3L, "New episode", null, "ep-3", "FREE"
@@ -134,6 +136,7 @@ class ContentNotifyJobHandlerTest {
         verify(emailJobProducer).enqueueContentNotification(
                 eq(TENANT_ID), eq("grace@example.com"), eq(EmailTemplate.CONTENT_EPISODE_PUBLISHED), variablesCaptor.capture(), any()
         );
+        verify(contentNotificationMarkerRepository).claim(TENANT_ID, ContentType.EPISODE.name(), 3L, 2L);
         assertThat(variablesCaptor.getValue().get("recipientName")).isEqualTo("there");
         assertThat(variablesCaptor.getValue().get("contentUrl")).isEqualTo("https://tenant.example/de/episodes/ep-3");
         assertThat(variablesCaptor.getValue().get("preferencesUrl"))
@@ -143,15 +146,9 @@ class ContentNotifyJobHandlerTest {
     @Test
     void skipsRecipientsAlreadyNotifiedOnRetry() {
         when(directwerkConfig.isEmailEnabled()).thenReturn(true);
-        when(publicContentUrlResolver.contentPageUrl(any(), any(), any()))
-                .thenReturn("https://tenant.example/de/episodes/ep-3");
-        when(publicContentUrlResolver.notificationPreferencesUrl(any()))
-                .thenReturn("https://tenant.example/de/account/notifications");
-        when(tenantContentBrandingResolver.resolve(TENANT_ID))
-                .thenReturn(new TenantContentBrandingResolver.BrandingContext("Acme", "Acme", "#000000"));
         when(tenantMembershipRepository.findNotificationOptedInMembers(TENANT_ID, MembershipStatus.ACTIVE))
                 .thenReturn(List.of(membership(2L, "grace@example.com", null)));
-        // Marker already claimed by the previous attempt.
+        // Marker already claimed by the previous successful enqueue.
         when(contentNotificationMarkerRepository.claim(TENANT_ID, ContentType.EPISODE.name(), 3L, 2L))
                 .thenReturn(false);
 
@@ -160,18 +157,43 @@ class ContentNotifyJobHandlerTest {
         )));
 
         verify(emailJobProducer, never()).enqueueContentNotification(any(), any(), any(), any(), any());
+        verify(contentNotificationMarkerRepository).claim(any(), any(), any(), any());
     }
 
     @Test
-    void skipsEpisodeNotificationWhenEmailDeliveryDisabled() {
+    void failsEpisodeNotificationWhenEmailDeliveryDisabled() {
         when(directwerkConfig.isEmailEnabled()).thenReturn(false);
 
-        handler.handle(job(ContentNotifyJobPayload.from(
+        assertThatThrownBy(() -> handler.handle(job(ContentNotifyJobPayload.from(
                 ContentType.EPISODE, 3L, "New episode", null, "ep-3", "FREE"
-        )));
+        )))).isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("Email delivery is disabled");
 
         verify(emailJobProducer, never()).enqueueContentNotification(any(), any(), any(), any(), any());
         verify(contentNotificationMarkerRepository, never()).claim(any(), any(), any(), any());
+    }
+
+    @Test
+    void nullEnqueueLeavesNoMarker() {
+        when(directwerkConfig.isEmailEnabled()).thenReturn(true);
+        when(publicContentUrlResolver.contentPageUrl(any(), any(), any()))
+                .thenReturn("https://tenant.example/de/episodes/ep-3");
+        when(publicContentUrlResolver.notificationPreferencesUrl(any()))
+                .thenReturn("https://tenant.example/de/account/notifications");
+        when(tenantContentBrandingResolver.resolve(TENANT_ID))
+                .thenReturn(new TenantContentBrandingResolver.BrandingContext("Acme", "Acme", "#000000"));
+        when(tenantMembershipRepository.findNotificationOptedInMembers(TENANT_ID, MembershipStatus.ACTIVE))
+                .thenReturn(List.of(membership(2L, "grace@example.com", null)));
+        when(contentNotificationMarkerRepository.claim(TENANT_ID, ContentType.EPISODE.name(), 3L, 2L))
+                .thenReturn(true);
+        when(emailJobProducer.enqueueContentNotification(any(), any(), any(), any(), any()))
+                .thenReturn(null);
+
+        assertThatThrownBy(() -> handler.handle(job(ContentNotifyJobPayload.from(
+                ContentType.EPISODE, 3L, "New episode", null, "ep-3", "FREE"
+        )))).isInstanceOf(IllegalStateException.class);
+
+        verify(contentNotificationMarkerRepository).claim(any(), any(), any(), any());
     }
 
     @Test

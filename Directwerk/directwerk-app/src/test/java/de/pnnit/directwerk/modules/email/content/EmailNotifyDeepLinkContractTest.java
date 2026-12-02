@@ -99,6 +99,8 @@ class EmailNotifyDeepLinkContractTest {
                 .thenReturn(List.of(membership(9L, "listener@example.com", "Listener")));
         when(contentNotificationMarkerRepository.claim(TENANT_ID, ContentType.EPISODE.name(), 55L, 9L))
                 .thenReturn(true);
+        when(emailJobProducer.enqueueContentNotification(any(), any(), any(), any(), any()))
+                .thenReturn(org.mockito.Mockito.mock(QueueJob.class));
 
         handler.handle(job(ContentNotifyJobPayload.from(
                 ContentType.EPISODE, 55L, "Folge 1", "Teaser", "folge-1", "FREE"
@@ -133,6 +135,8 @@ class EmailNotifyDeepLinkContractTest {
                 .thenReturn(List.of(membership(9L, "listener@example.com", null)));
         when(contentNotificationMarkerRepository.claim(TENANT_ID, ContentType.EPISODE.name(), 55L, 9L))
                 .thenReturn(true);
+        when(emailJobProducer.enqueueContentNotification(any(), any(), any(), any(), any()))
+                .thenReturn(org.mockito.Mockito.mock(QueueJob.class));
 
         handler.handle(job(ContentNotifyJobPayload.from(
                 ContentType.EPISODE, 55L, "Local ep", null, "local-ep", "FREE"

@@ -174,7 +174,7 @@ export default function PaymentsDashboardClient(): React.JSX.Element {
     async function handleRevoke(row: BillingMembership): Promise<void> {
         if (!armRevoke(row.id)) {
             setStatusMessage(
-                row.source === 'STRIPE'
+                row.externalSubscriptionId !== null
                     ? 'Nochmal bestätigen: das Stripe-Abo wird gekündigt und der Zugang entfällt sofort.'
                     : 'Nochmal bestätigen: der Zugang entfällt sofort.',
             )
@@ -187,8 +187,15 @@ export default function PaymentsDashboardClient(): React.JSX.Element {
         try {
             const revoked = await revokeSubscription( row.id)
             resetRevoke()
-            await reloadDashboard()
             setStatusMessage(`Zugang beendet: ${revoked.email}`)
+            // The revocation already happened; a failed refresh must not be
+            // reported as a failed revocation (and must not invite a retry).
+            try {
+                await reloadDashboard()
+            } catch (error: unknown) {
+                if (authRedirect(error)) return
+                setErrorMessage(dict.manage.zahlungsuebersichtKonnteGeladen)
+            }
         } catch (error: unknown) {
             if (authRedirect(error)) return
             setErrorMessage(
@@ -304,10 +311,11 @@ export default function PaymentsDashboardClient(): React.JSX.Element {
                             <StatCard
                                 hint="Summe aller aktiven Preise, auf den Monat gerechnet"
                                 label={dict.manage.geschaetzterMonatswert}
-                                value={formatMoney(
-                                    dashboard.stats.estimatedMonthlyCents,
-                                    dashboard.stats.currency,
-                                )}
+                                value={dashboard.stats.monthlyTotals.length === 0
+                                    ? '–'
+                                    : dashboard.stats.monthlyTotals
+                                          .map((total) => formatMoney(total.amountCents, total.currency))
+                                          .join(" · ")}
                             />
                         </li>
                         <li>
@@ -351,6 +359,19 @@ export default function PaymentsDashboardClient(): React.JSX.Element {
                         />
                     ) : (
                         <section aria-labelledby="memberships-heading" className="flex flex-col gap-4">
+                            {dashboard.stats.totalMemberships > dashboard.memberships.length ? (
+                                <Alert>
+                                    <AlertDescription>
+                                        Diese Ansicht zeigt {dashboard.memberships.length} von{' '}
+                                        {dashboard.stats.totalMemberships} Mitgliedschaften (nach
+                                        Status sortiert); Suche und Filter gelten nur für diese
+                                        Seite.{' '}
+                                        <LocaleLink className="underline underline-offset-4" href="/manage/subscribers">
+                                            Alle Mitglieder durchsuchen
+                                        </LocaleLink>
+                                    </AlertDescription>
+                                </Alert>
+                            ) : null}
                             <SectionHeader
                                 id="memberships-heading"
                                 title={t(m.mitgliedschaften, {

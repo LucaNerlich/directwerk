@@ -67,16 +67,24 @@ public class TenantBrandingService {
         if (faviconUrl != null) {
             branding.setFaviconUrl(normalizeBrandAssetUrl(faviconUrl, "Favicon URL"));
         }
+        boolean umamiTouched = false;
         if (umamiWebsiteId != null) {
+            umamiTouched = true;
             String normalizedWebsiteId = normalizeUmamiWebsiteId(umamiWebsiteId);
-            if (normalizedWebsiteId == null) {
-                throw new IllegalArgumentException("Umami website id is required");
+            if (normalizedWebsiteId != null && !UmamiWebsiteIdValidator.isValid(normalizedWebsiteId)) {
+                throw new IllegalArgumentException(
+                        "Umami website id must be 8–64 characters (letters, digits, hyphen; UUIDs allowed)"
+                );
             }
             requireWebsiteIdNotClaimedByAnotherTenant(tenantId, normalizedWebsiteId);
             branding.setUmamiWebsiteId(normalizedWebsiteId);
         }
         if (umamiHostUrl != null) {
+            umamiTouched = true;
             branding.setUmamiHostUrl(normalizeUmamiHostUrl(umamiHostUrl));
+        }
+        if (umamiTouched) {
+            requireUmamiHostNotOrphaned(branding);
         }
         TenantBranding saved;
         try {
@@ -95,6 +103,19 @@ public class TenantBrandingService {
 
     private static String normalizeUmamiWebsiteId(String umamiWebsiteId) {
         return UmamiWebsiteIdValidator.normalize(umamiWebsiteId);
+    }
+
+    /**
+     * A host override without a website id cannot track anything, so reject that orphan.
+     * Website id alone is valid: {@link de.pnnit.directwerk.modules.core.analytics.UmamiAnalyticsResolver}
+     * falls back to the platform {@code UMAMI_HOST_URL} when the tenant host is blank.
+     */
+    private static void requireUmamiHostNotOrphaned(TenantBranding branding) {
+        if (branding.getUmamiWebsiteId() == null && branding.getUmamiHostUrl() != null) {
+            throw new IllegalArgumentException(
+                    "Umami host URL requires a website id (or clear both)"
+            );
+        }
     }
 
     /**
@@ -185,7 +206,7 @@ public class TenantBrandingService {
     private static String normalizeUmamiHostUrl(String umamiHostUrl) {
         String normalized = UmamiHostUrlValidator.normalize(umamiHostUrl);
         if (normalized == null) {
-            throw new IllegalArgumentException("Umami host URL is required");
+            return null;
         }
         if (!UmamiHostUrlValidator.isValid(normalized)) {
             throw new IllegalArgumentException("Umami host URL must be an absolute HTTPS URL");

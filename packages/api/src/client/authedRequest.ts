@@ -1,3 +1,4 @@
+import {AUTH_TRANSIENT} from '../constants'
 import type {ErrorMessageCatalog} from '../envelope'
 import {extractApiErrorMessage, withApiErrorContext} from '../envelope'
 
@@ -98,6 +99,11 @@ export function createAuthedRequest(config: AuthedRequestConfig): AuthedRequestF
         try {
             return await config.session.getValidAccessToken()
         } catch (error: unknown) {
+            if (error instanceof Error && error.message === AUTH_TRANSIENT) {
+                // The refresh could not complete (timeout, network, upstream
+                // 5xx). Report it as transient; the session is still intact.
+                throw new Error(config.transientMessage ?? invalidResponseMessage)
+            }
             if (config.authFailureMode === 'auth-required') {
                 // The coordinator has already cleared tokens for definitive
                 // failures; surface a stable code either way.
@@ -117,6 +123,12 @@ export function createAuthedRequest(config: AuthedRequestConfig): AuthedRequestF
             await config.session.refreshAccessToken()
         } catch (error: unknown) {
             if (config.authFailureMode === 'auth-required') {
+                // Only a definitive auth failure may clear the session: a transient refresh
+                // failure (or an aborted pending refresh) must not wipe the tokens a login just
+                // stored (#1141 review).
+                if (error instanceof Error && error.message === AUTH_TRANSIENT) {
+                    throw new Error(config.transientMessage ?? invalidResponseMessage)
+                }
                 config.clearTokens()
                 throw new Error('AUTH_REQUIRED')
             }

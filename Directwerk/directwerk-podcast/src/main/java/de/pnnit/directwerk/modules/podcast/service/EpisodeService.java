@@ -5,12 +5,16 @@ import de.pnnit.directwerk.modules.core.exception.ConflictCodes;
 import de.pnnit.directwerk.modules.core.RequiresModule;
 import de.pnnit.directwerk.modules.core.authorization.ContentOperation;
 import de.pnnit.directwerk.modules.core.content.BulkPublication;
+import de.pnnit.directwerk.modules.core.content.PublicationSort;
 import de.pnnit.directwerk.modules.core.repository.TenantRepository;
 import de.pnnit.directwerk.modules.core.service.MembershipPermissionService;
+import de.pnnit.directwerk.modules.content.WorkingDraftMaps;
 import de.pnnit.directwerk.modules.core.util.FieldConstraints;
 import de.pnnit.directwerk.modules.core.util.SlugNormalizer;
 import de.pnnit.directwerk.modules.core.util.TitleNormalizer;
 import de.pnnit.directwerk.modules.digital.api.EpisodeMediaApi;
+import de.pnnit.directwerk.modules.digital.entity.AssetVisibility;
+import de.pnnit.directwerk.modules.digital.entity.Category;
 import de.pnnit.directwerk.modules.digital.entity.MediaAsset;
 import de.pnnit.directwerk.modules.podcast.PodcastModule;
 import de.pnnit.directwerk.modules.digital.entity.AccessPolicy;
@@ -25,16 +29,19 @@ import de.pnnit.directwerk.modules.podcast.exception.FormatNotFoundException;
 import de.pnnit.directwerk.modules.digital.service.CategoryService;
 import de.pnnit.directwerk.modules.digital.service.HtmlSanitizer;
 import de.pnnit.directwerk.modules.podcast.repository.EpisodeRepository;
+import de.pnnit.directwerk.modules.search.SearchIndex;
 import de.pnnit.directwerk.modules.podcast.repository.FormatRepository;
 import de.pnnit.directwerk.security.SecurityUtils;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-import org.springframework.data.domain.PageRequest;
+import de.pnnit.directwerk.modules.core.util.OffsetLimitPageRequest;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
@@ -51,28 +58,55 @@ public class EpisodeService {
     private final PodcastCoverAssetResolver podcastCoverAssetResolver;
     private final RssFeedRefreshJobProducer rssFeedRefreshScheduler;
     private final MembershipPermissionService permissionService;
+    private final SearchIndex searchIndex;
 
     /**
-     * Paged variant (#310): bounds the response for tenants with large episode counts, where the
-     * unbounded listing serialised every row in one response.
+     * Studio list with optional series scope and title/slug search, so clients do not
+     * have to page through the whole tenant to find one show or one episode.
      */
     @Transactional(readOnly = true)
-    public List<Episode> listEpisodes(Long tenantId, int limit) {
-        return listEpisodes(tenantId, limit, 0);
-    }
-
-    /** Offset variant so a tenant can reach episodes past the first page (#733). */
-    @Transactional(readOnly = true)
-    public List<Episode> listEpisodes(Long tenantId, int limit, int offset) {
-        int pageSize = Math.max(limit, 1);
-        return episodeRepository.findByTenantIdOrderByCreatedAtDescIdDesc(
-                tenantId, PageRequest.of(Math.max(offset, 0) / pageSize, pageSize));
+    public List<Episode> listEpisodes(
+            Long tenantId,
+            Long seriesId,
+            String q,
+            int limit,
+            int offset,
+            PublicationSort sort
+    ) {
+        String needle = q == null ? null : q.trim();
+        if (needle != null && needle.isEmpty()) {
+            needle = null;
+        }
+        if (needle != null) {
+            // Escape LIKE metacharacters so a literal % or _ does not turn the search into a wildcard.
+            needle = needle.replace("!", "!!").replace("%", "!%").replace("_", "!_");
+        }
+        // Sentinels keep every bind typed; NULL parameters break the query on PostgreSQL.
+        Long seriesFilter = seriesId == null ? 0L : seriesId;
+        String queryFilter = needle == null ? "" : needle;
+        var page = OffsetLimitPageRequest.of(limit, offset, sort.toSort());
+        List<Long> ids = episodeRepository.searchIdsByTenantId(tenantId, seriesFilter, queryFilter, page);
+        if (ids.isEmpty()) {
+            return List.of();
+        }
+        Map<Long, Episode> byId = episodeRepository.findPublicByIds(tenantId, ids).stream()
+                .collect(java.util.stream.Collectors.toMap(Episode::getId, episode -> episode));
+        return ids.stream()
+                .map(byId::get)
+                .filter(java.util.Objects::nonNull)
+                .toList();
     }
 
     @Transactional(readOnly = true)
     public Episode requireEpisode(Long tenantId, Long episodeId) {
         return episodeRepository.findByIdAndTenantId(episodeId, tenantId)
                 .orElseThrow(() -> new EpisodeNotFoundException(episodeId));
+    }
+
+    /** Whether the recorded owner still points at the asset (re-link is safe when it does not). */
+    @Transactional(readOnly = true)
+    public boolean episodeReferencesAudioAsset(Long tenantId, Long episodeId, Long audioAssetId) {
+        return episodeRepository.existsByTenantIdAndIdAndAudioAssetId(tenantId, episodeId, audioAssetId);
     }
 
     @Transactional
@@ -238,40 +272,42 @@ public class EpisodeService {
             Integer durationSeconds,
             AccessPolicy accessPolicy,
             Integer requiredLevelSortOrder,
-            Boolean clearCoverAsset
+            Boolean clearCoverAsset,
+            Boolean clearEpisodeNumber
     ) {
-        Episode episode = requireDraftEpisode(tenantId, episodeId);
+        Episode episode = requireEditableEpisode(tenantId, episodeId);
         permissionService.requireEpisodeAccess(ContentOperation.UPDATE, episode.getCreatedBy());
-        if (episodeNumber != null) {
-            episode.setEpisodeNumber(FieldConstraints.requirePositive(episodeNumber, "episodeNumber"));
+        if (episode.getStatus() == EpisodeStatus.PUBLISHED) {
+            return patchWorkingDraft(
+                    tenantId,
+                    episode,
+                    episodeNumber,
+                    rawSlug,
+                    title,
+                    description,
+                    coverAssetId,
+                    durationSeconds,
+                    accessPolicy,
+                    requiredLevelSortOrder,
+                    clearCoverAsset,
+                    clearEpisodeNumber,
+                    null,
+                    null,
+                    null);
         }
-        if (rawSlug != null) {
-            String slug = SlugNormalizer.normalize(rawSlug);
-            if (episodeRepository.existsByTenantIdAndSlugAndIdNot(tenantId, slug, episodeId)) {
-                throw new ConflictException(ConflictCodes.EPISODE_SLUG_EXISTS, "Episode slug already exists: " + slug);
-            }
-            episode.setSlug(slug);
-        }
-        if (title != null) {
-            episode.setTitle(TitleNormalizer.normalize(title, "Episode"));
-        }
-        if (description != null) {
-            episode.setDescription(htmlSanitizer.sanitize(description));
-        }
-        if (Boolean.TRUE.equals(clearCoverAsset)) {
-            episode.setCoverAsset(null);
-        } else if (coverAssetId != null) {
-            episode.setCoverAsset(podcastCoverAssetResolver.resolveCoverAsset(tenantId, coverAssetId));
-        }
-        if (durationSeconds != null) {
-            episode.setDurationSeconds(FieldConstraints.requirePositive(durationSeconds, "durationSeconds"));
-        }
-        if (accessPolicy != null) {
-            episode.setAccessPolicy(accessPolicy);
-        }
-        if (requiredLevelSortOrder != null) {
-            episode.setRequiredLevelSortOrder(FieldConstraints.requireNonNegative(requiredLevelSortOrder, "requiredLevelSortOrder"));
-        }
+        applyLiveFieldUpdates(
+                tenantId,
+                episode,
+                episodeNumber,
+                rawSlug,
+                title,
+                description,
+                coverAssetId,
+                durationSeconds,
+                accessPolicy,
+                requiredLevelSortOrder,
+                clearCoverAsset,
+                clearEpisodeNumber);
         episodeRepository.save(episode);
         return requireEpisode(tenantId, episodeId);
     }
@@ -279,10 +315,16 @@ public class EpisodeService {
     @Transactional
     @RequiresModule(PodcastModule.KEY)
     public Episode replaceFormats(Long tenantId, Long episodeId, Set<Long> formatIds) {
-        Episode episode = requireDraftEpisode(tenantId, episodeId);
+        Episode episode = requireEditableEpisode(tenantId, episodeId);
         permissionService.requireEpisodeAccess(ContentOperation.UPDATE, episode.getCreatedBy());
+        Set<Format> resolved = resolveFormats(tenantId, formatIds);
+        if (episode.getStatus() == EpisodeStatus.PUBLISHED) {
+            List<Long> ids = resolved.stream().map(Format::getId).sorted().toList();
+            return patchWorkingDraft(
+                    tenantId, episode, null, null, null, null, null, null, null, null, null, null, ids, null, null);
+        }
         episode.getFormats().clear();
-        episode.getFormats().addAll(resolveFormats(tenantId, formatIds));
+        episode.getFormats().addAll(resolved);
         episodeRepository.save(episode);
         return requireEpisode(tenantId, episodeId);
     }
@@ -290,25 +332,160 @@ public class EpisodeService {
     @Transactional
     @RequiresModule(PodcastModule.KEY)
     public Episode replaceCategories(Long tenantId, Long episodeId, Set<Long> categoryIds) {
-        Episode episode = requireDraftEpisode(tenantId, episodeId);
+        Episode episode = requireEditableEpisode(tenantId, episodeId);
         permissionService.requireEpisodeAccess(ContentOperation.UPDATE, episode.getCreatedBy());
-        episode.getCategories().clear();
-        episode.getCategories().addAll(categoryService.resolveActiveCategories(tenantId, categoryIds,
-                id -> { throw new EpisodeValidationException("Category is inactive: " + id); }));
-        episodeRepository.save(episode);
-        return requireEpisode(tenantId, episodeId);
+        Set<Category> resolved = categoryService.resolveActiveCategories(tenantId, categoryIds,
+                id -> { throw new EpisodeValidationException("Category is inactive: " + id); });
+        Episode updated;
+        if (episode.getStatus() == EpisodeStatus.PUBLISHED) {
+            List<Long> ids = resolved.stream().map(Category::getId).sorted().toList();
+            updated = patchWorkingDraft(
+                    tenantId, episode, null, null, null, null, null, null, null, null, null, null, null, ids, null);
+        } else {
+            episode.getCategories().clear();
+            episode.getCategories().addAll(resolved);
+            episodeRepository.save(episode);
+            updated = requireEpisode(tenantId, episodeId);
+        }
+        EpisodeSearchIndex.mirror(searchIndex, updated);
+        return updated;
     }
 
     @Transactional
     @RequiresModule(PodcastModule.KEY)
     public Episode attachAudio(Long tenantId, Long episodeId, Long audioAssetId) {
-        Episode episode = requireDraftEpisode(tenantId, episodeId);
+        Episode episode = requireEditableEpisode(tenantId, episodeId);
         permissionService.requireEpisodeAccess(ContentOperation.UPDATE, episode.getCreatedBy());
         MediaAsset audio = episodeMediaApi.requireReadyAudio(audioAssetId);
+        if (episode.getStatus() == EpisodeStatus.PUBLISHED) {
+            return patchWorkingDraft(
+                    tenantId,
+                    episode,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    audio.getId());
+        }
         episode.setAudioAsset(audio);
         episodeRepository.save(episode);
         episodeMediaApi.attachEpisode(audioAssetId, episodeId);
         return requireEpisode(tenantId, episodeId);
+    }
+
+    /**
+     * Demotes the episode's audio back to private, in place.
+     *
+     * <p>Repairs episodes imported while their audio was still uploaded as PUBLIC for a
+     * PAID show: the asset is copied to the private prefix and the episode keeps the same
+     * asset id, so the public CDN URL stops serving the file. Idempotent when the audio is
+     * already private. FREE episodes are rejected — their audio has to stay public.</p>
+     */
+    @Transactional
+    @RequiresModule(PodcastModule.KEY)
+    public Episode demoteAudio(Long tenantId, Long episodeId) {
+        Episode episode = requireEpisode(tenantId, episodeId);
+        permissionService.requireEpisodeAccess(ContentOperation.UPDATE, episode.getCreatedBy());
+        MediaAsset audio = episode.getAudioAsset();
+        if (audio == null || audio.getId() == null) {
+            throw new EpisodeValidationException("Episode audio asset is required");
+        }
+        if (episode.getAccessPolicy() == AccessPolicy.FREE) {
+            throw new EpisodeValidationException("FREE episode audio must stay public");
+        }
+        MediaAsset readyAudio = episodeMediaApi.requireReadyAudio(audio.getId());
+        if (readyAudio.getVisibility() == AssetVisibility.PRIVATE) {
+            return episode;
+        }
+        episode.setAudioAsset(episodeMediaApi.demoteToPrivate(readyAudio.getId()));
+        return episodeRepository.save(episode);
+    }
+
+    /**
+     * Applies a working-draft overlay onto live columns and join tables (over-publish / unpublish).
+     */
+    @Transactional
+    @RequiresModule(PodcastModule.KEY)
+    public void applyWorkingDraft(Long tenantId, Episode episode) {
+        Map<String, Object> draft = episode.getWorkingDraft();
+        if (!WorkingDraftMaps.isPresent(draft)) {
+            return;
+        }
+        if (WorkingDraftMaps.getBoolean(draft, WorkingDraftMaps.CLEAR_EPISODE_NUMBER, false)) {
+            episode.setEpisodeNumber(null);
+        } else if (WorkingDraftMaps.containsKey(draft, WorkingDraftMaps.EPISODE_NUMBER)) {
+            episode.setEpisodeNumber(FieldConstraints.requirePositive(
+                    WorkingDraftMaps.getInteger(draft, WorkingDraftMaps.EPISODE_NUMBER), "episodeNumber"));
+        }
+        if (WorkingDraftMaps.containsKey(draft, WorkingDraftMaps.SLUG)) {
+            String slug = SlugNormalizer.normalize(WorkingDraftMaps.getString(draft, WorkingDraftMaps.SLUG));
+            if (episodeRepository.existsByTenantIdAndSlugAndIdNot(tenantId, slug, episode.getId())) {
+                throw new ConflictException(ConflictCodes.EPISODE_SLUG_EXISTS, "Episode slug already exists: " + slug);
+            }
+            episode.setSlug(slug);
+        }
+        if (WorkingDraftMaps.containsKey(draft, WorkingDraftMaps.TITLE)) {
+            episode.setTitle(TitleNormalizer.normalize(
+                    WorkingDraftMaps.getString(draft, WorkingDraftMaps.TITLE), "Episode"));
+        }
+        if (WorkingDraftMaps.containsKey(draft, WorkingDraftMaps.DESCRIPTION)) {
+            episode.setDescription(htmlSanitizer.sanitize(
+                    WorkingDraftMaps.getString(draft, WorkingDraftMaps.DESCRIPTION)));
+        }
+        if (WorkingDraftMaps.getBoolean(draft, WorkingDraftMaps.CLEAR_COVER_ASSET, false)) {
+            episode.setCoverAsset(null);
+        } else if (WorkingDraftMaps.containsKey(draft, WorkingDraftMaps.COVER_ASSET_ID)) {
+            episode.setCoverAsset(podcastCoverAssetResolver.resolveCoverAsset(
+                    tenantId, WorkingDraftMaps.getLong(draft, WorkingDraftMaps.COVER_ASSET_ID)));
+        }
+        if (WorkingDraftMaps.containsKey(draft, WorkingDraftMaps.DURATION_SECONDS)) {
+            episode.setDurationSeconds(FieldConstraints.requirePositive(
+                    WorkingDraftMaps.getInteger(draft, WorkingDraftMaps.DURATION_SECONDS), "durationSeconds"));
+        }
+        if (WorkingDraftMaps.containsKey(draft, WorkingDraftMaps.ACCESS_POLICY)) {
+            episode.setAccessPolicy(AccessPolicy.valueOf(
+                    WorkingDraftMaps.getString(draft, WorkingDraftMaps.ACCESS_POLICY)));
+        }
+        if (WorkingDraftMaps.containsKey(draft, WorkingDraftMaps.REQUIRED_LEVEL_SORT_ORDER)) {
+            episode.setRequiredLevelSortOrder(FieldConstraints.requireNonNegative(
+                    WorkingDraftMaps.getInteger(draft, WorkingDraftMaps.REQUIRED_LEVEL_SORT_ORDER),
+                    "requiredLevelSortOrder"));
+        }
+        if (WorkingDraftMaps.containsKey(draft, WorkingDraftMaps.FORMAT_IDS)) {
+            Set<Long> formatIds = new LinkedHashSet<>(
+                    WorkingDraftMaps.getLongList(draft, WorkingDraftMaps.FORMAT_IDS));
+            episode.getFormats().clear();
+            episode.getFormats().addAll(resolveFormats(tenantId, formatIds));
+        }
+        if (WorkingDraftMaps.containsKey(draft, WorkingDraftMaps.CATEGORY_IDS)) {
+            Set<Long> categoryIds = new LinkedHashSet<>(
+                    WorkingDraftMaps.getLongList(draft, WorkingDraftMaps.CATEGORY_IDS));
+            episode.getCategories().clear();
+            episode.getCategories().addAll(categoryService.resolveActiveCategories(tenantId, categoryIds,
+                    id -> { throw new EpisodeValidationException("Category is inactive: " + id); }));
+        }
+        if (WorkingDraftMaps.containsKey(draft, WorkingDraftMaps.AUDIO_ASSET_ID)) {
+            Long audioAssetId = WorkingDraftMaps.getLong(draft, WorkingDraftMaps.AUDIO_ASSET_ID);
+            MediaAsset previous = episode.getAudioAsset();
+            MediaAsset audio = episodeMediaApi.requireReadyAudio(audioAssetId);
+            episode.setAudioAsset(audio);
+            episodeMediaApi.attachEpisode(audioAssetId, episode.getId());
+            if (previous != null
+                    && previous.getId() != null
+                    && !previous.getId().equals(audioAssetId)
+                    && previous.getVisibility() == AssetVisibility.PUBLIC) {
+                episodeMediaApi.demoteToPrivate(previous.getId());
+            }
+        }
+        episode.setWorkingDraft(null);
     }
 
     /** Toggle stable enclosure proxy URLs for published or draft episodes. */
@@ -345,9 +522,25 @@ public class EpisodeService {
         permissionService.requireEpisodeAccess(ContentOperation.DELETE, episode.getCreatedBy());
         boolean wasVisible = episode.getStatus() == EpisodeStatus.PUBLISHED
                 || episode.getStatus() == EpisodeStatus.SCHEDULED;
+        demoteDespublicationAudio(episode);
+        EpisodeSearchIndex.remove(searchIndex, tenantId, episodeId);
         episodeRepository.delete(episode);
         if (wasVisible) {
             rssFeedRefreshScheduler.requestRefreshAfterCommit(tenantId);
+        }
+    }
+
+    /**
+     * Deleting a published episode must revoke the promoted public audio URL; the trigger only
+     * detaches the asset, and an already-shared CDN URL would keep serving the file.
+     */
+    private void demoteDespublicationAudio(Episode episode) {
+        MediaAsset audio = episode.getAudioAsset();
+        if (episode.getStatus() == EpisodeStatus.PUBLISHED
+                && audio != null
+                && audio.getId() != null
+                && audio.getVisibility() == AssetVisibility.PUBLIC) {
+            episodeMediaApi.demoteToPrivate(audio.getId());
         }
     }
 
@@ -360,9 +553,13 @@ public class EpisodeService {
     @Transactional
     @RequiresModule(PodcastModule.KEY)
     public List<Long> bulkDelete(Long tenantId, List<Long> episodeIds) {
-        List<Long> deleted = new ArrayList<>();
+        // Two phases: validate every id before the first side effect. Demoting audio deletes the
+        // public S3 object immediately and is only undone by the rollback's metadata, so a later
+        // unknown/foreign id must fail before any demotion happens.
+        List<Long> ids = BulkPublication.distinctIds(episodeIds);
+        List<Episode> episodes = new ArrayList<>(ids.size());
         boolean anyVisible = false;
-        for (Long episodeId : BulkPublication.distinctIds(episodeIds)) {
+        for (Long episodeId : ids) {
             Episode episode = requireEpisode(tenantId, episodeId);
             if (episode.getTenant() == null || !tenantId.equals(episode.getTenant().getId())) {
                 throw new EpisodeNotFoundException(episodeId);
@@ -371,8 +568,14 @@ public class EpisodeService {
             anyVisible = anyVisible
                     || episode.getStatus() == EpisodeStatus.PUBLISHED
                     || episode.getStatus() == EpisodeStatus.SCHEDULED;
+            episodes.add(episode);
+        }
+        List<Long> deleted = new ArrayList<>(episodes.size());
+        for (Episode episode : episodes) {
+            demoteDespublicationAudio(episode);
+            EpisodeSearchIndex.remove(searchIndex, tenantId, episode.getId());
             episodeRepository.delete(episode);
-            deleted.add(episodeId);
+            deleted.add(episode.getId());
         }
         if (anyVisible) {
             rssFeedRefreshScheduler.requestRefreshAfterCommit(tenantId);
@@ -380,12 +583,178 @@ public class EpisodeService {
         return deleted;
     }
 
-    private Episode requireDraftEpisode(Long tenantId, Long episodeId) {
+    private Episode requireEditableEpisode(Long tenantId, Long episodeId) {
         Episode episode = requireEpisode(tenantId, episodeId);
-        if (episode.getStatus() != EpisodeStatus.DRAFT) {
-            throw new EpisodeValidationException("Only DRAFT episodes can be edited");
+        EpisodeStatus status = episode.getStatus();
+        if (status != EpisodeStatus.DRAFT && status != EpisodeStatus.PUBLISHED) {
+            throw new EpisodeValidationException(
+                    "Only DRAFT or PUBLISHED episodes can be edited");
         }
         return episode;
+    }
+
+    private Episode patchWorkingDraft(
+            Long tenantId,
+            Episode episode,
+            Integer episodeNumber,
+            String rawSlug,
+            String title,
+            String description,
+            Long coverAssetId,
+            Integer durationSeconds,
+            AccessPolicy accessPolicy,
+            Integer requiredLevelSortOrder,
+            Boolean clearCoverAsset,
+            Boolean clearEpisodeNumber,
+            List<Long> formatIds,
+            List<Long> categoryIds,
+            Long audioAssetId
+    ) {
+        Map<String, Object> draft = WorkingDraftMaps.isPresent(episode.getWorkingDraft())
+                ? WorkingDraftMaps.mutableCopy(episode.getWorkingDraft())
+                : seedWorkingDraft(episode);
+        if (Boolean.TRUE.equals(clearEpisodeNumber)) {
+            // The flag is authoritative: a JSON null alone would be lost if the
+            // JSON mapper ever stopped serialising null map values.
+            WorkingDraftMaps.putBoolean(draft, WorkingDraftMaps.CLEAR_EPISODE_NUMBER, true);
+            WorkingDraftMaps.putInteger(draft, WorkingDraftMaps.EPISODE_NUMBER, null);
+        } else if (episodeNumber != null) {
+            WorkingDraftMaps.putBoolean(draft, WorkingDraftMaps.CLEAR_EPISODE_NUMBER, false);
+            WorkingDraftMaps.putInteger(
+                    draft,
+                    WorkingDraftMaps.EPISODE_NUMBER,
+                    FieldConstraints.requirePositive(episodeNumber, "episodeNumber"));
+        }
+        if (rawSlug != null) {
+            String slug = SlugNormalizer.normalize(rawSlug);
+            if (episodeRepository.existsByTenantIdAndSlugAndIdNot(tenantId, slug, episode.getId())) {
+                throw new ConflictException(ConflictCodes.EPISODE_SLUG_EXISTS, "Episode slug already exists: " + slug);
+            }
+            WorkingDraftMaps.putString(draft, WorkingDraftMaps.SLUG, slug);
+        }
+        if (title != null) {
+            WorkingDraftMaps.putString(
+                    draft, WorkingDraftMaps.TITLE, TitleNormalizer.normalize(title, "Episode"));
+        }
+        if (description != null) {
+            WorkingDraftMaps.putString(
+                    draft, WorkingDraftMaps.DESCRIPTION, htmlSanitizer.sanitize(description));
+        }
+        if (Boolean.TRUE.equals(clearCoverAsset)) {
+            WorkingDraftMaps.putBoolean(draft, WorkingDraftMaps.CLEAR_COVER_ASSET, true);
+            WorkingDraftMaps.putNullableLong(draft, WorkingDraftMaps.COVER_ASSET_ID, null);
+        } else if (coverAssetId != null) {
+            podcastCoverAssetResolver.resolveCoverAsset(tenantId, coverAssetId);
+            WorkingDraftMaps.putBoolean(draft, WorkingDraftMaps.CLEAR_COVER_ASSET, false);
+            WorkingDraftMaps.putNullableLong(draft, WorkingDraftMaps.COVER_ASSET_ID, coverAssetId);
+        }
+        if (durationSeconds != null) {
+            WorkingDraftMaps.putInteger(
+                    draft,
+                    WorkingDraftMaps.DURATION_SECONDS,
+                    FieldConstraints.requirePositive(durationSeconds, "durationSeconds"));
+        }
+        if (accessPolicy != null) {
+            WorkingDraftMaps.putString(draft, WorkingDraftMaps.ACCESS_POLICY, accessPolicy.name());
+        }
+        if (requiredLevelSortOrder != null) {
+            WorkingDraftMaps.putInteger(
+                    draft,
+                    WorkingDraftMaps.REQUIRED_LEVEL_SORT_ORDER,
+                    FieldConstraints.requireNonNegative(requiredLevelSortOrder, "requiredLevelSortOrder"));
+        }
+        if (formatIds != null) {
+            WorkingDraftMaps.putLongList(draft, WorkingDraftMaps.FORMAT_IDS, formatIds);
+        }
+        if (categoryIds != null) {
+            WorkingDraftMaps.putLongList(draft, WorkingDraftMaps.CATEGORY_IDS, categoryIds);
+        }
+        if (audioAssetId != null) {
+            WorkingDraftMaps.putNullableLong(draft, WorkingDraftMaps.AUDIO_ASSET_ID, audioAssetId);
+        }
+        episode.setWorkingDraft(draft);
+        episodeRepository.save(episode);
+        return requireEpisode(tenantId, episode.getId());
+    }
+
+    private Map<String, Object> seedWorkingDraft(Episode episode) {
+        Map<String, Object> draft = WorkingDraftMaps.mutableCopy(null);
+        WorkingDraftMaps.putInteger(draft, WorkingDraftMaps.EPISODE_NUMBER, episode.getEpisodeNumber());
+        WorkingDraftMaps.putBoolean(draft, WorkingDraftMaps.CLEAR_EPISODE_NUMBER, false);
+        WorkingDraftMaps.putString(draft, WorkingDraftMaps.SLUG, episode.getSlug());
+        WorkingDraftMaps.putString(draft, WorkingDraftMaps.TITLE, episode.getTitle());
+        WorkingDraftMaps.putString(draft, WorkingDraftMaps.DESCRIPTION, episode.getDescription());
+        WorkingDraftMaps.putNullableLong(
+                draft,
+                WorkingDraftMaps.COVER_ASSET_ID,
+                episode.getCoverAsset() != null ? episode.getCoverAsset().getId() : null);
+        WorkingDraftMaps.putBoolean(draft, WorkingDraftMaps.CLEAR_COVER_ASSET, false);
+        WorkingDraftMaps.putNullableLong(
+                draft,
+                WorkingDraftMaps.AUDIO_ASSET_ID,
+                episode.getAudioAsset() != null ? episode.getAudioAsset().getId() : null);
+        WorkingDraftMaps.putInteger(draft, WorkingDraftMaps.DURATION_SECONDS, episode.getDurationSeconds());
+        WorkingDraftMaps.putString(draft, WorkingDraftMaps.ACCESS_POLICY, episode.getAccessPolicy().name());
+        WorkingDraftMaps.putInteger(
+                draft, WorkingDraftMaps.REQUIRED_LEVEL_SORT_ORDER, episode.getRequiredLevelSortOrder());
+        WorkingDraftMaps.putLongList(
+                draft,
+                WorkingDraftMaps.FORMAT_IDS,
+                episode.getFormats().stream().map(Format::getId).sorted().collect(Collectors.toList()));
+        WorkingDraftMaps.putLongList(
+                draft,
+                WorkingDraftMaps.CATEGORY_IDS,
+                episode.getCategories().stream().map(Category::getId).sorted().collect(Collectors.toList()));
+        return draft;
+    }
+
+    private void applyLiveFieldUpdates(
+            Long tenantId,
+            Episode episode,
+            Integer episodeNumber,
+            String rawSlug,
+            String title,
+            String description,
+            Long coverAssetId,
+            Integer durationSeconds,
+            AccessPolicy accessPolicy,
+            Integer requiredLevelSortOrder,
+            Boolean clearCoverAsset,
+            Boolean clearEpisodeNumber
+    ) {
+        if (Boolean.TRUE.equals(clearEpisodeNumber)) {
+            episode.setEpisodeNumber(null);
+        } else if (episodeNumber != null) {
+            episode.setEpisodeNumber(FieldConstraints.requirePositive(episodeNumber, "episodeNumber"));
+        }
+        if (rawSlug != null) {
+            String slug = SlugNormalizer.normalize(rawSlug);
+            if (episodeRepository.existsByTenantIdAndSlugAndIdNot(tenantId, slug, episode.getId())) {
+                throw new ConflictException(ConflictCodes.EPISODE_SLUG_EXISTS, "Episode slug already exists: " + slug);
+            }
+            episode.setSlug(slug);
+        }
+        if (title != null) {
+            episode.setTitle(TitleNormalizer.normalize(title, "Episode"));
+        }
+        if (description != null) {
+            episode.setDescription(htmlSanitizer.sanitize(description));
+        }
+        if (Boolean.TRUE.equals(clearCoverAsset)) {
+            episode.setCoverAsset(null);
+        } else if (coverAssetId != null) {
+            episode.setCoverAsset(podcastCoverAssetResolver.resolveCoverAsset(tenantId, coverAssetId));
+        }
+        if (durationSeconds != null) {
+            episode.setDurationSeconds(FieldConstraints.requirePositive(durationSeconds, "durationSeconds"));
+        }
+        if (accessPolicy != null) {
+            episode.setAccessPolicy(accessPolicy);
+        }
+        if (requiredLevelSortOrder != null) {
+            episode.setRequiredLevelSortOrder(
+                    FieldConstraints.requireNonNegative(requiredLevelSortOrder, "requiredLevelSortOrder"));
+        }
     }
 
     private Set<Format> resolveFormats(Long tenantId, Set<Long> formatIds) {

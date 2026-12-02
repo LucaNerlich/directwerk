@@ -2,6 +2,7 @@ package de.pnnit.directwerk.modules.newsletter.service;
 
 import de.pnnit.directwerk.modules.content.ContentPublishedNotifier;
 import de.pnnit.directwerk.modules.content.ContentType;
+import de.pnnit.directwerk.modules.content.PublicationPhase;
 import de.pnnit.directwerk.modules.content.PublicationTexts;
 import de.pnnit.directwerk.modules.core.RequiresModule;
 import de.pnnit.directwerk.modules.core.authorization.ContentEntityType;
@@ -14,10 +15,10 @@ import de.pnnit.directwerk.modules.digital.service.HtmlSanitizer;
 import de.pnnit.directwerk.modules.newsletter.ArticlesModule;
 import de.pnnit.directwerk.modules.newsletter.entity.Article;
 import de.pnnit.directwerk.modules.newsletter.entity.ArticleStatus;
-import de.pnnit.directwerk.modules.newsletter.entity.NewsletterListStatus;
 import de.pnnit.directwerk.modules.newsletter.exception.ArticleValidationException;
 import de.pnnit.directwerk.modules.newsletter.job.ArticleRssFeedRefreshJobProducer;
 import de.pnnit.directwerk.modules.newsletter.repository.ArticleRepository;
+import de.pnnit.directwerk.modules.search.SearchIndex;
 import java.time.Instant;
 import java.util.List;
 import java.util.function.BiConsumer;
@@ -37,6 +38,7 @@ public class ArticlePublicationWorkflowService extends PublicationWorkflow<Artic
     private final HtmlSanitizer htmlSanitizer;
     private final ArticleRssFeedRefreshJobProducer articleRssFeedRefreshScheduler;
     private final ObjectProvider<ArticlePublicationWorkflowService> self;
+    private final SearchIndex searchIndex;
 
     public ArticlePublicationWorkflowService(
             ArticleRepository articleRepository,
@@ -47,7 +49,8 @@ public class ArticlePublicationWorkflowService extends PublicationWorkflow<Artic
             SubscriberNotificationGate notificationGate,
             ArticleRssFeedRefreshJobProducer articleRssFeedRefreshScheduler,
             ObjectProvider<ArticlePublicationWorkflowService> self,
-            MembershipPermissionService permissionService
+            MembershipPermissionService permissionService,
+            SearchIndex searchIndex
     ) {
         super(scheduledPublicationExecutor, contentPublishedNotifier, notificationGate, permissionService);
         this.articleRepository = articleRepository;
@@ -55,6 +58,7 @@ public class ArticlePublicationWorkflowService extends PublicationWorkflow<Artic
         this.htmlSanitizer = htmlSanitizer;
         this.articleRssFeedRefreshScheduler = articleRssFeedRefreshScheduler;
         this.self = self;
+        this.searchIndex = searchIndex;
     }
 
     @Transactional
@@ -72,7 +76,9 @@ public class ArticlePublicationWorkflowService extends PublicationWorkflow<Artic
     @Transactional
     @RequiresModule(ArticlesModule.KEY)
     public Article publish(Long tenantId, Long articleId, boolean notifySubscribers, Instant publishedAt) {
-        return publishContent(tenantId, articleId, notifySubscribers, publishedAt);
+        Article article = publishContent(tenantId, articleId, notifySubscribers, publishedAt);
+        ArticleSearchIndex.mirror(searchIndex, article);
+        return article;
     }
 
     @Transactional
@@ -96,19 +102,31 @@ public class ArticlePublicationWorkflowService extends PublicationWorkflow<Artic
     @Transactional
     @RequiresModule(ArticlesModule.KEY)
     public Article unpublish(Long tenantId, Long articleId) {
-        return unpublishContent(tenantId, articleId, true);
+        Article article = unpublishContent(tenantId, articleId, true);
+        ArticleSearchIndex.mirror(searchIndex, article);
+        return article;
     }
 
     @Transactional
     @RequiresModule(ArticlesModule.KEY)
     public Article archive(Long tenantId, Long articleId) {
-        return archiveContent(tenantId, articleId);
+        Article article = archiveContent(tenantId, articleId);
+        ArticleSearchIndex.mirror(searchIndex, article);
+        return article;
     }
 
     @Transactional
     @RequiresModule(ArticlesModule.KEY)
     public Article unarchive(Long tenantId, Long articleId) {
-        return unarchiveContent(tenantId, articleId);
+        Article article = unarchiveContent(tenantId, articleId);
+        ArticleSearchIndex.mirror(searchIndex, article);
+        return article;
+    }
+
+    @Transactional
+    @RequiresModule(ArticlesModule.KEY)
+    public Article discardWorkingDraft(Long tenantId, Long articleId) {
+        return discardWorkingDraftContent(tenantId, articleId);
     }
 
     public int publishDueScheduled() {
@@ -119,6 +137,7 @@ public class ArticlePublicationWorkflowService extends PublicationWorkflow<Artic
     @RequiresModule(ArticlesModule.KEY)
     public void publishScheduledArticle(Long tenantId, Long articleId) {
         publishScheduledContent(tenantId, articleId);
+        articleRepository.findById(articleId).ifPresent(article -> ArticleSearchIndex.mirror(searchIndex, article));
     }
 
     /**
@@ -134,7 +153,9 @@ public class ArticlePublicationWorkflowService extends PublicationWorkflow<Artic
             boolean notifySubscribers,
             Instant publishedAt
     ) {
-        return bulkPublishContent(tenantId, articleIds, notifySubscribers, publishedAt);
+        List<Article> published = bulkPublishContent(tenantId, articleIds, notifySubscribers, publishedAt);
+        published.forEach(article -> ArticleSearchIndex.mirror(searchIndex, article));
+        return published;
     }
 
     /**
@@ -144,7 +165,9 @@ public class ArticlePublicationWorkflowService extends PublicationWorkflow<Artic
     @Transactional
     @RequiresModule(ArticlesModule.KEY)
     public List<Article> bulkUnpublish(Long tenantId, List<Long> articleIds) {
-        return bulkUnpublishContent(tenantId, articleIds);
+        List<Article> unpublished = bulkUnpublishContent(tenantId, articleIds);
+        unpublished.forEach(article -> ArticleSearchIndex.mirror(searchIndex, article));
+        return unpublished;
     }
 
     @Override
@@ -166,17 +189,12 @@ public class ArticlePublicationWorkflowService extends PublicationWorkflow<Artic
     }
 
     @Override
-    protected Phase phaseOf(ArticleStatus status) {
-        return switch (status) {
-            case DRAFT -> Phase.DRAFT;
-            case SCHEDULED -> Phase.SCHEDULED;
-            case PUBLISHED -> Phase.PUBLISHED;
-            case ARCHIVED -> Phase.ARCHIVED;
-        };
+    protected PublicationPhase phaseOf(ArticleStatus status) {
+        return status.phase();
     }
 
     @Override
-    protected ArticleStatus statusFor(Phase phase) {
+    protected ArticleStatus statusFor(PublicationPhase phase) {
         return switch (phase) {
             case DRAFT -> ArticleStatus.DRAFT;
             case SCHEDULED -> ArticleStatus.SCHEDULED;
@@ -188,6 +206,11 @@ public class ArticlePublicationWorkflowService extends PublicationWorkflow<Artic
     @Override
     protected void requirePermission(ContentOperation operation, Article article) {
         permissionService.requireArticleAccess(operation, article.getCreatedBy());
+    }
+
+    @Override
+    protected void applyWorkingDraft(Long tenantId, Article article) {
+        articleService.applyWorkingDraft(tenantId, article);
     }
 
     @Override
@@ -210,10 +233,10 @@ public class ArticlePublicationWorkflowService extends PublicationWorkflow<Artic
 
     @Override
     protected boolean shouldNotify(Article article, boolean notifySubscribers) {
-        // Match NewsletterNotificationService.resolveRecipients: only ACTIVE lists can fan out.
+        // Match NewsletterNotificationService: draft-overlaid ACTIVE lists (Studio contract).
         // ARCHIVED-only attachments must not claim email_notified_at and then send nothing.
-        return notifySubscribers && article.getNewsletterLists().stream()
-                .anyMatch(list -> list.getStatus() == NewsletterListStatus.ACTIVE);
+        return notifySubscribers
+                && articleService.hasActiveNewsletterAudience(article.getTenant().getId(), article);
     }
 
     @Override

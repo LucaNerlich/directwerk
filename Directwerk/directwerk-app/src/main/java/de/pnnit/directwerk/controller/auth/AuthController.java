@@ -7,7 +7,9 @@ import de.pnnit.directwerk.modules.core.service.EmailVerificationService;
 import de.pnnit.directwerk.modules.core.service.InvitationAcceptanceService;
 import de.pnnit.directwerk.modules.core.service.PasswordResetService;
 import de.pnnit.directwerk.modules.core.service.UserAccountService;
+import de.pnnit.directwerk.modules.core.util.PasswordPolicyException;
 import de.pnnit.directwerk.multitenancy.TenantResolver;
+import de.pnnit.directwerk.security.PasswordResetRateLimiter;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
@@ -31,6 +33,7 @@ public class AuthController {
     private final InvitationAcceptanceService invitationAcceptanceService;
     private final EmailVerificationService emailVerificationService;
     private final DirectwerkConfig directwerkConfig;
+    private final PasswordResetRateLimiter passwordResetRateLimiter;
 
     public AuthController(
             UserAccountService userAccountService,
@@ -38,7 +41,8 @@ public class AuthController {
             PasswordResetService passwordResetService,
             InvitationAcceptanceService invitationAcceptanceService,
             EmailVerificationService emailVerificationService,
-            DirectwerkConfig directwerkConfig
+            DirectwerkConfig directwerkConfig,
+            PasswordResetRateLimiter passwordResetRateLimiter
     ) {
         this.userAccountService = userAccountService;
         this.tenantResolver = tenantResolver;
@@ -46,6 +50,7 @@ public class AuthController {
         this.invitationAcceptanceService = invitationAcceptanceService;
         this.emailVerificationService = emailVerificationService;
         this.directwerkConfig = directwerkConfig;
+        this.passwordResetRateLimiter = passwordResetRateLimiter;
     }
 
     /**
@@ -69,6 +74,9 @@ public class AuthController {
         try {
             var user = invitationAcceptanceService.accept(body.token(), body.password(), body.name());
             return ResponseEntity.ok(Response.ok(new AcceptInviteResponse(user.getId(), user.getEmail())));
+        } catch (PasswordPolicyException ex) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(Response.error(400, "VALIDATION_ERROR", ex.getMessage()));
         } catch (IllegalArgumentException ex) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                     .body(Response.error(400, "INVALID_INVITATION_TOKEN", ex.getMessage()));
@@ -82,8 +90,14 @@ public class AuthController {
     ResponseEntity<Response<ForgotPasswordResponse>> forgotPassword(
             @Valid @RequestBody ForgotPasswordRequest body
     ) {
-        String resetToken = passwordResetService.requestReset(body.email());
-        String devResetToken = directwerkConfig.isExposeDevTokens() ? resetToken : null;
+        // Per-account ceiling on top of the per-IP filter (#523): a botnet must not be able to
+        // mail-bomb one address or keep invalidating the link the victim already holds. Over the
+        // ceiling we still answer 202 with no token, so the response reveals nothing and the
+        // owner's existing link stays valid.
+        String resetToken = passwordResetRateLimiter.tryAcquire(body.email())
+                ? passwordResetService.requestReset(body.email())
+                : null;
+        String devResetToken = resetToken != null && directwerkConfig.isExposeDevTokens() ? resetToken : null;
         return ResponseEntity.accepted().body(Response.accepted(new ForgotPasswordResponse(devResetToken)));
     }
 
@@ -92,6 +106,9 @@ public class AuthController {
         try {
             passwordResetService.resetPassword(body.token(), body.newPassword());
             return ResponseEntity.ok(Response.emptyOk());
+        } catch (PasswordPolicyException ex) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(Response.error(400, "VALIDATION_ERROR", ex.getMessage()));
         } catch (IllegalArgumentException ex) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                     .body(Response.error(400, "INVALID_RESET_TOKEN", ex.getMessage()));
@@ -111,7 +128,7 @@ public class AuthController {
 
     public record RegisterRequest(
             @NotBlank @Email String email,
-            @NotBlank @Size(min = 8, max = 128) String password,
+            @NotBlank @Size(min = 8, max = 72) String password,
             @Size(max = 255) String name
     ) {
     }
@@ -121,7 +138,7 @@ public class AuthController {
 
     public record AcceptInviteRequest(
             @NotBlank @Size(max = 512) String token,
-            @Size(min = 8, max = 128) String password,
+            @Size(min = 8, max = 72) String password,
             @Size(max = 255) String name
     ) {
     }
@@ -137,7 +154,7 @@ public class AuthController {
 
     public record ResetPasswordRequest(
             @NotBlank @Size(max = 512) String token,
-            @NotBlank @Size(min = 8, max = 128) String newPassword
+            @NotBlank @Size(min = 8, max = 72) String newPassword
     ) {
     }
 

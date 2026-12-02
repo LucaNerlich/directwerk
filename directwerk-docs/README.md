@@ -53,11 +53,11 @@ pnpm --filter directwerk-docs build
 1. Internal docs live in `docs/` and `Directwerk/docs/`.
 2. Public pages are copied/adapted into `directwerk-docs/docs/` with frontmatter.
 3. Migrated pages include `<!-- source: ... -->` comments for traceability.
-4. When internal docs change materially, update the corresponding public page in the same PR.
-5. For `architecture/asset-storage` and `architecture/billing-stripe`, run from repo root:
+4. When internal docs change materially, update the corresponding public page in the same PR. The architecture pages are maintained by hand; the old sync script was removed because regeneration reverted the hand-written links and reintroduced dead ones.
+5. Public `/changelog` is synced from repo-root [`CHANGELOG.md`](../CHANGELOG.md) (not hand-edited). `predev` / `prebuild` refresh it; to sync alone:
 
 ```sh
-./directwerk-docs/scripts/sync-architecture-docs.sh
+pnpm --filter directwerk-docs sync-changelog
 ```
 
 ## Deploy on Coolify
@@ -83,7 +83,9 @@ Rebuild when docs content or `docs/openapi/directwerk-api.json` changes.
 directwerk-docs/
 ├── Dockerfile
 ├── package.json
-├── scripts/export-openapi.sh
+├── scripts/
+│   ├── export-openapi.sh
+│   └── sync-changelog.mjs   # CHANGELOG.md → docs/changelog/index.md
 └── docs/
     ├── .vitepress/config.ts
     ├── guide/           # Product overview
@@ -91,5 +93,7 @@ directwerk-docs/
     ├── operators/       # Creator/tenant admin how-tos
     ├── architecture/    # Integrator-facing design
     ├── api/             # Integration guide + OpenAPI reference
+    ├── changelog/       # Synced from repo-root CHANGELOG.md (index.md)
     └── openapi/         # Checked-in OpenAPI JSON
 ```
+

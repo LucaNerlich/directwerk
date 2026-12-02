@@ -1,5 +1,6 @@
 'use client'
 
+import {SLUG_PATTERN} from '@directwerk/api/constants'
 import {Alert, AlertDescription} from '@directwerk/ui/components/alert'
 import {Badge} from '@directwerk/ui/components/badge'
 import {Button} from '@directwerk/ui/components/button'
@@ -22,13 +23,20 @@ import LevelSelect from '@/components/studio/LevelSelect'
 import {ShowNotesEditor} from '@/lib/dynamic/ShowNotesEditor'
 import {rbacErrorMessage} from '@/lib/rbac/access'
 import {safeLinkHref} from '@/lib/url/safeUrl'
-import type {AccessPolicy, ContentNotifyPreview, PublicationStatus} from '@directwerk/api/types'
-import {sanitizeContentHtml} from '@directwerk/api/content/sanitizeContentHtml'
+import type {
+    AccessPolicy,
+    ContentNotifyPreview,
+    PublicationAction,
+    PublicationStatus,
+} from '@directwerk/api/types'
+import {renderContentHtml} from '@directwerk/api/content/renderContentHtml'
 import {useDictionary} from '@/components/i18n/LocaleProvider'
 
 interface PublicationEditorLayoutProps {
     kind: 'article' | 'episode'
     status: PublicationStatus
+    /** State-valid actions from the API; permissions are applied separately. */
+    availableActions: PublicationAction[]
     title: string
     body: string
     accessPolicy: AccessPolicy
@@ -80,6 +88,9 @@ interface PublicationEditorLayoutProps {
     onUnpublish: () => void
     onArchive: () => void
     onUnarchive: () => void
+    /** Staged draft-over-publish overlay on a live PUBLISHED item. */
+    hasWorkingDraft?: boolean
+    onDiscardDraft?: () => void
     sidebarExtra?: ReactNode
 }
 
@@ -102,6 +113,7 @@ interface PublicationEditorLayoutProps {
 export default function PublicationEditorLayout({
     kind,
     status,
+    availableActions,
     title,
     body,
     accessPolicy,
@@ -152,12 +164,16 @@ export default function PublicationEditorLayout({
     onUnpublish,
     onArchive,
     onUnarchive,
+    hasWorkingDraft = false,
+    onDiscardDraft,
     sidebarExtra,
 }: PublicationEditorLayoutProps): React.JSX.Element {
     const dict = useDictionary()
     const bodyLabel = kind === 'episode' ? 'Shownotes' : 'Text'
     const readOnly = readOnlyReason !== null
-    const fieldsDisabled = isSaving || status !== 'DRAFT' || readOnly
+    const can = (action: PublicationAction): boolean => availableActions.includes(action)
+    const canEditFields = can('EDIT')
+    const fieldsDisabled = isSaving || !canEditFields || readOnly
     const publicationLabel = kind === 'episode' ? 'Folge' : 'Beitrag'
     const resolvedBackHref = backHref ?? (kind === 'episode' ? '/podcast/episodes' : '/write/articles')
     const resolvedBackLabel = backLabel ?? (kind === 'episode' ? 'Alle Folgen' : 'Alle Beiträge')
@@ -169,20 +185,27 @@ export default function PublicationEditorLayout({
     const writePanelId = `${tabIdPrefix}-write-panel`
     const previewPanelId = `${tabIdPrefix}-preview-panel`
 
+    const slugValue = slug?.trim() ?? ''
+    const slugInvalid = slugValue.length > 0 && !SLUG_PATTERN.test(slugValue)
     const slugBlocked =
         slug !== undefined &&
         slugTaken !== undefined &&
-        slug.trim().length > 0 &&
-        slugTaken(slug.trim())
+        slugValue.length > 0 &&
+        slugTaken(slugValue)
 
-    const publishDisabled = !canPublish || slugBlocked
-    const blockedReason = slugBlocked ? 'Slug ist bereits vergeben.' : publishBlockedReason
+    const publishDisabled = !canPublish || slugBlocked || slugInvalid
+    const blockedReason = slugInvalid
+        ? 'Slug: nur Buchstaben, Zahlen und Bindestriche (max. 64 Zeichen).'
+        : slugBlocked
+          ? 'Slug ist bereits vergeben.'
+          : publishBlockedReason
     const isDraft = status === 'DRAFT'
     const isScheduled = status === 'SCHEDULED'
     const isPublished = status === 'PUBLISHED'
-    const isArchived = status === 'ARCHIVED'
     const previewLink = previewUrl !== null ? safeLinkHref(previewUrl) : null
-    const sanitizedBody = sanitizeContentHtml(body)
+    // Only render when Preview is shown — Write tab typing must not pay this cost.
+    // TipTap bodies are HTML; Markdown (MCP/import) is converted then sanitized.
+    const sanitizedBody = activeTab === 'preview' ? renderContentHtml(body) : ''
 
     const handleTabKeyDown = (
         event: KeyboardEvent<HTMLButtonElement>,
@@ -199,8 +222,8 @@ export default function PublicationEditorLayout({
 
     return (
         <PageStack className="gap-0">
-            <div className="sticky top-0 z-20 -mx-4 border-b bg-background/95 px-4 py-2.5 backdrop-blur supports-backdrop-filter:bg-background/80">
-                <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-2">
+            <div className="sticky top-12 z-20 rounded-xl bg-card/90 p-2 shadow-sm ring-1 ring-foreground/10 backdrop-blur supports-backdrop-filter:bg-card/80 md:top-3">
+                <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-2 px-1">
                     <Button nativeButton={false} render={<LocaleLink href={resolvedBackHref} />} size="sm" variant="ghost">
                         ← {resolvedBackLabel}
                     </Button>
@@ -212,12 +235,12 @@ export default function PublicationEditorLayout({
                         {isSaving ? dict.common.saving : (saveHint ?? '')}
                     </p>
                     <div className="ml-auto flex flex-wrap items-center gap-2">
-                        {isDraft ? (
+                        {canEditFields ? (
                             <Button disabled={isSaving || readOnly} onClick={onSave} size="sm" type="button" variant="outline">
                                 {isSaving ? dict.common.saving : dict.common.save}
                             </Button>
                         ) : null}
-                        {(isDraft || isScheduled) ? (
+                        {(can('PUBLISH')) ? (
                             <Button
                                 disabled={isSaving || readOnly || publishDisabled}
                                 onClick={() => setPublishDialogOpen(true)}
@@ -225,25 +248,44 @@ export default function PublicationEditorLayout({
                                 title={blockedReason ?? undefined}
                                 type="button"
                             >
-                                {dict.common.publish}
+                                {isPublished && hasWorkingDraft
+                                    ? 'Änderungen veröffentlichen'
+                                    : dict.common.publish}
                             </Button>
                         ) : null}
-                        {isPublished ? (
-                            <>
-                                <Button disabled={isSaving || readOnly} onClick={onUnpublish} size="sm" type="button" variant="outline">
-                                    {dict.common.withdraw}
-                                </Button>
-                                <Button disabled={isSaving || readOnly} onClick={onArchive} size="sm" type="button" variant="outline">
-                                    {dict.common.archive}
-                                </Button>
-                            </>
+                        {can('DISCARD_DRAFT') && onDiscardDraft !== undefined ? (
+                            <Button
+                                disabled={isSaving || readOnly}
+                                onClick={onDiscardDraft}
+                                size="sm"
+                                type="button"
+                                variant="outline"
+                            >
+                                Entwurf verwerfen
+                            </Button>
                         ) : null}
-                        {isScheduled ? (
+                        {can('UNPUBLISH') ? (
+                            <Button disabled={isSaving || readOnly} onClick={onUnpublish} size="sm" type="button" variant="outline">
+                                {dict.common.withdraw}
+                            </Button>
+                        ) : null}
+                        {can('ARCHIVE') ? (
+                            <Button
+                                disabled={isSaving || readOnly}
+                                onClick={onArchive}
+                                size="sm"
+                                type="button"
+                                variant="outline"
+                            >
+                                {dict.common.archive}
+                            </Button>
+                        ) : null}
+                        {can('CANCEL_SCHEDULE') ? (
                             <Button disabled={isSaving || readOnly} onClick={onCancelSchedule} size="sm" type="button" variant="outline">
                                 {dict.common.cancelSchedule}
                             </Button>
                         ) : null}
-                        {isArchived ? (
+                        {can('UNARCHIVE') ? (
                             <Button disabled={isSaving || readOnly} onClick={onUnarchive} size="sm" type="button">
                                 {dict.common.restore}
                             </Button>
@@ -295,10 +337,19 @@ export default function PublicationEditorLayout({
                             id="publication-content-heading"
                             title="Inhalt"
                         />
-                        {status !== 'DRAFT' ? (
+                        {isPublished ? (
                             <Alert>
                                 <AlertDescription>
-                                    Diese {publicationLabel} ist {status === 'PUBLISHED' ? 'veröffentlicht' : status === 'SCHEDULED' ? 'geplant' : 'archiviert'} — Felder sind gesperrt. Zum Bearbeiten {status === 'ARCHIVED' ? 'wiederherstellen' : 'zurückziehen oder die Planung aufheben'}.
+                                    {hasWorkingDraft
+                                        ? `Live-${publicationLabel} bleibt online. Gespeicherte Änderungen liegen im Entwurf — „Änderungen veröffentlichen“ ersetzt die öffentliche Version.`
+                                        : `Diese ${publicationLabel} ist veröffentlicht. Du kannst weiterbearbeiten; die Live-Seite bleibt online, bis du die Änderungen veröffentlichst.`}
+                                </AlertDescription>
+                            </Alert>
+                        ) : null}
+                        {status === 'SCHEDULED' || status === 'ARCHIVED' ? (
+                            <Alert>
+                                <AlertDescription>
+                                    Diese {publicationLabel} ist {status === 'SCHEDULED' ? 'geplant' : 'archiviert'} — Felder sind gesperrt. Zum Bearbeiten {status === 'ARCHIVED' ? 'wiederherstellen' : 'die Planung aufheben'}.
                                 </AlertDescription>
                             </Alert>
                         ) : null}

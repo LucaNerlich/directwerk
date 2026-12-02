@@ -48,6 +48,7 @@ import de.pnnit.directwerk.modules.podcast.job.RssFeedRefreshJobProducer;
 import de.pnnit.directwerk.modules.content.InvalidPublicationTransitionException;
 import de.pnnit.directwerk.modules.digital.service.HtmlSanitizer;
 import de.pnnit.directwerk.modules.podcast.repository.EpisodeRepository;
+import de.pnnit.directwerk.modules.search.SearchIndex;
 import java.time.Instant;
 import java.util.Arrays;
 import java.util.List;
@@ -125,7 +126,8 @@ class PublicationWorkflowServiceTest {
                 selfProvider,
                 new MembershipPermissionService(
                         overrideRepository, tenantMembershipRepository, tenantRepository,
-                        platformAuditService)
+                        platformAuditService),
+                SearchIndex.NOOP
         );
         lenient().when(notificationGate.enabled(anyLong(), any(), anyLong())).thenReturn(true);
         lenient().when(selfProvider.getObject()).thenReturn(publicationWorkflowService);
@@ -263,6 +265,37 @@ class PublicationWorkflowServiceTest {
         assertThat(published.getAudioAsset().getVisibility()).isEqualTo(AssetVisibility.PRIVATE);
         verify(episodeMediaApi).attachEpisode(99L, 55L);
         verify(episodeMediaApi, never()).promoteToPublic(99L);
+    }
+
+    @Test
+    void overPublishFreeToPaidDemotesPublicAudio() {
+        Episode episode = draftEpisode();
+        episode.setStatus(EpisodeStatus.PUBLISHED);
+        episode.setPublishedAt(Instant.parse("2026-01-01T00:00:00Z"));
+        episode.setAccessPolicy(AccessPolicy.PAID);
+        episode.setWorkingDraft(java.util.Map.of("accessPolicy", "PAID"));
+        MediaAsset publicAudio = audio(99L, AssetVisibility.PUBLIC, AssetScope.TENANT_PUBLIC, "alpha/public/audio/ep.mp3");
+        MediaAsset privateAudio = audio(99L, AssetVisibility.PRIVATE, AssetScope.CONTENT, "alpha/private/audio/ep.mp3");
+        episode.setAudioAsset(publicAudio);
+
+        when(episodeService.requireEpisode(10L, 55L)).thenReturn(episode);
+        when(formatService.hasActiveFormats(10L)).thenReturn(false);
+        when(episodeMediaApi.requireReadyAudio(99L)).thenReturn(publicAudio);
+        when(episodeMediaApi.demoteToPrivate(99L)).thenReturn(privateAudio);
+        org.mockito.Mockito.doAnswer(invocation -> {
+            Episode target = invocation.getArgument(1);
+            target.setAccessPolicy(AccessPolicy.PAID);
+            target.setWorkingDraft(null);
+            return null;
+        }).when(episodeService).applyWorkingDraft(eq(10L), eq(episode));
+
+        Episode published = publicationWorkflowService.publish(10L, 55L);
+
+        assertThat(published.getStatus()).isEqualTo(EpisodeStatus.PUBLISHED);
+        assertThat(published.getAccessPolicy()).isEqualTo(AccessPolicy.PAID);
+        assertThat(published.getAudioAsset().getVisibility()).isEqualTo(AssetVisibility.PRIVATE);
+        verify(episodeMediaApi).demoteToPrivate(99L);
+        verify(episodeMediaApi, never()).promoteToPublic(any());
     }
 
     @Test
@@ -473,6 +506,17 @@ class PublicationWorkflowServiceTest {
         assertThat(episode.getStatus()).isEqualTo(EpisodeStatus.SCHEDULED);
         verify(episodeMediaApi, never()).requireReadyAudio(any());
         verify(episodeRepository, never()).save(any());
+    }
+
+    @Test
+    void scheduleRejectsAnEpisodeWithoutAudioUpFront() {
+        Episode episode = draftEpisode();
+        episode.setAudioAsset(null);
+        when(episodeService.requireEpisode(10L, 55L)).thenReturn(episode);
+
+        assertThatThrownBy(() -> publicationWorkflowService.schedule(10L, 55L, Instant.now().plusSeconds(60), false))
+                .isInstanceOf(de.pnnit.directwerk.modules.podcast.exception.EpisodeValidationException.class)
+                .hasMessageContaining("audio");
     }
 
     @Test

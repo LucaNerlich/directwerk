@@ -9,6 +9,7 @@ import EpisodeAudioField from '@/components/publication/content-editor/EpisodeAu
 import FormatCategoryPicker from '@/components/publication/FormatCategoryPicker'
 import {useDictionary} from '@/components/i18n/LocaleProvider'
 import type {CategorySummary, FormatSummary} from '@directwerk/api/types'
+import type {ResolvedMediaLimits} from '@/lib/media/limits'
 
 /** Episode-only sidebar fields: audio, cover, episode number, enclosure, tags. */
 export default function EpisodeEditorSidebar({
@@ -20,12 +21,15 @@ export default function EpisodeEditorSidebar({
     audioPreviewError,
     audioReady,
     audioStatusKnown,
+    audioLimits,
+    coverLimits,
     isUploading,
     uploadProgress,
     coverAssetId,
     coverPreviewUrl,
     coverUploadProgress,
     episodeNumber,
+    storedEpisodeNumber,
     enclosureEnabled,
     showEnclosure,
     showClassification,
@@ -55,12 +59,15 @@ export default function EpisodeEditorSidebar({
     audioPreviewError: string | null
     audioReady: boolean
     audioStatusKnown: boolean
+    audioLimits: ResolvedMediaLimits
+    coverLimits: ResolvedMediaLimits
     isUploading: boolean
     uploadProgress: {file: File; progress: number} | null
     coverAssetId: number | null
     coverPreviewUrl: string | null
     coverUploadProgress: {file: File; progress: number} | null
     episodeNumber: string
+    storedEpisodeNumber: number | null
     enclosureEnabled: boolean
     showEnclosure: boolean
     showClassification: boolean
@@ -97,6 +104,7 @@ export default function EpisodeEditorSidebar({
                 audioPreviewError={audioPreviewError}
                 audioReady={audioReady}
                 audioStatusKnown={audioStatusKnown}
+                limits={audioLimits}
                 controlsDisabled={controlsDisabled}
                 isUploading={isUploading}
                 uploadProgress={uploadProgress}
@@ -113,6 +121,7 @@ export default function EpisodeEditorSidebar({
                     title.trim().length > 0 ? `Cover: ${title}` : 'Folgen-Cover'
                 }
                 assetId={coverAssetId}
+                limits={coverLimits}
                 disabled={controlsDisabled}
                 showLibraryPicker={showLibraryPicker}
                 libraryLabel={dict.podcast.titelbildMediathek}
@@ -134,6 +143,7 @@ export default function EpisodeEditorSidebar({
                     <label className="grid gap-2 text-sm font-medium">
                         <span>Folgennummer</span>
                         <Input
+                            disabled={controlsDisabled}
                             min={1}
                             onChange={(event) => {
                                 onEpisodeNumberChange(event.target.value)
@@ -144,6 +154,12 @@ export default function EpisodeEditorSidebar({
                         <span className="text-xs font-normal text-muted-foreground">
                             Optional. Bestimmt die Reihenfolge im Feed.
                         </span>
+                        {episodeNumber.trim() === '' && storedEpisodeNumber !== null ? (
+                            <span className="text-xs font-normal text-muted-foreground">
+                                Eine gespeicherte Nummer bleibt erhalten, wenn das Feld leer
+                                gespeichert wird.
+                            </span>
+                        ) : null}
                     </label>
                     {showEnclosure ? (
                         <label className="grid gap-2 text-sm font-medium">

@@ -8,6 +8,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import de.pnnit.directwerk.config.DirectwerkConfig;
+import de.pnnit.directwerk.modules.core.entity.Tenant;
 import de.pnnit.directwerk.config.DirectwerkProperties;
 import de.pnnit.directwerk.modules.digital.entity.AssetStatus;
 import de.pnnit.directwerk.modules.digital.entity.MediaAsset;
@@ -47,6 +48,7 @@ class MediaS3DeleteJobHandlerTest {
     @Test
     void deletesS3AndEnqueuesCdnPurgeWhenUrlPresent() {
         MediaAsset asset = pendingDeleteAsset(55L);
+        asset.setS3Key("alpha/public/images/cover.jpg");
         when(directwerkConfig.isStorageEnabled()).thenReturn(true);
         when(directwerkConfig.storage()).thenReturn(storageProps());
         when(mediaAssetRepository.findById(55L)).thenReturn(Optional.of(asset));
@@ -74,8 +76,47 @@ class MediaS3DeleteJobHandlerTest {
     }
 
     @Test
+    void skipsADeleteWhenTheJobTenantDoesNotOwnTheAsset() {
+        MediaAsset asset = pendingDeleteAsset(55L);
+        asset.getTenant().setId(11L);
+        when(mediaAssetRepository.findById(55L)).thenReturn(Optional.of(asset));
+
+        MediaS3DeleteJobHandler handler = new MediaS3DeleteJobHandler(
+                objectMapper,
+                s3Client,
+                directwerkConfig,
+                mediaAssetRepository,
+                mediaDeleteJobProducer
+        );
+        handler.handle(job(new MediaS3DeleteJobPayload(55L, "alpha/key", null)));
+
+        verify(s3Client, never()).deleteObject(any(DeleteObjectRequest.class));
+        verify(mediaAssetRepository, never()).saveAndFlush(any());
+        assertThat(asset.getStatus()).isEqualTo(AssetStatus.PENDING_DELETE);
+    }
+
+    @Test
+    void skipsADeleteWhenTheKeyBelongsToAnotherTenant() {
+        MediaAsset asset = pendingDeleteAsset(55L);
+        when(mediaAssetRepository.findById(55L)).thenReturn(Optional.of(asset));
+
+        MediaS3DeleteJobHandler handler = new MediaS3DeleteJobHandler(
+                objectMapper,
+                s3Client,
+                directwerkConfig,
+                mediaAssetRepository,
+                mediaDeleteJobProducer
+        );
+        handler.handle(job(new MediaS3DeleteJobPayload(55L, "beta/key", null)));
+
+        verify(s3Client, never()).deleteObject(any(DeleteObjectRequest.class));
+        verify(mediaAssetRepository, never()).saveAndFlush(any());
+    }
+
+    @Test
     void archivesImmediatelyWhenNoCdnPurgeNeeded() {
         MediaAsset asset = pendingDeleteAsset(70L);
+        asset.setS3Key("alpha/private/audio/ep.mp3");
         when(directwerkConfig.isStorageEnabled()).thenReturn(true);
         when(directwerkConfig.storage()).thenReturn(storageProps());
         when(mediaAssetRepository.findById(70L)).thenReturn(Optional.of(asset));
@@ -95,6 +136,37 @@ class MediaS3DeleteJobHandlerTest {
         ArgumentCaptor<MediaAsset> captor = ArgumentCaptor.forClass(MediaAsset.class);
         verify(mediaAssetRepository).saveAndFlush(captor.capture());
         assertThat(captor.getValue().getStatus()).isEqualTo(AssetStatus.ARCHIVED);
+    }
+
+    @Test
+    void deletesAStalePublicKeyWithoutArchivingTheDemotedAsset() {
+        MediaAsset asset = pendingDeleteAsset(80L);
+        asset.setStatus(AssetStatus.READY);
+        asset.setS3Key("alpha/private/audio/ep.mp3");
+        when(directwerkConfig.isStorageEnabled()).thenReturn(true);
+        when(directwerkConfig.storage()).thenReturn(storageProps());
+        when(mediaAssetRepository.findById(80L)).thenReturn(Optional.of(asset));
+
+        MediaS3DeleteJobHandler handler = new MediaS3DeleteJobHandler(
+                objectMapper,
+                s3Client,
+                directwerkConfig,
+                mediaAssetRepository,
+                mediaDeleteJobProducer
+        );
+        handler.handle(job(new MediaS3DeleteJobPayload(
+                80L,
+                "alpha/public/audio/ep.mp3",
+                "https://cdn.example.test/alpha/public/audio/ep.mp3"
+        )));
+
+        ArgumentCaptor<DeleteObjectRequest> deleted = ArgumentCaptor.forClass(DeleteObjectRequest.class);
+        verify(s3Client).deleteObject(deleted.capture());
+        assertThat(deleted.getValue().key()).isEqualTo("alpha/public/audio/ep.mp3");
+        verify(mediaDeleteJobProducer).enqueueCdnPurge(80L, "https://cdn.example.test/alpha/public/audio/ep.mp3");
+        verify(mediaAssetRepository, never()).hasAttachedReferences(any());
+        verify(mediaAssetRepository, never()).saveAndFlush(any());
+        assertThat(asset.getStatus()).isEqualTo(AssetStatus.READY);
     }
 
     private QueueJob job(MediaS3DeleteJobPayload payload) {
@@ -122,6 +194,10 @@ class MediaS3DeleteJobHandlerTest {
     private static MediaAsset pendingDeleteAsset(Long id) {
         MediaAsset asset = new MediaAsset();
         asset.setId(id);
+        Tenant tenant = new Tenant();
+        tenant.setId(10L);
+        tenant.setSlug("alpha");
+        asset.setTenant(tenant);
         asset.setStatus(AssetStatus.PENDING_DELETE);
         asset.setS3Key("alpha/key");
         return asset;

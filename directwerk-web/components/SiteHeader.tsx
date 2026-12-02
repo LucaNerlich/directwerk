@@ -8,9 +8,11 @@ import {Button, buttonVariants} from '@directwerk/ui/components/button'
 import SiteShell from '@directwerk/ui/components/layout/site-shell'
 
 import BrandLogo from '@/components/BrandLogo'
+import {HeaderSearchButton, HeaderSearchDialog} from '@/components/HeaderSearch'
 import LanguageSwitcher from '@/components/LanguageSwitcher'
+import ModeToggle from '@/components/mode-toggle'
 import SiteFooter from '@/components/SiteFooter'
-import {clearSessionTokens} from '@/lib/auth/session'
+import {clearSessionTokens, invalidatePendingRefresh} from '@/lib/auth/session'
 import {useSubscriberAuth} from '@/lib/auth/useSubscriberAuth'
 import {useDictionary, useLocale} from '@/lib/i18n/LocaleProvider'
 import {localizedPath, stripLocalePrefix} from '@/lib/i18n/paths'
@@ -25,6 +27,8 @@ interface NavItem {
     requiresAuth?: boolean
 }
 
+const mobileActionClass = 'min-h-11 w-full justify-start'
+
 export default function SiteHeader({
     children,
 }: {
@@ -38,6 +42,7 @@ export default function SiteHeader({
     const dictionary = useDictionary()
     const {isAuthenticated} = useSubscriberAuth()
     const [isLoggingOut, setIsLoggingOut] = useState(false)
+    const [menuOpen, setMenuOpen] = useState(false)
     const brand = config.branding.siteTitle ?? config.tenant.name
     const href = (path: string) => localizedPath(lang, path)
 
@@ -61,6 +66,9 @@ export default function SiteHeader({
 
     async function handleLogout(): Promise<void> {
         setIsLoggingOut(true)
+        // Abort an in-flight refresh before the server clears the cookies; a late refresh
+        // response would otherwise write a rotated cookie and restore the session (#1197).
+        invalidatePendingRefresh()
         try {
             await fetch('/api/auth/logout', {
                 method: 'POST',
@@ -96,28 +104,90 @@ export default function SiteHeader({
         )
     })
 
-    const navigation = items.map((item) => {
-        const isActive = barePath === item.href || barePath.startsWith(`${item.href}/`)
-        const label =
-            item.href === '/account' && isAuthenticated
-                ? dictionary.nav.myAccount
-                : item.label
-        return (
-            <Link
-                key={item.href}
-                href={href(item.href)}
-                className={buttonVariants({
-                    variant: isActive ? 'secondary' : 'ghost',
-                    className: 'min-h-[44px] justify-start',
-                })}
-                aria-current={isActive ? 'page' : undefined}
-            >
-                {label}
-            </Link>
-        )
-    })
-    const actions = (
+    const dismissMenu = () => {
+        setMenuOpen(false)
+    }
+
+    function renderNavLinks(keyPrefix: string): ReactNode {
+        return items.map((item) => {
+            const isActive = barePath === item.href || barePath.startsWith(`${item.href}/`)
+            const label =
+                item.href === '/account' && isAuthenticated
+                    ? dictionary.nav.myAccount
+                    : item.label
+            return (
+                <Link
+                    key={`${keyPrefix}:${item.href}`}
+                    href={href(item.href)}
+                    className={buttonVariants({
+                        variant: isActive ? 'secondary' : 'ghost',
+                        className: 'min-h-[44px] justify-start',
+                    })}
+                    aria-current={isActive ? 'page' : undefined}
+                    onClick={dismissMenu}
+                >
+                    {label}
+                </Link>
+            )
+        })
+    }
+
+    const accountActions = isAuthenticated ? (
         <>
+            <Link
+                className={buttonVariants({
+                    variant: 'ghost',
+                    size: 'sm',
+                    className: mobileActionClass,
+                })}
+                href={href('/account')}
+                onClick={dismissMenu}
+            >
+                {dictionary.nav.myAccount}
+            </Link>
+            <Button
+                type="button"
+                variant="outline"
+                className={mobileActionClass}
+                disabled={isLoggingOut}
+                onClick={() => {
+                    dismissMenu()
+                    void handleLogout()
+                }}
+            >
+                {isLoggingOut ? dictionary.nav.logoutPending : dictionary.nav.logout}
+            </Button>
+        </>
+    ) : (
+        <>
+            <Link
+                className={buttonVariants({
+                    variant: 'ghost',
+                    className: mobileActionClass,
+                })}
+                href={href('/register')}
+                onClick={dismissMenu}
+            >
+                {dictionary.nav.register}
+            </Link>
+            <Link
+                href={href('/login')}
+                className={buttonVariants({
+                    variant: 'outline',
+                    className: mobileActionClass,
+                })}
+                aria-current={barePath === '/login' ? 'page' : undefined}
+                onClick={dismissMenu}
+            >
+                {dictionary.nav.login}
+            </Link>
+        </>
+    )
+
+    const desktopActions = (
+        <>
+            <HeaderSearchButton />
+            <ModeToggle />
             <LanguageSwitcher />
             {isAuthenticated ? (
                 <>
@@ -158,6 +228,20 @@ export default function SiteHeader({
         </>
     )
 
+    const mobileActions = (
+        <>
+            <HeaderSearchButton
+                showLabel
+                onOpen={() => {
+                    setMenuOpen(false)
+                }}
+            />
+            <ModeToggle showLabel />
+            <LanguageSwitcher layout="row" />
+            {accountActions}
+        </>
+    )
+
     return (
         <SiteShell
             className="dw-web-shell bg-transparent"
@@ -173,13 +257,18 @@ export default function SiteHeader({
                     </span>
                 </Link>
             }
-            navigation={navigation}
-            mobileNavigation={navigation}
-            actions={actions}
+            navigation={renderNavLinks('desktop')}
+            mobileNavigation={renderNavLinks('mobile')}
+            actions={desktopActions}
+            mobileActions={mobileActions}
+            navigationOpen={menuOpen}
+            onNavigationOpenChange={setMenuOpen}
+            navigationCloseSignal={pathname}
             skipLinkLabel={dictionary.nav.skipToContent}
             navigationTriggerLabel={dictionary.nav.menuOpen}
             navigationLabel={dictionary.nav.navigation}
         >
+            <HeaderSearchDialog />
             {children}
             <SiteFooter />
         </SiteShell>

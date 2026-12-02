@@ -7,8 +7,12 @@ import PageStack from '@directwerk/ui/components/page-stack'
 import PublicationDangerZone from '@/components/publication/PublicationDangerZone'
 import PublicationEditorLayout from '@/components/publication/PublicationEditorLayout'
 import PublishedLinksPanel from '@/components/publication/PublishedLinksPanel'
+import {scheduleValidationMessage} from '@/lib/publication/schedule'
 import type {ContentEditorModel} from '@/components/publication/content-editor/types'
-import type {PublicationStatus} from '@directwerk/api/types'
+import type {PublicationAction, PublicationStatus} from '@directwerk/api/types'
+
+/** A new, unsaved item is a draft: edit, publish after saving, or schedule. */
+const NEW_PUBLICATION_ACTIONS: PublicationAction[] = ['EDIT', 'PUBLISH', 'SCHEDULE']
 
 /**
  * Parameterised publication editor shell shared by articles and episodes.
@@ -23,6 +27,8 @@ export default function PublicationContentEditor<
         slug: string
         title: string
         createdBy?: number | null
+        hasWorkingDraft?: boolean
+        availableActions?: PublicationAction[]
     },
 >({model}: {model: ContentEditorModel<T>}): React.JSX.Element {
     const {descriptor} = model
@@ -50,6 +56,7 @@ export default function PublicationContentEditor<
         <PublicationEditorLayout
             kind={descriptor.kind}
             status={status}
+            availableActions={model.publication?.availableActions ?? NEW_PUBLICATION_ACTIONS}
             title={model.title}
             body={model.body}
             accessPolicy={model.accessPolicy}
@@ -90,7 +97,11 @@ export default function PublicationContentEditor<
             onRetryNotify={model.onRetryNotify}
             isRetryingNotify={model.isRetryingNotify}
             scheduledAt={model.scheduledAt}
-            onScheduledAtChange={model.onScheduledAtChange}
+            onScheduledAtChange={(value) => {
+                // A correction must clear the previous rejection immediately (#1055 review).
+                model.setScheduleValidationError(null)
+                model.onScheduledAtChange(value)
+            }}
             publishedAt={model.publishedAt}
             onPublishedAtChange={model.onPublishedAtChange}
             publishValidationError={model.publishValidationError}
@@ -119,13 +130,14 @@ export default function PublicationContentEditor<
             }}
             onSchedule={() => {
                 const iso = model.parseScheduledAt()
+                const invalid = scheduleValidationMessage(iso)
+                if (invalid !== null) {
+                    // The server rejects a past instant with an untranslated 409 (#1055).
+                    model.setScheduleValidationError(invalid)
+                    model.setErrorMessage(invalid)
+                    return
+                }
                 if (iso === null) {
-                    model.setScheduleValidationError(
-                        'Bitte einen gültigen Zeitpunkt wählen.',
-                    )
-                    model.setErrorMessage(
-                        'Bitte einen gültigen Zeitpunkt wählen.',
-                    )
                     return
                 }
                 model.setScheduleValidationError(null)
@@ -156,6 +168,12 @@ export default function PublicationContentEditor<
             onUnarchive={() => {
                 void model.runWorkflow((saved) =>
                     descriptor.api.unarchive(saved.id),
+                )
+            }}
+            hasWorkingDraft={model.publication?.hasWorkingDraft === true}
+            onDiscardDraft={() => {
+                void model.runWorkflow((saved) =>
+                    descriptor.api.discardDraft(saved.id),
                 )
             }}
             sidebarExtra={

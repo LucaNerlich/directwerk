@@ -45,8 +45,8 @@ import type {
     PermissionRestriction,
     ProductAccessRule,
     ProductAccessScopeType,
+    PublicationAction,
     PublicationStatus,
-    PublicCategory,
     RbacEffectiveAccess,
     RbacEntityType,
     RbacOperation,
@@ -62,6 +62,10 @@ import type {
     SubscriptionProduct,
     Tag,
     TenantBranding,
+    TenantContactEmail,
+    TenantApiKey,
+    TenantApiKeyScope,
+    CreatedTenantApiKey,
     TenantDomain,
     TenantSubscriber,
     TenantSubscriberSubscription,
@@ -88,7 +92,7 @@ import {
     parseBoundedArray,
     parseEnvelope,
 } from './primitives'
-import {parseSiteAnalytics} from './public'
+import {parsePublicCategory, parseSiteAnalytics} from './public'
 
 // ---------------------------------------------------------------------------
 // Shared entity parsers
@@ -137,11 +141,19 @@ export function parseStudioWorkspacesEnvelope(
             ) {
                 return null
             }
+            // Omitted fields (older API / Jackson omit-null) normalize to null.
+            const faviconUrl = item.faviconUrl === undefined ? null : item.faviconUrl
+            const logoUrl = item.logoUrl === undefined ? null : item.logoUrl
+            if (!isNullableString(faviconUrl, 2048) || !isNullableString(logoUrl, 2048)) {
+                return null
+            }
             workspaces.push({
                 tenantId: item.tenantId,
                 slug: item.slug,
                 name: item.name,
                 host: item.host,
+                faviconUrl,
+                logoUrl,
             })
         }
 
@@ -217,6 +229,31 @@ function parseTagArray(value: unknown): Tag[] | null {
     return parseBoundedArray(value, 100, parseTag)
 }
 
+const PUBLICATION_ACTIONS: readonly PublicationAction[] = [
+    'EDIT',
+    'PUBLISH',
+    'SCHEDULE',
+    'CANCEL_SCHEDULE',
+    'UNPUBLISH',
+    'ARCHIVE',
+    'UNARCHIVE',
+    'DISCARD_DRAFT',
+    'NOTIFY',
+    'DELETE',
+]
+
+/** Unknown action values are dropped; an absent list means an older API. */
+function parsePublicationActions(value: unknown): PublicationAction[] {
+    if (!Array.isArray(value)) {
+        return []
+    }
+    return value.filter(
+        (item): item is PublicationAction =>
+            typeof item === 'string' &&
+            (PUBLICATION_ACTIONS as readonly string[]).includes(item),
+    )
+}
+
 /**
  * Parses an article detail response.
  *
@@ -255,6 +292,9 @@ function parseArticleDetail(value: unknown): ArticleDetail | null {
                 : isPositiveSafeInteger(value.heroAssetId)
                   ? value.heroAssetId
                   : null,
+        heroImageUrl: isNullableString(value.heroImageUrl, 2048)
+            ? value.heroImageUrl
+            : null,
         requiredLevelSortOrder:
             value.requiredLevelSortOrder === null ||
             value.requiredLevelSortOrder === undefined
@@ -268,6 +308,8 @@ function parseArticleDetail(value: unknown): ArticleDetail | null {
             ? value.emailNotifiedAt
             : null,
         createdBy: parseNullableUserId(value.createdBy),
+        hasWorkingDraft: value.hasWorkingDraft === true,
+        availableActions: parsePublicationActions(value.availableActions),
     }
 }
 
@@ -399,6 +441,8 @@ function parseEpisodeDetail(value: unknown): EpisodeDetail | null {
             ? value.emailNotifiedAt
             : null,
         createdBy: parseNullableUserId(value.createdBy),
+        hasWorkingDraft: value.hasWorkingDraft === true,
+        availableActions: parsePublicationActions(value.availableActions),
     }
 }
 
@@ -750,6 +794,7 @@ function parseSeriesSummary(value: unknown): SeriesSummary | null {
         title: value.title,
         status: value.status,
         rssUrl: value.rssUrl,
+        availableActions: parsePublicationActions(value.availableActions),
     }
 }
 
@@ -1315,7 +1360,8 @@ function parseSubscriptionGrant(value: unknown): SubscriptionGrant | null {
         !isBoundedString(value.productSlug) ||
         !isBoundedString(value.productTitle) ||
         !isBoundedString(value.status) ||
-        !isBoundedString(value.source)
+        !isBoundedString(value.source) ||
+        (value.externalSubscriptionId != null && !isBoundedString(value.externalSubscriptionId))
     ) {
         return null
     }
@@ -1329,6 +1375,8 @@ function parseSubscriptionGrant(value: unknown): SubscriptionGrant | null {
         productTitle: value.productTitle,
         status: value.status,
         source: value.source,
+        externalSubscriptionId:
+            typeof value.externalSubscriptionId === 'string' ? value.externalSubscriptionId : null,
     }
 }
 
@@ -1336,6 +1384,45 @@ export function parseSubscriptionGrantEnvelope(
     value: unknown,
 ): ApiEnvelope<SubscriptionGrant> | null {
     return parseEnvelope(value, parseSubscriptionGrant)
+}
+
+function parseGrantPagingMeta(
+    metadata: unknown,
+): {page: number; size: number; totalElements: number} | null {
+    if (!isRecord(metadata)) {
+        return null
+    }
+    const {page, size, totalElements} = metadata
+    if (
+        typeof page !== 'number' ||
+        !Number.isSafeInteger(page) ||
+        page < 0 ||
+        typeof size !== 'number' ||
+        !Number.isSafeInteger(size) ||
+        size < 1 ||
+        size > 200 ||
+        typeof totalElements !== 'number' ||
+        !Number.isSafeInteger(totalElements) ||
+        totalElements < 0
+    ) {
+        return null
+    }
+    return {page, size, totalElements}
+}
+
+/** One page of manual grants with the server-side paging metadata (#893). */
+export function parseSubscriptionGrantPage(
+    value: unknown,
+): DirectoryListPage<SubscriptionGrant> | null {
+    if (!isRecord(value) || !isValidHttpStatus(value.statusCode)) {
+        return null
+    }
+    const content = parseBoundedArray(value.data, 200, parseSubscriptionGrant)
+    const meta = parseGrantPagingMeta(value.metadata)
+    if (content === null || meta === null) {
+        return null
+    }
+    return {content, ...meta}
 }
 
 // ---------------------------------------------------------------------------
@@ -1592,6 +1679,20 @@ export function parseBrandingEnvelope(
     return parseEnvelope(value, parseTenantBranding)
 }
 
+function parseTenantContactEmail(value: unknown): TenantContactEmail | null {
+    if (!isRecord(value) || !isNullableString(value.contactEmail, 255)) {
+        return null
+    }
+
+    return {contactEmail: value.contactEmail}
+}
+
+export function parseContactEmailEnvelope(
+    value: unknown,
+): ApiEnvelope<TenantContactEmail> | null {
+    return parseEnvelope(value, parseTenantContactEmail)
+}
+
 function parseTenantDomain(value: unknown): TenantDomain | null {
     if (
         !isRecord(value) ||
@@ -1648,6 +1749,81 @@ export function parseDomainVerificationEnvelope(
     value: unknown,
 ): ApiEnvelope<DomainVerificationChallenge> | null {
     return parseEnvelope(value, parseDomainVerificationChallenge)
+}
+
+function isTenantApiKeyScope(value: unknown): value is TenantApiKeyScope {
+    return value === 'content:read' || value === 'content:write'
+}
+
+function parseTenantApiKeyScopes(value: unknown): TenantApiKeyScope[] | null {
+    if (!Array.isArray(value) || value.length === 0 || value.length > 8) {
+        return null
+    }
+    const scopes: TenantApiKeyScope[] = []
+    for (const item of value) {
+        if (!isTenantApiKeyScope(item)) {
+            return null
+        }
+        scopes.push(item)
+    }
+    return scopes
+}
+
+function parseTenantApiKey(value: unknown): TenantApiKey | null {
+    if (
+        !isRecord(value) ||
+        !isPositiveSafeInteger(value.id) ||
+        !isBoundedString(value.name, 100) ||
+        !isBoundedString(value.prefix, 16) ||
+        !isBoundedString(value.createdAt, 64) ||
+        !isNullableString(value.lastUsedAt, 64) ||
+        !isNullableString(value.expiresAt, 64) ||
+        !isNullableString(value.revokedAt, 64)
+    ) {
+        return null
+    }
+    const scopes = parseTenantApiKeyScopes(value.scopes)
+    if (scopes === null) {
+        return null
+    }
+    return {
+        id: value.id,
+        name: value.name,
+        prefix: value.prefix,
+        scopes,
+        createdAt: value.createdAt,
+        lastUsedAt: value.lastUsedAt,
+        expiresAt: value.expiresAt,
+        revokedAt: value.revokedAt,
+    }
+}
+
+function parseCreatedTenantApiKey(value: unknown): CreatedTenantApiKey | null {
+    const base = parseTenantApiKey(value)
+    if (base === null || !isRecord(value) || !isBoundedString(value.secret, 512)) {
+        return null
+    }
+    return {...base, secret: value.secret}
+}
+
+export function parseTenantApiKeyListEnvelope(
+    value: unknown,
+): ApiEnvelope<TenantApiKey[]> | null {
+    return parseEnvelope(value, (data) =>
+        parseBoundedArray(data, 100, parseTenantApiKey),
+    )
+}
+
+export function parseTenantApiKeyEnvelope(
+    value: unknown,
+): ApiEnvelope<TenantApiKey> | null {
+    return parseEnvelope(value, parseTenantApiKey)
+}
+
+export function parseCreatedTenantApiKeyEnvelope(
+    value: unknown,
+): ApiEnvelope<CreatedTenantApiKey> | null {
+    return parseEnvelope(value, parseCreatedTenantApiKey)
 }
 
 function isMembershipStatus(value: unknown): value is MembershipStatus {
@@ -1809,12 +1985,43 @@ function parseSubscriberFeedAdminView(value: unknown): SubscriberFeedAdminView |
     }
 }
 
-export function parseSubscriberFeedAdminListEnvelope(
+function parseFeedPagingMeta(
+    metadata: unknown,
+): {page: number; size: number; totalElements: number} | null {
+    if (!isRecord(metadata)) {
+        return null
+    }
+    const {page, size, totalElements} = metadata
+    if (
+        typeof page !== 'number' ||
+        !Number.isSafeInteger(page) ||
+        page < 0 ||
+        typeof size !== 'number' ||
+        !Number.isSafeInteger(size) ||
+        size < 1 ||
+        size > 200 ||
+        typeof totalElements !== 'number' ||
+        !Number.isSafeInteger(totalElements) ||
+        totalElements < 0
+    ) {
+        return null
+    }
+    return {page, size, totalElements}
+}
+
+/** One page of the subscriber feed admin list with the server-side total (#1233). */
+export function parseSubscriberFeedAdminPage(
     value: unknown,
-): ApiEnvelope<SubscriberFeedAdminView[]> | null {
-    return parseEnvelope(value, (data) =>
-        parseBoundedArray(data, 1000, parseSubscriberFeedAdminView),
-    )
+): DirectoryListPage<SubscriberFeedAdminView> | null {
+    if (!isRecord(value) || !isValidHttpStatus(value.statusCode)) {
+        return null
+    }
+    const content = parseBoundedArray(value.data, 200, parseSubscriberFeedAdminView)
+    const meta = parseFeedPagingMeta(value.metadata)
+    if (content === null || meta === null) {
+        return null
+    }
+    return {content, ...meta}
 }
 
 export function parseSubscriberFeedAdminEnvelope(
@@ -1826,25 +2033,6 @@ export function parseSubscriberFeedAdminEnvelope(
 // ---------------------------------------------------------------------------
 // Article feed admin views (tenant scope)
 // ---------------------------------------------------------------------------
-
-function parsePublicCategoryForFeed(value: unknown): PublicCategory | null {
-    if (
-        !isRecord(value) ||
-        !isPositiveSafeInteger(value.id) ||
-        !isBoundedString(value.slug) ||
-        !isBoundedString(value.name) ||
-        !(value.parentId === null || isPositiveSafeInteger(value.parentId))
-    ) {
-        return null
-    }
-
-    return {
-        id: value.id,
-        slug: value.slug,
-        name: value.name,
-        parentId: value.parentId,
-    }
-}
 
 function parseArticleFeedAdminView(value: unknown): ArticleFeedAdminView | null {
     if (
@@ -1872,7 +2060,7 @@ function parseArticleFeedAdminView(value: unknown): ArticleFeedAdminView | null 
     const categories =
         value.categories === undefined
             ? []
-            : parseBoundedArray(value.categories, 50, parsePublicCategoryForFeed)
+            : parseBoundedArray(value.categories, 50, parsePublicCategory)
     if (categoryIds === null || categories === null) {
         return null
     }
@@ -1891,12 +2079,19 @@ function parseArticleFeedAdminView(value: unknown): ArticleFeedAdminView | null 
     }
 }
 
-export function parseArticleFeedAdminListEnvelope(
+/** One page of the article feed admin list with the server-side total (#1233). */
+export function parseArticleFeedAdminPage(
     value: unknown,
-): ApiEnvelope<ArticleFeedAdminView[]> | null {
-    return parseEnvelope(value, (data) =>
-        parseBoundedArray(data, 1000, parseArticleFeedAdminView),
-    )
+): DirectoryListPage<ArticleFeedAdminView> | null {
+    if (!isRecord(value) || !isValidHttpStatus(value.statusCode)) {
+        return null
+    }
+    const content = parseBoundedArray(value.data, 200, parseArticleFeedAdminView)
+    const meta = parseFeedPagingMeta(value.metadata)
+    if (content === null || meta === null) {
+        return null
+    }
+    return {content, ...meta}
 }
 
 export function parseArticleFeedAdminEnvelope(
@@ -2242,8 +2437,13 @@ function parseBillingStats(value: unknown): BillingStats | null {
         !isNonNegativeSafeInteger(value.pastDueSubscriptions) ||
         !isNonNegativeSafeInteger(value.incompleteSubscriptions) ||
         !isNonNegativeSafeInteger(value.totalMemberships) ||
-        !isNonNegativeSafeInteger(value.estimatedMonthlyCents) ||
-        !isBoundedString(value.currency, 3)
+        !Array.isArray(value.monthlyTotals) ||
+        value.monthlyTotals.some(
+            (entry) =>
+                !isRecord(entry) ||
+                !isBoundedString(entry.currency, 3) ||
+                !isNonNegativeSafeInteger(entry.amountCents),
+        )
     ) {
         return null
     }
@@ -2257,8 +2457,10 @@ function parseBillingStats(value: unknown): BillingStats | null {
         pastDueSubscriptions: value.pastDueSubscriptions,
         incompleteSubscriptions: value.incompleteSubscriptions,
         totalMemberships: value.totalMemberships,
-        estimatedMonthlyCents: value.estimatedMonthlyCents,
-        currency: value.currency,
+        monthlyTotals: value.monthlyTotals.map((entry) => ({
+            currency: entry.currency,
+            amountCents: entry.amountCents,
+        })),
     }
 }
 
@@ -2404,6 +2606,7 @@ export function parseDigitalPublication(value: unknown): DigitalPublication | nu
         createdBy: parseNullableUserId(value.createdBy),
         createdAt: value.createdAt,
         updatedAt: value.updatedAt,
+        availableActions: parsePublicationActions(value.availableActions),
     }
 }
 

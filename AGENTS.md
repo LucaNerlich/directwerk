@@ -19,6 +19,7 @@ Mailpit, host `bootRun`, Docker image, Coolify/prod). **Public docs site:** [`di
 [`docs/content-platform-strategy.md`](docs/content-platform-strategy.md),
 [`docs/content-subscriptions-and-entitlements.md`](docs/content-subscriptions-and-entitlements.md),
 [`docs/payment.md`](docs/payment.md),
+[`docs/state-machines.md`](docs/state-machines.md),
 [`docs/patreon-steady-integration.md`](docs/patreon-steady-integration.md),
 [`docs/product-naming.md`](docs/product-naming.md), [`docs/asset-storage.md`](docs/asset-storage.md).
 Manual API tests: [`Directwerk/http/`](Directwerk/http/). Product UIs are `directwerk-admin`,
@@ -72,6 +73,32 @@ docker compose --profile stack up --build
 - Mailpit UI: `http://127.0.0.1:8025`
 - Directwerk admin / example FE: `http://localhost:3001` / `http://localhost:3000`
 - Docs site: `http://localhost:5173` (`pnpm --filter directwerk-docs dev`)
+
+## MCP tooling (Studio content)
+
+**Hosted (preferred):** Streamable HTTP on the API at `{API}/mcp`, authenticated with
+`Authorization: Bearer dwk_…` and tenant `Host` / `X-Tenant-Host`. Studio → Settings → API keys
+shows a copy-paste remote config. OpenCode remote entries should set `oauth: false`.
+
+**Local stdio:** [`packages/mcp-studio`](packages/mcp-studio/README.md) for monorepo developers
+(and filesystem bulk import). The root [`opencode.json`](opencode.json) registers stdio for every
+session. It contains **no secrets**: `{env:DIRECTWERK_API_KEY}` (export in `~/.bashrc`); the
+`bash -ic` wrapper is required because OpenCode's background service keeps its startup environment.
+
+```sh
+pnpm --filter @directwerk/mcp-studio build   # after changing src/
+opencode mcp list                            # must show ✓ directwerk-studio connected
+```
+
+Editing `dist/` does not reload a running server - save the config or reconnect via `/mcps`.
+Bulk import: `import_podcast_manifest` + [`scripts/build-manifest.py`](packages/mcp-studio/scripts/build-manifest.py);
+flow, manifest schema, and backend constraints (64-char slug limit, format required before publish,
+back-dating via publish `publishedAt`, schedule field `scheduledAt`) are documented in the package
+README. Upstream feed sync for the hosted archives: `packages/mcp-studio/scripts/sync-feeds.mjs`
+(config `scripts/feeds.json`, runbook `packages/mcp-studio/docs/feed-sync.md`). It imports only
+missing episodes and is safe to re-run.
+
+Keep MCP tools in lockstep with controller changes, same as Bruno and `http/`.
 
 ## Domain Model (summary)
 

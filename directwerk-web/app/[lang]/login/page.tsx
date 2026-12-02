@@ -66,10 +66,11 @@ function LoginForm() {
             }
 
             try {
-                const tokens = await login(getWebClientTenantHost(), input)
-                // Drop any refresh started under the previous identity before
-                // storing the new session's tokens.
+                // Drop any refresh started under the previous identity before asking the
+                // server for tokens: one landing after the request would write a rotated
+                // cookie for the old session (#1197).
                 invalidatePendingRefresh()
+                const tokens = await login(getWebClientTenantHost(), input)
                 setTokens(tokens)
                 window.location.assign(returnTo)
                 return INITIAL_STATE

@@ -108,6 +108,12 @@ public class AnalyticsQueryService {
             );
         }
 
+        // Platform Umami block is optional in yaml; null means the read path is unavailable
+        // (same as missing credentials) — never NPE on analytics.umamiApiBaseUrl().
+        if (analytics == null) {
+            throw missingCredentials();
+        }
+
         // Prefer an explicit read-API base; otherwise reuse the same host resolution as
         // site-config (tenant override → platform DIRECTWERK_ANALYTICS_UMAMI_HOST_URL).
         String apiBase = analytics.umamiApiBaseUrl().isBlank()
@@ -150,11 +156,11 @@ public class AnalyticsQueryService {
             );
         }
         if (!statsResponse.isSuccessful() || !pageviewsResponse.isSuccessful()) {
-            throw new AnalyticsQueryException(
-                    "UMAMI_UNAVAILABLE",
-                    HttpStatus.BAD_GATEWAY,
-                    "Umami returned an error."
-            );
+            // Keep the upstream statuses: this is the common failure the issue needs to
+            // diagnose (#1078 review).
+            throw unavailable(new IllegalStateException(
+                    "Umami returned HTTP " + statsResponse.status() + " (stats) / "
+                            + pageviewsResponse.status() + " (pageviews)"));
         }
 
         JsonNode stats = parseBody(statsResponse.body());
@@ -171,13 +177,8 @@ public class AnalyticsQueryService {
 
     private String resolveToken(String base, boolean forceRelogin) {
         DirectwerkProperties.Analytics analytics = directwerkConfig.analytics();
-        if (!analytics.hasUmamiApiCredentials()) {
-            throw new AnalyticsQueryException(
-                    "UMAMI_CREDENTIALS_MISSING",
-                    HttpStatus.SERVICE_UNAVAILABLE,
-                    "Umami credentials are missing. Set DIRECTWERK_ANALYTICS_UMAMI_USERNAME and "
-                            + "DIRECTWERK_ANALYTICS_UMAMI_PASSWORD."
-            );
+        if (analytics == null || !analytics.hasUmamiApiCredentials()) {
+            throw missingCredentials();
         }
         CachedToken cached = this.cachedToken;
         if (!forceRelogin
@@ -214,7 +215,7 @@ public class AnalyticsQueryService {
             );
         }
         if (!response.isSuccessful()) {
-            throw unavailable();
+            throw unavailable(new IllegalStateException("Umami returned HTTP " + response.status()));
         }
         JsonNode payload = parseBody(response.body());
         JsonNode token = payload.path("token");
@@ -235,15 +236,28 @@ public class AnalyticsQueryService {
             throw new AnalyticsQueryException(
                     "UMAMI_TIMEOUT",
                     HttpStatus.GATEWAY_TIMEOUT,
-                    "Umami request timed out."
+                    "Umami request timed out.",
+                    ex
             );
         } catch (IOException | RuntimeException ex) {
-            throw unavailable();
+            throw unavailable(ex);
         }
     }
 
-    private static AnalyticsQueryException unavailable() {
-        return new AnalyticsQueryException("UMAMI_UNAVAILABLE", HttpStatus.BAD_GATEWAY, "Umami is unavailable.");
+    private static AnalyticsQueryException missingCredentials() {
+        return new AnalyticsQueryException(
+                "UMAMI_CREDENTIALS_MISSING",
+                HttpStatus.SERVICE_UNAVAILABLE,
+                "Umami credentials are missing. Set DIRECTWERK_ANALYTICS_UMAMI_USERNAME and "
+                        + "DIRECTWERK_ANALYTICS_UMAMI_PASSWORD."
+        );
+    }
+
+    private static AnalyticsQueryException unavailable(Throwable cause) {
+        // Preserve the cause: without it the logs cannot tell timeout, TLS, 5xx and bad payload
+        // apart (#1078).
+        return new AnalyticsQueryException(
+                "UMAMI_UNAVAILABLE", HttpStatus.BAD_GATEWAY, "Umami is unavailable.", cause);
     }
 
     private JsonNode parseBody(String body) {
@@ -359,7 +373,9 @@ public class AnalyticsQueryService {
      * built and closed per request — the dashboard path calls this 2-4 times per query, so it paid
      * a full connect/TLS handshake every time. Keyed by host + resolved address set, so a DNS
      * change rebuilds rather than pinning a stale address. `ponytail:` the map is bounded by the
-     * handful of distinct analytics hosts.
+     * handful of distinct analytics hosts — switch to a size-capped map (and close superseded
+     * clients with a refcount, same as the publish shortcut below) when distinct hosts exceed ~10
+     * or Umami hostnames rotate often enough that unused clients accumulate.
      */
     private static final class PinnedRequestSender implements RequestSender {
 

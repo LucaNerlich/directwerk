@@ -1,6 +1,8 @@
 'use client'
 
-import {useEffect, useState} from 'react'
+import {useEffect, useRef, useState} from 'react'
+
+import {useDictionary} from '@/components/i18n/LocaleProvider'
 
 import {Alert, AlertDescription} from '@directwerk/ui/components/alert'
 import {Button} from '@directwerk/ui/components/button'
@@ -54,8 +56,10 @@ export default function MemberRightsEditor({
     user: TenantUser
     onAuthRequired: () => void
 }): React.JSX.Element {
+    const team = useDictionary().team
     const [matrix, setMatrix] = useState<AccessMatrix>({})
     const [isLoading, setIsLoading] = useState(true)
+    const [loaded, setLoaded] = useState(false)
     const [isSaving, setIsSaving] = useState(false)
     const [errorMessage, setErrorMessage] = useState<string | null>(null)
     const [statusMessage, setStatusMessage] = useState<string | null>(null)
@@ -63,6 +67,13 @@ export default function MemberRightsEditor({
 
     const isEditor = user.roles.includes('EDITOR') && !user.roles.includes('TENANT_ADMIN')
 
+    // TeamClient passes a fresh inline callback each render; keeping it in a ref stops every
+    // parent state change (each search keystroke) from re-fetching and resetting unsaved edits
+    // (#1064).
+    const onAuthRequiredRef = useRef(onAuthRequired)
+    useEffect(() => {
+        onAuthRequiredRef.current = onAuthRequired
+    }, [onAuthRequired])
     useEffect(() => {
         if (!isEditor) {
             setIsLoading(false)
@@ -70,11 +81,13 @@ export default function MemberRightsEditor({
         }
         let active = true
         setIsLoading(true)
+        setLoaded(false)
         setErrorMessage(null)
         listUserRestrictions( user.userId)
             .then((restrictions) => {
                 if (active) {
                     setMatrix(matrixFromRestrictions(restrictions))
+                    setLoaded(true)
                     setIsLoading(false)
                 }
             })
@@ -83,25 +96,25 @@ export default function MemberRightsEditor({
                     return
                 }
                 if (error instanceof Error && error.message === AUTH_REQUIRED) {
-                    onAuthRequired()
+                    onAuthRequiredRef.current()
                     return
                 }
                 setErrorMessage(
-                    error instanceof Error ? error.message : 'Rechte konnten nicht geladen werden.',
+                    error instanceof Error ? error.message : team.rechteKonntenGeladen,
                 )
                 setIsLoading(false)
             })
         return () => {
             active = false
         }
-    }, [isEditor, onAuthRequired, reloadToken, user.userId])
+    }, [isEditor, reloadToken, user.userId])
 
     if (!isEditor) {
         return (
             <p className="text-sm text-muted-foreground" role="note">
                 {user.roles.includes('TENANT_ADMIN')
-                    ? 'Tenant-Admins haben immer Vollzugriff — Einschränkungen greifen nicht.'
-                    : 'Einschränkungen gelten nur für Redakteure.'}
+                    ? team.tenantAdminsImmerVollzugriffEinschraenkungen
+                    : team.einschraenkungenGeltenRedakteure}
             </p>
         )
     }
@@ -129,7 +142,7 @@ export default function MemberRightsEditor({
                 restrictionsFromAccess(matrix),
             )
             setMatrix(matrixFromRestrictions(saved))
-            setStatusMessage('Zugriffsrechte gespeichert.')
+            setStatusMessage(team.zugriffsrechteGespeichert)
         } catch (error) {
             if (error instanceof Error && error.message === AUTH_REQUIRED) {
                 onAuthRequired()
@@ -191,8 +204,8 @@ export default function MemberRightsEditor({
                 </Alert>
             ) : null}
             <div className="flex flex-wrap gap-2">
-                <Button disabled={isSaving} onClick={() => void handleSave()} type="button">
-                    {isSaving ? 'Speichert…' : 'Rechte speichern'}
+                <Button disabled={isSaving || !loaded} onClick={() => void handleSave()} type="button">
+                    {isSaving ? 'Speichert…' : team.rechteSpeichern}
                 </Button>
                 <Button
                     disabled={isSaving}

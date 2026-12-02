@@ -14,6 +14,8 @@ import de.pnnit.directwerk.modules.core.service.MembershipPermissionService;
 import de.pnnit.directwerk.modules.core.service.TenantBrandingService;
 import de.pnnit.directwerk.modules.core.service.TenantDomainService;
 import de.pnnit.directwerk.modules.core.service.TenantInvitationService;
+import de.pnnit.directwerk.modules.core.service.TenantManagementService;
+import de.pnnit.directwerk.modules.core.service.TenantManagementService.TenantDetailView;
 import de.pnnit.directwerk.modules.core.service.TenantMembershipManagementService;
 import de.pnnit.directwerk.modules.core.service.TenantUserQueryService;
 import de.pnnit.directwerk.modules.core.service.TenantUserQueryService.TenantUserPage;
@@ -51,6 +53,7 @@ public class TenantAdminController {
     private final TenantBrandingService tenantBrandingService;
     private final TenantDomainService tenantDomainService;
     private final TenantInvitationService tenantInvitationService;
+    private final TenantManagementService tenantManagementService;
     private final TenantUserQueryService tenantUserQueryService;
     private final TenantMembershipManagementService tenantMembershipManagementService;
     private final MembershipPermissionService membershipPermissionService;
@@ -60,6 +63,7 @@ public class TenantAdminController {
             TenantBrandingService tenantBrandingService,
             TenantDomainService tenantDomainService,
             TenantInvitationService tenantInvitationService,
+            TenantManagementService tenantManagementService,
             TenantUserQueryService tenantUserQueryService,
             TenantMembershipManagementService tenantMembershipManagementService,
             MembershipPermissionService membershipPermissionService,
@@ -68,10 +72,36 @@ public class TenantAdminController {
         this.tenantBrandingService = tenantBrandingService;
         this.tenantDomainService = tenantDomainService;
         this.tenantInvitationService = tenantInvitationService;
+        this.tenantManagementService = tenantManagementService;
         this.tenantUserQueryService = tenantUserQueryService;
         this.tenantMembershipManagementService = tenantMembershipManagementService;
         this.membershipPermissionService = membershipPermissionService;
         this.invitationResponseMapper = invitationResponseMapper;
+    }
+
+    /**
+     * Podcast-directory contact email used in generated RSS/iTunes owner tags.
+     */
+    @GetMapping("/contact-email")
+    ResponseEntity<Response<ContactEmailView>> getContactEmail() {
+        TenantDetailView tenant = tenantManagementService.getTenant(TenantContext.requireTenantId());
+        return ResponseEntity.ok(Response.ok(new ContactEmailView(tenant.contactEmail())));
+    }
+
+    /**
+     * Sets the podcast contact email (required). Changing the value marks podcast RSS
+     * snapshots stale. Blank/null is rejected — owner tags always have an address once set
+     * via this tenant-admin endpoint.
+     */
+    @PutMapping("/contact-email")
+    ResponseEntity<Response<ContactEmailView>> updateContactEmail(
+            @Valid @RequestBody ContactEmailUpdateRequest request
+    ) {
+        TenantDetailView tenant = tenantManagementService.updateContactEmail(
+                TenantContext.requireTenantId(),
+                request.contactEmail()
+        );
+        return ResponseEntity.ok(Response.ok(new ContactEmailView(tenant.contactEmail())));
     }
 
     /**
@@ -305,15 +335,25 @@ public class TenantAdminController {
         );
     }
 
+    public record ContactEmailUpdateRequest(
+            @NotBlank @Email @Size(max = 255) String contactEmail
+    ) {
+    }
+
+    public record ContactEmailView(String contactEmail) {
+    }
+
     public record BrandingUpdateRequest(
             @Size(max = 255) String siteTitle,
             @Pattern(regexp = "^\\s*$|^#[0-9A-Fa-f]{6}$") String primaryColor,
             @Pattern(regexp = "^\\s*$|^#[0-9A-Fa-f]{6}$") String secondaryColor,
             String logoUrl,
             String faviconUrl,
-            // Null leaves the stored value untouched; blank/empty is rejected (fields are required when set).
-            @Pattern(regexp = "^[a-zA-Z0-9-]{8,64}$") String umamiWebsiteId,
-            @Pattern(regexp = "^https://[^/\\s?#@]+/?$") String umamiHostUrl
+            // Null leaves the stored value untouched; blank/whitespace clears. Non-blank must be
+            // 8–64 chars of [a-zA-Z0-9-] (covers numeric ids and real Umami website UUIDs).
+            // Website id alone is valid (platform Umami host fallback); host without id is rejected.
+            @Pattern(regexp = "^\\s*$|^[a-zA-Z0-9-]{8,64}$") String umamiWebsiteId,
+            @Pattern(regexp = "^\\s*$|^https://[^/\\s?#@]+/?$") String umamiHostUrl
     ) {
     }
 

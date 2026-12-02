@@ -16,11 +16,13 @@ const listSeriesMock = vi.fn()
 const getBillingDashboardMock = vi.fn()
 const getUmamiStatsMock = vi.fn()
 
-vi.mock('@/lib/api/writeApi', () => ({
-    listArticles: (...args: unknown[]) => listArticlesMock(...args),
+vi.mock('@/lib/api/listAllArticles', () => ({
+    listAllArticles: (...args: unknown[]) => listArticlesMock(...args),
+}))
+vi.mock('@/lib/api/listAllEpisodes', () => ({
+    listAllEpisodes: (...args: unknown[]) => listEpisodesMock(...args),
 }))
 vi.mock('@/lib/api/podcastApi', () => ({
-    listEpisodes: (...args: unknown[]) => listEpisodesMock(...args),
     listSeries: (...args: unknown[]) => listSeriesMock(...args),
 }))
 vi.mock('@/lib/api/subscriptionApi', () => ({
@@ -51,8 +53,7 @@ function billingDashboard() {
             pastDueSubscriptions: 0,
             incompleteSubscriptions: 0,
             totalMemberships: 5,
-            estimatedMonthlyCents: 1980,
-            currency: 'EUR',
+            monthlyTotals: [{ currency: 'EUR', amountCents: 1980 }],
         },
         memberships: [],
     }
@@ -220,7 +221,7 @@ describe('AnalyticsDashboardClient', () => {
         listArticlesMock.mockResolvedValue([])
         listEpisodesMock.mockResolvedValue([])
         listSeriesMock.mockResolvedValue([])
-        getBillingDashboardMock.mockRejectedValue(new Error('Forbidden'))
+        getBillingDashboardMock.mockRejectedValue(Object.assign(new Error('Forbidden'), {status: 403}))
 
         renderWithLocale(
             <AnalyticsDashboardClient
@@ -236,5 +237,50 @@ describe('AnalyticsDashboardClient', () => {
                 screen.getByText('Abo-Kennzahlen sind nur für Tenant-Admins sichtbar.'),
             ).toBeInTheDocument(),
         )
+    })
+
+    it('keeps a billing failure retryable instead of blaming permissions', async () => {
+        listArticlesMock.mockResolvedValue([])
+        listEpisodesMock.mockResolvedValue([])
+        listSeriesMock.mockResolvedValue([])
+        // Persistent until the retry: a once-rejection can be consumed by the
+        // double-invoked mount effect in CI before the card is asserted.
+        getBillingDashboardMock.mockRejectedValue(Object.assign(new Error('boom'), {status: 500}))
+
+        renderWithLocale(
+            <AnalyticsDashboardClient
+                analytics={null}
+                analyticsModuleEnabled={false}
+                desks={['WRITE']}
+                subscriptionEnabled={true}
+            />,
+        )
+
+        expect(
+            await screen.findByText('Abo-Kennzahlen konnten nicht geladen werden.'),
+        ).toBeInTheDocument()
+        expect(
+            screen.queryByText('Abo-Kennzahlen sind nur für Tenant-Admins sichtbar.'),
+        ).not.toBeInTheDocument()
+        getBillingDashboardMock.mockResolvedValue(billingDashboard())
+        screen.getByRole('button', {name: /Erneut/}).click()
+
+        expect(await screen.findByText('Aktive Mitgliedschaften')).toBeInTheDocument()
+    })
+
+    it('loads billing for a subscription-only tenant without content desks', async () => {
+        getBillingDashboardMock.mockResolvedValue(billingDashboard())
+
+        renderWithLocale(
+            <AnalyticsDashboardClient
+                analytics={null}
+                analyticsModuleEnabled={false}
+                desks={[]}
+                subscriptionEnabled={true}
+            />,
+        )
+
+        expect(await screen.findByText('Aktive Mitgliedschaften')).toBeInTheDocument()
+        expect(getBillingDashboardMock).toHaveBeenCalled()
     })
 })

@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import {usePathname} from 'next/navigation'
 import {useSyncExternalStore} from 'react'
 
 import PageHeader from '@directwerk/ui/components/page-header'
@@ -12,15 +13,15 @@ import ContentMetaLine from '@/components/ContentMetaLine'
 import DetailShell, {DetailLockedPanel} from '@/components/DetailShell'
 import EpisodeAudioPlayer from '@/components/EpisodeAudioPlayer'
 import {listMyEpisodes} from '@/lib/api/client'
-import {sanitizeContentHtml} from '@/lib/sanitizeContentHtml'
+import {playerTrackFromEpisode} from '@/lib/player/playerTrack'
+import {renderContentHtml} from '@/lib/renderContentHtml'
+import {loginHref} from '@/lib/auth/loginHref'
 import {
     getAccessToken,
     subscribeToTokenStore,
 } from '@/lib/auth/tokenStore'
 import {fetchPublicEpisodeBySlug} from '@/lib/catalog/episodeDetail'
 import {useEntitledDetail} from '@/lib/catalog/useEntitledDetail'
-import {findUnlockProduct, unlockHref} from '@/lib/catalog/unlock'
-import {usePublicProducts} from '@/lib/catalog/usePublicProducts'
 import type {PublicEpisode} from '@directwerk/api/types'
 import {formatDuration} from '@/lib/format/content'
 import {formatPublishedAt} from '@/lib/format/dateTime'
@@ -45,6 +46,7 @@ export default function EpisodeDetailClient({
     initialPublicEpisode?: PublicEpisode | null
 }): React.JSX.Element {
     const lang = useLocale()
+    const pathname = usePathname()
     const {catalog, common, format} = useDictionary()
     const messages = {
         emptySlug: catalog.episodeNotFound,
@@ -58,18 +60,19 @@ export default function EpisodeDetailClient({
         readTokenServer,
     )
     const isAuthenticated = accessToken !== null
-    const products = usePublicProducts()
-    const unlockTarget = unlockHref(findUnlockProduct(products), lang)
     const {item: episode, status, errorMessage, retry} = useEntitledDetail<PublicEpisode>({
         slug,
         initial: initialPublicEpisode,
         isAuthenticated,
         tenantHost,
         loadPublic: () => fetchPublicEpisodeBySlug(slug),
-        // Entitled metadata is still list-only (`GET /me/episodes`); stream is
-        // by-slug. Prefer list find until a me-by-slug metadata endpoint lands.
+        // Entitled metadata is still list-only (`GET /me/episodes`); stream is by-slug.
+        // `/me/episodes` omits unentitled PAID episodes, so a logged-in visitor without the
+        // tier must fall back to the public payload and keep the locked panel (#1021).
         loadEntitled: async () =>
-            (await listMyEpisodes()).find((item) => item.slug === slug) ?? null,
+            (await listMyEpisodes()).find((item) => item.slug === slug) ??
+            initialPublicEpisode ??
+            fetchPublicEpisodeBySlug(slug),
         messages,
     })
 
@@ -77,6 +80,16 @@ export default function EpisodeDetailClient({
         episode !== null
             ? `${episode.episodeNumber !== null ? `#${episode.episodeNumber} ` : ''}${episode.title}`
             : ''
+    const playerTrack =
+        episode !== null
+            ? playerTrackFromEpisode(
+                  episode,
+                  localizedPath(
+                      lang,
+                      `/episodes/${encodeURIComponent(episode.slug)}`,
+                  ),
+              )
+            : null
     const isLocked = episode !== null && episode.audioCdnUrl === null
     const hasEmptySlug = slug.length === 0
 
@@ -104,7 +117,6 @@ export default function EpisodeDetailClient({
                       }
                     : null
             }
-            unlockHref={unlockTarget}
         >
             {episode !== null ? (
                 <article className="max-w-3xl space-y-6">
@@ -148,19 +160,8 @@ export default function EpisodeDetailClient({
                     </div>
                     <section className="flex flex-col gap-3 rounded-xl border bg-card p-5">
                         <SectionHeader title={common.player} />
-                        {episode.audioCdnUrl !== null ? (
-                            <EpisodeAudioPlayer
-                                track={{
-                                    slug: episode.slug,
-                                    title,
-                                    audioUrl: episode.audioCdnUrl,
-                                    coverImageUrl: episode.coverImageUrl,
-                                    href: localizedPath(
-                                        lang,
-                                        `/episodes/${episode.slug}`,
-                                    ),
-                                }}
-                            />
+                        {playerTrack !== null ? (
+                            <EpisodeAudioPlayer track={playerTrack} />
                         ) : episode.accessPolicy === 'PAID' ? (
                             <DetailLockedPanel
                                 title={catalog.lockedEpisodeTitle}
@@ -170,7 +171,7 @@ export default function EpisodeDetailClient({
                                     ) : (
                                         <>
                                             {catalog.lockedEpisodeDescGuestBefore}
-                                            <Link href={localizedPath(lang, '/login')}>
+                                            <Link href={loginHref(lang, pathname)}>
                                                 {catalog.lockedEpisodeLoginLink}
                                             </Link>
                                             {catalog.lockedEpisodeDescGuestAfter}
@@ -178,7 +179,6 @@ export default function EpisodeDetailClient({
                                     )
                                 }
                                 isAuthenticated={isAuthenticated}
-                                unlockHref={unlockTarget}
                             />
                         ) : (
                             <p className="text-sm text-muted-foreground">
@@ -190,10 +190,9 @@ export default function EpisodeDetailClient({
                     {episode.description !== null && episode.description.length > 0 ? (
                         <div
                             className="content-prose"
-                            // Defense-in-depth: the API sanitizes on write, but
-                            // stored HTML is re-sanitized here so a compromised
-                            // or bypassed record cannot XSS the public site.
-                            dangerouslySetInnerHTML={{__html: sanitizeContentHtml(episode.description)}}
+                            // TipTap stores HTML; MCP/Markdown may store CommonMark.
+                            // renderContentHtml converts when needed, then sanitizes.
+                            dangerouslySetInnerHTML={{__html: renderContentHtml(episode.description)}}
                         />
                     ) : null}
                 </article>

@@ -2,6 +2,42 @@
 ### Prerequisites: 02-oauth2.http (tenantAAccessToken)
 ### Accept invite via 03-auth.http using inviteToken
 
+### @name getContactEmail
+GET {{baseUrl}}/api/v1/tenant/contact-email
+Host: {{tenantAHost}}
+Authorization: Bearer {{tenantAAccessToken}}
+Accept: application/json
+
+> {%
+    client.test("Get contact email", function() {
+        client.assert(response.status === 200, "Expected 200");
+        client.assert(response.body.data.hasOwnProperty("contactEmail"), "Expected contactEmail");
+    });
+%}
+
+###
+
+### @name updateContactEmail
+PUT {{baseUrl}}/api/v1/tenant/contact-email
+Host: {{tenantAHost}}
+Authorization: Bearer {{tenantAAccessToken}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "contactEmail": "podcast@alpha-show.local"
+}
+
+> {%
+    client.test("Update contact email", function() {
+        client.assert(response.status === 200, "Expected 200");
+        client.assert(response.body.data.contactEmail === "podcast@alpha-show.local",
+            "Expected normalized contact email");
+    });
+%}
+
+###
+
 ### @name getBranding
 GET {{baseUrl}}/api/v1/tenant/branding
 Host: {{tenantAHost}}
@@ -32,7 +68,7 @@ Accept: application/json
   "secondaryColor": "#445566",
   "logoUrl": "https://cdn.example.com/alpha-a/logo.png",
   "faviconUrl": "https://cdn.example.com/alpha-a/favicon.ico",
-  "umamiWebsiteId": "12345678-abcd-abcd-abcd-abcdefabcdef",
+  "umamiWebsiteId": "16515bf8-1283-4a9a-9747-1b6ed4ab5b8a",
   "umamiHostUrl": "https://umami.example.com"
 }
 
@@ -42,7 +78,7 @@ Accept: application/json
         client.assert(response.body.data.primaryColor === "#112233", "Expected primary color");
         client.assert(response.body.data.secondaryColor === "#445566", "Expected secondary color");
         client.assert(response.body.data.faviconUrl === "https://cdn.example.com/alpha-a/favicon.ico", "Expected faviconUrl");
-        client.assert(response.body.data.umamiWebsiteId === "12345678-abcd-abcd-abcd-abcdefabcdef", "Expected umamiWebsiteId");
+        client.assert(response.body.data.umamiWebsiteId === "16515bf8-1283-4a9a-9747-1b6ed4ab5b8a", "Expected umamiWebsiteId");
         client.assert(response.body.data.umamiHostUrl === "https://umami.example.com", "Expected umamiHostUrl");
     });
 %}
@@ -68,8 +104,8 @@ Accept: application/json
 
 ###
 
-### @name updateBrandingRejectsBlankUmami
-# umamiWebsiteId and umamiHostUrl cannot be cleared with blank strings (400 VALIDATION_ERROR).
+### @name updateBrandingClearsBlankUmami
+# Blank umamiWebsiteId + umamiHostUrl clear analytics config.
 PUT {{baseUrl}}/api/v1/tenant/branding
 Host: {{tenantAHost}}
 Authorization: Bearer {{tenantAAccessToken}}
@@ -82,7 +118,57 @@ Accept: application/json
 }
 
 > {%
-    client.test("Reject blank Umami branding fields", function() {
+    client.test("Clear blank Umami branding fields", function() {
+        client.assert(response.status === 200, "Expected 200");
+        client.assert(response.body.data.umamiWebsiteId === null, "Expected umamiWebsiteId cleared");
+        client.assert(response.body.data.umamiHostUrl === null, "Expected umamiHostUrl cleared");
+    });
+%}
+
+###
+
+### @name updateBrandingUuidWithoutHost
+# Studio payload shape: UUID website id with blank host (platform default origin).
+PUT {{baseUrl}}/api/v1/tenant/branding
+Host: {{tenantAHost}}
+Authorization: Bearer {{tenantAAccessToken}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "siteTitle": "Meine Sendung",
+  "primaryColor": "#112233",
+  "secondaryColor": null,
+  "logoUrl": null,
+  "faviconUrl": null,
+  "umamiWebsiteId": "16515bf8-1283-4a9a-9747-1b6ed4ab5b8a",
+  "umamiHostUrl": ""
+}
+
+> {%
+    client.test("Accept Umami UUID without host override", function() {
+        client.assert(response.status === 200, "Expected 200");
+        client.assert(response.body.data.umamiWebsiteId === "16515bf8-1283-4a9a-9747-1b6ed4ab5b8a", "Expected umamiWebsiteId");
+        client.assert(response.body.data.umamiHostUrl === null, "Expected umamiHostUrl cleared to platform default");
+    });
+%}
+
+###
+
+### @name updateContactEmailRejectsBlank
+# Podcast contact email is required — blank/null returns 400 VALIDATION_ERROR.
+PUT {{baseUrl}}/api/v1/tenant/contact-email
+Host: {{tenantAHost}}
+Authorization: Bearer {{tenantAAccessToken}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "contactEmail": ""
+}
+
+> {%
+    client.test("Reject blank contact email", function() {
         client.assert(response.status === 400, "Expected 400");
         client.assert(response.body.errors[0].code === "VALIDATION_ERROR", "Expected VALIDATION_ERROR");
     });
@@ -404,5 +490,164 @@ Accept: application/json
 > {%
     client.test("Put episode content email template", function() {
         client.assert(response.status === 200 || response.status === 403, "Expected 200 or 403");
+    });
+%}
+
+###
+
+### @name listTenantApiKeys
+GET {{baseUrl}}/api/v1/tenant/api-keys
+Host: {{tenantAHost}}
+Authorization: Bearer {{tenantAAccessToken}}
+Accept: application/json
+
+> {%
+    client.test("List tenant API keys", function() {
+        client.assert(response.status === 200, "Expected 200");
+        client.assert(Array.isArray(response.body.data), "Expected data array");
+    });
+%}
+
+###
+
+### @name createTenantApiKey
+POST {{baseUrl}}/api/v1/tenant/api-keys
+Host: {{tenantAHost}}
+Authorization: Bearer {{tenantAAccessToken}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "name": "Cursor MCP",
+  "scopes": ["content:read", "content:write"]
+}
+
+> {%
+    client.test("Create tenant API key", function() {
+        client.assert(response.status === 201, "Expected 201");
+        client.assert(response.body.data.secret && response.body.data.secret.indexOf("dwk_") === 0, "Expected dwk_ secret");
+        client.global.set("tenantApiKeyId", response.body.data.id);
+        client.global.set("tenantApiKeySecret", response.body.data.secret);
+    });
+%}
+
+###
+
+### @name contentGetWithTenantApiKey
+GET {{baseUrl}}/api/v1/articles
+Host: {{tenantAHost}}
+Authorization: Bearer {{tenantApiKeySecret}}
+Accept: application/json
+
+> {%
+    client.test("API key can list articles", function() {
+        client.assert(response.status === 200, "Expected 200");
+    });
+%}
+
+###
+
+### @name denyTenantPathWithTenantApiKey
+GET {{baseUrl}}/api/v1/tenant/users
+Host: {{tenantAHost}}
+Authorization: Bearer {{tenantApiKeySecret}}
+Accept: application/json
+
+> {%
+    client.test("API key cannot hit tenant admin surface", function() {
+        client.assert(response.status === 401 || response.status === 403, "Expected 401 or 403");
+    });
+%}
+
+###
+
+### @name mcpInitialize
+POST {{baseUrl}}/mcp
+Host: {{tenantAHost}}
+Authorization: Bearer {{tenantApiKeySecret}}
+Content-Type: application/json
+Accept: application/json, text/event-stream
+
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "initialize",
+  "params": {
+    "protocolVersion": "2025-03-26",
+    "capabilities": {},
+    "clientInfo": { "name": "http-client", "version": "0.0.1" }
+  }
+}
+
+> {%
+    client.test("MCP initialize", function() {
+        client.assert(response.status === 200, "Expected 200");
+        client.assert(response.body.result.serverInfo.name === "directwerk-studio", "Expected server name");
+    });
+%}
+
+###
+
+### @name mcpToolsList
+POST {{baseUrl}}/mcp
+Host: {{tenantAHost}}
+Authorization: Bearer {{tenantApiKeySecret}}
+Content-Type: application/json
+Accept: application/json, text/event-stream
+
+{
+  "jsonrpc": "2.0",
+  "id": 2,
+  "method": "tools/list",
+  "params": {}
+}
+
+> {%
+    client.test("MCP tools/list", function() {
+        client.assert(response.status === 200, "Expected 200");
+        client.assert(Array.isArray(response.body.result.tools), "Expected tools array");
+        client.assert(response.body.result.tools.length >= 40, "Expected hosted tool catalog");
+    });
+%}
+
+###
+
+### @name mcpToolsCallListArticles
+POST {{baseUrl}}/mcp
+Host: {{tenantAHost}}
+Authorization: Bearer {{tenantApiKeySecret}}
+Content-Type: application/json
+Accept: application/json, text/event-stream
+
+{
+  "jsonrpc": "2.0",
+  "id": 3,
+  "method": "tools/call",
+  "params": {
+    "name": "list_articles",
+    "arguments": {}
+  }
+}
+
+> {%
+    client.test("MCP tools/call list_articles", function() {
+        client.assert(response.status === 200, "Expected 200");
+        client.assert(response.body.result != null, "Expected result");
+        client.assert(response.body.result.isError !== true, "Expected non-error tool result");
+    });
+%}
+
+###
+
+### @name revokeTenantApiKey
+DELETE {{baseUrl}}/api/v1/tenant/api-keys/{{tenantApiKeyId}}
+Host: {{tenantAHost}}
+Authorization: Bearer {{tenantAAccessToken}}
+Accept: application/json
+
+> {%
+    client.test("Revoke tenant API key", function() {
+        client.assert(response.status === 200, "Expected 200");
+        client.assert(response.body.data.revokedAt != null, "Expected revokedAt");
     });
 %}

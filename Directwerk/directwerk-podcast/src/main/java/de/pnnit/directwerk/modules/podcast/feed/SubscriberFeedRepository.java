@@ -3,6 +3,7 @@ package de.pnnit.directwerk.modules.podcast.feed;
 import jakarta.persistence.LockModeType;
 import java.util.List;
 import java.util.Optional;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
@@ -32,6 +33,12 @@ public interface SubscriberFeedRepository extends JpaRepository<SubscriberFeed, 
 
     @EntityGraph(attributePaths = {"tenant", "user", "formats"})
     List<SubscriberFeed> findByTenantIdOrderByIdAsc(Long tenantId);
+
+    /** One page of the admin feed list (#1233): the tenant's feed count grows with subscribers. */
+    @EntityGraph(attributePaths = {"tenant", "user", "formats"})
+    List<SubscriberFeed> findByTenantIdOrderByIdAsc(Long tenantId, Pageable pageable);
+
+    long countByTenantId(Long tenantId);
 
     boolean existsByFeedTokenHash(String feedTokenHash);
 

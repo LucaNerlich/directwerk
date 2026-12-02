@@ -17,17 +17,17 @@ import {
 import {listNewsletterLists} from '@/lib/api/newsletterListsApi'
 import {getMediaPreviewUrl} from '@/lib/api/mediaApi'
 import {useDeskAccess} from '@/lib/rbac/useDeskAccess'
+import {listAllArticles} from '@/lib/api/listAllArticles'
 import {
     createArticle,
     getArticle,
-    listArticles,
     updateArticle,
 } from '@/lib/api/writeApi'
 import type {ArticleDetail, CategorySummary, NewsletterListSummary} from '@directwerk/api/types'
 import {useCoverImageUpload} from '@/lib/media/useCoverImageUpload'
 import {usePublicationEditorFields} from '@/lib/publication/usePublicationEditorFields'
 import {usePublicationEditorWorkflow} from '@/lib/publication/usePublicationEditorWorkflow'
-import {isSlugTaken} from '@/lib/publication/slugAvailability'
+import {isSlugTaken, toSlugEntries, type SlugEntry} from '@/lib/publication/slugAvailability'
 import {useContentNotifyPreview} from '@/lib/publication/useContentNotifyPreview'
 import {useDefaultNotifySubscribers} from '@/lib/publication/useDefaultNotifySubscribers'
 import {useSiteConfig} from '@/lib/site/SiteConfigProvider'
@@ -56,7 +56,7 @@ export function useArticleContentEditor(
     const config = useSiteConfig()
     const showNotify = config.emailNotifyAvailable === true
     const [article, setArticle] = useState<ArticleDetail | null>(null)
-    const [allArticles, setAllArticles] = useState<ArticleDetail[]>([])
+    const [slugIndex, setSlugIndex] = useState<SlugEntry[]>([])
     const [title, setTitle] = useState('')
     const [slug, setSlug] = useState('')
     const [body, setBody] = useState('')
@@ -185,9 +185,19 @@ export function useArticleContentEditor(
         if (articleId === undefined) {
             const created = await createArticle(payload)
             setArticle(created)
-            setAllArticles((current) => [...current, created])
-            routerRef.current.replace(localize(descriptor.paths.editor(created.id)))
-            return created
+            setSlugIndex((current) => [
+                ...current,
+                {id: created.id, slug: created.slug},
+            ])
+            // Relation persistence exists only on the update path before this fix, so a new
+            // article silently dropped its selected newsletter lists (#1018). Navigation must
+            // happen even when that follow-up fails: the article exists, and staying on /new
+            // would create a second one on the next save (#1018 review).
+            try {
+                return await persistTags(created)
+            } finally {
+                routerRef.current.replace(localize(descriptor.paths.editor(created.id)))
+            }
         }
 
         const updated = await updateArticle(articleId, {
@@ -196,8 +206,12 @@ export function useArticleContentEditor(
         })
         const withTags = await persistTags(updated)
         setArticle(withTags)
-        setAllArticles((current) =>
-            current.map((item) => (item.id === withTags.id ? withTags : item)),
+        setSlugIndex((current) =>
+            current.map((item) =>
+                item.id === withTags.id
+                    ? {id: withTags.id, slug: withTags.slug}
+                    : item,
+            ),
         )
         return withTags
     }, [
@@ -244,9 +258,23 @@ export function useArticleContentEditor(
         persistTags,
         saveImpl,
         onWorkflowComplete: (next) => {
+            // Rehydrate form fields so discard-draft / over-publish don't leave
+            // stale local draft text that would re-stage on the next save.
             setArticle(next)
+            setTitle(next.title)
+            setSlug(next.slug)
+            setBody(next.body ?? '')
+            setExcerpt(next.excerpt ?? '')
+            setSeoDescription(next.seoDescription ?? '')
+            setAccessPolicy(next.accessPolicy)
+            setHeroAssetId(next.heroAssetId)
+            setRequiredLevelSortOrder(next.requiredLevelSortOrder)
             applyPublicationSchedule(next.scheduledAt)
             applyPublicationPublishedAt(next.publishedAt)
+            setSelectedCategoryIds(new Set(next.categories.map((tag) => tag.id)))
+            setSelectedNewsletterListIds(
+                new Set(next.newsletterLists.map((tag) => tag.id)),
+            )
         },
         autosaveBlocked: heroUpload.isUploading,
         authRedirect,
@@ -255,20 +283,31 @@ export function useArticleContentEditor(
     useEffect(() => {
         mountedRef.current = true
         let active = true
+        let idleHandle: number | undefined
+        let timeoutHandle: ReturnType<typeof setTimeout> | undefined
 
-        async function loadSlugIndex(): Promise<void> {
-            const loaded = await listArticles()
-            if (active) {
-                setAllArticles(loaded)
-            }
+        // Slug uniqueness only needs {id,slug}. Defer after first paint so
+        // TipTap / media chrome are not contended by the full list download.
+        const loadSlugIndex = (): void => {
+            void listAllArticles()
+                .then((loaded) => {
+                    if (active) {
+                        setSlugIndex(toSlugEntries(loaded))
+                    }
+                })
+                .catch((error: unknown) => {
+                    if (!active) {
+                        return
+                    }
+                    authRedirect(error)
+                })
         }
 
-        void loadSlugIndex().catch((error: unknown) => {
-            if (!active) {
-                return
-            }
-            authRedirect(error)
-        })
+        if (typeof requestIdleCallback === 'function') {
+            idleHandle = requestIdleCallback(() => loadSlugIndex(), {timeout: 1500})
+        } else {
+            timeoutHandle = setTimeout(loadSlugIndex, 0)
+        }
 
         if (articleId === undefined) {
             Promise.all([
@@ -300,6 +339,12 @@ export function useArticleContentEditor(
             return () => {
                 active = false
                 mountedRef.current = false
+                if (idleHandle !== undefined && typeof cancelIdleCallback === 'function') {
+                    cancelIdleCallback(idleHandle)
+                }
+                if (timeoutHandle !== undefined) {
+                    clearTimeout(timeoutHandle)
+                }
             }
         }
 
@@ -357,6 +402,12 @@ export function useArticleContentEditor(
         return () => {
             active = false
             mountedRef.current = false
+            if (idleHandle !== undefined && typeof cancelIdleCallback === 'function') {
+                cancelIdleCallback(idleHandle)
+            }
+            if (timeoutHandle !== undefined) {
+                clearTimeout(timeoutHandle)
+            }
         }
     }, [articleId, authRedirect, setWorkflowError, showNotify])
 
@@ -400,8 +451,8 @@ export function useArticleContentEditor(
     )
 
     const slugTaken = useCallback(
-        (candidate: string) => isSlugTaken(allArticles, candidate, articleId),
-        [allArticles, articleId],
+        (candidate: string) => isSlugTaken(slugIndex, candidate, articleId),
+        [slugIndex, articleId],
     )
     /** Saving and hero uploads share one busy flag so a manual save cannot
      * persist the article while the hero image is still uploading. */
@@ -468,9 +519,17 @@ export function useArticleContentEditor(
         notifyAudienceHint,
         notifyPreview,
         onRetryNotify: () => {
+            // A successful retry replaces the banner with the sent job preview.
+            setWorkflowError(null)
             void retryNotify()
                 .then(() => refreshNotifyPreview())
-                .catch(() => undefined)
+                .catch((error: unknown) =>
+                    setWorkflowError(
+                        error instanceof Error
+                            ? error.message
+                            : 'Benachrichtigung fehlgeschlagen.'
+                    )
+                )
         },
         isRetryingNotify,
         previewImageUrl: heroPreviewUrl,
@@ -518,6 +577,7 @@ export function useArticleContentEditor(
                 readOnly={readOnly}
                 isSaving={isSaving}
                 isHeroUploading={heroUpload.isUploading}
+                heroLimits={heroUpload.limits}
                 heroUploadProgress={heroUpload.uploadProgress}
                 showNotify={showNotify}
                 notifySubscribers={notifySubscribers}

@@ -45,20 +45,33 @@ class RequestScopeSecurityConsistencyTest {
     }
 
     @Test
-    void tenantAdminContentBasesDemandTenantAdminInBothTaxonomies() {
+    void hostedMcpEndpointIsEditorContent() {
+        for (String path : List.of("/mcp", "/mcp/")) {
+            assertThat(RequestScope.of(path)).isEqualTo(RequestScope.EDITOR_CONTENT);
+            assertThat(decisionFor(path)).isEqualTo(SecurityConfig.ApiAccess.EDITOR_OR_TENANT_ADMIN);
+        }
+    }
+
+    @Test
+    void taxonomyBasesAreEditorScopedForMembershipAndKeepTheContentApiKeyJwtRule() {
         for (String base : RequestScope.tenantAdminContentBases()) {
             for (String path : List.of(base, base + "/7")) {
                 assertThat(RequestScope.of(path))
                         .as("scope of %s", path)
-                        .isEqualTo(RequestScope.TENANT_ADMIN_AREA);
+                        .isEqualTo(RequestScope.EDITOR_CONTENT);
+                // Deliberate: JWT matcher admits EDITOR / API_KEY_CONTENT_WRITE so opaque
+                // content keys can manage taxonomy; the membership re-check now also admits
+                // human EDITORs, matching the controllers' GETs.
                 assertThat(decisionFor(path))
                         .as("SecurityConfig decision for %s", path)
-                        .isEqualTo(SecurityConfig.ApiAccess.TENANT_ADMIN);
+                        .isEqualTo(SecurityConfig.ApiAccess.TENANT_ADMIN_OR_CONTENT_API_KEY);
             }
         }
         assertThat(RequestScope.of("/api/v1/tenant/subscribers"))
                 .isEqualTo(RequestScope.TENANT_ADMIN_AREA);
         assertThat(decisionFor("/api/v1/tenant/subscribers"))
+                .isEqualTo(SecurityConfig.ApiAccess.TENANT_ADMIN);
+        assertThat(decisionFor("/api/v1/tenant/api-keys"))
                 .isEqualTo(SecurityConfig.ApiAccess.TENANT_ADMIN);
     }
 

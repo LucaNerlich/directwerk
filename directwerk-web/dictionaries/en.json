@@ -23,6 +23,8 @@
     "navigation": "Navigation",
     "menuOpen": "Open menu",
     "skipToContent": "Skip to content",
+    "themeToDark": "Switch to dark mode",
+    "themeToLight": "Switch to light mode",
     "myAccount": "My account",
     "newsletter": "Newsletter",
     "podcast": "Podcast",
@@ -34,6 +36,16 @@
     "toAccount": "Go to account",
     "toHome": "Back to home",
     "viewPlans": "View plans"
+  },
+  "search": {
+    "open": "Search",
+    "close": "Close search",
+    "placeholder": "Titles, topics, pages",
+    "hint": "Type to search",
+    "empty": "No matches",
+    "loading": "Loading the index",
+    "error": "Search is unavailable",
+    "locked": "Subscription required"
   },
   "common": {
     "activate": "Enable",
@@ -149,7 +161,12 @@
     "resetToLogin": "Back to sign in",
     "resetTokenLabel": "Reset token",
     "tokenLabel": "Invitation token",
-    "tokenRequired": "Please enter the token."
+    "tokenRequired": "Please enter the token.",
+    "verifyInvalid": "This confirmation link is invalid or expired. Please request a new confirmation email.",
+    "verifyMissingToken": "This link has no confirmation token. Open the link from the email again.",
+    "verifyPending": "Confirming your email address…",
+    "verifySuccess": "Email address confirmed. You can sign in now.",
+    "verifyTitle": "Confirm email"
   },
   "errors": {
     "articlesAuthRequired": "Session expired — sign in again to read unlocked articles.",
@@ -311,7 +328,19 @@
     "seriesDescriptionBefore": "Overview of shows.",
     "seriesTitle": "Shows",
     "visibleCountArticles": "{count} {noun} visible.",
-    "visibleCountEpisodes": "{count} {noun} visible."
+    "visibleCountEpisodes": "{count} {noun} visible.",
+    "searchArticlesLabel": "Search articles",
+    "searchEpisodesLabel": "Search episodes",
+    "searchPlaceholder": "Title, slug, category…",
+    "searchEpisodesPlaceholder": "Title, show, format, category…",
+    "clearSearch": "Clear search",
+    "clearFilters": "Clear filters",
+    "categoriesLegend": "Categories",
+    "formatsLegend": "Formats",
+    "uncategorized": "Uncategorized",
+    "noBrowseMatchesTitle": "No matches",
+    "noBrowseMatchesDescription": "Try another search term or clear the filters.",
+    "hitCount": "{count} matches"
   },
   "billing": {
     "cancelDescription": "Nothing was charged. You can choose another product later.",
@@ -507,9 +536,11 @@
   "downloads": {
     "description": "PDFs and other files your subscription unlocks. Downloads are tied to your account.",
     "downloadsCountAvailable": "{count} {noun} available.",
+    "downloadsCountPartial": "{count} {noun} loaded.",
     "downloadsCountHint": "Bonus files are unlocked through packages.",
     "emptyDescription": "Bonus files require specific packages — tiers alone do not unlock downloads. Once a package unlocks a file, it appears here.",
     "emptyTitle": "No bonus files yet",
+    "loadMore": "Load more files",
     "invalidDownloadLink": "Download link invalid.",
     "nounFile": "file",
     "nounFiles": "files",

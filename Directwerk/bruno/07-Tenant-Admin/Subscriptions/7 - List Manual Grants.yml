@@ -1,0 +1,43 @@
+info:
+  name: 7 - List Manual Grants
+  type: http
+  seq: 7
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/v1/tenant/subscriptions"
+  params:
+    - name: source
+      value: MANUAL
+      type: query
+    - name: page
+      value: "0"
+      type: query
+      disabled: true
+    - name: size
+      value: "100"
+      type: query
+      disabled: true
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("returns expected status", function() {
+          expect(res.getStatus() === 200 || res.getStatus() === 403).to.equal(true);
+        });
+        test("returns paging metadata when allowed", function() {
+          if (res.getStatus() === 200) {
+            expect(typeof res.body.metadata.totalElements).to.equal("number");
+          }
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: Newest first, paged (size 1-200). `source=MANUAL` is the studio grants list; STRIPE/PATREON/STEADY are also accepted.

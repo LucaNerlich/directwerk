@@ -8,6 +8,7 @@ import de.pnnit.directwerk.modules.core.repository.TenantMembershipRepository;
 import de.pnnit.directwerk.modules.core.repository.TenantRepository;
 import de.pnnit.directwerk.modules.core.repository.UserRepository;
 import de.pnnit.directwerk.modules.core.util.EmailNormalizer;
+import de.pnnit.directwerk.modules.core.util.OffsetLimitPageRequest;
 import de.pnnit.directwerk.modules.content.TenantEntitlementsChangedEvent;
 import de.pnnit.directwerk.modules.subscription.SubscriptionModule;
 import de.pnnit.directwerk.modules.subscription.billing.ExternalSubscriptionBillingGateway;
@@ -31,6 +32,13 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiresModule(SubscriptionModule.MODULE_KEY)
 public class SubscriptionService {
 
+    /** Statuses the grants view can still revoke (#893); the API filters on these. */
+    private static final List<SubscriptionStatus> REVOCABLE_GRANT_STATUSES = List.of(
+            SubscriptionStatus.ACTIVE,
+            SubscriptionStatus.PAST_DUE,
+            SubscriptionStatus.INCOMPLETE
+    );
+
     private final SubscriptionRepository subscriptionRepository;
     private final SubscriptionProductService subscriptionProductService;
     private final UserRepository userRepository;
@@ -45,9 +53,98 @@ public class SubscriptionService {
         return subscriptionRepository.findByTenantIdAndUserId(tenantId, userId);
     }
 
+    /**
+     * Aggregated billing dashboard data (#1281): counts, distinct members, per-currency monthly
+     * value and only the requested membership rows, so a dashboard view no longer materialises
+     * the tenant's whole subscription table plus joins in Java.
+     */
     @Transactional(readOnly = true)
-    public List<Subscription> listSubscriptionsForTenant(Long tenantId) {
-        return subscriptionRepository.findDetailedByTenantId(tenantId);
+    public BillingInsights billingInsights(
+            Long tenantId,
+            Instant now,
+            Instant monthStart,
+            Instant nextMonthStart,
+            int membershipLimit
+    ) {
+        long paid = 0;
+        long active = 0;
+        for (SubscriptionRepository.ActiveSourceCount row : subscriptionRepository.countActiveBySource(tenantId, now)) {
+            active += row.getTotal();
+            if (row.getSource() == SubscriptionSource.STRIPE) {
+                paid += row.getTotal();
+            }
+        }
+        List<CurrencyTotal> monthlyTotals = subscriptionRepository.monthlyTotalsByCurrency(tenantId, now).stream()
+                .map(row -> new CurrencyTotal(row.getCurrency(), row.getAmountCents()))
+                .toList();
+        return new BillingInsights(
+                active,
+                paid,
+                active - paid,
+                subscriptionRepository.countDistinctActiveMembers(tenantId, now),
+                subscriptionRepository.countStartedBetween(tenantId, monthStart, nextMonthStart),
+                subscriptionRepository.countCanceledBetween(tenantId, monthStart, nextMonthStart),
+                subscriptionRepository.countByTenantIdAndStatus(tenantId, SubscriptionStatus.PAST_DUE),
+                subscriptionRepository.countByTenantIdAndStatus(tenantId, SubscriptionStatus.INCOMPLETE),
+                subscriptionRepository.countByTenantId(tenantId),
+                monthlyTotals,
+                subscriptionRepository.findDashboardMemberships(
+                        tenantId,
+                        OffsetLimitPageRequest.of(membershipLimit, 0)
+                )
+        );
+    }
+
+    public record BillingInsights(
+            long activeSubscriptions,
+            long activePaidSubscriptions,
+            long activeGrantSubscriptions,
+            long uniqueActiveMembers,
+            long newThisMonth,
+            long canceledThisMonth,
+            long pastDueSubscriptions,
+            long incompleteSubscriptions,
+            long totalMemberships,
+            List<CurrencyTotal> monthlyTotals,
+            List<Subscription> memberships
+    ) {
+    }
+
+    /** Monthly recurring value in minor units, kept per currency (#1075). */
+    public record CurrencyTotal(String currency, long amountCents) {
+    }
+
+    /**
+     * One page of the tenant's subscriptions of a billing source, for the studio grants list
+     * (#893): the manual-grant view no longer walks the whole subscriber directory. Only rows
+     * the grants view can act on are returned, so a page is never emptied by the client filter.
+     */
+    @Transactional(readOnly = true)
+    public List<Subscription> listSubscriptionsBySource(
+            Long tenantId,
+            SubscriptionSource source,
+            int page,
+            int size
+    ) {
+        long offset = (long) page * size;
+        if (offset > Integer.MAX_VALUE) {
+            return List.of();
+        }
+        return subscriptionRepository.findDetailedByTenantIdAndSource(
+                tenantId,
+                source,
+                REVOCABLE_GRANT_STATUSES,
+                OffsetLimitPageRequest.of(size, (int) offset)
+        );
+    }
+
+    @Transactional(readOnly = true)
+    public long countSubscriptionsBySource(Long tenantId, SubscriptionSource source) {
+        return subscriptionRepository.countByTenantIdAndSource(
+                tenantId,
+                source,
+                REVOCABLE_GRANT_STATUSES
+        );
     }
 
     @Transactional
@@ -70,23 +167,25 @@ public class SubscriptionService {
         Subscription existing = subscriptionRepository
                 .findByTenantIdAndUserIdAndProductIdForUpdate(tenantId, user.getId(), productId)
                 .orElse(null);
-        if (existing != null && existing.getSource() == SubscriptionSource.STRIPE) {
-            if (existing.getStatus() == SubscriptionStatus.ACTIVE) {
+        if (existing != null) {
+            if (existing.getSource() == SubscriptionSource.STRIPE
+                    && existing.getStatus() == SubscriptionStatus.ACTIVE) {
                 throw new IllegalArgumentException(
                         "User already has an active Stripe subscription for this product; revoke it before granting manual access");
             }
+            // Live Stripe ids may sit on MANUAL rows after checkout/webhook helpers
+            // (recordExternalBillingOnManualGrant). Clearing them while Stripe still bills
+            // orphans the provider subscription — refuse regardless of source.
             if (hasStripeIdentifiers(existing)
                     && existing.getStatus() != SubscriptionStatus.CANCELED) {
-                // A PAST_DUE/INCOMPLETE Stripe subscription may still be live; converting the
-                // row to MANUAL and clearing its ids would orphan it, so its renewal /
-                // cancellation webhooks could no longer match the row. Refuse instead.
                 throw new IllegalArgumentException(
                         "User has a Stripe billing relationship for this product; cancel it before granting manual access");
             }
-        }
-        if (existing != null) {
-            existing.setExternalSubscriptionId(null);
-            existing.setExternalPaymentId(null);
+            // Safe to clear only when converting a terminal CANCELED row.
+            if (existing.getStatus() == SubscriptionStatus.CANCELED) {
+                existing.setExternalSubscriptionId(null);
+                existing.setExternalPaymentId(null);
+            }
         }
 
         Subscription subscription = existing != null

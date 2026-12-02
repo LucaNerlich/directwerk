@@ -6,6 +6,15 @@ info:
 http:
   method: GET
   url: "{{baseUrl}}/api/v1/public/series"
+  params:
+    - name: limit
+      value: "50"
+      type: query
+      disabled: true
+    - name: offset
+      value: "0"
+      type: query
+      disabled: true
 
 runtime:
   scripts:
@@ -21,3 +30,5 @@ settings:
   followRedirects: true
   maxRedirects: 5
   forwardAuthorizationHeader: true
+
+docs: Paged catalog list; limit is 1-200 (default 50) and offset skips rows. Descriptions can be large, so page the list instead of loading every series.

@@ -22,11 +22,11 @@ import {
 } from '@/lib/api/catalogApi'
 import {getMedia, getMediaPreviewUrl} from '@/lib/api/mediaApi'
 import {useDeskAccess} from '@/lib/rbac/useDeskAccess'
+import {listAllEpisodes} from '@/lib/api/listAllEpisodes'
 import {
     attachEpisodeAudio,
     createEpisode,
     getEpisode,
-    listEpisodes,
     listSeries,
     setEpisodeEnclosureEnabled,
     updateEpisode,
@@ -37,11 +37,14 @@ import type {
     FormatSummary,
     SeriesSummary,
 } from '@directwerk/api/types'
+import {getMediaUploadLimits} from '@/lib/api/mediaApi'
+import {resolveMediaLimits} from '@/lib/media/limits'
 import {uploadMediaFile} from '@/lib/media/upload'
 import {useCoverImageUpload} from '@/lib/media/useCoverImageUpload'
+import {useMediaUploadLimits} from '@/lib/media/useMediaUploadLimits'
 import {episodePublishBlockReason} from '@/lib/podcast/episodePreflight'
 import {publicEpisodePageUrl} from '@directwerk/api/urls/publicContentUrls'
-import {isSlugTaken} from '@/lib/publication/slugAvailability'
+import {isSlugTaken, toSlugEntries, type SlugEntry} from '@/lib/publication/slugAvailability'
 import {parseOptionalInt as optionalMinInt} from '@/lib/publication/parsePositiveInt'
 import {resolvePersistEpisodeId} from '@/lib/publication/resolvePersistEpisodeId'
 import {usePublicationEditorFields} from '@/lib/publication/usePublicationEditorFields'
@@ -89,7 +92,7 @@ export function useEpisodeContentEditor(
             : null
     // Survives a deferred-create attach failure while the route is still /new (#731 review).
     const deferredCreateIdRef = useRef<number | undefined>(undefined)
-    const [allEpisodes, setAllEpisodes] = useState<EpisodeDetail[]>([])
+    const [slugIndex, setSlugIndex] = useState<SlugEntry[]>([])
     const [series, setSeries] = useState<SeriesSummary[]>([])
     const [seriesId, setSeriesId] = useState<number | null>(null)
     const [title, setTitle] = useState('')
@@ -220,6 +223,15 @@ export function useEpisodeContentEditor(
                 })
                 deferredCreateIdRef.current = created.id
                 setEpisode(created)
+                setEpisodeNumber(
+                    created.episodeNumber !== null
+                        ? String(created.episodeNumber)
+                        : ''
+                )
+                setSlugIndex((current) => [
+                    ...current,
+                    {id: created.id, slug: created.slug},
+                ])
                 // #731: audio upload/library attach navigates after attachEpisodeAudio.
                 if (options?.deferCreateRedirect !== true) {
                     router.replace(localize(descriptor.paths.editor(created.id)))
@@ -233,8 +245,19 @@ export function useEpisodeContentEditor(
             })
             const withTags = await persistTags(updated)
             setEpisode(withTags)
-            setAllEpisodes((current) =>
-                current.map((item) => (item.id === withTags.id ? withTags : item)),
+            // The API treats an omitted/undefined number as "leave unchanged"; rehydrate from the
+            // response so the field never shows a value the server did not store (#1054).
+            setEpisodeNumber(
+                withTags.episodeNumber !== null
+                    ? String(withTags.episodeNumber)
+                    : ''
+            )
+            setSlugIndex((current) =>
+                current.map((item) =>
+                    item.id === withTags.id
+                        ? {id: withTags.id, slug: withTags.slug}
+                        : item,
+                ),
             )
             return withTags
         },
@@ -266,13 +289,22 @@ export function useEpisodeContentEditor(
         persistTags,
         saveImpl,
         onWorkflowComplete: (next) => {
+            // Rehydrate form fields so discard-draft / over-publish don't leave
+            // stale local draft text that would re-stage on the next save.
             setEpisode(next)
+            setTitle(next.title)
+            setSlug(next.slug)
+            setBody(next.description ?? '')
+            setAccessPolicy(next.accessPolicy)
+            setEpisodeNumber(
+                next.episodeNumber !== null ? String(next.episodeNumber) : '',
+            )
+            setRequiredLevelSortOrder(next.requiredLevelSortOrder)
+            setCoverAssetId(next.coverAssetId)
             applyPublicationSchedule(next.scheduledAt)
             applyPublicationPublishedAt(next.publishedAt)
-            if (next.episodeNumber !== null) {
-                setEpisodeNumber(String(next.episodeNumber))
-            }
-            setRequiredLevelSortOrder(next.requiredLevelSortOrder)
+            setSelectedFormatIds(new Set(next.formats.map((tag) => tag.id)))
+            setSelectedCategoryIds(new Set(next.categories.map((tag) => tag.id)))
         },
         autosaveBlocked: isUploading,
         authRedirect,
@@ -288,6 +320,8 @@ export function useEpisodeContentEditor(
         [authRedirect, setErrorMessage],
     )
 
+    // Same tenant caps the audio upload uses; rendered in the Max hint (#1063).
+    const audioLimits = useMediaUploadLimits()
     const coverUpload = useCoverImageUpload({
         onUploaded: (assetId) => {
             setCoverAssetId(assetId)
@@ -389,12 +423,11 @@ export function useEpisodeContentEditor(
 
         async function load(): Promise<void> {
             try {
-                const [seriesList, formatList, categoryList, episodeList, loadedEpisode] =
+                const [seriesList, formatList, categoryList, loadedEpisode] =
                     await Promise.all([
                         listSeries(),
                         listFormats(),
                         listCategories(),
-                        listEpisodes(),
                         episodeId === undefined ? null : getEpisode(episodeId),
                     ])
 
@@ -403,7 +436,6 @@ export function useEpisodeContentEditor(
                 }
 
                 setSeries(seriesList)
-                setAllEpisodes(episodeList)
                 setAvailableFormats(formatList.filter((item) => item.active))
                 setAvailableCategories(categoryList.filter((item) => item.active))
                 if (seriesList.length > 0) {
@@ -457,6 +489,45 @@ export function useEpisodeContentEditor(
         }
     }, [episodeId, authRedirect, setErrorMessage])
 
+    // Slug uniqueness only needs {id,slug}. Do not block editor chrome on the
+    // full list (bodies included); load after first paint and keep a slim index.
+    useEffect(() => {
+        let active = true
+        let idleHandle: number | undefined
+        let timeoutHandle: ReturnType<typeof setTimeout> | undefined
+
+        const loadSlugIndex = (): void => {
+            void listAllEpisodes()
+                .then((loaded) => {
+                    if (active) {
+                        setSlugIndex(toSlugEntries(loaded))
+                    }
+                })
+                .catch((error: unknown) => {
+                    if (!active) {
+                        return
+                    }
+                    authRedirect(error)
+                })
+        }
+
+        if (typeof requestIdleCallback === 'function') {
+            idleHandle = requestIdleCallback(() => loadSlugIndex(), {timeout: 1500})
+        } else {
+            timeoutHandle = setTimeout(loadSlugIndex, 0)
+        }
+
+        return () => {
+            active = false
+            if (idleHandle !== undefined && typeof cancelIdleCallback === 'function') {
+                cancelIdleCallback(idleHandle)
+            }
+            if (timeoutHandle !== undefined) {
+                clearTimeout(timeoutHandle)
+            }
+        }
+    }, [authRedirect])
+
     const handleAuthRequired = useCallback(() => {
         router.replace(localize('/login'))
     }, [localize, router])
@@ -480,10 +551,15 @@ export function useEpisodeContentEditor(
             setUploadProgress({file, progress: 0})
             try {
                 const host = getClientTenantHost()
+                // Use the tenant's configured cap, not the platform default (#1063).
+                const uploadLimits = resolveMediaLimits(
+                    await getMediaUploadLimits().catch(() => null)
+                )
                 const asset = await uploadMediaFile(host, file, {
                     assetType: 'AUDIO',
                     visibility: 'PRIVATE',
                     episodeId: saved.id,
+                    limits: uploadLimits,
                     onProgress: (percent) => {
                         if (mountedRef.current) {
                             setUploadProgress({file, progress: percent})
@@ -595,8 +671,8 @@ export function useEpisodeContentEditor(
     )
 
     const slugTaken = useCallback(
-        (candidate: string) => isSlugTaken(allEpisodes, candidate, episodeId),
-        [allEpisodes, episodeId],
+        (candidate: string) => isSlugTaken(slugIndex, candidate, episodeId),
+        [slugIndex, episodeId],
     )
 
     const busy =
@@ -612,7 +688,13 @@ export function useEpisodeContentEditor(
         formatSelected: selectedFormatIds.size > 0,
     })
     const readOnly = !desk.canEdit
-    const controlsDisabled = busy || readOnly
+    // The layout locks fields for statuses without EDIT (SCHEDULED, ARCHIVED); the sidebar must
+    // follow the same signal or it accepts edits markDirty can never persist (#1054 review).
+    const statusLocked =
+        episode !== null
+        && Array.isArray(episode.availableActions)
+        && !episode.availableActions.includes('EDIT')
+    const controlsDisabled = busy || readOnly || statusLocked
     const episodePageUrl = publicEpisodePageUrl(config.publicSiteUrl, slug)
     const publishedLinks =
         episode?.status === 'PUBLISHED'
@@ -743,7 +825,7 @@ export function useEpisodeContentEditor(
         onRetryNotify: () => {
             void retryNotify()
                 .then(() => refreshNotifyPreview())
-                .catch(() => undefined)
+                .catch(handleAuthError)
         },
         isRetryingNotify,
         previewImageUrl: coverPreviewUrl,
@@ -782,12 +864,15 @@ export function useEpisodeContentEditor(
                 audioPreviewError={audioPreviewError}
                 audioReady={audioReady}
                 audioStatusKnown={audioStatusKnown}
+                audioLimits={audioLimits}
+                coverLimits={coverUpload.limits}
                 isUploading={isUploading}
                 uploadProgress={uploadProgress}
                 coverAssetId={coverAssetId}
                 coverPreviewUrl={coverPreviewUrl}
                 coverUploadProgress={coverUpload.uploadProgress}
                 episodeNumber={episodeNumber}
+                storedEpisodeNumber={episode?.episodeNumber ?? null}
                 enclosureEnabled={episode?.enclosureEnabled !== false}
                 showEnclosure={episode !== null}
                 showClassification={episode !== null}

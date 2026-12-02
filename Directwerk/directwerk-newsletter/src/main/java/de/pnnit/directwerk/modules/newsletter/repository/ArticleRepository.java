@@ -23,17 +23,21 @@ public interface ArticleRepository extends JpaRepository<Article, Long> {
 
     /**
      * Paged variant (#310) — bounds the response instead of materialising every row.
-     * Same graph contract as the unpaged sibling (#531).
+     * Same graph contract as the unpaged sibling (#531). Ordering comes from the pageable
+     * so studio can pick a sort.
      */
     @EntityGraph(attributePaths = {
             "tenant", "heroAsset", "heroAsset.tenant", "categories", "categories.parent", "newsletterLists"
     })
-    List<Article> findByTenantIdOrderByCreatedAtDescIdDesc(Long tenantId, Pageable pageable);
+    List<Article> findByTenantId(Long tenantId, Pageable pageable);
 
     @EntityGraph(attributePaths = {
             "tenant", "heroAsset", "heroAsset.tenant", "categories", "categories.parent", "newsletterLists"
     })
     Optional<Article> findByIdAndTenantId(Long id, Long tenantId);
+
+    @EntityGraph(attributePaths = {"tenant", "categories"})
+    List<Article> findByTenantIdAndIdIn(Long tenantId, Collection<Long> ids);
 
     @EntityGraph(attributePaths = {
             "tenant", "heroAsset", "heroAsset.tenant", "categories", "categories.parent", "newsletterLists"
@@ -67,6 +71,29 @@ public interface ArticleRepository extends JpaRepository<Article, Long> {
             "tenant", "heroAsset", "heroAsset.tenant", "categories", "categories.parent", "newsletterLists"
     })
     List<Article> findByTenantIdAndStatusOrderByPublishedAtDescIdDesc(Long tenantId, ArticleStatus status);
+
+    /**
+     * Published ids in public order (#1036 review). The page is applied in SQL; the collection
+     * graph is loaded afterwards because a paged collection fetch would fall back to in-memory
+     * pagination over the whole corpus.
+     */
+    @Query("""
+            select a.id from Article a
+            where a.tenant.id = :tenantId
+              and a.status = :status
+            order by a.publishedAt desc, a.id desc
+            """)
+    List<Long> findPublishedIds(
+            @Param("tenantId") Long tenantId,
+            @Param("status") ArticleStatus status,
+            Pageable pageable
+    );
+
+    @EntityGraph(attributePaths = {
+            "tenant", "heroAsset", "heroAsset.tenant", "categories", "categories.parent", "newsletterLists"
+    })
+    @Query("select a from Article a where a.tenant.id = :tenantId and a.id in :ids")
+    List<Article> findPublicByIds(@Param("tenantId") Long tenantId, @Param("ids") Collection<Long> ids);
 
     @EntityGraph(attributePaths = {
             "tenant", "heroAsset", "heroAsset.tenant", "categories", "categories.parent", "newsletterLists"

@@ -56,9 +56,13 @@ Tenant branding overrides `--primary` and `--ring` at runtime via `BrandTheme`
 (web layout, studio shell). Fallback primary is defined in `:root`.
 
 Put `className="dw-brand"` on `BrandTheme` to enable brand-token atmosphere
-(gradients, glass chrome, soft neumorphic panels). Surfaces opt in with
-`data-dw-surface="panel|empty|auth"`. Do not hardcode purple SaaS palettes —
-drive from `--primary` / `--secondary`.
+(gradients, glass chrome, soft centered panel depth). Surfaces opt in with
+`data-dw-surface="panel|empty|auth"` (entity-list grid Cards set `panel`;
+AuthCard keeps `auth` — do not blanket `[data-slot=card]`). Shadow tokens
+(`--dw-panel-shadow`, `--dw-surface-shadow`, `--dw-glass-shadow`,
+`--dw-edge-highlight`) stay even; under `.dark` white insets are off and Card
+uses `ring-border` (not `ring-foreground`) so rims do not bloom white. Do not
+hardcode purple SaaS palettes — drive from `--primary` / `--secondary`.
 
 ### Layout and content utilities
 
@@ -82,7 +86,6 @@ pnpm dlx shadcn@latest add component-name
 
 - `SiteShell`: public tenant sites and subscriber demos, with responsive header navigation.
 - `AppShell`: authenticated application areas with responsive sidebar navigation.
-- `AdminShell`: platform administration wrapper around `AppShell`, with English accessibility labels.
 - `PageHeader`: page title, context, and primary action.
 - `PageStack`: consistent vertical spacing between page sections.
 - `SectionHeader`: section title, optional description and action.

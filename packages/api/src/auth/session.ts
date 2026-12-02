@@ -54,9 +54,18 @@ export function createAuthSession(config: AuthSessionConfig) {
 
     let refreshInFlight: Promise<string> | null = null
     let currentSessionGeneration = 0
+    // The generation guard only discards the response body; the request still applies its
+    // Set-Cookie on arrival, so logout must abort it as well (#1050).
+    let currentRefreshAbort: AbortController | null = null
+
+    function abortPendingRefresh(): void {
+        currentRefreshAbort?.abort()
+        currentRefreshAbort = null
+    }
 
     function clearTokens(): void {
         currentSessionGeneration++
+        abortPendingRefresh()
         config.store.clearTokens()
     }
 
@@ -66,17 +75,19 @@ export function createAuthSession(config: AuthSessionConfig) {
      */
     function invalidatePendingRefresh(): void {
         currentSessionGeneration++
+        abortPendingRefresh()
     }
 
     async function postRefresh(sessionGeneration: number): Promise<string> {
         const abortController = new AbortController()
+        currentRefreshAbort = abortController
         const timeoutId = setTimeout(() => abortController.abort(), timeoutMs)
 
         try {
             // The refresh token lives in an httpOnly cookie; the refresh route
             // reads it server-side so the credential is never exposed to
             // client JS.
-            const response = await fetch(config.refreshPath, {
+            const sendRefresh = (): Promise<Response> => fetch(config.refreshPath, {
                 method: 'POST',
                 headers: {
                     Accept: 'application/json',
@@ -86,10 +97,20 @@ export function createAuthSession(config: AuthSessionConfig) {
                 body: '{}',
                 signal: abortController.signal,
             })
-
-            clearTimeout(timeoutId)
+            let response = await sendRefresh()
+            if (response.status === 400 || response.status === 401) {
+                // Tabs share the refresh cookie but dedupe only per tab: two tabs refreshing at
+                // once make the loser send a rotated token. The winner's cookie is in the jar
+                // now, so retry once before declaring the session dead.
+                response = await sendRefresh()
+            }
 
             if (response.status === 400 || response.status === 401) {
+                // A response from a session generation that has already been replaced (login,
+                // logout) must not clear the new session's tokens (#1141 review).
+                if (sessionGeneration !== currentSessionGeneration) {
+                    throw new Error(AUTH_TRANSIENT)
+                }
                 // Definitive auth failure from the token endpoint.
                 clearTokens()
                 throw new Error(AUTH_REQUIRED)
@@ -101,6 +122,9 @@ export function createAuthSession(config: AuthSessionConfig) {
             } catch {
                 value = null
             }
+            // The abort deadline must cover the body read; otherwise a stalled body
+            // leaves the shared in-flight refresh promise unsettled forever.
+            clearTimeout(timeoutId)
             const tokens = response.ok ? config.parseTokens(value) : null
 
             if (!response.ok || tokens === null) {
@@ -134,6 +158,10 @@ export function createAuthSession(config: AuthSessionConfig) {
                 throw new Error(AUTH_TRANSIENT)
             }
             throw error
+        } finally {
+            if (currentRefreshAbort === abortController) {
+                currentRefreshAbort = null
+            }
         }
     }
 
