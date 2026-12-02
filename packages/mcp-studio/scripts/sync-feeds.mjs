@@ -407,9 +407,9 @@ async function syncShow(show, options, tenantSlugs) {
         } catch (error) {
             failed++
             console.error(`   FAILED ${item.title}: ${error.message}`)
-            if (show.numbering === 'sequence') {
-                nextNumber--
-            }
+            // No counter rollback: the number may not have been consumed yet (the failure can
+            // happen before the create call), and a gap is harmless because the next run
+            // continues from the series maximum.
         }
     }
 
