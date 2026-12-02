@@ -89,6 +89,7 @@ const IMAGE_MIME_BY_EXTENSION = {
     jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif', ico: 'image/x-icon',
 }
 const MIME_ALIASES = {'audio/mp3': 'audio/mpeg', 'image/jpg': 'image/jpeg'}
+const GENERIC_MIME_TYPES = new Set(['application/octet-stream', 'binary/octet-stream'])
 const EXTENSION_BY_MIME = {
     'audio/mpeg': 'mp3', 'audio/x-m4a': 'm4a', 'audio/mp4': 'm4a', 'audio/wav': 'wav',
     'audio/ogg': 'ogg', 'audio/webm': 'webm',
@@ -109,7 +110,8 @@ export function urlExtension(url) {
  * passed to upload-url must use the same extension. Otherwise the stored
  * originalFilename differs from what a re-run looks up and every m4a episode is
  * uploaded again. Enclosures without a trustworthy type fall back to the URL
- * extension, then to the asset type's default.</p>
+ * extension, then to the asset type's default. A declared type the API does not
+ * support is kept as-is so the upload fails loudly instead of being relabelled.</p>
  *
  * @param url enclosure or image URL
  * @param declaredMimeType `type` attribute from the feed, may be missing or unusable
@@ -120,7 +122,16 @@ export function mediaFile(url, declaredMimeType, assetType) {
     const byExtension = assetType === 'IMAGE' ? IMAGE_MIME_BY_EXTENSION : AUDIO_MIME_BY_EXTENSION
     const declared = (declaredMimeType ?? '').split(';')[0].trim().toLowerCase()
     const canonical = MIME_ALIASES[declared] ?? declared
-    let mimeType = EXTENSION_BY_MIME[canonical] ? canonical : byExtension[urlExtension(url)]
+    if (EXTENSION_BY_MIME[canonical]) {
+        return {mimeType: canonical, extension: EXTENSION_BY_MIME[canonical]}
+    }
+    // Pass a declared, non-generic type we do not support (audio/flac, audio/aac) through:
+    // the API rejects it with UPLOAD_VALIDATION_FAILED, which the sync reports per item.
+    // Coercing it to MP3 stored non-MP3 bytes as audio/mpeg and published unplayable audio.
+    if (declared && !GENERIC_MIME_TYPES.has(declared)) {
+        return {mimeType: canonical, extension: urlExtension(url) ?? 'bin'}
+    }
+    let mimeType = byExtension[urlExtension(url)]
     if (!mimeType && assetType === 'IMAGE') {
         mimeType = IMAGE_MIME_BY_EXTENSION.jpg
     }

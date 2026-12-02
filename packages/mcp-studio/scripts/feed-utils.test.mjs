@@ -109,6 +109,15 @@ test('mediaFile falls back to the URL, then to the asset type default', () => {
         {mimeType: 'image/jpeg', extension: 'jpg'})
 })
 
+test('mediaFile keeps a declared but unsupported type so the API rejects it', () => {
+    assert.deepEqual(mediaFile('https://cdn.example/ep.flac', 'audio/flac', 'AUDIO'),
+        {mimeType: 'audio/flac', extension: 'flac'})
+    assert.deepEqual(mediaFile('https://cdn.example/ep.aac', 'audio/aac', 'AUDIO'),
+        {mimeType: 'audio/aac', extension: 'aac'})
+    assert.deepEqual(mediaFile('https://cdn.example/download', 'audio/flac', 'AUDIO'),
+        {mimeType: 'audio/flac', extension: 'bin'})
+})
+
 test('publishThenVerify treats a committed publish error as success', async () => {
     const calls = []
     const api = async (...args) => {
