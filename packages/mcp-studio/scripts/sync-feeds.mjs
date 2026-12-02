@@ -19,9 +19,8 @@ import {join, resolve} from 'node:path'
 import {realpathSync} from 'node:fs'
 import {pathToFileURL} from 'node:url'
 
-import {audioVisibility, day, draftTitlesOf, parseFeedDate, publicAudioEpisodes, storedDay} from './feed-utils.mjs'
+import {allocateSlug, audioVisibility, day, draftTitlesOf, mediaFile, parseFeedDate, publishThenVerify, publicAudioEpisodes, storedDay} from './feed-utils.mjs'
 
-const MIME_AUDIO = 'audio/mpeg'
 let skippedItems = 0
 const MAX_DESCRIPTION = 90000
 
@@ -138,7 +137,7 @@ function parseFeed(xml) {
             durationSeconds: parseDuration(tag(block, 'itunes:duration')),
             image,
             channelImage,
-            mimeType: enclosure.match(/\stype="([^"]*)"/i)?.[1] ?? MIME_AUDIO,
+            mimeType: enclosure.match(/\stype="([^"]*)"/i)?.[1] ?? null,
         })
     }
     return items.sort((a, b) => a.publishedAt.localeCompare(b.publishedAt))
@@ -337,22 +336,24 @@ async function syncShow(show, options, tenantSlugs) {
 
     for (const item of pending) {
         const slug = allocateSlug(usedSlugs, item.title)
-        const audioFile = `${slug}.mp3`
+        const audio = mediaFile(item.url, item.mimeType, 'AUDIO')
+        const audioFile = `${slug}.${audio.extension}`
         try {
             console.log(`   + ${day(item.publishedAt)} ${item.title}`)
             const audioPath = join(workDir, audioFile)
             await downloadToFile(item.url, audioPath)
-            const audio = await readFile(audioPath)
+            const audioBuffer = await readFile(audioPath)
 
-            const audioAssetId = await upload(audio, audioFile, item.mimeType || MIME_AUDIO, 'AUDIO',
+            const audioAssetId = await upload(audioBuffer, audioFile, audio.mimeType, 'AUDIO',
                 show.audioFolderId, knownMedia, audioVisibility(show))
 
             let coverAssetId = show.seriesCoverAssetId
             if (item.image && item.image !== item.channelImage) {
-                const coverFile = `${slug}.jpg`
+                const cover = mediaFile(item.image, null, 'IMAGE')
+                const coverFile = `${slug}.${cover.extension}`
                 const coverPath = join(workDir, coverFile)
                 await downloadToFile(item.image, coverPath)
-                coverAssetId = await upload(await readFile(coverPath), coverFile, 'image/jpeg', 'IMAGE',
+                coverAssetId = await upload(await readFile(coverPath), coverFile, cover.mimeType, 'IMAGE',
                     show.coverFolderId, new Map())
                 await rm(coverPath, {force: true})
             }
@@ -379,19 +380,19 @@ async function syncShow(show, options, tenantSlugs) {
                     notifySubscribers: false,
                 })
             } else {
-                await api('POST', `/api/v1/episodes/${created.id}/publish`, {
+                await publishThenVerify(api, created.id, {
                     notifySubscribers: false,
                     publishedAt,
-                })
+                }, message => console.warn(`    ${message}`))
             }
             await rm(audioPath, {force: true})
             added++
         } catch (error) {
             failed++
             console.error(`   FAILED ${item.title}: ${error.message}`)
-            if (show.numbering === 'sequence') {
-                nextNumber--
-            }
+            // No counter rollback: the number may not have been consumed yet (the failure can
+            // happen before the create call), and a gap is harmless because the next run
+            // continues from the series maximum.
         }
     }
 
