@@ -62,6 +62,71 @@
       "accessPolicy": "PAID",
       "requiredLevelSortOrder": 1,
       "numbering": "sequence"
+    },
+    {
+      "name": "Textlastig",
+      "feedUrl": "https://textlastig.com/feed/mp3/",
+      "seriesId": 12,
+      "formatId": 16,
+      "audioFolderId": 40,
+      "coverFolderId": 41,
+      "seriesCoverAssetId": 2789,
+      "accessPolicy": "PAID",
+      "requiredLevelSortOrder": 1,
+      "categoryIds": [12],
+      "numbering": "sequence"
+    },
+    {
+      "name": "Eaten By A Grue",
+      "feedUrl": "https://feeds.libsyn.com/91191/rss",
+      "seriesId": 13,
+      "formatId": 17,
+      "audioFolderId": 43,
+      "coverFolderId": 44,
+      "seriesCoverAssetId": 2790,
+      "accessPolicy": "PAID",
+      "requiredLevelSortOrder": 1,
+      "categoryIds": [12],
+      "numbering": "sequence"
+    },
+    {
+      "name": "The Retro Adventurers",
+      "feedUrl": "https://feed.podbean.com/retroadventurers/feed.xml",
+      "seriesId": 14,
+      "formatId": 18,
+      "audioFolderId": 46,
+      "coverFolderId": 47,
+      "seriesCoverAssetId": 2791,
+      "accessPolicy": "PAID",
+      "requiredLevelSortOrder": 1,
+      "categoryIds": [12],
+      "numbering": "sequence"
+    },
+    {
+      "name": "Lokathor's Audio Only Let's Plays",
+      "feedUrl": "https://anchor.fm/s/38d5cc70/podcast/rss",
+      "seriesId": 15,
+      "formatId": 19,
+      "audioFolderId": 49,
+      "coverFolderId": 50,
+      "seriesCoverAssetId": 2792,
+      "accessPolicy": "PAID",
+      "requiredLevelSortOrder": 1,
+      "categoryIds": [16],
+      "numbering": "sequence"
+    },
+    {
+      "name": "Skeleton House",
+      "feedUrl": "https://rss.buzzsprout.com/1250891.rss",
+      "seriesId": 16,
+      "formatId": 20,
+      "audioFolderId": 52,
+      "coverFolderId": 53,
+      "seriesCoverAssetId": 2793,
+      "accessPolicy": "PAID",
+      "requiredLevelSortOrder": 1,
+      "categoryIds": [24],
+      "numbering": "sequence"
     }
   ]
 }
