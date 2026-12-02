@@ -82,6 +82,54 @@ export function draftTitlesOf(episodes) {
     return titles
 }
 
+const AUDIO_MIME_BY_EXTENSION = {
+    mp3: 'audio/mpeg', m4a: 'audio/x-m4a', mp4: 'audio/mp4', wav: 'audio/wav', ogg: 'audio/ogg', webm: 'audio/webm',
+}
+const IMAGE_MIME_BY_EXTENSION = {
+    jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif', ico: 'image/x-icon',
+}
+const MIME_ALIASES = {'audio/mp3': 'audio/mpeg', 'image/jpg': 'image/jpeg'}
+const EXTENSION_BY_MIME = {
+    'audio/mpeg': 'mp3', 'audio/x-m4a': 'm4a', 'audio/mp4': 'm4a', 'audio/wav': 'wav',
+    'audio/ogg': 'ogg', 'audio/webm': 'webm',
+    'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif', 'image/x-icon': 'ico',
+}
+
+/** Lowercased file extension of a URL, ignoring query strings and fragments. */
+export function urlExtension(url) {
+    const path = String(url ?? '').split(/[?#]/)[0]
+    const match = path.match(/\.([a-z0-9]{2,5})$/i)
+    return match ? match[1].toLowerCase() : null
+}
+
+/**
+ * Upload filename extension and MIME type for an enclosure or artwork URL.
+ *
+ * <p>The API derives the stored object extension from the MIME type, so the filename
+ * passed to upload-url must use the same extension. Otherwise the stored
+ * originalFilename differs from what a re-run looks up and every m4a episode is
+ * uploaded again. Enclosures without a trustworthy type fall back to the URL
+ * extension, then to the asset type's default.</p>
+ *
+ * @param url enclosure or image URL
+ * @param declaredMimeType `type` attribute from the feed, may be missing or unusable
+ * @param assetType 'AUDIO' or 'IMAGE'
+ * @returns `{mimeType, extension}`
+ */
+export function mediaFile(url, declaredMimeType, assetType) {
+    const byExtension = assetType === 'IMAGE' ? IMAGE_MIME_BY_EXTENSION : AUDIO_MIME_BY_EXTENSION
+    const declared = (declaredMimeType ?? '').split(';')[0].trim().toLowerCase()
+    const canonical = MIME_ALIASES[declared] ?? declared
+    let mimeType = EXTENSION_BY_MIME[canonical] ? canonical : byExtension[urlExtension(url)]
+    if (!mimeType && assetType === 'IMAGE') {
+        mimeType = IMAGE_MIME_BY_EXTENSION.jpg
+    }
+    if (!mimeType) {
+        mimeType = AUDIO_MIME_BY_EXTENSION.mp3
+    }
+    return {mimeType, extension: EXTENSION_BY_MIME[mimeType]}
+}
+
 /** ASCII slug used for episode URLs (mirrors the server's rule). */
 export function slugify(text) {
     const ascii = text.normalize('NFKD').replace(/[\u0300-\u036f]/g, '')

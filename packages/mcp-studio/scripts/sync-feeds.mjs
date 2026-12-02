@@ -19,7 +19,7 @@ import {join, resolve} from 'node:path'
 import {realpathSync} from 'node:fs'
 import {pathToFileURL} from 'node:url'
 
-import {audioVisibility, day, draftTitlesOf, parseFeedDate, publicAudioEpisodes, storedDay} from './feed-utils.mjs'
+import {allocateSlug, audioVisibility, day, draftTitlesOf, mediaFile, parseFeedDate, publicAudioEpisodes, storedDay} from './feed-utils.mjs'
 
 const MIME_AUDIO = 'audio/mpeg'
 let skippedItems = 0
@@ -337,22 +337,24 @@ async function syncShow(show, options, tenantSlugs) {
 
     for (const item of pending) {
         const slug = allocateSlug(usedSlugs, item.title)
-        const audioFile = `${slug}.mp3`
+        const audio = mediaFile(item.url, item.mimeType, 'AUDIO')
+        const audioFile = `${slug}.${audio.extension}`
         try {
             console.log(`   + ${day(item.publishedAt)} ${item.title}`)
             const audioPath = join(workDir, audioFile)
             await downloadToFile(item.url, audioPath)
-            const audio = await readFile(audioPath)
+            const audioBuffer = await readFile(audioPath)
 
-            const audioAssetId = await upload(audio, audioFile, item.mimeType || MIME_AUDIO, 'AUDIO',
+            const audioAssetId = await upload(audioBuffer, audioFile, audio.mimeType, 'AUDIO',
                 show.audioFolderId, knownMedia, audioVisibility(show))
 
             let coverAssetId = show.seriesCoverAssetId
             if (item.image && item.image !== item.channelImage) {
-                const coverFile = `${slug}.jpg`
+                const cover = mediaFile(item.image, null, 'IMAGE')
+                const coverFile = `${slug}.${cover.extension}`
                 const coverPath = join(workDir, coverFile)
                 await downloadToFile(item.image, coverPath)
-                coverAssetId = await upload(await readFile(coverPath), coverFile, 'image/jpeg', 'IMAGE',
+                coverAssetId = await upload(await readFile(coverPath), coverFile, cover.mimeType, 'IMAGE',
                     show.coverFolderId, new Map())
                 await rm(coverPath, {force: true})
             }
@@ -379,10 +381,27 @@ async function syncShow(show, options, tenantSlugs) {
                     notifySubscribers: false,
                 })
             } else {
-                await api('POST', `/api/v1/episodes/${created.id}/publish`, {
-                    notifySubscribers: false,
-                    publishedAt,
-                })
+                // The publish endpoint enqueues the RSS refresh after commit, so a failure in
+                // that step answers 5xx although the episode is already published. A retry
+                // then answers 409 (already published), which previously counted every
+                // episode of an import as failed. Verify the stored state instead.
+                try {
+                    await api('POST', `/api/v1/episodes/${created.id}/publish`, {
+                        notifySubscribers: false,
+                        publishedAt,
+                    }, 1)
+                } catch (error) {
+                    const stored = (await api('GET', `/api/v1/episodes/${created.id}`)).data
+                    if (stored.status !== 'PUBLISHED') {
+                        try {
+                            await api('DELETE', `/api/v1/episodes/${created.id}`, {}, 1)
+                        } catch (cleanupError) {
+                            console.warn(`    could not remove draft ${created.id}: ${cleanupError.message}`)
+                        }
+                        throw error
+                    }
+                    console.warn(`    publish answered with an error, episode is PUBLISHED: ${error.message}`)
+                }
             }
             await rm(audioPath, {force: true})
             added++

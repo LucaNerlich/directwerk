@@ -68,6 +68,10 @@ cover, duration, format, categories, next sequence number) → publish with the
 feed's `pubDate` (future dates are scheduled instead). No subscriber
 notifications are sent.
 
+Audio keeps the enclosure format: MP3 uploads as `.mp3`, m4a enclosures upload
+as `.m4a` (Lokathor's archive mixes both). Artwork uses the MIME type of its URL
+extension, so PNG episode covers stay PNG.
+
 Defaults per show: `accessPolicy: PAID`, level 1, `numbering: "sequence"`
 (continues `max(episodeNumber) + 1`), series cover unless the item has its own
 artwork.
@@ -111,6 +115,9 @@ it mostly harmless, but duplicate uploads are still possible.
 - If `confirm` fails with 500, the script retries with a fresh upload URL. Two
   exhausted retries usually mean the upstream file is larger than the proxy
   timeout; report instead of retrying forever.
+- Publish can answer 5xx *after* the episode is committed (the RSS refresh is
+  enqueued after commit). The sync verifies the stored status and continues; a
+  real publish failure removes the freshly created draft so the next run retries it.
 - After a real run, verify counts per series and spot-check one new episode
   (status, date, duration, audio). Report the summary, not raw JSON.
 - The German supercut shows (SFS, DTTD, The Pod) are folder-based. They are not
