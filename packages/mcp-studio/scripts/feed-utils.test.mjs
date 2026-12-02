@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import {test} from 'node:test'
 
-import {allocateSlug, audioVisibility, day, draftTitlesOf, mediaFile, parseFeedDate, publicAudioEpisodes, storedDay, urlExtension} from './feed-utils.mjs'
+import {allocateSlug, audioVisibility, day, draftTitlesOf, mediaFile, parseFeedDate, publishThenVerify, publicAudioEpisodes, storedDay, urlExtension} from './feed-utils.mjs'
 
 test('audio for a PAID show is uploaded private', () => {
     assert.equal(audioVisibility({accessPolicy: 'PAID'}), 'PRIVATE')
@@ -107,4 +107,55 @@ test('mediaFile falls back to the URL, then to the asset type default', () => {
         {mimeType: 'image/png', extension: 'png'})
     assert.deepEqual(mediaFile('https://cdn.example/art', 'image/jpg', 'IMAGE'),
         {mimeType: 'image/jpeg', extension: 'jpg'})
+})
+
+test('publishThenVerify treats a committed publish error as success', async () => {
+    const calls = []
+    const api = async (...args) => {
+        calls.push(args)
+        if (args[0] === 'POST') {
+            throw new Error('POST /publish -> 500')
+        }
+        return {data: {status: 'PUBLISHED'}}
+    }
+
+    assert.equal(await publishThenVerify(api, 7, {notifySubscribers: false}), 'recovered')
+    assert.deepEqual(calls.map(call => call[0]), ['POST', 'GET'])
+    // No explicit retry count: the publish call keeps api()'s default budget.
+    assert.equal(calls[0].length, 3)
+})
+
+test('publishThenVerify removes the draft and rethrows a real failure', async () => {
+    const calls = []
+    const api = async method => {
+        calls.push(method)
+        if (method === 'POST') {
+            throw new Error('publish failed')
+        }
+        if (method === 'GET') {
+            return {data: {status: 'DRAFT'}}
+        }
+        return {}
+    }
+
+    await assert.rejects(() => publishThenVerify(api, 8, {}), /publish failed/)
+    assert.deepEqual(calls, ['POST', 'GET', 'DELETE'])
+})
+
+test('publishThenVerify rethrows the publish error when cleanup also fails', async () => {
+    const warnings = []
+    const api = async method => {
+        if (method === 'POST') {
+            throw new Error('publish failed')
+        }
+        if (method === 'GET') {
+            return {data: {status: 'DRAFT'}}
+        }
+        throw new Error('delete failed')
+    }
+
+    await assert.rejects(() => publishThenVerify(api, 9, {}, message => warnings.push(message)),
+        /publish failed/)
+    assert.equal(warnings.length, 1)
+    assert.match(warnings[0], /could not remove draft 9: delete failed/)
 })

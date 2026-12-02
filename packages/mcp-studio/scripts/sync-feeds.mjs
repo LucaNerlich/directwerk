@@ -19,7 +19,7 @@ import {join, resolve} from 'node:path'
 import {realpathSync} from 'node:fs'
 import {pathToFileURL} from 'node:url'
 
-import {allocateSlug, audioVisibility, day, draftTitlesOf, mediaFile, parseFeedDate, publicAudioEpisodes, storedDay} from './feed-utils.mjs'
+import {allocateSlug, audioVisibility, day, draftTitlesOf, mediaFile, parseFeedDate, publishThenVerify, publicAudioEpisodes, storedDay} from './feed-utils.mjs'
 
 let skippedItems = 0
 const MAX_DESCRIPTION = 90000
@@ -380,27 +380,10 @@ async function syncShow(show, options, tenantSlugs) {
                     notifySubscribers: false,
                 })
             } else {
-                // The publish endpoint enqueues the RSS refresh after commit, so a failure in
-                // that step answers 5xx although the episode is already published. A retry
-                // then answers 409 (already published), which previously counted every
-                // episode of an import as failed. Verify the stored state instead.
-                try {
-                    await api('POST', `/api/v1/episodes/${created.id}/publish`, {
-                        notifySubscribers: false,
-                        publishedAt,
-                    }, 1)
-                } catch (error) {
-                    const stored = (await api('GET', `/api/v1/episodes/${created.id}`)).data
-                    if (stored.status !== 'PUBLISHED') {
-                        try {
-                            await api('DELETE', `/api/v1/episodes/${created.id}`, {}, 1)
-                        } catch (cleanupError) {
-                            console.warn(`    could not remove draft ${created.id}: ${cleanupError.message}`)
-                        }
-                        throw error
-                    }
-                    console.warn(`    publish answered with an error, episode is PUBLISHED: ${error.message}`)
-                }
+                await publishThenVerify(api, created.id, {
+                    notifySubscribers: false,
+                    publishedAt,
+                }, message => console.warn(`    ${message}`))
             }
             await rm(audioPath, {force: true})
             added++

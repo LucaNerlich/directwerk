@@ -130,6 +130,40 @@ export function mediaFile(url, declaredMimeType, assetType) {
     return {mimeType, extension: EXTENSION_BY_MIME[mimeType]}
 }
 
+/**
+ * Publishes an episode and tolerates an API that commits before answering an error.
+ *
+ * <p>The publish endpoint enqueues the RSS refresh after commit, so a failure in that
+ * step answers 5xx although the episode is already published. A retry then answers 409
+ * and a naive caller counts the episode as failed. When the request errors, read the
+ * stored status: PUBLISHED means the write landed, otherwise delete the fresh draft so
+ * the next run can retry it.</p>
+ *
+ * @param api request helper `(method, path, body) => parsed JSON`
+ * @param episodeId episode to publish
+ * @param body publish options (`notifySubscribers`, `publishedAt`)
+ * @param warn optional logger for the tolerated cases
+ * @returns 'published' when the call succeeded, 'recovered' when it committed despite the error
+ */
+export async function publishThenVerify(api, episodeId, body, warn = () => {}) {
+    try {
+        await api('POST', `/api/v1/episodes/${episodeId}/publish`, body)
+        return 'published'
+    } catch (error) {
+        const stored = (await api('GET', `/api/v1/episodes/${episodeId}`)).data
+        if (stored.status !== 'PUBLISHED') {
+            try {
+                await api('DELETE', `/api/v1/episodes/${episodeId}`, {})
+            } catch (cleanupError) {
+                warn(`could not remove draft ${episodeId}: ${cleanupError.message}`)
+            }
+            throw error
+        }
+        warn(`publish answered with an error, episode is PUBLISHED: ${error.message}`)
+        return 'recovered'
+    }
+}
+
 /** ASCII slug used for episode URLs (mirrors the server's rule). */
 export function slugify(text) {
     const ascii = text.normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
