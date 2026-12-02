@@ -347,7 +347,10 @@ public abstract class PublicationWorkflow<ENTITY extends PublicationEntity<STATU
         clearEmailNotification(tenantId, contentId);
         entity.setEmailNotifiedAt(null);
         maybeNotifySubscribers(tenantId, entity, true);
-        return save(entity);
+        // clearEmailNotification is a clearAutomatically bulk update, so `entity` is detached
+        // and save() would return a merge result with lazy proxies that controllers map with
+        // open-in-view=false. Return the stored row instead.
+        return requireEntity(tenantId, contentId);
     }
 
     /** Loads the entity or throws the module's not-found exception. */
