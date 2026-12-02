@@ -115,9 +115,10 @@ it mostly harmless, but duplicate uploads are still possible.
 - If `confirm` fails with 500, the script retries with a fresh upload URL. Two
   exhausted retries usually mean the upstream file is larger than the proxy
   timeout; report instead of retrying forever.
-- Publish can answer 5xx *after* the episode is committed (the RSS refresh is
-  enqueued after commit). The sync verifies the stored status and continues; a
-  real publish failure removes the freshly created draft so the next run retries it.
+- Publish can answer 5xx *after* the episode is committed (the response is mapped
+  outside the transaction, or a gateway times out). The sync verifies the stored status
+  and continues; a real publish failure removes the freshly created draft so the next
+  run retries it.
 - After a real run, verify counts per series and spot-check one new episode
   (status, date, duration, audio). Report the summary, not raw JSON.
 - The German supercut shows (SFS, DTTD, The Pod) are folder-based. They are not

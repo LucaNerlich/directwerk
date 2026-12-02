@@ -144,11 +144,11 @@ export function mediaFile(url, declaredMimeType, assetType) {
 /**
  * Publishes an episode and tolerates an API that commits before answering an error.
  *
- * <p>The publish endpoint enqueues the RSS refresh after commit, so a failure in that
- * step answers 5xx although the episode is already published. A retry then answers 409
- * and a naive caller counts the episode as failed. When the request errors, read the
- * stored status: PUBLISHED means the write landed, otherwise delete the fresh draft so
- * the next run can retry it.</p>
+ * <p>A publish request can fail after the episode is committed (the response is mapped
+ * outside the transaction, and a gateway can time out), so a retry then answers 409 and
+ * a naive caller counts the episode as failed. When the request errors, read the stored
+ * status: PUBLISHED means the write landed, otherwise delete the fresh draft so the next
+ * run can retry it.</p>
  *
  * @param api request helper `(method, path, body) => parsed JSON`
  * @param episodeId episode to publish
