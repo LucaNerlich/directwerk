@@ -21,7 +21,6 @@ import {pathToFileURL} from 'node:url'
 
 import {allocateSlug, audioVisibility, day, draftTitlesOf, mediaFile, parseFeedDate, publicAudioEpisodes, storedDay} from './feed-utils.mjs'
 
-const MIME_AUDIO = 'audio/mpeg'
 let skippedItems = 0
 const MAX_DESCRIPTION = 90000
 
@@ -138,7 +137,7 @@ function parseFeed(xml) {
             durationSeconds: parseDuration(tag(block, 'itunes:duration')),
             image,
             channelImage,
-            mimeType: enclosure.match(/\stype="([^"]*)"/i)?.[1] ?? MIME_AUDIO,
+            mimeType: enclosure.match(/\stype="([^"]*)"/i)?.[1] ?? null,
         })
     }
     return items.sort((a, b) => a.publishedAt.localeCompare(b.publishedAt))
