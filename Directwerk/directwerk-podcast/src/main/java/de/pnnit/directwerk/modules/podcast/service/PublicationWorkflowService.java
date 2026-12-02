@@ -206,7 +206,7 @@ public class PublicationWorkflowService extends PublicationWorkflow<Episode, Epi
         if (episodes.isEmpty()) {
             return episodes;
         }
-        Map<Long, Episode> byId = episodeRepository.findStudioByIds(
+        Map<Long, Episode> byId = episodeRepository.findPublicByIds(
                         tenantId, episodes.stream().map(Episode::getId).toList())
                 .stream()
                 .collect(Collectors.toMap(Episode::getId, Function.identity()));

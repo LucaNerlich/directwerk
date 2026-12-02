@@ -142,19 +142,6 @@ public interface EpisodeRepository extends JpaRepository<Episode, Long> {
     })
     Optional<Episode> findByIdAndTenantId(Long id, Long tenantId);
 
-    /**
-     * Reloads episodes through the full studio graph by id. Bulk publish/unpublish return
-     * entities that a media attach left as merge results in a cleared persistence context,
-     * and the controller maps them with {@code open-in-view=false}.
-     */
-    @EntityGraph(attributePaths = {
-            "tenant", "series", "series.coverAsset", "series.coverAsset.tenant", "coverAsset", "coverAsset.tenant",
-            "audioAsset", "audioAsset.tenant", "formats", "formats.coverAsset", "formats.coverAsset.tenant",
-            "categories", "categories.parent"
-    })
-    @Query("select e from Episode e where e.tenant.id = :tenantId and e.id in :ids")
-    List<Episode> findStudioByIds(@Param("tenantId") Long tenantId, @Param("ids") Collection<Long> ids);
-
     @EntityGraph(attributePaths = {
             "tenant", "series", "series.coverAsset", "series.coverAsset.tenant", "coverAsset", "coverAsset.tenant",
             "audioAsset", "audioAsset.tenant", "formats", "formats.coverAsset", "formats.coverAsset.tenant",
