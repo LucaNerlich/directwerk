@@ -166,6 +166,82 @@ class EpisodePublishFullStackIT {
                 .andExpect(jsonPath("$.data[0].seriesSlug").value(fixture.slug()));
     }
 
+    @Test
+    void unpublishMapsTheEpisodeAfterApplyingTheWorkingDraft() throws Exception {
+        Fixture fixture = seedShow();
+        long episodeId = createDraftEpisode(fixture, "unpublish");
+        long replacementAudio = createReadyAudio(fixture, "unpublish-replacement");
+
+        publish(fixture, episodeId);
+        attachAudio(fixture, episodeId, replacementAudio);
+
+        mockMvc.perform(post("/api/v1/episodes/{id}/unpublish", episodeId)
+                        .with(hostHeader(fixture.host()))
+                        .header("Authorization", "Bearer " + fixture.token()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.status").value("DRAFT"))
+                .andExpect(jsonPath("$.data.seriesSlug").value(fixture.slug()));
+    }
+
+    @Test
+    void bulkUnpublishMapsEveryEpisodeAfterApplyingWorkingDrafts() throws Exception {
+        Fixture fixture = seedShow();
+        long first = createDraftEpisode(fixture, "bulk-unpublish-a");
+        long second = createDraftEpisode(fixture, "bulk-unpublish-b");
+
+        mockMvc.perform(post("/api/v1/episodes/bulk/publish")
+                        .with(hostHeader(fixture.host()))
+                        .header("Authorization", "Bearer " + fixture.token())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"ids\":[%d,%d],\"notifySubscribers\":false}".formatted(first, second)))
+                .andExpect(status().isOk());
+
+        attachAudio(fixture, first, createReadyAudio(fixture, "bulk-unpublish-audio-a"));
+        attachAudio(fixture, second, createReadyAudio(fixture, "bulk-unpublish-audio-b"));
+
+        mockMvc.perform(post("/api/v1/episodes/bulk/unpublish")
+                        .with(hostHeader(fixture.host()))
+                        .header("Authorization", "Bearer " + fixture.token())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"ids\":[%d,%d]}".formatted(first, second)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.length()").value(2))
+                .andExpect(jsonPath("$.data[0].status").value("DRAFT"))
+                .andExpect(jsonPath("$.data[1].status").value("DRAFT"))
+                .andExpect(jsonPath("$.data[0].seriesSlug").value(fixture.slug()));
+    }
+
+    private void publish(Fixture fixture, long episodeId) throws Exception {
+        mockMvc.perform(post("/api/v1/episodes/{id}/publish", episodeId)
+                        .with(hostHeader(fixture.host()))
+                        .header("Authorization", "Bearer " + fixture.token())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"notifySubscribers\":false}"))
+                .andExpect(status().isOk());
+    }
+
+    private void attachAudio(Fixture fixture, long episodeId, long audioAssetId) throws Exception {
+        mockMvc.perform(post("/api/v1/episodes/{id}/audio", episodeId)
+                        .with(hostHeader(fixture.host()))
+                        .header("Authorization", "Bearer " + fixture.token())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"audioAssetId\":%d}".formatted(audioAssetId)))
+                .andExpect(status().isOk());
+    }
+
+    private long createReadyAudio(Fixture fixture, String label) {
+        return transactionTemplate.execute(status -> {
+            TenantContext.setTenantId(fixture.tenantId());
+            try {
+                Tenant tenant = tenantRepository.getReferenceById(fixture.tenantId());
+                return asset(tenant, AssetType.AUDIO, AssetVisibility.PRIVATE,
+                        fixture.slug() + "/private/audio/" + label + ".mp3").getId();
+            } finally {
+                TenantContext.clear();
+            }
+        });
+    }
+
     private Fixture seedShow() {
         String slug = "publish-" + UUID.randomUUID().toString().substring(0, 8);
         long[] ids = new long[4];
