@@ -4,6 +4,29 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-02
+
+### Added
+
+- Paged subscriber download library, so large libraries load progressively in the web portal.
+
+### Fixed
+
+- Publishing and retrying subscriber notifications no longer answer 500 after the write commits; both responses carry the stored episode with its resolved artwork.
+- Feed sync keeps the enclosure format (m4a stays m4a, PNG artwork stays PNG), reuses uploaded assets by filename, allocates tenant-wide unique slugs, skips items without a parseable date, and no longer re-issues an episode number after a failed item.
+- Episode and catalog responses: public series and format lists are bounded, CDN cover URLs resolve from the loaded asset, deleting a published episode demotes its public audio, and publishing requires a public cover image.
+- Studio and admin: tenant members and feed admin lists are paged, bulk publication ids are chunked to the API cap, upload confirmation retries use the long proxy deadline, remote ingest polling covers the backend budget, and membership cancel, role defaults and reader labels are correct.
+- Web: the player and site shell stay mounted while auth resolves, entitled catalogs load on the signed-in home page, the home payload no longer serializes the whole catalog, theme snapshots are server-deterministic, in-flight refreshes abort on logout/login, and Umami pageviews drop query strings.
+- Web/API edge cases: the missing verify-email page and BFF route are added, bodyless HEAD replies no longer become 502, proxy stream errors keep the reader's 400, platform paths are rejected in the tenant BFF proxy, and contact/register byte caps match their UTF-8 limits.
+- Security and reliability: forgot-password is throttled per account, the creator's role is rechecked on scheduled publish, media jobs validate their tenant, API-key last-used writes are throttled, upload confirm survives staging-cleanup failures, bulk media delete keeps keys already removed, and the queue drains in one poll.
+- Billing and import: async-failed subscriptions cancel under the row lock, the billing dashboard aggregates in SQL, invalid schedules are rejected instead of retried forever, future source pubDates are ignored, and import previews stay out of the transaction.
+
+### Changed
+
+- Next.js upgraded to 16.4.6 for the security fix.
+- Removed dead code and duplicated helpers across the API, queue, admin, studio and podcast modules.
+- Privacy policy discloses Umami session recording.
+
 ## [0.6.0] - 2026-11-28
 
 ### Added
