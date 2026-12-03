@@ -326,6 +326,10 @@ public class SubscriberFeedService {
     }
 
     private SubscriberFeed rotateToken(SubscriberFeed feed) {
+        // The existing snapshot embeds the old token in paid enclosure/view links. Withdraw it
+        // before the refresh so the new URL cannot redirect to a snapshot whose links are dead
+        // (#1432).
+        withdrawSnapshot(feed);
         FeedProvisioningSupport.IssuedToken issued = FeedProvisioningSupport.issueUniqueToken(
                 feedTokenGenerator::generate,
                 subscriberFeedRepository::existsByFeedTokenHash,
