@@ -95,6 +95,19 @@ export default function NewsletterListDetailClient(): React.JSX.Element {
                 }
             />
             {(listsQuery.isLoading || subsQuery.isLoading) && !list ? <Skeleton className="h-24 w-full" /> : null}
+            {!listsQuery.isLoading && listsQuery.error !== null ? (
+                <Alert variant="destructive">
+                    <AlertDescription>{listsQuery.error}</AlertDescription>
+                    <Button onClick={() => void listsQuery.reload()} type="button" variant="outline">
+                        Erneut versuchen
+                    </Button>
+                </Alert>
+            ) : null}
+            {!listsQuery.isLoading && listsQuery.error === null && list === null ? (
+                <Alert variant="destructive">
+                    <AlertDescription>Liste nicht gefunden.</AlertDescription>
+                </Alert>
+            ) : null}
             {list ? (
                 <div className="grid max-w-xl gap-3">
                     <label className="grid gap-1 text-sm font-medium">
@@ -156,6 +169,14 @@ export default function NewsletterListDetailClient(): React.JSX.Element {
             ) : null}
             <section className="grid gap-2">
                 <h2 className="text-lg font-semibold">Abonnenten</h2>
+                {subsQuery.error !== null ? (
+                    <Alert variant="destructive">
+                        <AlertDescription>{subsQuery.error}</AlertDescription>
+                        <Button onClick={() => void subsQuery.reload()} type="button" variant="outline">
+                            Erneut versuchen
+                        </Button>
+                    </Alert>
+                ) : null}
                 {subsQuery.data?.length === 0 ? (
                     <p className="text-sm text-muted-foreground">Noch keine Anmeldungen.</p>
                 ) : null}
