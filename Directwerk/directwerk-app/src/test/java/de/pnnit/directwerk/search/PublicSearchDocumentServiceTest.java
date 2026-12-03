@@ -72,15 +72,20 @@ class PublicSearchDocumentServiceTest {
                 FeatureModuleKeys.PODCAST,
                 FeatureModuleKeys.EMAIL_NOTIFY));
         lenient().when(directwerkConfig.isEmailEnabled()).thenReturn(false);
-        lenient().when(searchDocumentRepository.findByTenant_IdAndKindInOrderByIdDesc(
-                eq(10L), any(), eq(org.springframework.data.domain.PageRequest.of(
-                        0, PublicSearchDocumentService.MAX_CORPUS_DOCUMENTS)))).thenReturn(List.of(
+        List<SearchDocument> corpus = List.of(
                 document("article", 7L, "PAID", "secret body words", "public teaser", "/articles/paid"),
                 document("article", 8L, "FREE", "free body words", "free teaser", "/articles/free"),
                 document("episode", 9L, "PAID", "episode secret", "episode teaser", "/episodes/paid"),
                 document("product", 4L, "FREE", "Supporter plan", "Supporter plan", "/pricing"),
                 document("newsletter_list", 5L, "FREE", "Weekly", "Weekly", "/newsletter/weekly")
-        ));
+        );
+        lenient().when(searchDocumentRepository.findByTenant_IdAndKindInOrderByIdDesc(
+                        eq(10L), any(), eq(org.springframework.data.domain.PageRequest.of(
+                                0, PublicSearchDocumentService.MAX_CORPUS_DOCUMENTS))))
+                .thenAnswer(invocation -> {
+                    java.util.Collection<String> kinds = invocation.getArgument(1);
+                    return corpus.stream().filter(document -> kinds.contains(document.getKind())).toList();
+                });
         lenient().when(articleRepository.findByTenantIdAndIdIn(eq(10L), any())).thenReturn(List.of(paidArticle()));
         lenient().when(episodeRepository.findByTenantIdAndIdIn(eq(10L), any())).thenReturn(List.of(paidEpisode()));
     }
