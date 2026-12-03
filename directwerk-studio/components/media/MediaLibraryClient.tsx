@@ -386,7 +386,13 @@ export default function MediaLibraryClient(): React.JSX.Element {
             if (!mountedRef.current) {
                 return
             }
-            await reload()
+            // Refresh failure is not upload failure: a retry here would upload the same file
+            // again and create a duplicate asset (#1439).
+            try {
+                await reload()
+            } catch {
+                // The upload itself succeeded; the next load will show it.
+            }
             if (!mountedRef.current) {
                 return
             }
