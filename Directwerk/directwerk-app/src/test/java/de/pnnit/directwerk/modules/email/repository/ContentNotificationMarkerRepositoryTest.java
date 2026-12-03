@@ -66,7 +66,10 @@ class ContentNotificationMarkerRepositoryTest {
             status.setRollbackOnly();
         });
 
-        assertThat(repository.exists(10L, "EPISODE", 30L, 20L)).isFalse();
+        assertThat(jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM content_notification_markers WHERE tenant_id = 10",
+                Integer.class
+        )).isZero();
         assertThat(jdbcTemplate.queryForObject(
                 "SELECT COUNT(*) FROM newsletter_notification_markers WHERE tenant_id = 10",
                 Integer.class
