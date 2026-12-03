@@ -72,7 +72,8 @@ public interface StripeOperations {
             BillingInterval interval,
             String successUrl,
             String cancelUrl,
-            Map<String, String> metadata
+            Map<String, String> metadata,
+            String idempotencyKey
     ) {
     }
 

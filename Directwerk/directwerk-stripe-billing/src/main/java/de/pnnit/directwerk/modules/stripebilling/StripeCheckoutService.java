@@ -14,6 +14,7 @@ import de.pnnit.directwerk.modules.stripebilling.entity.TenantStripeAccount;
 import de.pnnit.directwerk.modules.stripebilling.exception.StripeNotConfiguredException;
 import de.pnnit.directwerk.modules.stripebilling.repository.StripeCustomerRepository;
 import de.pnnit.directwerk.modules.subscription.service.SubscriptionProductService;
+import java.time.Instant;
 import java.util.Map;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
@@ -112,7 +113,12 @@ public class StripeCheckoutService {
                                 "user_id", userId.toString(),
                                 "product_id", product.getId().toString(),
                                 "product_slug", product.getSlug()
-                        )
+                        ),
+                        // #1397: no row exists to lock on the first checkout, so concurrent or
+                        // retried POSTs could each create a payable session. A short time bucket
+                        // lets Stripe collapse them; a later checkout still gets a new key.
+                        "checkout-" + tenantId + "-" + userId + "-" + product.getId()
+                                + "-" + (Instant.now().getEpochSecond() / 60)
                 )
         );
         return session.url();

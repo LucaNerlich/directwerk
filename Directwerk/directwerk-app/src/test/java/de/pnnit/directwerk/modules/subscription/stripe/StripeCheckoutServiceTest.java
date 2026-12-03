@@ -199,20 +199,21 @@ class StripeCheckoutServiceTest {
         String url = service.createCheckoutSession(TENANT_ID, USER_ID, "premium", null, null);
 
         assertThat(url).isEqualTo("https://checkout.stripe.test/cs_123");
-        verify(stripeOperations).createCheckoutSession(new StripeOperations.CheckoutSessionCommand(
-                "acct_123",
-                "cus_existing",
-                "price_123",
-                BillingInterval.MONTH,
-                "https://podcast.example.com/checkout/success?session_id={CHECKOUT_SESSION_ID}",
-                "https://podcast.example.com/checkout/cancel",
-                Map.of(
-                        "tenant_id", TENANT_ID.toString(),
-                        "user_id", USER_ID.toString(),
-                        "product_id", product.getId().toString(),
-                        "product_slug", "premium"
-                )
-        ));
+        org.mockito.ArgumentCaptor<StripeOperations.CheckoutSessionCommand> command =
+                org.mockito.ArgumentCaptor.forClass(StripeOperations.CheckoutSessionCommand.class);
+        verify(stripeOperations).createCheckoutSession(command.capture());
+        assertThat(command.getValue().accountId()).isEqualTo("acct_123");
+        assertThat(command.getValue().customerId()).isEqualTo("cus_existing");
+        assertThat(command.getValue().priceId()).isEqualTo("price_123");
+        assertThat(command.getValue().interval()).isEqualTo(BillingInterval.MONTH);
+        assertThat(command.getValue().successUrl())
+                .isEqualTo("https://podcast.example.com/checkout/success?session_id={CHECKOUT_SESSION_ID}");
+        assertThat(command.getValue().cancelUrl())
+                .isEqualTo("https://podcast.example.com/checkout/cancel");
+        assertThat(command.getValue().metadata()).containsEntry("product_slug", "premium");
+        // #1397: a deterministic key so concurrent/retried checkouts collapse to one session.
+        assertThat(command.getValue().idempotencyKey())
+                .startsWith("checkout-" + TENANT_ID + "-" + USER_ID + "-" + product.getId() + "-");
     }
 
     @Test

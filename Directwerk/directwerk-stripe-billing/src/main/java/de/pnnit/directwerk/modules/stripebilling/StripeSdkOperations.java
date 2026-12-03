@@ -240,7 +240,9 @@ public class StripeSdkOperations implements StripeOperations {
                 command.metadata().forEach(subscriptionData::putMetadata);
                 builder.setSubscriptionData(subscriptionData.build());
             }
-            Session session = Session.create(builder.build(), connectedOptions(command.accountId()));
+            Session session = Session.create(
+                    builder.build(),
+                    connectedOptions(command.accountId(), command.idempotencyKey()));
             return new CheckoutSessionResult(session.getId(), session.getUrl());
         } catch (StripeException ex) {
             throw wrap(ex);
@@ -433,10 +435,17 @@ public class StripeSdkOperations implements StripeOperations {
     }
 
     private RequestOptions connectedOptions(String accountId) {
-        return RequestOptions.builder()
+        return connectedOptions(accountId, null);
+    }
+
+    private RequestOptions connectedOptions(String accountId, String idempotencyKey) {
+        var builder = RequestOptions.builder()
                 .setApiKey(properties.secretKey())
-                .setStripeAccount(accountId)
-                .build();
+                .setStripeAccount(accountId);
+        if (idempotencyKey != null && !idempotencyKey.isBlank()) {
+            builder.setIdempotencyKey(idempotencyKey);
+        }
+        return builder.build();
     }
 
     private static ConnectedAccount toConnectedAccount(Account account) {
