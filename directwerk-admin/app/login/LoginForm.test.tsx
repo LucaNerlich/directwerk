@@ -8,6 +8,8 @@ const replaceMock = vi.fn()
 const loginAction = vi.fn()
 const storeTokens = vi.fn()
 const invalidatePendingRefresh = vi.fn()
+const invalidatePendingTenantRefresh = vi.fn()
+const clearTenantSessionTokens = vi.fn()
 
 vi.mock('next/navigation', () => ({
     useRouter: () => ({replace: replaceMock}),
@@ -24,6 +26,13 @@ vi.mock('@/lib/auth/session', () => ({
 
 vi.mock('@/lib/auth/tokenStore', () => ({
     storeTokens: (...args: unknown[]) => storeTokens(...args),
+}))
+
+vi.mock('@/lib/auth/tenantSession', () => ({
+    invalidatePendingTenantRefresh: (...args: unknown[]) =>
+        invalidatePendingTenantRefresh(...args),
+    clearTenantSessionTokens: (...args: unknown[]) =>
+        clearTenantSessionTokens(...args),
 }))
 
 beforeEach(() => {
@@ -78,6 +87,9 @@ describe('LoginForm', () => {
 
         await waitFor(() => expect(loginAction).toHaveBeenCalled())
         await waitFor(() => expect(replaceMock).toHaveBeenCalledWith('/tenants/7'))
+        // #1389: the next platform identity must not inherit the previous tenant session.
+        expect(invalidatePendingTenantRefresh).toHaveBeenCalled()
+        expect(clearTenantSessionTokens).toHaveBeenCalled()
         expect(storeTokens).toHaveBeenCalled()
         expect(invalidatePendingRefresh).toHaveBeenCalled()
     })

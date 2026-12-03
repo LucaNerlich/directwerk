@@ -2,6 +2,7 @@
 
 import {safeUpstreamResponse} from '@directwerk/api/server'
 import {sealRefreshToken} from '@directwerk/api/auth/cookies'
+import {cookies} from 'next/headers'
 
 import type {TokenResponse} from '@directwerk/api/types'
 import {parseTokenResponse} from '@directwerk/api/validation/token'
@@ -9,6 +10,9 @@ import {parseTokenResponse} from '@directwerk/api/validation/token'
 import {
     createConfiguredPlatformTokenRequest,
     PLATFORM_REFRESH_COOKIE,
+    revokeTenantRefreshToken,
+    TENANT_HOST_COOKIE,
+    TENANT_REFRESH_COOKIE,
 } from '@/lib/server/api'
 import {storeSealedRefreshCookie} from '@/lib/server/platform'
 import {validateLoginInput} from '@/lib/validation'
@@ -72,9 +76,30 @@ export async function loginAction(
             return {error: 'Login failed. Check your credentials.', tokens: null}
         }
         await storeSealedRefreshCookie(sealed.headers.get('set-cookie'))
+        await clearTenantIdentity()
 
         return {error: null, tokens}
     } catch {
         return {error: 'Login is unavailable. Try again later.', tokens: null}
     }
+}
+
+/**
+ * A new platform identity must not keep the previous admin's tenant session (#1389). Revoke the
+ * tenant refresh token upstream when possible and expire both tenant cookies; a revoke failure
+ * must not fail the platform login, so the cookies are cleared regardless.
+ */
+async function clearTenantIdentity(): Promise<void> {
+    const cookieStore = await cookies()
+    const refreshToken = cookieStore.get(TENANT_REFRESH_COOKIE)?.value
+    const tenantHost = cookieStore.get(TENANT_HOST_COOKIE)?.value
+    if (refreshToken !== undefined && tenantHost !== undefined) {
+        try {
+            await revokeTenantRefreshToken(refreshToken, tenantHost)
+        } catch {
+            // Best effort: the local cookies are still expired below.
+        }
+    }
+    cookieStore.delete(TENANT_REFRESH_COOKIE)
+    cookieStore.delete(TENANT_HOST_COOKIE)
 }

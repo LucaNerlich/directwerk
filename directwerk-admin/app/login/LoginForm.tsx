@@ -11,6 +11,10 @@ import {Label} from '@directwerk/ui/components/label'
 import {isSafeRedirectTarget} from '@directwerk/api/urls/urlPolicy'
 
 import {invalidatePendingRefresh} from '@/lib/auth/session'
+import {
+    clearTenantSessionTokens,
+    invalidatePendingTenantRefresh,
+} from '@/lib/auth/tenantSession'
 import {storeTokens} from '@/lib/auth/tokenStore'
 
 import {loginAction, type LoginActionState} from './actions'
@@ -53,6 +57,11 @@ export default function LoginForm() {
         }
 
         invalidatePendingRefresh()
+        // A new platform identity must not inherit the previous admin's tenant session: the
+        // access token lives in sessionStorage and the httpOnly tenant refresh cookie would let
+        // this login keep renewing it (#1389). loginAction also clears the cookies server-side.
+        invalidatePendingTenantRefresh()
+        clearTenantSessionTokens()
         storeTokens(state.tokens)
         router.replace(resolvePostLoginPath(window.location.search))
     }, [state.tokens, router])
