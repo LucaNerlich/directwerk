@@ -61,6 +61,20 @@ class StudioMcpApiClientTest {
     }
 
     @Test
+    void encodesFreeTextQueryParameters() {
+        // #1424: build(true) asserted the raw q value was pre-encoded, so a multi-word search
+        // threw before any request was made.
+        McpTransportContext ctx = McpTransportContext.create(Map.of(
+                StudioMcpApiClient.CTX_AUTHORIZATION, "Bearer dwk_test_secret",
+                StudioMcpApiClient.CTX_TENANT_HOST, "show.example.com"
+        ));
+
+        client.get(ctx, "/api/v1/episodes", Map.of("q", "true crime"));
+
+        assertThat(capturedUri.get().getRawQuery()).isEqualTo("q=true%20crime");
+    }
+
+    @Test
     void loopbackSetsIssuerHostSoTenantHeaderIsHonored() {
         McpTransportContext ctx = McpTransportContext.create(Map.of(
                 StudioMcpApiClient.CTX_AUTHORIZATION, "Bearer dwk_test_secret",
