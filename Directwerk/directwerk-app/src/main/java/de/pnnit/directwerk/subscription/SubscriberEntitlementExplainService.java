@@ -8,6 +8,7 @@ import de.pnnit.directwerk.modules.newsletter.repository.ArticleRepository;
 import de.pnnit.directwerk.modules.podcast.api.EpisodeAccessSubjects;
 import de.pnnit.directwerk.modules.podcast.entity.Episode;
 import de.pnnit.directwerk.modules.podcast.entity.EpisodeStatus;
+import de.pnnit.directwerk.modules.podcast.entity.SeriesStatus;
 import de.pnnit.directwerk.modules.podcast.repository.EpisodeRepository;
 import de.pnnit.directwerk.modules.subscription.service.EntitlementService;
 import de.pnnit.directwerk.modules.subscription.service.EntitlementService.AccessExplanation;
@@ -74,7 +75,11 @@ public class SubscriberEntitlementExplainService {
         }
         EpisodeAccessSubject subject = EpisodeAccessSubjects.toSubject(episode);
         SubjectSnapshotView snapshot = SubjectSnapshotView.fromEpisode(subject);
-        if (episode.getStatus() != EpisodeStatus.PUBLISHED) {
+        // Same two-part gate as PublicPodcastQueryService.requirePublishedEpisode: a published
+        // episode in a withdrawn series is not publicly open (#1445).
+        if (episode.getStatus() != EpisodeStatus.PUBLISHED
+                || episode.getSeries() == null
+                || episode.getSeries().getStatus() != SeriesStatus.PUBLISHED) {
             return new ContentCheckView(
                     "EPISODE",
                     episodeId,
