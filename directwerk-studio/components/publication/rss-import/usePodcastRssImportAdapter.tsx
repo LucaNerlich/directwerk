@@ -334,10 +334,23 @@ export function usePodcastRssImportAdapter(): RssImportContentAdapter {
                     coverAssetId,
                     publishedAt: item.publishedAt ?? undefined,
                 })
-                return result.alreadyImported ? 'already' : 'imported'
+                // Best-effort cleanup: already-streamed assets would otherwise linger
+                // unreferenced in the media library. Also runs when another import won the
+                // episode, so the idempotent path does not leak a full audio file (#1411).
+                const orphaned = [audioAssetId, coverAssetId].filter(
+                    (id): id is number => id !== undefined,
+                )
+                const deleteOrphans = async (): Promise<void> => {
+                    if (orphaned.length > 0) {
+                        await Promise.allSettled(orphaned.map((id) => deleteMedia(id)))
+                    }
+                }
+                if (result.alreadyImported) {
+                    await deleteOrphans()
+                    return 'already'
+                }
+                return 'imported'
             } catch (error) {
-                // Best-effort cleanup: already-streamed assets would otherwise
-                // linger unreferenced in the media library.
                 const orphaned = [audioAssetId, coverAssetId].filter(
                     (id): id is number => id !== undefined,
                 )
