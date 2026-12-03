@@ -249,7 +249,10 @@ export async function getSubscriberAccess(
     if (query?.articleId !== undefined) {
         params.set('articleId', String(query.articleId))
     }
-    const suffix = params.size > 0 ? `?${params.toString()}` : ''
+    // URLSearchParams.size is Safari 17+; this app supports 16.4, where it is undefined and
+    // the query was silently dropped (#1451).
+    const query = params.toString()
+    const suffix = query.length > 0 ? `?${query}` : ''
     return studioGet(
         `/api/proxy/tenant/subscribers/${userId}/access${suffix}`,
         parseSubscriberAccessEnvelope,
