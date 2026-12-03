@@ -37,7 +37,7 @@ describe('MarketingHeader', () => {
         ).toBeInTheDocument()
         expect(
             screen.getByRole('link', {name: 'Gespräch vereinbaren'}),
-        ).toHaveAttribute('href', '/de/#contact')
+        ).toHaveAttribute('href', '/de#contact')
         expect(
             screen.getByRole('link', {name: 'Entwickler'}),
         ).not.toHaveAttribute('aria-current')
