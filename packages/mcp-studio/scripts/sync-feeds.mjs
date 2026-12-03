@@ -256,7 +256,12 @@ function downloadToFile(url, path) {
 
 async function syncShow(show, options, tenantSlugs) {
     console.log(`\n== ${show.name}`)
-    const xml = await (await fetch(show.feedUrl, {headers: {'User-Agent': 'directwerk-feed-sync/1.0'}})).text()
+    const response = await fetch(show.feedUrl, {headers: {'User-Agent': 'directwerk-feed-sync/1.0'}})
+    if (!response.ok) {
+        // An error page parses as an empty feed; without this the run looks healthy and exits 0.
+        throw new Error(`feed ${show.feedUrl} -> ${response.status}`)
+    }
+    const xml = await response.text()
     const items = parseFeed(xml)
     const existingEpisodes = await listAllEpisodes(show.seriesId)
     const seen = new Set(existingEpisodes.map(episode => `${cleanTitle(episode.title).toLowerCase()}|${storedDay(episode)}`))
