@@ -51,7 +51,22 @@ function getApiUrl(apiUrlEnv: string): URL {
     return apiUrl
 }
 
-const SAFE_PROXY_QUERY = /^\?[A-Za-z0-9_]+=[A-Za-z0-9_]+(&[A-Za-z0-9_]+=[A-Za-z0-9_]+)*$/
+/**
+ * Accept only a query string the builders could have produced. Encoding is what makes an
+ * embedded `&`/`=` safe, so compare against the canonical re-serialization instead of a
+ * character class that rejected every space, `@`, or umlaut (#1393).
+ */
+export function isCanonicalProxyQuery(query: string): boolean {
+    if (query.length > 2048) {
+        return false
+    }
+    try {
+        const canonical = `?${new URLSearchParams(query.startsWith('?') ? query.slice(1) : query).toString()}`
+        return canonical === query
+    } catch {
+        return false
+    }
+}
 
 function getOAuthAuthorization(clientIdEnv: string, clientSecretEnv: string): string {
     const clientId = process.env[clientIdEnv]
@@ -114,7 +129,7 @@ export function createDirectwerkServerClient(
             }
             if (
                 query !== undefined &&
-                (query.length > 2048 || !SAFE_PROXY_QUERY.test(query))
+                !isCanonicalProxyQuery(query)
             ) {
                 throw new Error('Directwerk request query is invalid')
             }

@@ -15,9 +15,24 @@ import {
     readBearerToken,
 } from '../src/proxy/path'
 import {parseTenantHost} from '../src/proxy/tenantHost'
+import {isCanonicalProxyQuery} from '../src/server/upstream'
 import {readBoundedRequestBody, readJsonBody} from '../src/proxy/boundedBody'
 import {createTenantProxyRouteHandler} from '../src/proxy/routeHandler'
 import {PROXY_POLICIES} from '../src/proxy/proxyPolicy'
+
+describe('isCanonicalProxyQuery', () => {
+    it('accepts encoded free-text values the builders produce', () => {
+        expect(isCanonicalProxyQuery('?q=Max+Mustermann&size=50')).toBe(true)
+        expect(isCanonicalProxyQuery("?q=O%27Brien")).toBe(true)
+        expect(isCanonicalProxyQuery('?formatIds=3&formatIds=7')).toBe(true)
+    })
+
+    it('rejects raw or non-canonical query strings', () => {
+        expect(isCanonicalProxyQuery('?q=Max Mustermann')).toBe(false)
+        expect(isCanonicalProxyQuery('?q=%zz')).toBe(false)
+        expect(isCanonicalProxyQuery('?q')).toBe(false)
+    })
+})
 
 describe('buildProxyPath', () => {
     it('joins safe segments under /api/v1', () => {
@@ -691,6 +706,17 @@ describe('buildSafeMediaFolderDeleteQueryString', () => {
                 new URLSearchParams(''),
             ),
         ).toBeNull()
+    })
+})
+
+describe('buildSafeDirectoryListQueryString', () => {
+    it('keeps apostrophes in a search term', () => {
+        expect(
+            buildSafeDirectoryListQueryString(
+                '/api/v1/tenant/users',
+                new URLSearchParams("q=O'Brien&page=0&size=50"),
+            ),
+        ).toBe('?q=O%27Brien&page=0&size=50')
     })
 })
 

@@ -370,7 +370,7 @@ export function buildSafeDirectoryListQueryString(
                 if (
                     value.length === 0 ||
                     value.length > MAX_DIRECTORY_QUERY_LENGTH ||
-                    /[<>"']/.test(value)
+                    /[<>"]/.test(value)
                 ) {
                     return null
                 }
