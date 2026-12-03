@@ -67,7 +67,7 @@ for (const entry of readdirSync(directwerkRoot, {withFileTypes: true})) {
     }
 
     const deps = new Set()
-    for (const match of contents.matchAll(/project\(':(directwerk-[^']+)'\)/g)) {
+    for (const match of contents.matchAll(/project\(\s*(?:path\s*:\s*)?['"]:(directwerk-[^'"]+)['"]\s*\)/g)) {
         deps.add(match[1])
     }
     moduleDeps.set(entry.name, deps)
