@@ -265,6 +265,39 @@ class StripeSubscriptionSyncServiceTest {
     }
 
     @Test
+    void planChangeMergesIntoAnExistingCanceledRowForTheNewProduct() {
+        // #1395: a subscription whose live price moved to another product must not rewrite its
+        // product in place, because that violates (tenant, user, product) when a historical row
+        // for the new product exists.
+        User user = user();
+        when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
+        SubscriptionProduct newProduct = product(8L);
+        when(subscriptionProductService.requireProduct(TENANT_ID, 8L)).thenReturn(newProduct);
+
+        Subscription current = subscription(SubscriptionSource.STRIPE, SubscriptionStatus.ACTIVE);
+        current.setExternalSubscriptionId("sub_a");
+        Subscription canceledTarget = subscription(SubscriptionSource.STRIPE, SubscriptionStatus.CANCELED);
+        canceledTarget.setProduct(newProduct);
+
+        when(subscriptionRepository.findByTenantIdAndExternalSubscriptionIdForUpdate(TENANT_ID, "sub_a"))
+                .thenReturn(Optional.of(current));
+        when(subscriptionRepository.findByTenantIdAndUserIdAndProductIdForUpdate(TENANT_ID, USER_ID, 8L))
+                .thenReturn(Optional.of(canceledTarget));
+        when(subscriptionRepository.save(any(Subscription.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        Subscription result = service.upsertStripeSubscription(
+                TENANT_ID, USER_ID, 8L, "sub_a", "cus_1", SubscriptionStatus.ACTIVE,
+                Instant.parse("2027-01-01T00:00:00Z"), null);
+
+        assertThat(result).isSameAs(canceledTarget);
+        assertThat(result.getStatus()).isEqualTo(SubscriptionStatus.ACTIVE);
+        assertThat(result.getExternalSubscriptionId()).isEqualTo("sub_a");
+        assertThat(current.getStatus()).isEqualTo(SubscriptionStatus.CANCELED);
+        assertThat(current.getExternalSubscriptionId()).isNull();
+    }
+
+    @Test
     void stripeUpsertAdoptsCanceledManualRow() {
         User user = user();
         when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
@@ -408,8 +441,12 @@ class StripeSubscriptionSyncServiceTest {
     }
 
     private static SubscriptionProduct product() {
+        return product(PRODUCT_ID);
+    }
+
+    private static SubscriptionProduct product(Long id) {
         SubscriptionProduct product = new SubscriptionProduct();
-        product.setId(PRODUCT_ID);
+        product.setId(id);
         product.setActive(true);
         return product;
     }
