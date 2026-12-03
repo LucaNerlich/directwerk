@@ -265,6 +265,29 @@ class StripeSubscriptionSyncServiceTest {
     }
 
     @Test
+    void oneTimeCheckoutClearsAStaleSubscriptionIdOnAReusedRow() {
+        // #1410: a CANCELED row reused for a one-time purchase kept sub_old, so the refund path
+        // skipped it (it looked like a recurring subscription) and the buyer kept access.
+        User user = user();
+        when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
+        when(subscriptionProductService.requireProduct(TENANT_ID, PRODUCT_ID)).thenReturn(product());
+        Subscription canceled = subscription(SubscriptionSource.STRIPE, SubscriptionStatus.CANCELED);
+        canceled.setExternalSubscriptionId("sub_old");
+        when(subscriptionRepository.findByTenantIdAndUserIdAndProductIdForUpdate(TENANT_ID, USER_ID, PRODUCT_ID))
+                .thenReturn(Optional.of(canceled));
+        when(subscriptionRepository.save(any(Subscription.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        Subscription result = service.upsertStripeSubscription(
+                TENANT_ID, USER_ID, PRODUCT_ID, null, "cus_1",
+                SubscriptionStatus.ACTIVE, null, "pi_new");
+
+        assertThat(result.getExternalSubscriptionId()).isNull();
+        assertThat(result.getExternalPaymentId()).isEqualTo("pi_new");
+        assertThat(result.getStatus()).isEqualTo(SubscriptionStatus.ACTIVE);
+    }
+
+    @Test
     void planChangeMergesIntoAnExistingCanceledRowForTheNewProduct() {
         // #1395: a subscription whose live price moved to another product must not rewrite its
         // product in place, because that violates (tenant, user, product) when a historical row

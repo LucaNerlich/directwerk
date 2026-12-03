@@ -196,6 +196,11 @@ public class StripeSubscriptionSyncService {
         subscription.setEndsAt(endsAt);
         if (externalSubscriptionId != null && !externalSubscriptionId.isBlank()) {
             subscription.setExternalSubscriptionId(externalSubscriptionId);
+        } else if (externalPaymentId != null && !externalPaymentId.isBlank()) {
+            // A one-time checkout carries no subscription id. A CANCELED row reused for it must
+            // not keep the old id: the refund path treats a non-blank id as "still a recurring
+            // subscription" and skips revocation (#1410).
+            subscription.setExternalSubscriptionId(null);
         }
         if (stripeCustomerId != null && !stripeCustomerId.isBlank()) {
             subscription.setStripeCustomerId(stripeCustomerId);
