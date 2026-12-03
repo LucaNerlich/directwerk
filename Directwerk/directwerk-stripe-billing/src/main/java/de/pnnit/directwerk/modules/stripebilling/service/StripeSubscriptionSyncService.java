@@ -114,38 +114,6 @@ public class StripeSubscriptionSyncService {
                     ? byUserAndProduct
                     : newSubscription(tenantId, user, product);
         }
-        if (subscription != null
-                && !product.getId().equals(subscription.getProduct().getId())) {
-            // The subscription row was found by its Stripe id, but the live price now maps to a
-            // different product. Row identity is (tenant, user, product), so rewriting this row in
-            // place collides with any historical row for the new product (#1395).
-            Subscription target = subscriptionRepository
-                    .findByTenantIdAndUserIdAndProductIdForUpdate(tenantId, userId, productId)
-                    .orElse(null);
-            if (target != null && target != subscription) {
-                if (target.getStatus() == SubscriptionStatus.CANCELED) {
-                    return mergeIntoProductRow(
-                            tenantId,
-                            userId,
-                            subscription,
-                            target,
-                            externalSubscriptionId,
-                            stripeCustomerId,
-                            status,
-                            endsAt,
-                            externalPaymentId);
-                }
-                // An open row already owns the new product. Rewriting either row would corrupt a
-                // live subscription, so keep the current one and treat the webhook as processed.
-                log.warn(
-                        "Stripe subscription {} moved to product {} but local row {} already exists in status {}",
-                        externalSubscriptionId,
-                        productId,
-                        target.getId(),
-                        target.getStatus());
-                return subscription;
-            }
-        }
         SubscriptionStatus previousStatus = subscription.getStatus();
         SubscriptionStatus incoming = status != null ? status : SubscriptionStatus.ACTIVE;
         if (previousStatus == SubscriptionStatus.CANCELED
@@ -161,6 +129,39 @@ public class StripeSubscriptionSyncService {
         }
         if (isCanceledTerminalRewrite(previousStatus, incoming)) {
             return subscription;
+        }
+        if (!product.getId().equals(subscription.getProduct().getId())) {
+            // The subscription row was found by its Stripe id, but the live price now maps to a
+            // different product. Row identity is (tenant, user, product), so rewriting this row in
+            // place collides with any historical row for the new product (#1395).
+            Subscription target = subscriptionRepository
+                    .findByTenantIdAndUserIdAndProductIdForUpdate(tenantId, userId, productId)
+                    .orElse(null);
+            if (target != null && target != subscription) {
+                if (target.getStatus() == SubscriptionStatus.CANCELED) {
+                    return mergeIntoProductRow(
+                            tenantId,
+                            user,
+                            subscription,
+                            target,
+                            externalSubscriptionId,
+                            stripeCustomerId,
+                            status,
+                            endsAt,
+                            externalPaymentId);
+                }
+                // An open row already owns the new product. Rewriting either row would corrupt a
+                // live subscription, so keep the current one. Error-level because this divergence
+                // needs reconciliation: the source keeps the live Stripe id while the target
+                // holds the local grant.
+                log.error(
+                        "Stripe subscription {} moved to product {} but local row {} already exists in status {}; reconcile manually",
+                        externalSubscriptionId,
+                        productId,
+                        target.getId(),
+                        target.getStatus());
+                return subscription;
+            }
         }
         if (externalSubscriptionId != null && !externalSubscriptionId.isBlank()) {
             // #534: row identity is (tenant, user, product) while Stripe's is the subscription id,
@@ -206,7 +207,7 @@ public class StripeSubscriptionSyncService {
         eventPublisher.publishEvent(new TenantEntitlementsChangedEvent(tenantId));
         if (subscription.getStatus() == SubscriptionStatus.ACTIVE
                 && previousStatus != SubscriptionStatus.ACTIVE) {
-            eventPublisher.publishEvent(new SubscriptionMembershipActivatedEvent(tenantId, userId));
+            eventPublisher.publishEvent(new SubscriptionMembershipActivatedEvent(tenantId, user.getId()));
         }
         return subscription;
     }
@@ -218,7 +219,7 @@ public class StripeSubscriptionSyncService {
      */
     private Subscription mergeIntoProductRow(
             Long tenantId,
-            Long userId,
+            User user,
             Subscription source,
             Subscription target,
             String externalSubscriptionId,
@@ -228,12 +229,11 @@ public class StripeSubscriptionSyncService {
             String externalPaymentId
     ) {
         SubscriptionStatus incoming = status != null ? status : SubscriptionStatus.ACTIVE;
-        target.setUser(source.getUser());
+        target.setUser(user);
         target.setSource(SubscriptionSource.STRIPE);
         target.setStatus(incoming);
-        if (target.getStartedAt() == null) {
-            target.setStartedAt(source.getStartedAt() != null ? source.getStartedAt() : Instant.now());
-        }
+        // Move the period start too; the historical row's start would report a months-long plan.
+        target.setStartedAt(source.getStartedAt() != null ? source.getStartedAt() : Instant.now());
         target.setEndsAt(endsAt);
         if (externalSubscriptionId != null && !externalSubscriptionId.isBlank()) {
             target.setExternalSubscriptionId(externalSubscriptionId);
@@ -248,11 +248,13 @@ public class StripeSubscriptionSyncService {
         // otherwise match two rows, and this row is no longer the billed subscription.
         source.setStatus(SubscriptionStatus.CANCELED);
         source.setExternalSubscriptionId(null);
-        subscriptionRepository.save(source);
+        // Flush the source first: uq_subscriptions_tenant_external is non-deferrable, and
+        // Hibernate may flush the target's new id before the source releases it.
+        subscriptionRepository.saveAndFlush(source);
         Subscription saved = subscriptionRepository.save(target);
         eventPublisher.publishEvent(new TenantEntitlementsChangedEvent(tenantId));
         if (saved.getStatus() == SubscriptionStatus.ACTIVE) {
-            eventPublisher.publishEvent(new SubscriptionMembershipActivatedEvent(tenantId, userId));
+            eventPublisher.publishEvent(new SubscriptionMembershipActivatedEvent(tenantId, user.getId()));
         }
         return saved;
     }
