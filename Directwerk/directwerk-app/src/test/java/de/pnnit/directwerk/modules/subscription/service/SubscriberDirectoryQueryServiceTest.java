@@ -1,6 +1,7 @@
 package de.pnnit.directwerk.modules.subscription.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -24,6 +25,7 @@ import de.pnnit.directwerk.modules.subscription.entity.SubscriptionSource;
 import de.pnnit.directwerk.modules.subscription.entity.SubscriptionStatus;
 import de.pnnit.directwerk.modules.subscription.repository.SubscriberDirectoryRepository;
 import de.pnnit.directwerk.modules.subscription.repository.SubscriptionRepository;
+import de.pnnit.directwerk.modules.subscription.service.SubscriberDirectoryQueryService.SubscriberDirectoryPage;
 import java.time.Instant;
 import java.util.EnumSet;
 import java.util.List;
@@ -55,6 +57,22 @@ class SubscriberDirectoryQueryServiceTest {
 
     @InjectMocks
     private SubscriberDirectoryQueryService service;
+
+    @Test
+    void aHugePageReturnsAnEmptyPageInsteadOfOverflowingTheOffset() {
+        // #1438: int overflow turned a valid page number into a negative OFFSET and a 500.
+        when(tenantRepository.requireById(TENANT_ID)).thenReturn(new Tenant());
+        when(moduleGateService.isModuleActive(TENANT_ID, SubscriptionModule.MODULE_KEY)).thenReturn(false);
+        when(subscriberDirectoryRepository.countSubscriberUserIds(
+                        eq(TENANT_ID), eq(false), eq(true), anyString()))
+                .thenReturn(10L);
+
+        SubscriberDirectoryPage page = service.listSubscribers(TENANT_ID, Integer.MAX_VALUE, 50, null);
+
+        assertThat(page.content()).isEmpty();
+        org.mockito.Mockito.verify(subscriberDirectoryRepository, never()).findSubscriberUserIds(
+                any(), anyBoolean(), anyBoolean(), anyString(), anyInt(), anyInt());
+    }
 
     @Test
     void listSubscribersSkipsSubscriptionLookupWhenModuleInactive() {
