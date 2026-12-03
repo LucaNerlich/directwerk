@@ -43,6 +43,13 @@ describe('proxy', () => {
         )
     })
 
+    it('marks the locale redirect as varying by language and cookie', () => {
+        const response = proxy(getRequest('/login'))
+
+        expect(response.headers.get('vary')).toContain('Accept-Language')
+        expect(response.headers.get('vary')).toContain('Cookie')
+    })
+
     it('defaults unprefixed redirects to de', () => {
         const response = proxy(getRequest('/login'))
         expect(response.headers.get('location')).toBe('http://studio.local/de/login')
