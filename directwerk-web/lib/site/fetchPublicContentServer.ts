@@ -90,7 +90,12 @@ async function loadPublicArticleList(host: string): Promise<PublicArticle[]> {
         if (parsed === null) {
             throw new Error(`public articles response invalid for host ${host}`)
         }
-        articles.push(...parsed.data)
+        // The list UI only needs the null-vs-present entitlement signal and the excerpt; the
+        // full body HTML of every free article would otherwise ship in the RSC payload (#1415).
+        articles.push(...parsed.data.map((article) => ({
+            ...article,
+            body: article.body === null ? null : '',
+        })))
         if (parsed.data.length < PUBLIC_LIST_PAGE_SIZE) {
             return articles
         }
