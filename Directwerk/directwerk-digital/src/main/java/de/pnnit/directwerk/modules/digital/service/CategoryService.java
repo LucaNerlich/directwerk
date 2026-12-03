@@ -8,6 +8,7 @@ import de.pnnit.directwerk.modules.core.util.SlugNormalizer;
 import de.pnnit.directwerk.modules.digital.DigitalContentModule;
 import de.pnnit.directwerk.modules.digital.entity.Category;
 import de.pnnit.directwerk.modules.digital.exception.CategoryNotFoundException;
+import de.pnnit.directwerk.modules.content.TenantRssSnapshotStaleEvent;
 import de.pnnit.directwerk.modules.digital.repository.CategoryRepository;
 import jakarta.persistence.EntityManager;
 import java.util.LinkedHashSet;
@@ -15,6 +16,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.function.LongConsumer;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,6 +30,7 @@ public class CategoryService {
     private final CategoryRepository categoryRepository;
     private final TenantRepository tenantRepository;
     private final EntityManager entityManager;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Transactional(readOnly = true)
     public List<Category> listCategories(Long tenantId, boolean activeOnly) {
@@ -100,10 +103,17 @@ public class CategoryService {
             assertNoCycle(parent, categoryId);
             category.setParent(parent);
         }
-        if (active != null) {
+        boolean activeChanged = active != null && active != category.isActive();
+        if (activeChanged) {
             category.setActive(active);
         }
-        return categoryRepository.save(category);
+        Category saved = categoryRepository.save(category);
+        if (activeChanged) {
+            // Custom feed membership depends on Category.isActive, so a snapshot built before
+            // this change must be rebuilt (#1401).
+            eventPublisher.publishEvent(new TenantRssSnapshotStaleEvent(tenantId));
+        }
+        return saved;
     }
 
     @Transactional

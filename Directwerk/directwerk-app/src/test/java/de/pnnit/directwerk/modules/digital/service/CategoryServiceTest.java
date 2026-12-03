@@ -24,6 +24,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 
 @ExtendWith(MockitoExtension.class)
 class CategoryServiceTest {
@@ -37,13 +38,28 @@ class CategoryServiceTest {
     @Mock
     private EntityManager entityManager;
 
+    @Mock
+    private ApplicationEventPublisher eventPublisher;
+
     private CategoryService service;
 
     @BeforeEach
     void setUp() {
-        service = new CategoryService(categoryRepository, tenantRepository, entityManager);
+        service = new CategoryService(categoryRepository, tenantRepository, entityManager, eventPublisher);
         lenient().when(categoryRepository.save(any(Category.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
+    }
+
+    @Test
+    void changingTheActiveFlagRequestsAFeedRefresh() {
+        Category category = categoryWithId(5L);
+        category.setActive(true);
+        when(categoryRepository.findByIdAndTenantId(5L, 10L)).thenReturn(java.util.Optional.of(category));
+
+        service.updateCategory(10L, 5L, null, null, null, null, false);
+
+        verify(eventPublisher).publishEvent(
+                new de.pnnit.directwerk.modules.content.TenantRssSnapshotStaleEvent(10L));
     }
 
     @Test
