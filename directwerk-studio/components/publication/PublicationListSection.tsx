@@ -2,7 +2,7 @@
 
 import type {ReactNode} from 'react'
 import LocaleLink from '@/components/i18n/LocaleLink'
-import {useId, useMemo, useState} from 'react'
+import {useCallback, useId, useMemo, useState} from 'react'
 
 import {Button} from '@directwerk/ui/components/button'
 import EmptyState from '@directwerk/ui/components/empty-state'
@@ -288,7 +288,6 @@ export default function PublicationListSection<T extends PublicationListItem>(
 ): React.JSX.Element {
     const dict = useDictionary()
     const {
-        allSelected,
         contentLabelPlural,
         isBulkBusy,
         items,
@@ -296,7 +295,6 @@ export default function PublicationListSection<T extends PublicationListItem>(
         onBulkEdit,
         onBulkPublish,
         onBulkUnpublish,
-        onToggleSelectAll,
         onToggleSelection,
         onViewModeChange,
         publishableCount,
@@ -328,6 +326,19 @@ export default function PublicationListSection<T extends PublicationListItem>(
             }),
         [items, query],
     )
+    // Select-all is scoped to the rows the search actually shows; the parent owns the
+    // selection over the full list (#1416).
+    const visibleIds = useMemo(() => visibleItems.map((item) => item.id), [visibleItems])
+    const allVisibleSelected =
+        visibleIds.length > 0 && visibleIds.every((id) => selectedIds.has(id))
+    const toggleVisibleSelection = useCallback(() => {
+        const select = !allVisibleSelected
+        for (const id of visibleIds) {
+            if (selectedIds.has(id) !== select) {
+                onToggleSelection(id)
+            }
+        }
+    }, [allVisibleSelected, onToggleSelection, selectedIds, visibleIds])
     const entityItems = useMemo(
         () => toEntityItems({...props, items: visibleItems}),
         // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -427,7 +438,7 @@ export default function PublicationListSection<T extends PublicationListItem>(
                 />
             ) : (
                 <EntityListSection
-            allSelected={allSelected}
+            allSelected={allVisibleSelected}
             bulkActions={
                 <>
                     {publishableCount > 0 ? (
@@ -484,7 +495,7 @@ export default function PublicationListSection<T extends PublicationListItem>(
             disabled={isBulkBusy}
             items={entityItems}
             linkComponent={LocaleLink}
-            onToggleSelectAll={onToggleSelectAll}
+            onToggleSelectAll={toggleVisibleSelection}
             onToggleSelection={onToggleSelection}
             onViewModeChange={onViewModeChange}
             selectAllLabel={`Alle ${contentLabelPlural} auswählen`}
