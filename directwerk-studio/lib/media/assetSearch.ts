@@ -21,11 +21,3 @@ export function filterAssetsByQuery(
 ): MediaAsset[] {
     return fuzzyFilter(assets, query, {keys: [...ASSET_SEARCH_KEYS]})
 }
-
-/** True when `query` is empty or fuzzy-matches {@link assetLabel}. */
-export function matchesQuery(asset: MediaAsset, query: string): boolean {
-    if (query.trim().length === 0) {
-        return true
-    }
-    return filterAssetsByQuery([asset], query).length > 0
-}

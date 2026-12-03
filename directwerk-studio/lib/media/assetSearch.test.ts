@@ -1,6 +1,6 @@
 import {describe, expect, it} from 'vitest'
 
-import {assetLabel, filterAssetsByQuery, matchesQuery} from '@/lib/media/assetSearch'
+import {assetLabel, filterAssetsByQuery} from '@/lib/media/assetSearch'
 import type {MediaAsset} from '@directwerk/api/types'
 
 function asset(partial: Pick<MediaAsset, 'id'> & Partial<MediaAsset>): MediaAsset {
@@ -36,7 +36,6 @@ describe('assetSearch', () => {
             asset({id: 2, originalFilename: 'episode-01.mp3'}),
         ]
         expect(filterAssetsByQuery(list, '')).toBe(list)
-        expect(matchesQuery(list[0]!, '')).toBe(true)
     })
 
     it('fuzzy-matches filenames and rejects unrelated queries', () => {
@@ -46,7 +45,5 @@ describe('assetSearch', () => {
         expect(filterAssetsByQuery(list, 'cover').map((row) => row.id)).toEqual([1])
         expect(filterAssetsByQuery(list, 'covr art').map((row) => row.id)).toEqual([1])
         expect(filterAssetsByQuery(list, 'logo')).toEqual([])
-        expect(matchesQuery(cover, 'art')).toBe(true)
-        expect(matchesQuery(cover, 'logo')).toBe(false)
     })
 })

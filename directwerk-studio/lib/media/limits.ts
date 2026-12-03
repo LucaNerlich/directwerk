@@ -54,10 +54,6 @@ export function resolveMediaLimits(
     }
 }
 
-export function mediaLimitLabel(assetType: AssetType): string {
-    return MEDIA_TYPE_LIMITS[assetType].label
-}
-
 /**
  * Gets the configured size limit label for an asset type.
  *
