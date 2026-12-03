@@ -216,6 +216,25 @@ export default function MediaLibraryClient(): React.JSX.Element {
                 ...page.filter((item) => !current.some((existing) => existing.id === item.id)),
             ])
             setHasMoreAssets(page.length === MEDIA_PAGE_SIZE)
+            // Page 1 gets its presigned previews in reload(); later pages need the same fetch or
+            // private images render as placeholders (#1413).
+            const morePrivateImageIds = page
+                .filter(
+                    (asset) =>
+                        asset.assetType === 'IMAGE' &&
+                        asset.cdnUrl == null &&
+                        asset.status === 'READY' &&
+                        previewUrls[asset.id] === undefined,
+                )
+                .map((asset) => asset.id)
+            if (morePrivateImageIds.length > 0) {
+                void fetchPreviewUrls(morePrivateImageIds).then((urls) => {
+                    if (!mountedRef.current || Object.keys(urls).length === 0) {
+                        return
+                    }
+                    setPreviewUrls((prev) => ({...prev, ...urls}))
+                })
+            }
         } catch (error) {
             if (authRedirect(error)) {
                 return
