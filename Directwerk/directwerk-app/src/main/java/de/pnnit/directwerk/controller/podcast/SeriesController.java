@@ -62,12 +62,13 @@ public class SeriesController {
     @GetMapping
     ResponseEntity<Response<List<SeriesView>>> listSeries(
             @RequestParam(defaultValue = "100") @Min(1) @Max(500) int limit,
+            @RequestParam(defaultValue = "0") @Min(0) int offset,
             HttpServletRequest request
     ) {
         Long tenantId = TenantContext.requireTenantId();
         final String tenantSlug = rssTenantSlug(tenantId);
         final String rssOrigin = tenantSlug == null ? null : rssOrigin(request);
-        List<SeriesView> series = seriesService.listSeries(tenantId, false, limit).stream()
+        List<SeriesView> series = seriesService.listSeries(tenantId, false, limit, offset).stream()
                 .map(item -> toView(item, rssOrigin, tenantSlug))
                 .toList();
         return ResponseEntity.ok(Response.ok(series));
