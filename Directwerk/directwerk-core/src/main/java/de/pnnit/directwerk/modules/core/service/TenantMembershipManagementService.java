@@ -194,12 +194,9 @@ public class TenantMembershipManagementService {
         if (target.getStatus() != MembershipStatus.ACTIVE || !target.getRoles().contains(Role.TENANT_ADMIN)) {
             return false;
         }
-        long remainingActiveAdmins = tenantMembershipRepository.findByTenantId(tenantId).stream()
-                .filter(membership -> !membership.getUser().getId().equals(userId))
-                .filter(membership -> membership.getStatus() == MembershipStatus.ACTIVE)
-                .filter(membership -> membership.getRoles().contains(Role.TENANT_ADMIN))
-                .count();
-        return remainingActiveAdmins == 0;
+        // One counted query instead of loading every membership under the tenant lock, and it
+        // requires the other admin to be able to log in (#1406).
+        return tenantMembershipRepository.countOtherActiveAdmins(tenantId, userId) == 0;
     }
 
     private TenantUserQueryService.TenantUserView toView(TenantMembership membership) {

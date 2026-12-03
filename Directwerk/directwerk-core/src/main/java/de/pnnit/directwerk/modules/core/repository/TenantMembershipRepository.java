@@ -28,6 +28,22 @@ public interface TenantMembershipRepository extends JpaRepository<TenantMembersh
     List<TenantMembership> findByTenantId(Long tenantId);
 
     /**
+     * Counts other admins who can actually log in, without materializing every membership
+     * (#1406). Native SQL because {@code roles} is a JSONB set and user status lives on users.
+     */
+    @Query(value = """
+            select count(*)
+            from tenant_memberships m
+            join users u on u.id = m.user_id
+            where m.tenant_id = :tenantId
+              and m.user_id <> :userId
+              and m.status = 'ACTIVE'
+              and u.status = 'ACTIVE'
+              and m.roles @> '["TENANT_ADMIN"]'::jsonb
+            """, nativeQuery = true)
+    long countOtherActiveAdmins(@Param("tenantId") Long tenantId, @Param("userId") Long userId);
+
+    /**
      * Bounded tenant directory page (#561 remaining): optional case-insensitive email/name search.
      * {@code queryBlank} avoids binding an empty LIKE pattern when no filter is requested.
      */
