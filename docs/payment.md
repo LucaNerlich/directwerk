@@ -133,9 +133,7 @@ Env vars (minimum):
 
 ```text
 STRIPE_SECRET_KEY=
-STRIPE_PUBLISHABLE_KEY=          # only if client needs it; prefer server-created Checkout
 STRIPE_WEBHOOK_SECRET=
-STRIPE_CONNECT_CLIENT_ID=
 # Optional later:
 # STRIPE_CONNECT_WEBHOOK_SECRET=  # if Connect uses a separate endpoint
 ```

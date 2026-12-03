@@ -15,7 +15,7 @@ class StripeSdkOperationsWebhookTest {
     private static final String PAYLOAD = "{\"id\":\"evt_1\",\"type\":\"account.updated\"}";
 
     private StripeSdkOperations configuredOperations() {
-        return new StripeSdkOperations(new StripeProperties("sk_test_1", "pk_test_1", "whsec_test", null));
+        return new StripeSdkOperations(new StripeProperties("sk_test_1", "whsec_test"));
     }
 
     @Test
@@ -38,7 +38,7 @@ class StripeSdkOperationsWebhookTest {
     @Test
     void rejectsWhenWebhookSecretIsNotConfigured() {
         StripeSdkOperations unconfigured =
-                new StripeSdkOperations(new StripeProperties("", "", "", null));
+                new StripeSdkOperations(new StripeProperties("", ""));
 
         assertThrows(StripeNotConfiguredException.class, () -> unconfigured.parseWebhook(PAYLOAD, "t=1,v1=x"));
     }
