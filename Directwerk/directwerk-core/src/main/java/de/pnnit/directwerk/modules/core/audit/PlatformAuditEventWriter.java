@@ -10,12 +10,14 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
-class PlatformAuditEventWriter {
+public class PlatformAuditEventWriter {
 
     private final PlatformAuditEventRepository platformAuditEventRepository;
 
+    // Spring's default transaction attribute source ignores @Transactional on non-public
+    // methods, so both the bean and this method must be public for REQUIRES_NEW to apply (#1446).
     @Transactional(propagation = Propagation.REQUIRES_NEW)
-    void write(String action, Long tenantId, Long actorUserId, Map<String, Object> details) {
+    public void write(String action, Long tenantId, Long actorUserId, Map<String, Object> details) {
         PlatformAuditEvent event = new PlatformAuditEvent();
         event.setAction(action);
         event.setTenantId(tenantId);
