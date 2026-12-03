@@ -85,19 +85,26 @@ public class MediaS3DeleteJobHandler implements JobHandler {
                     payload.mediaAssetId());
             return;
         }
-        if (asset.getStatus() == AssetStatus.ARCHIVED) {
-            log.debug("Media asset {} already ARCHIVED — skipping S3 delete job", asset.getId());
-            return;
-        }
-        // A payload key that no longer matches the asset is a stale-key cleanup (demotion to
-        // private), not an asset deletion: delete that object and stop, without the
-        // attached-references guard or the ARCHIVED write (#1030 review).
-        if (!payload.s3Key().equals(asset.getS3Key())) {
+        // Stale-key cleanup runs before the ARCHIVED short-circuit: a retried stale job must
+        // still delete its object after the asset itself was archived. An explicit flag is used
+        // because the current-key comparison is unstable across the job's lifetime (a demote can
+        // make the old key current again); old rows fall back to the mismatch check.
+        boolean staleKey = payload.staleKey() || !payload.s3Key().equals(asset.getS3Key());
+        if (staleKey) {
+            if (payload.s3Key().equals(asset.getS3Key())) {
+                log.info("Stale-key cleanup for asset {} skipped: the key is live again",
+                        payload.mediaAssetId());
+                return;
+            }
             DirectwerkProperties.Storage storage = StorageConfigs.requireEnabled(directwerkConfig);
             deleteS3Object(storage, payload.s3Key());
             if (StringUtils.hasText(payload.cdnUrl())) {
                 mediaDeleteJobProducer.enqueueCdnPurge(payload.mediaAssetId(), payload.cdnUrl());
             }
+            return;
+        }
+        if (asset.getStatus() == AssetStatus.ARCHIVED) {
+            log.debug("Media asset {} already ARCHIVED — skipping S3 delete job", asset.getId());
             return;
         }
         // Re-check at the irreversible step: an asset tombstoned before the guard existed, or

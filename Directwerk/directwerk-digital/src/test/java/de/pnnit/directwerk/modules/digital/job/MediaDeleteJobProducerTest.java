@@ -44,7 +44,7 @@ class MediaDeleteJobProducerTest {
     }
 
     @Test
-    void staleDeleteUsesADistinctCorrelationIdSoBothKeysAreDeleted() {
+    void staleDeleteDoesNotCoalesceTwoKeysOfOneAsset() {
         QueueService queueService = mock(QueueService.class);
 
         producer(queueService).enqueueStaleS3Delete(77L, "alpha/public/a.mp3", null);
@@ -52,6 +52,6 @@ class MediaDeleteJobProducerTest {
         ArgumentCaptor<JobEnqueueMetadata> metadata = ArgumentCaptor.forClass(JobEnqueueMetadata.class);
         verify(queueService).enqueue(
                 eq(MediaJobQueueNames.MEDIA_S3_DELETE), any(), eq(0), eq(null), eq(null), metadata.capture());
-        assertThat(metadata.getValue().correlationId()).isEqualTo("media-s3-delete-stale-77");
+        assertThat(metadata.getValue().correlationId()).isNull();
     }
 }

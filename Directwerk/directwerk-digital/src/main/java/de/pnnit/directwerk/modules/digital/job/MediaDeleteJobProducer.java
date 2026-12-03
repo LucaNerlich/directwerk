@@ -25,7 +25,7 @@ public class MediaDeleteJobProducer {
     }
 
     public QueueJob enqueueS3Delete(Long mediaAssetId, String s3Key, String cdnUrl) {
-        return enqueueS3Delete(mediaAssetId, s3Key, cdnUrl, "media-s3-delete-" + mediaAssetId);
+        return enqueueS3Delete(mediaAssetId, s3Key, cdnUrl, false, "media-s3-delete-" + mediaAssetId);
     }
 
     /**
@@ -34,11 +34,14 @@ public class MediaDeleteJobProducer {
      * correlation, and both keys must still be deleted independently (#1419).
      */
     public QueueJob enqueueStaleS3Delete(Long mediaAssetId, String s3Key, String cdnUrl) {
-        return enqueueS3Delete(mediaAssetId, s3Key, cdnUrl, "media-s3-delete-stale-" + mediaAssetId);
+        // No correlation id: two different stale keys of one asset (the old private key on
+        // promote, the old public key on demote) must both be deleted, and the queue coalesces
+        // QUEUED jobs by correlation. S3 deletes are idempotent, so no dedupe is needed.
+        return enqueueS3Delete(mediaAssetId, s3Key, cdnUrl, true, null);
     }
 
     private QueueJob enqueueS3Delete(
-            Long mediaAssetId, String s3Key, String cdnUrl, String correlationId) {
+            Long mediaAssetId, String s3Key, String cdnUrl, boolean staleKey, String correlationId) {
         if (mediaAssetId == null || mediaAssetId < 1) {
             throw new IllegalArgumentException("mediaAssetId must be a positive id");
         }
@@ -49,7 +52,8 @@ public class MediaDeleteJobProducer {
         MediaS3DeleteJobPayload payload = new MediaS3DeleteJobPayload(
                 mediaAssetId,
                 s3Key.trim(),
-                StringUtils.hasText(cdnUrl) ? cdnUrl.trim() : null
+                StringUtils.hasText(cdnUrl) ? cdnUrl.trim() : null,
+                staleKey
         );
         return queueService.enqueue(
                 MediaJobQueueNames.MEDIA_S3_DELETE,

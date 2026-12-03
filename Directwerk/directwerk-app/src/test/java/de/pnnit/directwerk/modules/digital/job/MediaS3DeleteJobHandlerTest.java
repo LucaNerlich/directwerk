@@ -63,7 +63,8 @@ class MediaS3DeleteJobHandlerTest {
         handler.handle(job(new MediaS3DeleteJobPayload(
                 55L,
                 "alpha/public/images/cover.jpg",
-                "https://cdn.example.test/alpha/public/images/cover.jpg"
+                "https://cdn.example.test/alpha/public/images/cover.jpg",
+                false
         )));
 
         verify(s3Client).deleteObject(any(DeleteObjectRequest.class));
@@ -73,6 +74,28 @@ class MediaS3DeleteJobHandlerTest {
         );
         verify(mediaAssetRepository, never()).saveAndFlush(any());
         assertThat(asset.getStatus()).isEqualTo(AssetStatus.PENDING_DELETE);
+    }
+
+    @Test
+    void staleCleanupSkipsAKeyThatBecameLiveAgain() {
+        // #1530 review: branch on the explicit flag, and never delete a key the asset currently
+        // references (a demote can make the old private key current again).
+        MediaAsset asset = pendingDeleteAsset(55L);
+        asset.setS3Key("alpha/private/audio/ep.mp3");
+        when(mediaAssetRepository.findById(55L)).thenReturn(Optional.of(asset));
+
+        MediaS3DeleteJobHandler handler = new MediaS3DeleteJobHandler(
+                objectMapper,
+                s3Client,
+                directwerkConfig,
+                mediaAssetRepository,
+                mediaDeleteJobProducer
+        );
+        handler.handle(job(new MediaS3DeleteJobPayload(
+                55L, "alpha/private/audio/ep.mp3", null, true)));
+
+        verify(s3Client, never()).deleteObject(any(DeleteObjectRequest.class));
+        verify(mediaAssetRepository, never()).saveAndFlush(any());
     }
 
     @Test
@@ -88,7 +111,7 @@ class MediaS3DeleteJobHandlerTest {
                 mediaAssetRepository,
                 mediaDeleteJobProducer
         );
-        handler.handle(job(new MediaS3DeleteJobPayload(55L, "alpha/key", null)));
+        handler.handle(job(new MediaS3DeleteJobPayload(55L, "alpha/key", null, false)));
 
         verify(s3Client, never()).deleteObject(any(DeleteObjectRequest.class));
         verify(mediaAssetRepository, never()).saveAndFlush(any());
@@ -107,7 +130,7 @@ class MediaS3DeleteJobHandlerTest {
                 mediaAssetRepository,
                 mediaDeleteJobProducer
         );
-        handler.handle(job(new MediaS3DeleteJobPayload(55L, "beta/key", null)));
+        handler.handle(job(new MediaS3DeleteJobPayload(55L, "beta/key", null, false)));
 
         verify(s3Client, never()).deleteObject(any(DeleteObjectRequest.class));
         verify(mediaAssetRepository, never()).saveAndFlush(any());
@@ -129,7 +152,7 @@ class MediaS3DeleteJobHandlerTest {
                 mediaAssetRepository,
                 mediaDeleteJobProducer
         );
-        handler.handle(job(new MediaS3DeleteJobPayload(70L, "alpha/private/audio/ep.mp3", null)));
+        handler.handle(job(new MediaS3DeleteJobPayload(70L, "alpha/private/audio/ep.mp3", null, false)));
 
         verify(s3Client).deleteObject(any(DeleteObjectRequest.class));
         verify(mediaDeleteJobProducer, never()).enqueueCdnPurge(any(), any());
@@ -157,7 +180,8 @@ class MediaS3DeleteJobHandlerTest {
         handler.handle(job(new MediaS3DeleteJobPayload(
                 80L,
                 "alpha/public/audio/ep.mp3",
-                "https://cdn.example.test/alpha/public/audio/ep.mp3"
+                "https://cdn.example.test/alpha/public/audio/ep.mp3",
+                false
         )));
 
         ArgumentCaptor<DeleteObjectRequest> deleted = ArgumentCaptor.forClass(DeleteObjectRequest.class);
