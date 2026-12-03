@@ -20,6 +20,7 @@ import de.pnnit.directwerk.modules.content.ContentPublishedEvent;
 import de.pnnit.directwerk.modules.content.ContentPublishedNotifier;
 import de.pnnit.directwerk.modules.content.ContentType;
 import de.pnnit.directwerk.modules.core.entity.Tenant;
+import de.pnnit.directwerk.modules.core.entity.TenantStatus;
 import de.pnnit.directwerk.modules.core.service.ModuleGateService;
 import de.pnnit.directwerk.modules.core.service.ScheduledPublicationExecutor;
 import de.pnnit.directwerk.modules.core.authorization.ContentEntityType;
@@ -438,6 +439,22 @@ class PublicationWorkflowServiceTest {
         assertThat(succeedingEpisode.getStatus()).isEqualTo(EpisodeStatus.PUBLISHED);
         assertThat(failingEpisode.getStatus()).isEqualTo(EpisodeStatus.SCHEDULED);
         verify(episodeMediaApi).attachEpisode(99L, 56L);
+    }
+
+    @Test
+    void publishDueScheduledSkipsASuspendedTenant() {
+        when(episodeRepository.findByStatusAndScheduledAtLessThanEqualOrderByScheduledAtAscIdAsc(
+                eq(EpisodeStatus.SCHEDULED), any(Instant.class)))
+                .thenReturn(List.of(dueEpisodeStub(10L, 55L)));
+        Episode episode = draftEpisode();
+        episode.setStatus(EpisodeStatus.SCHEDULED);
+        episode.setScheduledAt(Instant.now().minusSeconds(60));
+        episode.getTenant().setStatus(TenantStatus.SUSPENDED);
+        when(episodeService.requireEpisode(10L, 55L)).thenReturn(episode);
+
+        publicationWorkflowService.publishDueScheduled();
+
+        assertThat(episode.getStatus()).isEqualTo(EpisodeStatus.SCHEDULED);
     }
 
     @Test
