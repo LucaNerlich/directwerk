@@ -172,6 +172,10 @@ export default function FeedsPage() {
         siteConfig?.enabledModules.includes('PODCAST_RSS') ?? false
     const showArticleFeeds =
         siteConfig?.enabledModules.includes('ARTICLE_RSS') ?? false
+    // The private feed endpoints require both the RSS module and SUBSCRIPTION; a preset such as
+    // FREE_PODCAST has PODCAST_RSS without SUBSCRIPTION, so rendering them always failed (#1408).
+    const showPrivateFeeds =
+        siteConfig?.enabledModules.includes('SUBSCRIPTION') ?? false
     const pageCopy = feedsPageCopy(feeds, showPodcastFeeds, showArticleFeeds)
 
     const {
@@ -180,7 +184,7 @@ export default function FeedsPage() {
         isLoading: isPodcastPrivateLoading,
         reload: reloadPodcastPrivateFeeds,
         setFeeds: setPodcastPrivateFeeds,
-    } = useSubscriberFeeds(isAuthenticated && showPodcastFeeds)
+    } = useSubscriberFeeds(isAuthenticated && showPrivateFeeds && showPodcastFeeds)
 
     const {
         feeds: articlePrivateFeeds,
@@ -188,7 +192,7 @@ export default function FeedsPage() {
         isLoading: isArticlePrivateLoading,
         reload: reloadArticlePrivateFeeds,
         setFeeds: setArticlePrivateFeeds,
-    } = useArticleFeeds(isAuthenticated && showArticleFeeds)
+    } = useArticleFeeds(isAuthenticated && showPrivateFeeds && showArticleFeeds)
 
     const {
         data: seriesData,
@@ -228,18 +232,20 @@ export default function FeedsPage() {
         podcastPrivateFeeds.find((feed) => feed.isDefault) ?? null
     const customPodcastFeeds = podcastPrivateFeeds.filter((feed) => !feed.isDefault)
     const podcastEmptyPreparing = useDelayedEmptyReload({
-        enabled: isAuthenticated && showPodcastFeeds,
+        enabled: isAuthenticated && showPrivateFeeds && showPodcastFeeds,
         error: podcastPrivateError,
         hasDefault: defaultPodcastPrivate !== null,
         isLoading: isPodcastPrivateLoading,
         reload: reloadPodcastPrivateFeeds,
     })
     const showPodcastFeedBuilder =
+        showPrivateFeeds &&
         showPodcastFeeds &&
         isAuthenticated &&
         ((siteConfig?.enabledModules.includes('FEED_BUILDER') ?? false) ||
             customPodcastFeeds.length > 0)
     const canBuildPodcastFeeds =
+        showPrivateFeeds &&
         showPodcastFeeds &&
         isAuthenticated &&
         (siteConfig?.enabledModules.includes('FEED_BUILDER') ?? false)
@@ -248,18 +254,20 @@ export default function FeedsPage() {
         articlePrivateFeeds.find((feed) => feed.isDefault) ?? null
     const customArticleFeeds = articlePrivateFeeds.filter((feed) => !feed.isDefault)
     const articleEmptyPreparing = useDelayedEmptyReload({
-        enabled: isAuthenticated && showArticleFeeds,
+        enabled: isAuthenticated && showPrivateFeeds && showArticleFeeds,
         error: articlePrivateError,
         hasDefault: defaultArticlePrivate !== null,
         isLoading: isArticlePrivateLoading,
         reload: reloadArticlePrivateFeeds,
     })
     const showArticleFeedBuilder =
+        showPrivateFeeds &&
         showArticleFeeds &&
         isAuthenticated &&
         ((siteConfig?.enabledModules.includes('ARTICLE_FEED_BUILDER') ?? false) ||
             customArticleFeeds.length > 0)
     const canBuildArticleFeeds =
+        showPrivateFeeds &&
         showArticleFeeds &&
         isAuthenticated &&
         (siteConfig?.enabledModules.includes('ARTICLE_FEED_BUILDER') ?? false)
@@ -724,14 +732,14 @@ export default function FeedsPage() {
             {showPodcastFeeds ? (
                 isAuthenticated ? (
                     <>
-                        {renderPodcastPrivateSection()}
-                        {renderPodcastCustomSection()}
+                        {showPrivateFeeds ? renderPodcastPrivateSection() : null}
+                        {showPrivateFeeds ? renderPodcastCustomSection() : null}
                         {renderPodcastPublicSection()}
                     </>
                 ) : (
                     <>
                         {renderPodcastPublicSection()}
-                        {renderPodcastPrivateSection()}
+                        {showPrivateFeeds ? renderPodcastPrivateSection() : null}
                     </>
                 )
             ) : null}
@@ -739,14 +747,14 @@ export default function FeedsPage() {
             {showArticleFeeds ? (
                 isAuthenticated ? (
                     <>
-                        {renderArticlePrivateSection()}
-                        {renderArticleCustomSection()}
+                        {showPrivateFeeds ? renderArticlePrivateSection() : null}
+                        {showPrivateFeeds ? renderArticleCustomSection() : null}
                         {renderArticlePublicSection()}
                     </>
                 ) : (
                     <>
                         {renderArticlePublicSection()}
-                        {renderArticlePrivateSection()}
+                        {showPrivateFeeds ? renderArticlePrivateSection() : null}
                     </>
                 )
             ) : null}

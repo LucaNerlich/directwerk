@@ -89,7 +89,7 @@ describe('PrivateFeedOnboarding', () => {
 
     it('shows private podcast URL, app checklist, and howto when ready', async () => {
         listMyFeedsMock.mockResolvedValue([feed()])
-        renderOnboarding(['PODCAST_RSS'])
+        renderOnboarding(['PODCAST_RSS', 'SUBSCRIPTION'])
 
         await waitFor(() => {
             expect(
@@ -110,7 +110,7 @@ describe('PrivateFeedOnboarding', () => {
 
     it('compact variant skips howto and app checklist', async () => {
         listMyFeedsMock.mockResolvedValue([feed()])
-        renderOnboarding(['PODCAST_RSS'], 'compact')
+        renderOnboarding(['PODCAST_RSS', 'SUBSCRIPTION'], 'compact')
 
         await waitFor(() => {
             expect(
@@ -126,7 +126,7 @@ describe('PrivateFeedOnboarding', () => {
 
     it('retries once then shows empty state when no default feed', async () => {
         listMyFeedsMock.mockResolvedValue([])
-        renderOnboarding(['PODCAST_RSS'])
+        renderOnboarding(['PODCAST_RSS', 'SUBSCRIPTION'])
 
         await waitFor(() => {
             expect(screen.getByText('Privater Feed wird vorbereitet…')).toBeInTheDocument()

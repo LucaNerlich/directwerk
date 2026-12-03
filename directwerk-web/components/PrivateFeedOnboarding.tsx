@@ -146,14 +146,15 @@ export default function PrivateFeedOnboarding({
     const siteConfig = useSiteConfig()
     const {isAuthenticated} = useSubscriberAuth()
 
+    const privateFeeds = siteConfig?.enabledModules.includes('SUBSCRIPTION') ?? false
     const showPodcast =
         enabled &&
         isAuthenticated &&
-        (siteConfig?.enabledModules.includes('PODCAST_RSS') ?? false)
+        privateFeeds && (siteConfig?.enabledModules.includes('PODCAST_RSS') ?? false)
     const showArticles =
         enabled &&
         isAuthenticated &&
-        (siteConfig?.enabledModules.includes('ARTICLE_RSS') ?? false)
+        privateFeeds && (siteConfig?.enabledModules.includes('ARTICLE_RSS') ?? false)
 
     const podcastQuery = useSubscriberFeeds(showPodcast)
     const articleQuery = useArticleFeeds(showArticles)
