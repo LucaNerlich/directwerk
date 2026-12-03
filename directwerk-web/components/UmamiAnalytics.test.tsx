@@ -23,6 +23,9 @@ describe('UmamiAnalytics', () => {
         currentPath = '/de/reset-password'
         const {queryAllByTestId} = render(<UmamiAnalytics analytics={analytics} />)
         expect(queryAllByTestId('umami-script')).toHaveLength(0)
+        currentPath = '/de/newsletter/unsubscribe'
+        const {queryAllByTestId: unsubscribeScripts} = render(<UmamiAnalytics analytics={analytics} />)
+        expect(unsubscribeScripts('umami-script')).toHaveLength(0)
         currentPath = '/de'
     })
 

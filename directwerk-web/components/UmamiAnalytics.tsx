@@ -13,7 +13,13 @@ interface UmamiAnalyticsProps {
 // Pages whose URL carries a one-time credential. The tracker honours
 // data-exclude-search, but Umami's session recorder does not, so the recorder must
 // not be mounted here at all.
-const TOKEN_PATH_SUFFIXES = ['/reset-password', '/accept-invite', '/verify-email', '/newsletter/confirm']
+const TOKEN_PATH_SUFFIXES = [
+    '/reset-password',
+    '/accept-invite',
+    '/verify-email',
+    '/newsletter/confirm',
+    '/newsletter/unsubscribe',
+]
 
 export default function UmamiAnalytics({
     analytics,
