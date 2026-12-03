@@ -7,7 +7,7 @@
                 "command": [
                     "bash",
                     "-ic",
-                    "exec node /mnt/workspace/luca/directwerk/packages/mcp-studio/dist/index.js"
+                    "exec node packages/mcp-studio/dist/index.js"
                 ],
                 "environment": {
                     "DIRECTWERK_API_BASE_URL": "https://api.directwerk.org",
