@@ -166,7 +166,7 @@ services:
             context: .
             dockerfile: directwerk-docs/Dockerfile
         ports:
-            - '8088:80'
+            - '8088:3006'
 
 volumes:
     postgres_data:
