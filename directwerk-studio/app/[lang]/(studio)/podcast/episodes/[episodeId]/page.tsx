@@ -6,7 +6,7 @@ export default async function EpisodeDetailPage({
     params: Promise<{episodeId: string}>
 }) {
     const {episodeId: episodeIdRaw} = await params
-    const episodeId = Number(episodeIdRaw)
+    const episodeId = /^\d+$/.test(episodeIdRaw) ? Number.parseInt(episodeIdRaw, 10) : Number.NaN
     if (!Number.isSafeInteger(episodeId) || episodeId < 1) {
         return <p>Ungültige Folge.</p>
     }
