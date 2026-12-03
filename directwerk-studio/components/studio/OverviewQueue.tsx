@@ -19,8 +19,9 @@ import {useListViewMode} from '@directwerk/ui/hooks/use-list-view-mode'
 import LocaleLink from '@/components/i18n/LocaleLink'
 import {useDictionary} from '@/components/i18n/LocaleProvider'
 import PublicationStatusBadge from '@/components/publication/PublicationStatusBadge'
-import {listEpisodes, listSeries} from '@/lib/api/podcastApi'
-import {listArticles} from '@/lib/api/writeApi'
+import {listSeries} from '@/lib/api/podcastApi'
+import {listAllArticles} from '@/lib/api/listAllArticles'
+import {listAllEpisodes} from '@/lib/api/listAllEpisodes'
 import type {
     ArticleSummary,
     EpisodeSummary,
@@ -90,8 +91,8 @@ export default function OverviewQueue({desks}: OverviewQueueProps): React.JSX.El
             setIsLoading(true)
             try {
                 const [loadedArticles, loadedEpisodes, loadedSeries] = await Promise.all([
-                    showWrite ? listArticles() : Promise.resolve([]),
-                    showPodcast ? listEpisodes() : Promise.resolve([]),
+                    showWrite ? listAllArticles() : Promise.resolve([]),
+                    showPodcast ? listAllEpisodes() : Promise.resolve([]),
                     showPodcast ? listSeries() : Promise.resolve([]),
                 ])
                 if (!active) {
