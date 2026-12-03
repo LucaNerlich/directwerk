@@ -1,5 +1,6 @@
 package de.pnnit.directwerk.modules.email.esp;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import de.pnnit.directwerk.modules.email.entity.EspProvider;
@@ -68,6 +69,14 @@ class MailgunHttpEmailSenderTest {
                 "Subject",
                 Map.of("Reply-To", "user@example.com\r\nBcc: attacker@example.com")
         ))).isInstanceOf(EmailDeliveryException.class);
+    }
+
+    @Test
+    void quotesDisplayNamesThatWouldBreakTheFromHeader() {
+        assertThat(MailgunHttpEmailSender.formatFrom("ACME, Inc.", "noreply@tenant.example.com"))
+                .isEqualTo("\"ACME, Inc.\" <noreply@tenant.example.com>");
+        assertThat(MailgunHttpEmailSender.formatFrom("Tenant Sender", "noreply@tenant.example.com"))
+                .isEqualTo("Tenant Sender <noreply@tenant.example.com>");
     }
 
     @Test
