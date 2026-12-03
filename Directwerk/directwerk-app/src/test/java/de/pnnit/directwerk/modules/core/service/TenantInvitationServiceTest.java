@@ -16,6 +16,7 @@ import de.pnnit.directwerk.modules.core.entity.UserStatus;
 import de.pnnit.directwerk.modules.core.repository.TenantMembershipRepository;
 import de.pnnit.directwerk.modules.core.repository.TenantRepository;
 import de.pnnit.directwerk.modules.email.TransactionalEmailNotifier;
+import java.util.EnumSet;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -45,6 +46,9 @@ class TenantInvitationServiceTest {
 
     @Mock
     private PlatformAuditService platformAuditService;
+
+    @Mock
+    private MembershipPermissionService membershipPermissionService;
 
     @InjectMocks
     private TenantInvitationService tenantInvitationService;
@@ -95,6 +99,34 @@ class TenantInvitationServiceTest {
                 eq("raw-invite-token"),
                 eq(InvitationTokenService.tokenLifetime())
         );
+    }
+
+    @Test
+    void reinvitingWithANewRoleClearsStaleRestrictions() {
+        Tenant tenant = tenant(1L);
+        User user = new User();
+        user.setId(10L);
+        user.setEmail("editor@example.com");
+        user.setName("Editor");
+        user.setStatus(UserStatus.PENDING_VERIFICATION);
+
+        TenantMembership existing = new TenantMembership();
+        existing.setId(50L);
+        existing.setUser(user);
+        existing.setTenant(tenant);
+        existing.setRoles(EnumSet.of(Role.EDITOR));
+        existing.setStatus(MembershipStatus.DISABLED);
+
+        when(tenantRepository.findById(1L)).thenReturn(Optional.of(tenant));
+        when(userProvisioningService.findOrCreatePendingUser("editor@example.com", "Editor")).thenReturn(user);
+        when(tenantMembershipRepository.findByUserIdAndTenantId(10L, 1L)).thenReturn(Optional.of(existing));
+        when(tenantMembershipRepository.save(any(TenantMembership.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(invitationTokenService.issue(any(User.class), any(TenantMembership.class), any()))
+                .thenReturn("token");
+
+        tenantInvitationService.invite(1L, "editor@example.com", "Editor", "SUBSCRIBER");
+
+        verify(membershipPermissionService).clearForMembership(1L, 50L);
     }
 
     @Test
