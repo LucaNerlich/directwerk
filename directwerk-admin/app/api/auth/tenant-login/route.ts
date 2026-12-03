@@ -26,6 +26,11 @@ export const POST = createPlatformTokenRoute({
     upstream: (input, request) =>
         requestTenantToken(input, requireTenantHost(request)),
     finalize: (response, request) => {
+        // A failed login must not rebind the host cookie: the old tenant refresh cookie is still
+        // valid and would then be sent against the wrong host on the next refresh (#1417).
+        if (!response.ok) {
+            return response
+        }
         const tenantHost = requireTenantHost(request)
         const headers = new Headers(response.headers)
         // Bind the tenant refresh cookie to the login host so a stolen
