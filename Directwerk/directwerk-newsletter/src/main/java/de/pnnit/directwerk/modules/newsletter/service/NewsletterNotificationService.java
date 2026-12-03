@@ -10,6 +10,7 @@ import de.pnnit.directwerk.modules.email.repository.ContentNotificationMarkerRep
 import de.pnnit.directwerk.modules.email.EmailTemplate;
 import de.pnnit.directwerk.modules.email.content.TenantContentBrandingResolver;
 import de.pnnit.directwerk.modules.newsletter.entity.Article;
+import de.pnnit.directwerk.modules.newsletter.entity.ArticleStatus;
 import de.pnnit.directwerk.modules.newsletter.entity.NewsletterList;
 import de.pnnit.directwerk.modules.newsletter.entity.NewsletterListStatus;
 import de.pnnit.directwerk.modules.newsletter.entity.NewsletterSubscription;
@@ -59,6 +60,14 @@ public class NewsletterNotificationService implements NewsletterNotificationApi 
         // Preview only needs a deduped count — do not decrypt unsubscribe tokens.
         return articleRepository.findByIdAndTenantId(articleId, tenantId)
                 .map(article -> {
+                    // The job is async: the article may have been unpublished or archived since
+                    // it was queued. Do not send a "new post" email for withdrawn content (#1409).
+                    if (article.getStatus() != ArticleStatus.PUBLISHED) {
+                        return List.<Recipient>of();
+                    }
+                    if (article.getStatus() != ArticleStatus.PUBLISHED) {
+                        return 0L;
+                    }
                     Set<Long> listIds = activeEffectiveListIds(tenantId, article);
                     if (listIds.isEmpty()) {
                         return 0L;
@@ -123,6 +132,11 @@ public class NewsletterNotificationService implements NewsletterNotificationApi 
     private List<Recipient> resolveRecipients(Long tenantId, Long articleId) {
         return articleRepository.findByIdAndTenantId(articleId, tenantId)
                 .map(article -> {
+                    // The job is async: the article may have been unpublished or archived since
+                    // it was queued. Do not send a "new post" email for withdrawn content (#1409).
+                    if (article.getStatus() != ArticleStatus.PUBLISHED) {
+                        return List.<Recipient>of();
+                    }
                     Set<Long> listIds = activeEffectiveListIds(tenantId, article);
                     if (listIds.isEmpty()) {
                         return List.<Recipient>of();
