@@ -60,6 +60,14 @@ public class TenantMembershipManagementService {
         if (callerUserId != null && callerUserId.equals(userId)) {
             throw new CannotDeactivateSelfException(userId);
         }
+        if (membership.getStatus() == MembershipStatus.INVITED) {
+            // INVITED -> DISABLED -> ACTIVE would bypass invitation acceptance and activate a
+            // member (possibly an admin) who never accepted (#1407).
+            throw new ConflictException(
+                    ConflictCodes.INVALID_MEMBERSHIP_STATE,
+                    "Invited memberships cannot be deactivated; cancel the invitation instead"
+            );
+        }
         if (wouldRemoveLastActiveAdmin(membership, tenantId, userId)) {
             throw new CannotDeactivateLastAdminException(userId);
         }

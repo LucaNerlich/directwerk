@@ -203,6 +203,19 @@ class TenantMembershipManagementServiceTest {
     }
 
     @Test
+    void rejectsDeactivatingAnInvitedMembership() {
+        authenticateAs(99L);
+        TenantMembership invited = membership(5L, MembershipStatus.INVITED, Role.EDITOR);
+        when(tenantMembershipRepository.findByUserIdAndTenantId(5L, TENANT_ID)).thenReturn(Optional.of(invited));
+
+        assertThatThrownBy(() -> service.deactivateMembership(TENANT_ID, 5L))
+                .isInstanceOf(ConflictException.class)
+                .extracting(ex -> ((ConflictException) ex).getCode())
+                .isEqualTo(ConflictCodes.INVALID_MEMBERSHIP_STATE);
+        verify(tenantMembershipRepository, never()).save(invited);
+    }
+
+    @Test
     void allowsDeactivatingAdminWhenAnotherActiveAdminRemains() {
         authenticateAs(99L);
         TenantMembership target = membership(5L, MembershipStatus.ACTIVE, Role.TENANT_ADMIN);
