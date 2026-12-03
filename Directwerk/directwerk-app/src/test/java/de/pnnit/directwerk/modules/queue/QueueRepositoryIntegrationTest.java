@@ -77,6 +77,25 @@ class QueueRepositoryIntegrationTest {
     }
 
     @Test
+    void completeAndFailStillWorkForTheOwnerAfterTheLeaseExpired() {
+        // #1391 review: the same ownership rule must hold at the finish line. A heartbeat that
+        // could not extend during a DB blip leaves the owner with a lapsed lease; the handler
+        // still ran and must be able to record its outcome.
+        enqueue("mail", 0, Instant.now());
+        enqueue("mail", 0, Instant.now());
+        List<QueueJob> claimed = queueRepository.claim("mail", "worker-1", 2, Duration.ofSeconds(60));
+        assertThat(claimed).hasSize(2);
+        UUID completeId = claimed.get(0).id();
+        UUID failId = claimed.get(1).id();
+        jdbcTemplate.update("UPDATE jobs SET locked_until = now() - interval '1 second' WHERE id IN (?, ?)",
+                completeId, failId);
+
+        assertThat(queueRepository.complete(completeId, "worker-1")).isPresent();
+        assertThat(queueRepository.complete(completeId, "worker-2")).isEmpty();
+        assertThat(queueRepository.fail(failId, "worker-1", "boom", Duration.ofSeconds(1))).isPresent();
+    }
+
+    @Test
     void claimOrdersByPriorityThenAvailability() {
         enqueue("mail", 1, Instant.now().minusSeconds(10));
         QueueJob high = enqueue("mail", 10, Instant.now().minusSeconds(5));

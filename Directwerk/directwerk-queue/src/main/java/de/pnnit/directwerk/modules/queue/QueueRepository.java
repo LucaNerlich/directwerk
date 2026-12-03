@@ -213,7 +213,6 @@ public class QueueRepository {
                 SET status = 'COMPLETED', locked_by = NULL, locked_until = NULL,
                     updated_at = clock_timestamp()
                 WHERE id = ? AND status = 'PROCESSING' AND locked_by = ?
-                  AND locked_until > clock_timestamp()
                 RETURNING %s
                 """.formatted(COLUMNS), this::mapJob, id, worker).stream().findFirst();
     }
@@ -259,7 +258,6 @@ public class QueueRepository {
                     last_error = ?,
                     updated_at = clock_timestamp()
                 WHERE j.id = ? AND j.status = 'PROCESSING' AND j.locked_by = ?
-                  AND j.locked_until > clock_timestamp()
                 RETURNING %s
                 """.formatted(COLUMNS), this::mapJob,
                 retryDelay.toMillis(), error, id, worker).stream().findFirst();
