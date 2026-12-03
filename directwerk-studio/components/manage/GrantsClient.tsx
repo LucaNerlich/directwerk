@@ -81,9 +81,14 @@ export default function GrantsClient(): React.JSX.Element {
                 }
                 const activeProducts = productResult.filter((product) => product.active)
                 setProducts(activeProducts)
-                if (activeProducts[0]) {
-                    setProductId(String(activeProducts[0].id))
-                }
+                setProductId((current) => {
+                    // Keep an explicit choice across reloads; only default when nothing valid is
+                    // selected. Otherwise the next grant silently targets the first product (#1420).
+                    if (activeProducts.some((product) => String(product.id) === current)) {
+                        return current
+                    }
+                    return activeProducts[0] ? String(activeProducts[0].id) : ''
+                })
                 setGrants(revocableGrants(grantPageResult.content))
                 setGrantTotal(grantPageResult.totalElements)
                 setIsLoading(false)
