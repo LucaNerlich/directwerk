@@ -399,8 +399,8 @@ public class EpisodeController {
             @Min(1) Integer durationSeconds,
             AccessPolicy accessPolicy,
             @Min(0) Integer requiredLevelSortOrder,
-            Set<@Min(1) Long> formatIds,
-            Set<@Min(1) Long> categoryIds
+            @Size(max = BulkIdsRequest.MAX_IDS) Set<@Min(1) Long> formatIds,
+            @Size(max = BulkIdsRequest.MAX_IDS) Set<@Min(1) Long> categoryIds
     ) {
     }
 

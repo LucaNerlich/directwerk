@@ -2,6 +2,7 @@ package de.pnnit.directwerk.controller.podcast;
 
 import de.pnnit.directwerk.api.MediaAssetViewMapper;
 import de.pnnit.directwerk.api.PublicEpisodeViewMapper;
+import de.pnnit.directwerk.api.dto.BulkIdsRequest;
 import de.pnnit.directwerk.api.dto.ContentTextLimits;
 import de.pnnit.directwerk.api.dto.EpisodeView;
 import de.pnnit.directwerk.api.dto.MediaAssetView;
@@ -288,7 +289,7 @@ public class PodcastImportController {
     public record BulkImportRequest(
             @NotBlank @Size(max = 2048) String feedUrl,
             @NotNull @Min(1) Long seriesId,
-            Set<@Min(1) Long> formatIds,
+            @Size(max = BulkIdsRequest.MAX_IDS) Set<@Min(1) Long> formatIds,
             AccessPolicy accessPolicy,
             @Min(0) Integer requiredLevelSortOrder,
             Boolean importAudio,
@@ -325,8 +326,8 @@ public class PodcastImportController {
             @Min(1) Integer durationSeconds,
             AccessPolicy accessPolicy,
             @Min(0) Integer requiredLevelSortOrder,
-            Set<@Min(1) Long> formatIds,
-            Set<@Min(1) Long> categoryIds,
+            @Size(max = BulkIdsRequest.MAX_IDS) Set<@Min(1) Long> formatIds,
+            @Size(max = BulkIdsRequest.MAX_IDS) Set<@Min(1) Long> categoryIds,
             @Size(max = 2048) String audioUrl,
             @Size(max = 2048) String imageUrl,
             @Min(1) Long audioAssetId,
