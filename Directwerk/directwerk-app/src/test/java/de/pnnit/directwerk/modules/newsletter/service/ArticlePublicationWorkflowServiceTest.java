@@ -228,6 +228,25 @@ class ArticlePublicationWorkflowServiceTest {
     }
 
     @Test
+    void paidArticleNotificationUsesOnlyTheAuthorExcerpt() {
+        // #1392: a short paid article with no excerpt leaked its body text into the email.
+        Article article = draftArticle();
+        article.setAccessPolicy(AccessPolicy.PAID);
+        article.setExcerpt(null);
+        article.setBody("<p>Short paid body</p>");
+        article.getNewsletterLists().add(newsletterList(1L));
+        when(articleService.requireArticle(10L, 7L)).thenReturn(article);
+        when(articleRepository.claimEmailNotification(eq(10L), eq(7L), any())).thenReturn(1);
+
+        articlePublicationWorkflowService.publish(10L, 7L, true);
+
+        org.mockito.ArgumentCaptor<ContentPublishedEvent> event =
+                org.mockito.ArgumentCaptor.forClass(ContentPublishedEvent.class);
+        verify(contentPublishedNotifier).notifyContentPublished(event.capture());
+        assertThat(event.getValue().excerpt()).isEmpty();
+    }
+
+    @Test
     void publishWithNotifySubscribersSkipsWhenAlreadyNotified() {
         Article article = draftArticle();
         article.getNewsletterLists().add(newsletterList(1L));
