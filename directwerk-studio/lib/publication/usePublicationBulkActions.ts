@@ -75,6 +75,8 @@ export function usePublicationBulkActions<T extends {
     setStatusMessage,
     beginActionEpoch,
     isActionEpoch,
+    isPublishEligible,
+    isUnpublishEligible,
 }: {
     items: T[]
     selectedIds: Set<number>
@@ -92,6 +94,8 @@ export function usePublicationBulkActions<T extends {
     setStatusMessage: Dispatch<SetStateAction<string | null>>
     beginActionEpoch: () => number
     isActionEpoch: (epoch: number) => boolean
+    isPublishEligible?: (item: T) => boolean
+    isUnpublishEligible?: (item: T) => boolean
 }) {
     const [isBulkBusy, setIsBulkBusy] = useState(false)
 
@@ -109,8 +113,14 @@ export function usePublicationBulkActions<T extends {
     )
 
     const selectedItems = items.filter((item) => selectedIds.has(item.id))
-    const publishableCount = selectedItems.filter((item) => item.status === 'DRAFT').length
-    const unpublishableCount = selectedItems.filter((item) => item.status === 'PUBLISHED').length
+    // Eligibility is an action gate, not a selection gate: an ineligible DRAFT must still be
+    // selectable for delete/edit (#1396).
+    const publishableCount = selectedItems.filter(
+        (item) => item.status === 'DRAFT' && (isPublishEligible?.(item) ?? true),
+    ).length
+    const unpublishableCount = selectedItems.filter(
+        (item) => item.status === 'PUBLISHED' && (isUnpublishEligible?.(item) ?? true),
+    ).length
 
     const runBulkAction = useCallback(
         async (
@@ -276,7 +286,9 @@ export function usePublicationBulkActions<T extends {
     )
 
     const handleBulkPublish = useCallback(async () => {
-        const eligible = selectedItems.filter((item) => item.status === 'DRAFT')
+        const eligible = selectedItems.filter(
+            (item) => item.status === 'DRAFT' && (isPublishEligible?.(item) ?? true),
+        )
         if (eligible.length === 0) {
             setActionError(labels.noPublishable)
             return
@@ -288,10 +300,12 @@ export function usePublicationBulkActions<T extends {
             labels.publishPartial,
             labels.publishError,
         )
-    }, [labels, publishMany, runBulkRequest, selectedItems, setActionError])
+    }, [isPublishEligible, labels, publishMany, runBulkRequest, selectedItems, setActionError])
 
     const handleBulkUnpublish = useCallback(async () => {
-        const eligible = selectedItems.filter((item) => item.status === 'PUBLISHED')
+        const eligible = selectedItems.filter(
+            (item) => item.status === 'PUBLISHED' && (isUnpublishEligible?.(item) ?? true),
+        )
         if (eligible.length === 0) {
             setActionError(labels.noUnpublishable)
             return
@@ -303,7 +317,7 @@ export function usePublicationBulkActions<T extends {
             labels.unpublishPartial,
             labels.unpublishError,
         )
-    }, [labels, runBulkRequest, selectedItems, setActionError, unpublishMany])
+    }, [isUnpublishEligible, labels, runBulkRequest, selectedItems, setActionError, unpublishMany])
 
     const handleBulkDelete = useCallback(async () => {
         if (removeMany === undefined || selectedItems.length === 0) {
