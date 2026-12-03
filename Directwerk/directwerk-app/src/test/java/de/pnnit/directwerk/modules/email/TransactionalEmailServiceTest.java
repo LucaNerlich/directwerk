@@ -340,6 +340,33 @@ class TransactionalEmailServiceTest {
         verify(emailSender, never()).send(any());
     }
 
+    @Test
+    void contactFormOmitsAnInvalidReplyToInsteadOfFailingTheMessage() {
+        // #1426: a visitor address the transport rejects must not block delivery; the body still
+        // shows it and Reply-To is only a convenience header.
+        when(directwerkConfig.isEmailEnabled()).thenReturn(true);
+        when(emailSender.isReady()).thenReturn(true);
+        when(emailDeliveryGuard.tryClaimDelivery(JOB_ID)).thenReturn(Optional.of(CLAIM));
+        when(directwerkConfig.email()).thenReturn(sampleEmailConfig());
+        when(emailSender.providerId()).thenReturn("smtp");
+
+        transactionalEmailService.sendFromPayload(
+                JOB_ID,
+                null,
+                "owner@example.com",
+                EmailTemplate.CONTACT_FORM,
+                Map.of(
+                        "email", "\"John Doe\"@example.com",
+                        "name", "John Doe",
+                        "message", "Hallo"
+                )
+        );
+
+        ArgumentCaptor<OutboundEmail> sent = ArgumentCaptor.forClass(OutboundEmail.class);
+        verify(emailSender).send(sent.capture());
+        assertThat(sent.getValue().headers()).doesNotContainKey("Reply-To");
+    }
+
     private static DirectwerkProperties.Email sampleEmailConfig() {
         return new DirectwerkProperties.Email(
                 "smtp",

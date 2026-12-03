@@ -23,21 +23,26 @@ public final class EmailMessageValidator {
     }
 
     public static void requireAddress(String field, String value) {
-        if (value == null || containsLineBreak(value)) {
+        if (!isValidAddress(value)) {
             throw new EmailDeliveryException("Email " + field + " is invalid");
+        }
+    }
+
+    /** True when {@code value} is a single plain address with no header-breaking characters. */
+    public static boolean isValidAddress(String value) {
+        if (value == null || containsLineBreak(value)) {
+            return false;
         }
         String trimmed = value.trim();
-        if (trimmed.isEmpty()
-                || trimmed.length() > MAX_ADDRESS_LENGTH
-                || trimmed.contains(" ")
-                || trimmed.contains(",")
-                || trimmed.contains(";")
-                || trimmed.contains("<")
-                || trimmed.contains(">")
-                || trimmed.indexOf('@') <= 0
-                || trimmed.indexOf('@') != trimmed.lastIndexOf('@')) {
-            throw new EmailDeliveryException("Email " + field + " is invalid");
-        }
+        return !trimmed.isEmpty()
+                && trimmed.length() <= MAX_ADDRESS_LENGTH
+                && !trimmed.contains(" ")
+                && !trimmed.contains(",")
+                && !trimmed.contains(";")
+                && !trimmed.contains("<")
+                && !trimmed.contains(">")
+                && trimmed.indexOf('@') > 0
+                && trimmed.indexOf('@') == trimmed.lastIndexOf('@');
     }
 
     public static void requireDisplayName(String value) {
