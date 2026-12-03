@@ -63,6 +63,20 @@ class QueueRepositoryIntegrationTest {
     }
 
     @Test
+    void renewSucceedsForTheOwningWorkerAfterTheLeaseExpired() {
+        // Issue #1391: the batch is claimed up front and processed serially, so a tail job's
+        // lease can lapse while this worker still owns it. Expiry is not ownership loss.
+        enqueue("mail", 0, Instant.now());
+        List<QueueJob> claimed = queueRepository.claim("mail", "worker-1", 1, Duration.ofSeconds(60));
+        assertThat(claimed).hasSize(1);
+        UUID id = claimed.getFirst().id();
+        jdbcTemplate.update("UPDATE jobs SET locked_until = now() - interval '1 second' WHERE id = ?", id);
+
+        assertThat(queueRepository.renew(id, "worker-1", Duration.ofSeconds(60))).isPresent();
+        assertThat(queueRepository.renew(id, "worker-2", Duration.ofSeconds(60))).isEmpty();
+    }
+
+    @Test
     void claimOrdersByPriorityThenAvailability() {
         enqueue("mail", 1, Instant.now().minusSeconds(10));
         QueueJob high = enqueue("mail", 10, Instant.now().minusSeconds(5));

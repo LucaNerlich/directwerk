@@ -218,14 +218,18 @@ public class QueueRepository {
                 """.formatted(COLUMNS), this::mapJob, id, worker).stream().findFirst();
     }
 
-    /** New expiry is computed from now, not the old expiry, so a heartbeat issued just before expiry still rescues the job. */
+    /**
+     * Extends the lease of a job this worker still owns. Expiry alone is not ownership loss: the
+     * batch is claimed up front and processed serially, so a tail job can outlive its deadline
+     * while nobody else has claimed it. A concurrent re-claim changes {@code locked_by}
+     * atomically, which is the real ownership check (#1391).
+     */
     public Optional<QueueJob> renew(UUID id, String worker, Duration extension) {
         return jdbcTemplate.query("""
                 UPDATE jobs
                 SET locked_until = clock_timestamp() + (? * interval '1 millisecond'),
                     updated_at = clock_timestamp()
                 WHERE id = ? AND status = 'PROCESSING' AND locked_by = ?
-                  AND locked_until > clock_timestamp()
                 RETURNING %s
                 """.formatted(COLUMNS), this::mapJob, extension.toMillis(), id, worker)
                 .stream().findFirst();
