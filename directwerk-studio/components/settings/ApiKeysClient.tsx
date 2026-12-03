@@ -136,6 +136,9 @@ export default function ApiKeysClient({mcpUrl}: {mcpUrl: string}): React.JSX.Ele
             await reload()
         } catch (error: unknown) {
             if (authRedirect(error)) return
+            // Close the modal: the page-level alert sits behind it, so leaving it open hid the
+            // failure and looked like a successful revoke (#1399).
+            setRevokeTarget(null)
             setErrorMessage(error instanceof Error ? error.message : s.apiKeysRevokeError)
         } finally {
             setRevoking(false)
