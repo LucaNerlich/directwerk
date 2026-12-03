@@ -37,9 +37,9 @@ build_all() {
 build_all
 
 echo "==> workspace: $PM update"
-# Update at the workspace root so all apps + packages/ui stay in lockstep.
+# Update every workspace package (and the root) so all apps + packages/ui stay in lockstep.
 # pnpm's minimumReleaseAge guard may exit non-zero to skip too-new releases; that's not a failure.
-if ! (cd "$DIR" && "$PM" update); then
+if ! (cd "$DIR" && "$PM" -r --include-workspace-root update); then
     echo "==> $PM update exited non-zero (e.g. minimumReleaseAge guard); continuing" >&2
 fi
 
