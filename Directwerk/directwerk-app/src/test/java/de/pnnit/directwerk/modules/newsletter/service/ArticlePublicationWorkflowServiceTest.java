@@ -315,6 +315,7 @@ class ArticlePublicationWorkflowServiceTest {
     void publishScheduledArticleSkipsWhenPublishIsDeniedForCreator() {
         Article article = draftArticle();
         article.setStatus(ArticleStatus.SCHEDULED);
+        article.setScheduledAt(Instant.now().minusSeconds(60));
         article.setCreatedBy(5L);
         when(articleService.requireArticle(10L, 7L)).thenReturn(article);
         when(overrideRepository.findByTenantIdAndUserId(10L, 5L)).thenReturn(List.of(

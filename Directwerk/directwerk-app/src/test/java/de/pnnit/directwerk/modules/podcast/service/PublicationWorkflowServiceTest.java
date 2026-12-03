@@ -422,11 +422,13 @@ class PublicationWorkflowServiceTest {
 
         Episode failingEpisode = draftEpisode();
         failingEpisode.setStatus(EpisodeStatus.SCHEDULED);
+        failingEpisode.setScheduledAt(Instant.now().minusSeconds(60));
         failingEpisode.setAudioAsset(null);
 
         Episode succeedingEpisode = draftEpisode();
         succeedingEpisode.setId(56L);
         succeedingEpisode.setStatus(EpisodeStatus.SCHEDULED);
+        succeedingEpisode.setScheduledAt(Instant.now().minusSeconds(60));
 
         when(episodeService.requireEpisode(10L, 55L)).thenReturn(failingEpisode);
         when(episodeService.requireEpisode(10L, 56L)).thenReturn(succeedingEpisode);
@@ -439,6 +441,31 @@ class PublicationWorkflowServiceTest {
         assertThat(succeedingEpisode.getStatus()).isEqualTo(EpisodeStatus.PUBLISHED);
         assertThat(failingEpisode.getStatus()).isEqualTo(EpisodeStatus.SCHEDULED);
         verify(episodeMediaApi).attachEpisode(99L, 56L);
+    }
+
+    @Test
+    void publishScheduledEpisodeRechecksThatTheItemIsStillDue() {
+        // #1444 review: call the publisher directly so a swallowed failure cannot make the
+        // future-scheduled item look like a real skip.
+        Episode episode = draftEpisode();
+        episode.setStatus(EpisodeStatus.SCHEDULED);
+        // Rescheduled after the worker read its due list.
+        episode.setScheduledAt(Instant.now().plusSeconds(3600));
+        episode.setNotifySubscribersOnPublish(true);
+        episode.getFormats().add(activeFormat());
+        when(episodeService.requireEpisode(10L, 55L)).thenReturn(episode);
+        // Lenient because the guard must stop before these; they let a removed guard publish.
+        lenient().when(formatService.hasActiveFormats(10L)).thenReturn(true);
+        lenient().when(episodeMediaApi.requireReadyAudio(99L)).thenReturn(episode.getAudioAsset());
+        lenient().when(episodeMediaApi.promoteToPublic(99L)).thenReturn(episode.getAudioAsset());
+        lenient().when(episodeRepository.claimEmailNotification(eq(10L), eq(55L), any())).thenReturn(1);
+
+        publicationWorkflowService.publishScheduledEpisode(10L, 55L);
+
+        assertThat(episode.getStatus()).isEqualTo(EpisodeStatus.SCHEDULED);
+        verify(episodeRepository, never()).save(any());
+        verify(episodeMediaApi, never()).attachEpisode(any(), any());
+        verify(contentPublishedNotifier, never()).notifyContentPublished(any());
     }
 
     @Test
@@ -521,6 +548,7 @@ class PublicationWorkflowServiceTest {
     void publishScheduledEpisodeSkipsWhenPublishIsDeniedForCreator() {
         Episode episode = draftEpisode();
         episode.setStatus(EpisodeStatus.SCHEDULED);
+        episode.setScheduledAt(Instant.now().minusSeconds(60));
         episode.setCreatedBy(5L);
 
         when(episodeService.requireEpisode(10L, 55L)).thenReturn(episode);

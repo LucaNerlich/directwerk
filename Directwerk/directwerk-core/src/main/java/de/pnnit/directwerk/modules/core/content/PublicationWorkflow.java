@@ -199,6 +199,14 @@ public abstract class PublicationWorkflow<ENTITY extends PublicationEntity<STATU
                     singularLabel(), contentId, tenantId);
             return;
         }
+        if (entity.getScheduledAt() == null || entity.getScheduledAt().isAfter(Instant.now())) {
+            // The due list was read before this transaction; an admin may have rescheduled the
+            // item in between. Re-check the time, not only the status (#1444).
+            log.info(
+                    "Skipping scheduled publish for {} {} (tenant {}): no longer due",
+                    singularLabel(), contentId, tenantId);
+            return;
+        }
         if (PublicationLifecycleSupport.skipScheduledPublishIfStatusChanged(
                 phaseOf(entity.getStatus()) == PublicationPhase.SCHEDULED,
                 log,
