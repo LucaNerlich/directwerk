@@ -30,7 +30,8 @@ export default function TenantsPage(): React.JSX.Element {
     })
 
     function applySearch(nextQuery: string): void {
-        setSearchQuery(nextQuery.trim())
+        // Keep the typed value (including a trailing space) in the input; the API call trims.
+        setSearchQuery(nextQuery)
         setPage(0)
     }
 
