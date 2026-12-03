@@ -181,7 +181,9 @@ public class StripeCheckoutService {
      */
     private static boolean isOpenSubscription(Subscription existing) {
         if (existing.getStatus() == SubscriptionStatus.ACTIVE) {
-            return true;
+            // Match the entitlement gate: an ACTIVE row past endsAt grants nothing, so it must
+            // not block a new purchase (#1425).
+            return existing.getEndsAt() == null || existing.getEndsAt().isAfter(java.time.Instant.now());
         }
         return existing.getSource() == SubscriptionSource.STRIPE
                 && existing.getStatus() != SubscriptionStatus.CANCELED
