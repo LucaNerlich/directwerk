@@ -98,9 +98,10 @@ export function usePublicationEditorWorkflow<T extends {
                 return null
             }
 
-            if (options?.fromWorkflow === true && autosaveInFlightRef.current !== null) {
-                // A workflow action (publish/archive/...) must not overlap an autosave PUT that
-                // is still in flight, or the older text can land after the action.
+            if (autosaveInFlightRef.current !== null) {
+                // No write may overlap an autosave PUT that is still in flight: the older body
+                // can land last and overwrite newer text, whether the overlap comes from a
+                // workflow action or from the user pressing Save (#1388).
                 await autosaveInFlightRef.current.catch(() => null)
             }
 
