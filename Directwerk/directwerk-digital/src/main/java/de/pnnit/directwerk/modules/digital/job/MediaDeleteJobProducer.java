@@ -25,6 +25,20 @@ public class MediaDeleteJobProducer {
     }
 
     public QueueJob enqueueS3Delete(Long mediaAssetId, String s3Key, String cdnUrl) {
+        return enqueueS3Delete(mediaAssetId, s3Key, cdnUrl, "media-s3-delete-" + mediaAssetId);
+    }
+
+    /**
+     * Deletes an object the asset no longer references (promotion/demotion stale key). The
+     * correlation id differs from the asset-deletion one: the queue coalesces QUEUED jobs by
+     * correlation, and both keys must still be deleted independently (#1419).
+     */
+    public QueueJob enqueueStaleS3Delete(Long mediaAssetId, String s3Key, String cdnUrl) {
+        return enqueueS3Delete(mediaAssetId, s3Key, cdnUrl, "media-s3-delete-stale-" + mediaAssetId);
+    }
+
+    private QueueJob enqueueS3Delete(
+            Long mediaAssetId, String s3Key, String cdnUrl, String correlationId) {
         if (mediaAssetId == null || mediaAssetId < 1) {
             throw new IllegalArgumentException("mediaAssetId must be a positive id");
         }
@@ -43,7 +57,7 @@ public class MediaDeleteJobProducer {
                 0,
                 null,
                 null,
-                new JobEnqueueMetadata(tenantId, "media-s3-delete-" + mediaAssetId, null)
+                new JobEnqueueMetadata(tenantId, correlationId, null)
         );
     }
 

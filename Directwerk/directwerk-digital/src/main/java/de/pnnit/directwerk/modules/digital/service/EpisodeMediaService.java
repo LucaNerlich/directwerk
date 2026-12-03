@@ -93,20 +93,24 @@ public class EpisodeMediaService implements EpisodeMediaApi {
     }
 
     private void enqueueStalePublicDelete(Long assetId, String publicKey) {
+        S3PublicUrlBuilder urlBuilder = publicUrlBuilderProvider.getIfAvailable();
+        enqueueStaleDelete(
+                assetId,
+                publicKey,
+                urlBuilder == null ? null : urlBuilder.cdnUrl(publicKey).toString()
+        );
+    }
+
+    private void enqueueStaleDelete(Long assetId, String s3Key, String cdnUrl) {
         MediaDeleteJobProducer producer = mediaDeleteJobProducerProvider.getIfAvailable();
         if (producer == null) {
-            log.error("No media delete producer available; stale public object for asset {} remains", assetId);
+            log.error("No media delete producer available; stale object {} for asset {} remains", s3Key, assetId);
             return;
         }
         try {
-            S3PublicUrlBuilder urlBuilder = publicUrlBuilderProvider.getIfAvailable();
-            producer.enqueueS3Delete(
-                    assetId,
-                    publicKey,
-                    urlBuilder == null ? null : urlBuilder.cdnUrl(publicKey).toString()
-            );
+            producer.enqueueStaleS3Delete(assetId, s3Key, cdnUrl);
         } catch (RuntimeException enqueueFailure) {
-            log.error("Could not enqueue cleanup of stale public object for asset {}", assetId, enqueueFailure);
+            log.error("Could not enqueue cleanup of stale object for asset {}", assetId, enqueueFailure);
         }
     }
 
@@ -160,27 +164,13 @@ public class EpisodeMediaService implements EpisodeMediaApi {
             throw promoteFailure;
         }
 
-        // Issue #305: the asset no longer references the private object — without this the
-        // whole audio payload is duplicated under {tenant}/private/ with no reader, doubling
-        // storage per published free episode. Deleted only AFTER the metadata transition
-        // committed (a pre-commit delete would break the rollback path above), matching the
-        // post-commit ordering demoteToPrivate uses. Best-effort, like the sibling cleanup.
+        // Issue #305 / #1385: the asset no longer references the private object — without this
+        // the whole audio payload is duplicated under {tenant}/private/ with no reader, doubling
+        // storage per published free episode. Delete it through the durable queue: the enqueue
+        // joins the caller's transaction and disappears on rollback, while an inline delete is
+        // irreversible even though an ambient caller transaction has not committed yet.
         if (directwerkConfig.isStorageEnabled()) {
-            S3Client postCommitS3 = s3ClientProvider.getIfAvailable();
-            if (postCommitS3 != null) {
-                DirectwerkProperties.Storage storage = StorageConfigs.requireEnabled(directwerkConfig);
-                try {
-                    postCommitS3.deleteObject(DeleteObjectRequest.builder()
-                            .bucket(storage.bucket())
-                            .key(previousPrivateKey)
-                            .build());
-                } catch (RuntimeException ex) {
-                    log.warn(
-                            "Failed to delete stale private S3 object for asset {} after promoting to public",
-                            assetId,
-                            ex);
-                }
-            }
+            enqueueStaleDelete(assetId, previousPrivateKey, null);
         }
 
         return updated;
@@ -225,18 +215,10 @@ public class EpisodeMediaService implements EpisodeMediaApi {
         });
 
         if (s3Client != null) {
-            try {
-                s3Client.deleteObject(DeleteObjectRequest.builder()
-                        .bucket(storage.bucket())
-                        .key(publicKey)
-                        .build());
-            } catch (RuntimeException ex) {
-                log.warn("Failed to delete stale public S3 object for asset {} after demoting to private", assetId, ex);
-                // The metadata transition is already committed, so the deterministic public URL
-                // stays fetchable until the object is gone. Retry through the existing media
-                // delete job instead of losing it with the log line (#1030).
-                enqueueStalePublicDelete(assetId, publicKey);
-            }
+            // #1385: the public object is deleted by the queue after the transaction commits.
+            // Inline deletion here would survive a rollback (the row reverts to the public key
+            // whose object is already gone, leaving the audio permanently 404).
+            enqueueStalePublicDelete(assetId, publicKey);
         }
 
         // The public pull zone caches {tenant}/public/** at the CDN edge; deleting the origin object

@@ -42,6 +42,8 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.transaction.support.TransactionTemplate;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.services.s3.S3Client;
@@ -501,15 +503,30 @@ public class RemoteAssetIngestService implements RemoteAssetIngestApi {
         }
 
         String key = asset.getS3Key();
-        try {
-            s3Client.deleteObject(DeleteObjectRequest.builder()
-                    .bucket(storage.bucket())
-                    .key(key)
-                    .build());
-        } catch (RuntimeException ex) {
-            throw new UploadValidationException("REMOTE_ASSET_FAILED", "Could not discard remote asset", ex);
-        }
         mediaAssetRepository.delete(asset);
+        // #1385: the row delete and the object delete must move together. Deleting the object
+        // before the row commits loses the bytes when the transaction rolls back (a concurrent
+        // reference makes the DELETE fail); afterCommit runs only once the row is gone.
+        Runnable deleteObject = () -> {
+            try {
+                s3Client.deleteObject(DeleteObjectRequest.builder()
+                        .bucket(storage.bucket())
+                        .key(key)
+                        .build());
+            } catch (RuntimeException ex) {
+                log.error("Could not delete discarded remote asset {} object {}", asset.getId(), key, ex);
+            }
+        };
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    deleteObject.run();
+                }
+            });
+        } else {
+            deleteObject.run();
+        }
     }
 
     private long streamToS3(

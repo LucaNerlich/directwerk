@@ -25,7 +25,6 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.mockito.junit.jupiter.MockitoSettings;
@@ -160,7 +159,7 @@ class EpisodeMediaServiceTest {
     }
 
     @Test
-    void demoteToPrivateEnqueuesCleanupWhenThePublicObjectDeleteFails() {
+    void demoteToPrivateEnqueuesCleanupOfTheStalePublicObject() {
         when(directwerkConfig.isStorageEnabled()).thenReturn(true);
         when(directwerkConfig.storage()).thenReturn(storageProps());
         when(s3ClientProvider.getIfAvailable()).thenReturn(s3Client);
@@ -172,23 +171,24 @@ class EpisodeMediaServiceTest {
         asset.setScope(AssetScope.TENANT_PUBLIC);
         when(mediaAssetRepository.findById(77L)).thenReturn(Optional.of(asset));
         when(mediaAssetRepository.save(any(MediaAsset.class))).thenAnswer(inv -> inv.getArgument(0));
-        when(s3Client.deleteObject(any(DeleteObjectRequest.class)))
-                .thenThrow(software.amazon.awssdk.services.s3.model.S3Exception.builder().message("boom").build());
 
         service.demoteToPrivate(77L);
 
-        verify(mediaDeleteJobProducer).enqueueS3Delete(
+        verify(mediaDeleteJobProducer).enqueueStaleS3Delete(
                 org.mockito.ArgumentMatchers.eq(77L),
                 org.mockito.ArgumentMatchers.eq("alpha-show-a/public/audio/asset-77_ep.mp3"),
                 org.mockito.ArgumentMatchers.isNull()
         );
+        org.mockito.Mockito.verify(s3Client, org.mockito.Mockito.never())
+                .deleteObject(any(DeleteObjectRequest.class));
     }
 
     @Test
-    void promoteToPublicDeletesStalePrivateObjectAfterCommit() {
+    void promoteToPublicEnqueuesTheStalePrivateObject() {
         when(directwerkConfig.isStorageEnabled()).thenReturn(true);
         when(directwerkConfig.storage()).thenReturn(storageProps());
         when(s3ClientProvider.getIfAvailable()).thenReturn(s3Client);
+        when(mediaDeleteJobProducerProvider.getIfAvailable()).thenReturn(mediaDeleteJobProducer);
 
         MediaAsset asset = new MediaAsset();
         asset.setId(77L);
@@ -207,10 +207,15 @@ class EpisodeMediaServiceTest {
         assertThat(result.getS3Key()).isEqualTo("alpha-show-a/public/audio/asset-77_ep.mp3");
         verify(s3Client).copyObject(any(CopyObjectRequest.class));
 
-        // Issue #305: the private object the asset no longer references is deleted post-commit.
-        ArgumentCaptor<DeleteObjectRequest> deleted = ArgumentCaptor.forClass(DeleteObjectRequest.class);
-        verify(s3Client).deleteObject(deleted.capture());
-        assertThat(deleted.getValue().key()).isEqualTo("alpha-show-a/private/audio/asset-77_ep.mp3");
+        // Issue #305 / #1419: the private object the asset no longer references is deleted by
+        // the durable queue, with a correlation id that does not coalesce the asset delete.
+        verify(mediaDeleteJobProducer).enqueueStaleS3Delete(
+                org.mockito.ArgumentMatchers.eq(77L),
+                org.mockito.ArgumentMatchers.eq("alpha-show-a/private/audio/asset-77_ep.mp3"),
+                org.mockito.ArgumentMatchers.isNull()
+        );
+        org.mockito.Mockito.verify(s3Client, org.mockito.Mockito.never())
+                .deleteObject(any(DeleteObjectRequest.class));
     }
 
     private static DirectwerkProperties.Storage storageProps() {
