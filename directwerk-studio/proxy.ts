@@ -46,10 +46,6 @@ export function proxy(request: NextRequest) {
         return response
     }
 
-    // Validate locale segment: unknown `/xx/...` → fall through to app `notFound` via CSP next.
-    // (Invalid langs are handled in [lang]/layout with notFound().)
-    void locales
-
     return handleDirectwerkProxy(request)
 }
 
