@@ -76,7 +76,11 @@ export async function loginAction(
             return {error: 'Login failed. Check your credentials.', tokens: null}
         }
         await storeSealedRefreshCookie(sealed.headers.get('set-cookie'))
-        await clearTenantIdentity()
+        try {
+            await clearTenantIdentity()
+        } catch {
+            // Cleanup must never turn a successful platform login into a reported failure.
+        }
 
         return {error: null, tokens}
     } catch {
@@ -94,11 +98,14 @@ async function clearTenantIdentity(): Promise<void> {
     const refreshToken = cookieStore.get(TENANT_REFRESH_COOKIE)?.value
     const tenantHost = cookieStore.get(TENANT_HOST_COOKIE)?.value
     if (refreshToken !== undefined && tenantHost !== undefined) {
-        try {
-            await revokeTenantRefreshToken(refreshToken, tenantHost)
-        } catch {
-            // Best effort: the local cookies are still expired below.
-        }
+        // Never block a successful login for the transport's full 10s timeout.
+        const revoke = revokeTenantRefreshToken(refreshToken, tenantHost).catch(() => undefined)
+        await Promise.race([
+            revoke,
+            new Promise<void>((resolve) => {
+                setTimeout(resolve, 2000)
+            }),
+        ])
     }
     cookieStore.delete(TENANT_REFRESH_COOKIE)
     cookieStore.delete(TENANT_HOST_COOKIE)

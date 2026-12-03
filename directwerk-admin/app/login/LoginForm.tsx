@@ -67,7 +67,16 @@ export default function LoginForm() {
     }, [state.tokens, router])
 
     return (
-        <Form action={formAction} className="space-y-4">
+        <Form
+            action={formAction}
+            className="space-y-4"
+            onSubmit={() => {
+                // Abort a tenant refresh before the server clears the cookies: one that lands
+                // after the clear would write a rotated cookie back and restore the old session
+                // (#1389 review, cf. #1197).
+                invalidatePendingTenantRefresh()
+            }}
+        >
             <div className="space-y-2">
                 <Label htmlFor="email">Email</Label>
                 <Input
