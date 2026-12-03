@@ -68,7 +68,7 @@ class MembershipPermissionServiceTest {
         tenant.setId(10L);
         TenantMembership membership = membership(7L, tenant, EnumSet.of(Role.EDITOR));
         when(tenantRepository.requireById(10L)).thenReturn(tenant);
-        when(tenantMembershipRepository.findByTenantIdAndUserId(10L, 5L))
+        when(tenantMembershipRepository.findByTenantIdAndUserIdForUpdate(10L, 5L))
                 .thenReturn(Optional.of(membership));
 
         List<MembershipPermissionOverride> saved = service.replaceForUser(10L, 5L, List.of(
@@ -152,7 +152,7 @@ class MembershipPermissionServiceTest {
         tenant.setId(10L);
         TenantMembership membership = membership(7L, tenant, EnumSet.of(Role.EDITOR));
         when(tenantRepository.requireById(10L)).thenReturn(tenant);
-        when(tenantMembershipRepository.findByTenantIdAndUserId(10L, 5L))
+        when(tenantMembershipRepository.findByTenantIdAndUserIdForUpdate(10L, 5L))
                 .thenReturn(Optional.of(membership));
 
         List<MembershipPermissionOverride> saved = service.replaceForUser(10L, 5L, List.of(
@@ -170,7 +170,7 @@ class MembershipPermissionServiceTest {
         Tenant tenant = new Tenant();
         tenant.setId(10L);
         when(tenantRepository.requireById(10L)).thenReturn(tenant);
-        when(tenantMembershipRepository.findByTenantIdAndUserId(10L, 5L))
+        when(tenantMembershipRepository.findByTenantIdAndUserIdForUpdate(10L, 5L))
                 .thenReturn(Optional.of(membership(7L, tenant, EnumSet.of(Role.EDITOR))));
 
         assertThat(service.replaceForUser(10L, 5L, List.of())).isEmpty();
@@ -185,7 +185,7 @@ class MembershipPermissionServiceTest {
         Tenant tenant = new Tenant();
         tenant.setId(10L);
         when(tenantRepository.requireById(10L)).thenReturn(tenant);
-        when(tenantMembershipRepository.findByTenantIdAndUserId(10L, 5L))
+        when(tenantMembershipRepository.findByTenantIdAndUserIdForUpdate(10L, 5L))
                 .thenReturn(Optional.of(membership(7L, tenant, EnumSet.of(Role.EDITOR))));
 
         service.replaceForUser(10L, 5L, List.of(
@@ -201,7 +201,7 @@ class MembershipPermissionServiceTest {
     @Test
     void replaceForUserRejectsUnknownMembership() {
         when(tenantRepository.requireById(10L)).thenReturn(new Tenant());
-        when(tenantMembershipRepository.findByTenantIdAndUserId(10L, 99L))
+        when(tenantMembershipRepository.findByTenantIdAndUserIdForUpdate(10L, 99L))
                 .thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.replaceForUser(10L, 99L, List.of()))
@@ -213,7 +213,7 @@ class MembershipPermissionServiceTest {
         Tenant tenant = new Tenant();
         tenant.setId(10L);
         when(tenantRepository.requireById(10L)).thenReturn(tenant);
-        when(tenantMembershipRepository.findByTenantIdAndUserId(10L, 5L))
+        when(tenantMembershipRepository.findByTenantIdAndUserIdForUpdate(10L, 5L))
                 .thenReturn(Optional.of(membership(7L, tenant, EnumSet.of(Role.TENANT_ADMIN))));
 
         assertThatThrownBy(() -> service.replaceForUser(10L, 5L, List.of(
@@ -228,7 +228,7 @@ class MembershipPermissionServiceTest {
         Tenant tenant = new Tenant();
         tenant.setId(10L);
         when(tenantRepository.requireById(10L)).thenReturn(tenant);
-        when(tenantMembershipRepository.findByTenantIdAndUserId(10L, 5L))
+        when(tenantMembershipRepository.findByTenantIdAndUserIdForUpdate(10L, 5L))
                 .thenReturn(Optional.of(membership(7L, tenant, EnumSet.of(Role.EDITOR))));
 
         assertThatThrownBy(() -> service.replaceForUser(10L, 5L, List.of(

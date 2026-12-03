@@ -1,6 +1,7 @@
 package de.pnnit.directwerk.modules.core.repository;
 
 import de.pnnit.directwerk.modules.core.entity.MembershipStatus;
+import jakarta.persistence.LockModeType;
 import de.pnnit.directwerk.modules.core.entity.TenantMembership;
 import java.time.Instant;
 import java.util.Collection;
@@ -10,6 +11,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -26,6 +28,12 @@ public interface TenantMembershipRepository extends JpaRepository<TenantMembersh
      */
     @EntityGraph(attributePaths = "user")
     List<TenantMembership> findByTenantId(Long tenantId);
+
+    /** Locks one membership so a delete-and-reinsert restriction replacement is serialized. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select m from TenantMembership m where m.tenantId = :tenantId and m.user.id = :userId")
+    Optional<TenantMembership> findByTenantIdAndUserIdForUpdate(
+            @Param("tenantId") Long tenantId, @Param("userId") Long userId);
 
     /**
      * Counts other admins who can actually log in, without materializing every membership
