@@ -228,6 +228,13 @@ public class StripeSubscriptionSyncService {
             Instant endsAt,
             String externalPaymentId
     ) {
+        // Terminate the old row and flush it BEFORE touching the target. saveAndFlush flushes the
+        // whole persistence context; if the target is already dirty, Hibernate may emit its new
+        // id first and hit uq_subscriptions_tenant_external (non-deferrable).
+        source.setStatus(SubscriptionStatus.CANCELED);
+        source.setExternalSubscriptionId(null);
+        subscriptionRepository.saveAndFlush(source);
+
         SubscriptionStatus incoming = status != null ? status : SubscriptionStatus.ACTIVE;
         target.setUser(user);
         target.setSource(SubscriptionSource.STRIPE);
@@ -244,13 +251,6 @@ public class StripeSubscriptionSyncService {
         if (externalPaymentId != null && !externalPaymentId.isBlank()) {
             target.setExternalPaymentId(externalPaymentId);
         }
-        // The old row must not keep the Stripe id: the webhook lookup by external id would
-        // otherwise match two rows, and this row is no longer the billed subscription.
-        source.setStatus(SubscriptionStatus.CANCELED);
-        source.setExternalSubscriptionId(null);
-        // Flush the source first: uq_subscriptions_tenant_external is non-deferrable, and
-        // Hibernate may flush the target's new id before the source releases it.
-        subscriptionRepository.saveAndFlush(source);
         Subscription saved = subscriptionRepository.save(target);
         eventPublisher.publishEvent(new TenantEntitlementsChangedEvent(tenantId));
         if (saved.getStatus() == SubscriptionStatus.ACTIVE) {
