@@ -72,7 +72,7 @@ public class MeFeedController {
     @RequiresModule({PodcastRssModule.KEY, SubscriptionModule.MODULE_KEY, FeedBuilderModule.KEY})
     ResponseEntity<Response<SubscriberFeedView>> createCustomFeed(
             @AuthenticationPrincipal DirectwerkUserPrincipal principal,
-            @RequestBody CreateCustomFeedRequest body,
+            @Valid @RequestBody CreateCustomFeedRequest body,
             HttpServletRequest request
     ) {
         DirectwerkUserPrincipal user = SecurityUtils.requireTenantPrincipal(principal);
@@ -91,7 +91,7 @@ public class MeFeedController {
     ResponseEntity<Response<SubscriberFeedView>> updateCustomFeed(
             @AuthenticationPrincipal DirectwerkUserPrincipal principal,
             @PathVariable Long feedId,
-            @RequestBody UpdateCustomFeedRequest body,
+            @Valid @RequestBody UpdateCustomFeedRequest body,
             HttpServletRequest request
     ) {
         DirectwerkUserPrincipal user = SecurityUtils.requireTenantPrincipal(principal);

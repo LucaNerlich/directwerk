@@ -3,6 +3,7 @@ package de.pnnit.directwerk.controller.newsletter;
 import de.pnnit.directwerk.api.MediaAssetViewMapper;
 import de.pnnit.directwerk.api.PublicArticleViewMapper;
 import de.pnnit.directwerk.api.dto.ArticleView;
+import de.pnnit.directwerk.api.dto.BulkIdsRequest;
 import de.pnnit.directwerk.api.dto.ContentTextLimits;
 import de.pnnit.directwerk.api.dto.MediaAssetView;
 import de.pnnit.directwerk.api.response.Response;
@@ -243,7 +244,7 @@ public class ArticleImportController {
 
     public record BulkImportRequest(
             @NotBlank @Size(max = 2048) String feedUrl,
-            Set<@Min(1) Long> categoryIds,
+            @Size(max = BulkIdsRequest.MAX_IDS) Set<@NotNull @Min(1) Long> categoryIds,
             AccessPolicy accessPolicy,
             @Min(0) Integer requiredLevelSortOrder,
             Boolean importHero,
@@ -278,7 +279,7 @@ public class ArticleImportController {
             @Size(max = ContentTextLimits.EXCERPT_MAX) String excerpt,
             AccessPolicy accessPolicy,
             @Min(0) Integer requiredLevelSortOrder,
-            Set<@Min(1) Long> categoryIds,
+            @Size(max = BulkIdsRequest.MAX_IDS) Set<@NotNull @Min(1) Long> categoryIds,
             @Size(max = 2048) String imageUrl,
             @Min(1) Long heroAssetId,
             Boolean importHero,
