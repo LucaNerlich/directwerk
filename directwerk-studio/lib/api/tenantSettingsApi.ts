@@ -251,8 +251,8 @@ export async function getSubscriberAccess(
     }
     // URLSearchParams.size is Safari 17+; this app supports 16.4, where it is undefined and
     // the query was silently dropped (#1451).
-    const query = params.toString()
-    const suffix = query.length > 0 ? `?${query}` : ''
+    const serialized = params.toString()
+    const suffix = serialized.length > 0 ? `?${serialized}` : ''
     return studioGet(
         `/api/proxy/tenant/subscribers/${userId}/access${suffix}`,
         parseSubscriberAccessEnvelope,
