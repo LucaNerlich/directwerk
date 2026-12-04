@@ -44,6 +44,18 @@ class MediaDeleteJobProducerTest {
     }
 
     @Test
+    void stagingCleanupAfterCommitUsesANewTransaction() {
+        QueueService queueService = mock(QueueService.class);
+
+        producer(queueService).enqueueStagingCleanupAfterCommit("alpha/staging/a.mp3");
+
+        verify(queueService).enqueueInNewTransaction(
+                eq(MediaJobQueueNames.MEDIA_STAGING_CLEANUP), any(), eq(0), eq(null), eq(null), any());
+        verify(queueService, org.mockito.Mockito.never())
+                .enqueue(any(), any(), org.mockito.ArgumentMatchers.anyInt(), any(), any(), any());
+    }
+
+    @Test
     void staleDeleteDoesNotCoalesceTwoKeysOfOneAsset() {
         QueueService queueService = mock(QueueService.class);
 

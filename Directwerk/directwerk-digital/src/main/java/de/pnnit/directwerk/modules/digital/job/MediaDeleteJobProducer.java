@@ -83,6 +83,27 @@ public class MediaDeleteJobProducer {
         );
     }
 
+    /**
+     * Enqueues a staging-key cleanup from an {@code afterCommit} callback. Must use a new
+     * transaction: a plain enqueue in afterCommit joins the already-committed transaction and
+     * the job is silently lost (see QueueService.enqueueInNewTransaction).
+     */
+    public QueueJob enqueueStagingCleanupAfterCommit(String stagingKey) {
+        if (!StringUtils.hasText(stagingKey)) {
+            throw new IllegalArgumentException("stagingKey is required for media staging cleanup jobs");
+        }
+        Long tenantId = TenantContext.requireTenantId();
+        MediaStagingCleanupJobPayload payload = new MediaStagingCleanupJobPayload(stagingKey.trim());
+        return queueService.enqueueInNewTransaction(
+                MediaJobQueueNames.MEDIA_STAGING_CLEANUP,
+                objectMapper.valueToTree(payload),
+                0,
+                null,
+                null,
+                new JobEnqueueMetadata(tenantId, null, null)
+        );
+    }
+
     public QueueJob enqueueCdnPurge(Long mediaAssetId, String cdnUrl) {
         if (mediaAssetId == null || mediaAssetId < 1) {
             throw new IllegalArgumentException("mediaAssetId must be a positive id");

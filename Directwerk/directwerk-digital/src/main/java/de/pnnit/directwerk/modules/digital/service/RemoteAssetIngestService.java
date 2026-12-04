@@ -18,6 +18,7 @@ import de.pnnit.directwerk.modules.digital.entity.AssetVisibility;
 import de.pnnit.directwerk.modules.digital.entity.MediaAsset;
 import de.pnnit.directwerk.modules.digital.exception.UploadValidationException;
 import de.pnnit.directwerk.modules.digital.job.RemoteAssetIngestJobPayload;
+import de.pnnit.directwerk.modules.digital.job.MediaDeleteJobProducer;
 import de.pnnit.directwerk.modules.digital.job.RemoteAssetIngestJobProducer;
 import de.pnnit.directwerk.modules.digital.net.RemoteContentClient;
 import de.pnnit.directwerk.modules.digital.net.RemoteUrlValidator;
@@ -39,6 +40,7 @@ import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
@@ -86,6 +88,7 @@ public class RemoteAssetIngestService implements RemoteAssetIngestApi {
     private final PlatformTransactionManager transactionManager;
     private final RemoteAssetIngestJobProducer remoteAssetIngestJobProducer;
     private final MembershipPermissionService permissionService;
+    private final ObjectProvider<MediaDeleteJobProducer> mediaDeleteJobProducerProvider;
 
     /**
      * Imports a remote HTTP(S) asset into the active tenant's storage.
@@ -480,7 +483,7 @@ public class RemoteAssetIngestService implements RemoteAssetIngestApi {
         if (cleanupClaim == null) {
             return;
         }
-        DirectwerkProperties.Storage storage = StorageConfigs.requireEnabled(directwerkConfig);
+        StorageConfigs.requireEnabled(directwerkConfig);
         Long tenantId = TenantContext.requireTenantId();
         MediaAsset asset = mediaAssetRepository.findByIdForUpdate(cleanupClaim.assetId()).orElse(null);
         if (asset == null) {
@@ -504,28 +507,30 @@ public class RemoteAssetIngestService implements RemoteAssetIngestApi {
 
         String key = asset.getS3Key();
         mediaAssetRepository.delete(asset);
-        // #1385: the row delete and the object delete must move together. Deleting the object
-        // before the row commits loses the bytes when the transaction rolls back (a concurrent
-        // reference makes the DELETE fail); afterCommit runs only once the row is gone.
-        Runnable deleteObject = () -> {
+        // #1385: the row delete and the object delete move together. Queue the staging key only
+        // after commit, in a new transaction, so a rollback drops it and a transient S3 outage is
+        // retried by the worker instead of leaving an untracked object.
+        Runnable enqueueCleanup = () -> {
+            MediaDeleteJobProducer producer = mediaDeleteJobProducerProvider.getIfAvailable();
+            if (producer == null) {
+                log.error("No media delete producer available; discarded object {} remains", key);
+                return;
+            }
             try {
-                s3Client.deleteObject(DeleteObjectRequest.builder()
-                        .bucket(storage.bucket())
-                        .key(key)
-                        .build());
+                producer.enqueueStagingCleanupAfterCommit(key);
             } catch (RuntimeException ex) {
-                log.error("Could not delete discarded remote asset {} object {}", asset.getId(), key, ex);
+                log.error("Could not enqueue cleanup of discarded object {}", key, ex);
             }
         };
         if (TransactionSynchronizationManager.isSynchronizationActive()) {
             TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
                 @Override
                 public void afterCommit() {
-                    deleteObject.run();
+                    enqueueCleanup.run();
                 }
             });
         } else {
-            deleteObject.run();
+            enqueueCleanup.run();
         }
     }
 

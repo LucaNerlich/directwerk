@@ -110,7 +110,7 @@ public class EpisodeMediaService implements EpisodeMediaApi {
         try {
             producer.enqueueStaleS3Delete(assetId, s3Key, cdnUrl);
         } catch (RuntimeException enqueueFailure) {
-            log.error("Could not enqueue cleanup of stale object for asset {}", assetId, enqueueFailure);
+            log.error("Could not enqueue cleanup of stale object {} for asset {}", s3Key, assetId, enqueueFailure);
         }
     }
 
