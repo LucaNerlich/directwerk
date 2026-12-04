@@ -216,6 +216,10 @@ public interface MediaAssetRepository extends JpaRepository<MediaAsset, Long> {
             Collection<AssetStatus> statuses
     );
 
+    /**
+     * Live storage only: archived tombstones (object already deleted) and rows queued for
+     * deletion are excluded, matching the active-asset list and folder counts (#1421).
+     */
     @Query("""
             select m.assetType as assetType,
                    m.status as status,
@@ -223,7 +227,10 @@ public interface MediaAssetRepository extends JpaRepository<MediaAsset, Long> {
                    coalesce(sum(m.sizeBytes), 0) as totalBytes
             from MediaAsset m
             where m.tenant.id = :tenantId
-              and m.status <> de.pnnit.directwerk.modules.digital.entity.AssetStatus.PENDING_DELETE
+              and m.status not in (
+                    de.pnnit.directwerk.modules.digital.entity.AssetStatus.ARCHIVED,
+                    de.pnnit.directwerk.modules.digital.entity.AssetStatus.PENDING_DELETE
+              )
             group by m.assetType, m.status
             """)
     List<StorageSummary> summarizeStorage(@Param("tenantId") Long tenantId);

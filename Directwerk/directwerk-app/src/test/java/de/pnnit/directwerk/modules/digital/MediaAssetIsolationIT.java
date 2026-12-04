@@ -243,6 +243,52 @@ class MediaAssetIsolationIT {
         TenantContext.clear();
     }
 
+    @Test
+    void storageSummaryCountsOnlyLiveAssets() {
+        // #1421: archived tombstones and rows queued for deletion must not inflate the tenant's
+        // storage totals, and another tenant's bytes must never appear.
+        Tenant tenant = saveTenant("storage-" + suffix());
+        Tenant other = saveTenant("storage-other-" + suffix());
+
+        transactionTemplate.executeWithoutResult(status -> {
+            TenantContext.setTenantId(tenant.getId());
+            MediaAsset ready = assetWithStatus(
+                    tenant, tenant.getSlug() + "/public/images/ready.jpg", AssetStatus.READY);
+            ready.setSizeBytes(100L);
+            MediaAsset archived = assetWithStatus(
+                    tenant, tenant.getSlug() + "/public/images/gone.jpg", AssetStatus.ARCHIVED);
+            archived.setSizeBytes(200L);
+            MediaAsset deleting = assetWithStatus(
+                    tenant, tenant.getSlug() + "/public/images/deleting.jpg", AssetStatus.PENDING_DELETE);
+            deleting.setSizeBytes(300L);
+            mediaAssetRepository.saveAndFlush(ready);
+            mediaAssetRepository.saveAndFlush(archived);
+            mediaAssetRepository.saveAndFlush(deleting);
+        });
+        transactionTemplate.executeWithoutResult(status -> {
+            TenantContext.setTenantId(other.getId());
+            MediaAsset otherReady = assetWithStatus(
+                    other, other.getSlug() + "/public/images/other.jpg", AssetStatus.READY);
+            otherReady.setSizeBytes(50L);
+            mediaAssetRepository.saveAndFlush(otherReady);
+        });
+        TenantContext.clear();
+
+        try {
+            TenantContext.setTenantId(tenant.getId());
+            MediaAssetQueryApi.MediaStorageSummary summary =
+                    mediaAssetQueryApi.storageSummary(tenant.getId());
+
+            assertThat(summary.totalAssets()).isEqualTo(1);
+            assertThat(summary.totalBytes()).isEqualTo(100);
+            assertThat(summary.buckets())
+                    .extracting(MediaAssetQueryApi.MediaStorageBucket::status)
+                    .containsOnly(AssetStatus.READY);
+        } finally {
+            TenantContext.clear();
+        }
+    }
+
     private Tenant saveTenant(String slug) {
         return transactionTemplate.execute(status -> {
             Tenant tenant = new Tenant();
