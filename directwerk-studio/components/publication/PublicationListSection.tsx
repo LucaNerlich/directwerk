@@ -258,9 +258,9 @@ function toEntityItems<T extends PublicationListItem>({
             href: `${editorBasePath}/${item.id}`,
             descriptions,
             leading: cover,
-            selectionDisabled:
-                !isBulkPublicationStatus(item.status) ||
-                (item.status === 'DRAFT' && blockedReason !== null),
+            // Blocked drafts are still selectable for delete/edit; publish eligibility is
+            // enforced by the counts and handlers, not by disabling the checkbox (#1396).
+            selectionDisabled: !isBulkPublicationStatus(item.status),
             trailing: viewMode === 'list' ? statusBadge : undefined,
             extra: viewMode === 'grid' ? statusBadge : undefined,
             actions: (
