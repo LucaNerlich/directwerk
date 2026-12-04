@@ -323,6 +323,8 @@ public class ArticleFeedService {
     }
 
     private ArticleFeed rotateToken(ArticleFeed feed) {
+        // Withdraw the snapshot that embeds the old token before the refresh rebuilds it (#1432).
+        withdrawSnapshot(feed);
         FeedProvisioningSupport.IssuedToken issued = FeedProvisioningSupport.issueUniqueToken(
                 feedTokenGenerator::generate,
                 articleFeedRepository::existsByFeedTokenHash,
