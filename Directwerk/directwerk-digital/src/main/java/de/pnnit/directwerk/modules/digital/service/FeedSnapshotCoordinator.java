@@ -136,6 +136,17 @@ public class FeedSnapshotCoordinator {
         snapshotStore.withdraw(privateRef(tenant.getId(), tenant.getSlug(), feedId));
     }
 
+    /**
+     * Marks the private snapshot stale without deleting the object. Used for token rotation:
+     * a failed rotation rolls the mark back, whereas a pre-commit delete is irreversible.
+     */
+    public void invalidatePrivateFeed(Tenant tenant, Long feedId) {
+        if (tenant == null || feedId == null) {
+            return;
+        }
+        snapshotStateStore.markStale(tenant.getId(), kind.layout().privateKind(), feedId);
+    }
+
     private void withdrawStalePrefixes(Tenant tenant) {
         for (String staleSlug : snapshotStateStore.stalePrefixes(tenant.getId())) {
             if (!staleSlug.equals(tenant.getSlug())) {

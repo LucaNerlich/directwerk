@@ -326,10 +326,9 @@ public class SubscriberFeedService {
     }
 
     private SubscriberFeed rotateToken(SubscriberFeed feed) {
-        // The existing snapshot embeds the old token in paid enclosure/view links. Withdraw it
-        // before the refresh so the new URL cannot redirect to a snapshot whose links are dead
-        // (#1432).
-        withdrawSnapshot(feed);
+        // The existing snapshot embeds the old token in paid enclosure/view links. Mark it stale
+        // (not delete it) so a failed rotation rolls back; the refresh rebuilds it (#1432).
+        invalidateSnapshot(feed);
         FeedProvisioningSupport.IssuedToken issued = FeedProvisioningSupport.issueUniqueToken(
                 feedTokenGenerator::generate,
                 subscriberFeedRepository::existsByFeedTokenHash,
@@ -368,6 +367,14 @@ public class SubscriberFeedService {
         }
         resolved.sort(Comparator.comparingInt(Format::getSortOrder).thenComparing(Format::getId));
         return new LinkedHashSet<>(resolved);
+    }
+
+    private void invalidateSnapshot(SubscriberFeed feed) {
+        try {
+            rssFeedSnapshotService.invalidatePrivateFeed(feed.getTenant(), feed.getId());
+        } catch (StorageNotConfiguredException | IllegalStateException ignored) {
+            // Local/dev without object storage: no snapshot to invalidate.
+        }
     }
 
     private void withdrawSnapshot(SubscriberFeed feed) {

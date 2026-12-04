@@ -323,8 +323,9 @@ public class ArticleFeedService {
     }
 
     private ArticleFeed rotateToken(ArticleFeed feed) {
-        // Withdraw the snapshot that embeds the old token before the refresh rebuilds it (#1432).
-        withdrawSnapshot(feed);
+        // Mark the snapshot that embeds the old token stale before the refresh rebuilds it; a
+        // failed rotation rolls the mark back (#1432).
+        invalidateSnapshot(feed);
         FeedProvisioningSupport.IssuedToken issued = FeedProvisioningSupport.issueUniqueToken(
                 feedTokenGenerator::generate,
                 articleFeedRepository::existsByFeedTokenHash,
@@ -355,6 +356,14 @@ public class ArticleFeedService {
             });
         } catch (CategoryNotFoundException ex) {
             throw ArticleFeedBuilderException.badRequest("FEED_CATEGORY_INVALID", ex.getMessage());
+        }
+    }
+
+    private void invalidateSnapshot(ArticleFeed feed) {
+        try {
+            articleRssFeedSnapshotService.invalidatePrivateFeed(feed.getTenant(), feed.getId());
+        } catch (StorageNotConfiguredException | IllegalStateException ignored) {
+            // Local/dev without object storage: no snapshot to invalidate.
         }
     }
 
