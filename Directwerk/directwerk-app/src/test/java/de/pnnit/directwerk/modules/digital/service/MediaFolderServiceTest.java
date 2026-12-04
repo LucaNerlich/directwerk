@@ -362,6 +362,35 @@ class MediaFolderServiceTest {
     }
 
     @Test
+    void deleteFolderWithContentsSkipsTombstonedAssets() {
+        MediaFolder folder = folderWithId(1L);
+        MediaAsset archived = assetWithId(7L, 10L);
+        archived.setFolderId(1L);
+        archived.setStatus(AssetStatus.ARCHIVED);
+        MediaAsset pending = assetWithId(8L, 10L);
+        pending.setFolderId(1L);
+        pending.setStatus(AssetStatus.PENDING_DELETE);
+        MediaAsset ready = assetWithId(9L, 10L);
+        ready.setFolderId(1L);
+
+        when(mediaFolderRepository.findByIdAndTenantId(1L, 10L)).thenReturn(Optional.of(folder));
+        when(mediaFolderRepository.findByTenantIdOrderByNameAscIdAsc(10L)).thenReturn(List.of(folder));
+        when(mediaAssetRepository.findByTenantIdAndFolderId(10L, 1L))
+                .thenReturn(List.of(archived, pending, ready));
+        stubAdvisoryLock();
+
+        service.deleteFolder(10L, 1L, FolderDeleteMode.DELETE_CONTENTS, null);
+
+        verify(mediaAssetLifecycleApi, never()).delete(
+                new MediaAssetLifecycleApi.DeleteCommand(7L, null, false));
+        verify(mediaAssetLifecycleApi, never()).delete(
+                new MediaAssetLifecycleApi.DeleteCommand(8L, null, false));
+        verify(mediaAssetLifecycleApi).delete(
+                new MediaAssetLifecycleApi.DeleteCommand(9L, null, false));
+        verify(mediaFolderRepository).delete(folder);
+    }
+
+    @Test
     void moveAssetAssignsFolder() {
         MediaAsset asset = assetWithId(7L, 10L);
         MediaFolder folder = folderWithId(3L);

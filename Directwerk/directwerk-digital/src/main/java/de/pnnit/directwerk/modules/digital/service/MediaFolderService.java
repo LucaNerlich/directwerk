@@ -225,6 +225,11 @@ public class MediaFolderService implements MediaFolderApi {
             assets.addAll(mediaAssetRepository.findByTenantIdAndFolderId(tenantId, descendant.getId()));
         }
         assets.addAll(mediaAssetRepository.findByTenantIdAndFolderId(tenantId, folder.getId()));
+        // Tombstones (ARCHIVED) and rows already queued for deletion must not abort the purge:
+        // the per-asset lifecycle rejects ARCHIVED rows, so one old delete made the whole folder
+        // undeletable. The folder FK is ON DELETE SET NULL, so these detach with the folder.
+        assets.removeIf(asset -> asset.getStatus() == AssetStatus.ARCHIVED
+                || asset.getStatus() == AssetStatus.PENDING_DELETE);
         // Fail before deleting anything, naming the file that blocks the purge: the per-asset
         // lifecycle throws on the first referenced asset, which used to abort the whole folder
         // halfway with a message that named nothing.
