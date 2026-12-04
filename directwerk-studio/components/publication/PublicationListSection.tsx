@@ -328,7 +328,15 @@ export default function PublicationListSection<T extends PublicationListItem>(
     )
     // Select-all is scoped to the rows the search actually shows; the parent owns the
     // selection over the full list (#1416).
-    const visibleIds = useMemo(() => visibleItems.map((item) => item.id), [visibleItems])
+    // Only rows the UI actually allows selecting: SCHEDULED/ARCHIVED rows are disabled, so
+    // including them in "all selected" made the header checkbox unable to deselect (#1416).
+    const visibleIds = useMemo(
+        () =>
+            visibleItems
+                .filter((item) => isBulkPublicationStatus(item.status))
+                .map((item) => item.id),
+        [visibleItems],
+    )
     const allVisibleSelected =
         visibleIds.length > 0 && visibleIds.every((id) => selectedIds.has(id))
     const toggleVisibleSelection = useCallback(() => {
