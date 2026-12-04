@@ -390,7 +390,8 @@ export default function MediaLibraryClient(): React.JSX.Element {
             // again and create a duplicate asset (#1439).
             try {
                 await reload()
-            } catch {
+            } catch (error) {
+                if (authRedirect(error)) return
                 // The upload itself succeeded; the next load will show it.
             }
             if (!mountedRef.current) {
