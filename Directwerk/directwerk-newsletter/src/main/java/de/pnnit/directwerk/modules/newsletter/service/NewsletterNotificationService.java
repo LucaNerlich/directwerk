@@ -63,9 +63,6 @@ public class NewsletterNotificationService implements NewsletterNotificationApi 
                     // The job is async: the article may have been unpublished or archived since
                     // it was queued. Do not send a "new post" email for withdrawn content (#1409).
                     if (article.getStatus() != ArticleStatus.PUBLISHED) {
-                        return List.<Recipient>of();
-                    }
-                    if (article.getStatus() != ArticleStatus.PUBLISHED) {
                         return 0L;
                     }
                     Set<Long> listIds = activeEffectiveListIds(tenantId, article);

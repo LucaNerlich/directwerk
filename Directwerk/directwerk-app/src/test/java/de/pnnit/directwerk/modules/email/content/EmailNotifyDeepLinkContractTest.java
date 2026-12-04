@@ -83,6 +83,7 @@ class EmailNotifyDeepLinkContractTest {
                 tenantContentBrandingResolver,
                 emailJobProducer,
                 newsletterNotificationApi,
+                org.mockito.Mockito.mock(org.springframework.beans.factory.ObjectProvider.class),
                 contentNotificationMarkerRepository,
                 directwerkConfig
         );
