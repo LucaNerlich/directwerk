@@ -43,8 +43,11 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionStatus;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.AbortMultipartUploadRequest;
@@ -74,6 +77,12 @@ class RemoteAssetIngestServiceTest {
     @Mock
     private MembershipPermissionService permissionService;
 
+    @Mock
+    private ObjectProvider<de.pnnit.directwerk.modules.digital.job.MediaDeleteJobProducer> mediaDeleteJobProducerProvider;
+
+    @Mock
+    private de.pnnit.directwerk.modules.digital.job.MediaDeleteJobProducer mediaDeleteJobProducer;
+
     private RemoteAssetIngestService service;
     private TransactionStatus transactionStatus;
     private final java.util.concurrent.atomic.AtomicReference<MediaAsset> persistedAsset =
@@ -92,7 +101,8 @@ class RemoteAssetIngestServiceTest {
                 directwerkConfig,
                 transactionManager,
                 remoteAssetIngestJobProducer,
-                permissionService
+                permissionService,
+                mediaDeleteJobProducerProvider
         );
     }
 
@@ -408,7 +418,7 @@ class RemoteAssetIngestServiceTest {
     }
 
     @Test
-    void discardsUnattachedIngestedAssetFromDatabaseAndS3() {
+    void discardDeletesTheRowAndEnqueuesStagingCleanup() {
         Tenant tenant = new Tenant();
         tenant.setId(10L);
         tenant.setSlug("alpha");
@@ -421,10 +431,66 @@ class RemoteAssetIngestServiceTest {
         when(directwerkConfig.storage()).thenReturn(storage());
         when(mediaAssetRepository.findByIdForUpdate(42L)).thenReturn(java.util.Optional.of(asset));
 
+        when(mediaDeleteJobProducerProvider.getIfAvailable()).thenReturn(mediaDeleteJobProducer);
+
         service.discard(new RemoteAssetIngestApi.CleanupClaim(42L, asset.getIngestCleanupToken()));
 
         verify(mediaAssetRepository).delete(asset);
-        verify(s3Client).deleteObject(any(software.amazon.awssdk.services.s3.model.DeleteObjectRequest.class));
+        verify(mediaDeleteJobProducer).enqueueStagingCleanupAfterCommit(asset.getS3Key());
+        verify(s3Client, never()).deleteObject(
+                any(software.amazon.awssdk.services.s3.model.DeleteObjectRequest.class));
+    }
+
+    @Test
+    void discardEnqueuesCleanupOnlyAfterCommit() {
+        Tenant tenant = new Tenant();
+        tenant.setId(10L);
+        tenant.setSlug("alpha");
+        MediaAsset asset = new MediaAsset();
+        asset.setId(42L);
+        asset.setTenant(tenant);
+        asset.setS3Key("alpha/staging/asset-42_episode.mp3");
+        asset.setIngestCleanupToken(java.util.UUID.randomUUID());
+        when(directwerkConfig.isStorageEnabled()).thenReturn(true);
+        when(directwerkConfig.storage()).thenReturn(storage());
+        when(mediaAssetRepository.findByIdForUpdate(42L)).thenReturn(java.util.Optional.of(asset));
+        when(mediaDeleteJobProducerProvider.getIfAvailable()).thenReturn(mediaDeleteJobProducer);
+
+        TransactionSynchronizationManager.initSynchronization();
+        try {
+            service.discard(new RemoteAssetIngestApi.CleanupClaim(42L, asset.getIngestCleanupToken()));
+
+            verify(mediaDeleteJobProducer, never()).enqueueStagingCleanupAfterCommit(any());
+            TransactionSynchronizationManager.getSynchronizations()
+                    .forEach(TransactionSynchronization::afterCommit);
+            verify(mediaDeleteJobProducer).enqueueStagingCleanupAfterCommit("alpha/staging/asset-42_episode.mp3");
+        } finally {
+            TransactionSynchronizationManager.clearSynchronization();
+        }
+    }
+
+    @Test
+    void discardDoesNotEnqueueWhenTheTransactionRollsBack() {
+        Tenant tenant = new Tenant();
+        tenant.setId(10L);
+        tenant.setSlug("alpha");
+        MediaAsset asset = new MediaAsset();
+        asset.setId(42L);
+        asset.setTenant(tenant);
+        asset.setS3Key("alpha/staging/asset-42_episode.mp3");
+        asset.setIngestCleanupToken(java.util.UUID.randomUUID());
+        when(directwerkConfig.isStorageEnabled()).thenReturn(true);
+        when(directwerkConfig.storage()).thenReturn(storage());
+        when(mediaAssetRepository.findByIdForUpdate(42L)).thenReturn(java.util.Optional.of(asset));
+
+        TransactionSynchronizationManager.initSynchronization();
+        try {
+            service.discard(new RemoteAssetIngestApi.CleanupClaim(42L, asset.getIngestCleanupToken()));
+            // Rollback: afterCommit never runs, so the queued cleanup must not exist.
+            verify(mediaDeleteJobProducer, never()).enqueueStagingCleanupAfterCommit(any());
+        } finally {
+            TransactionSynchronizationManager.clearSynchronization();
+        }
     }
 
     @Test

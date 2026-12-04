@@ -25,6 +25,23 @@ public class MediaDeleteJobProducer {
     }
 
     public QueueJob enqueueS3Delete(Long mediaAssetId, String s3Key, String cdnUrl) {
+        return enqueueS3Delete(mediaAssetId, s3Key, cdnUrl, false, "media-s3-delete-" + mediaAssetId);
+    }
+
+    /**
+     * Deletes an object the asset no longer references (promotion/demotion stale key). The
+     * correlation id differs from the asset-deletion one: the queue coalesces QUEUED jobs by
+     * correlation, and both keys must still be deleted independently (#1419).
+     */
+    public QueueJob enqueueStaleS3Delete(Long mediaAssetId, String s3Key, String cdnUrl) {
+        // No correlation id: two different stale keys of one asset (the old private key on
+        // promote, the old public key on demote) must both be deleted, and the queue coalesces
+        // QUEUED jobs by correlation. S3 deletes are idempotent, so no dedupe is needed.
+        return enqueueS3Delete(mediaAssetId, s3Key, cdnUrl, true, null);
+    }
+
+    private QueueJob enqueueS3Delete(
+            Long mediaAssetId, String s3Key, String cdnUrl, boolean staleKey, String correlationId) {
         if (mediaAssetId == null || mediaAssetId < 1) {
             throw new IllegalArgumentException("mediaAssetId must be a positive id");
         }
@@ -35,7 +52,8 @@ public class MediaDeleteJobProducer {
         MediaS3DeleteJobPayload payload = new MediaS3DeleteJobPayload(
                 mediaAssetId,
                 s3Key.trim(),
-                StringUtils.hasText(cdnUrl) ? cdnUrl.trim() : null
+                StringUtils.hasText(cdnUrl) ? cdnUrl.trim() : null,
+                staleKey
         );
         return queueService.enqueue(
                 MediaJobQueueNames.MEDIA_S3_DELETE,
@@ -43,7 +61,7 @@ public class MediaDeleteJobProducer {
                 0,
                 null,
                 null,
-                new JobEnqueueMetadata(tenantId, "media-s3-delete-" + mediaAssetId, null)
+                new JobEnqueueMetadata(tenantId, correlationId, null)
         );
     }
 
@@ -56,6 +74,27 @@ public class MediaDeleteJobProducer {
         // No correlation id: each staging key is distinct and must be deleted independently, so
         // coalescing QUEUED jobs by correlation would drop keys.
         return queueService.enqueue(
+                MediaJobQueueNames.MEDIA_STAGING_CLEANUP,
+                objectMapper.valueToTree(payload),
+                0,
+                null,
+                null,
+                new JobEnqueueMetadata(tenantId, null, null)
+        );
+    }
+
+    /**
+     * Enqueues a staging-key cleanup from an {@code afterCommit} callback. Must use a new
+     * transaction: a plain enqueue in afterCommit joins the already-committed transaction and
+     * the job is silently lost (see QueueService.enqueueInNewTransaction).
+     */
+    public QueueJob enqueueStagingCleanupAfterCommit(String stagingKey) {
+        if (!StringUtils.hasText(stagingKey)) {
+            throw new IllegalArgumentException("stagingKey is required for media staging cleanup jobs");
+        }
+        Long tenantId = TenantContext.requireTenantId();
+        MediaStagingCleanupJobPayload payload = new MediaStagingCleanupJobPayload(stagingKey.trim());
+        return queueService.enqueueInNewTransaction(
                 MediaJobQueueNames.MEDIA_STAGING_CLEANUP,
                 objectMapper.valueToTree(payload),
                 0,
