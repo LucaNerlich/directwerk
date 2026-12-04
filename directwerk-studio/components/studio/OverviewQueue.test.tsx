@@ -45,8 +45,8 @@ describe('OverviewQueue', () => {
                 '/de/podcast/series/new',
             ),
         )
-        expect(listArticlesMock).toHaveBeenCalledWith()
-        expect(listEpisodesMock).toHaveBeenCalledWith()
+        expect(listArticlesMock).toHaveBeenCalledWith({limit: 100, offset: 0})
+        expect(listEpisodesMock).toHaveBeenCalledWith({limit: 100, offset: 0})
         expect(listSeriesMock).toHaveBeenCalledWith()
         expect(screen.getByRole('link', {name: 'Ersten Beitrag schreiben'})).toHaveAttribute(
             'href',
@@ -84,6 +84,38 @@ describe('OverviewQueue', () => {
             '/de/podcast/episodes/9',
         )
         expect(screen.getAllByRole('button', {name: 'Raster'})).toHaveLength(1)
+    })
+
+    it('finds a draft on a later page', async () => {
+        const published = Array.from({length: 100}, (_, index) => ({
+            id: index + 1,
+            slug: `a-${index}`,
+            title: `Article ${index}`,
+            status: 'PUBLISHED',
+            accessPolicy: 'FREE',
+            publishedAt: null,
+        }))
+        listArticlesMock
+            .mockResolvedValueOnce(published)
+            .mockResolvedValueOnce([
+                {
+                    id: 101,
+                    slug: 'old-draft',
+                    title: 'Alter Entwurf',
+                    status: 'DRAFT',
+                    accessPolicy: 'FREE',
+                    publishedAt: null,
+                },
+            ])
+        listEpisodesMock.mockResolvedValue([])
+        listSeriesMock.mockResolvedValue([])
+
+        renderWithLocale(<OverviewQueue desks={['WRITE']} />)
+
+        await waitFor(() =>
+            expect(screen.getByRole('link', {name: /Alter Entwurf/})).toBeInTheDocument(),
+        )
+        expect(listArticlesMock).toHaveBeenCalledTimes(2)
     })
 
     it('prompts for the first episode once a series exists', async () => {
