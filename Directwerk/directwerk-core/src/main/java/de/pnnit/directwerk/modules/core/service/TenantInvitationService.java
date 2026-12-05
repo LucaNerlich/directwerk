@@ -46,6 +46,7 @@ public class TenantInvitationService {
     private final TransactionalEmailNotifier transactionalEmailNotifier;
     private final UserProvisioningService userProvisioningService;
     private final PlatformAuditService platformAuditService;
+    private final MembershipPermissionService membershipPermissionService;
 
     @Transactional
     public InvitationResult invite(Long tenantId, String email, String name, String roleName) {
@@ -78,6 +79,10 @@ public class TenantInvitationService {
             throw new ConflictException(ConflictCodes.USER_ALREADY_MEMBER, "User is already an active member of this tenant");
         }
 
+        // A re-invite of an existing (necessarily non-ACTIVE) membership is a fresh grant: any
+        // DENY/OTHERS_ONLY rows from the old membership would silently reactivate on acceptance
+        // (#1414), even when the role itself did not change.
+        boolean clearStaleRestrictions = existingMembership.isPresent();
         TenantMembership membership = existingMembership.orElseGet(() -> {
             TenantMembership created = new TenantMembership();
             created.setUser(user);
@@ -89,6 +94,9 @@ public class TenantInvitationService {
         membership.setStatus(MembershipStatus.INVITED);
         membership.setInvitedAt(Instant.now());
         membership = tenantMembershipRepository.save(membership);
+        if (clearStaleRestrictions) {
+            membershipPermissionService.clearForMembership(tenant.getId(), membership.getId());
+        }
 
         // Active users already have credentials — issue a join-only invite (no password setup).
         InvitationType invitationType = user.getStatus() == UserStatus.ACTIVE
