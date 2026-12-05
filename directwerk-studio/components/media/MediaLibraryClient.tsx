@@ -89,6 +89,18 @@ function resolveAssetType(
     return null
 }
 
+function needsPrivatePreview(
+    asset: MediaAsset,
+    previewUrls: Record<number, string>,
+): boolean {
+    return (
+        asset.assetType === 'IMAGE' &&
+        asset.cdnUrl == null &&
+        asset.status === 'READY' &&
+        previewUrls[asset.id] === undefined
+    )
+}
+
 /**
  * Fetches presigned preview URLs through a small worker pool so a library full of
  * private images cannot fire dozens of presign requests simultaneously.
@@ -211,21 +223,18 @@ export default function MediaLibraryClient(): React.JSX.Element {
                 // old page belongs to the previous result set (#1059).
                 return
             }
+            const knownIds = new Set(assets.map((asset) => asset.id))
+            const appended = page.filter((item) => !knownIds.has(item.id))
             setAssets((current) => [
                 ...current,
                 ...page.filter((item) => !current.some((existing) => existing.id === item.id)),
             ])
             setHasMoreAssets(page.length === MEDIA_PAGE_SIZE)
             // Page 1 gets its presigned previews in reload(); later pages need the same fetch or
-            // private images render as placeholders (#1413).
-            const morePrivateImageIds = page
-                .filter(
-                    (asset) =>
-                        asset.assetType === 'IMAGE' &&
-                        asset.cdnUrl == null &&
-                        asset.status === 'READY' &&
-                        previewUrls[asset.id] === undefined,
-                )
+            // private images render as placeholders (#1413). Only rows actually appended need
+            // a preview; duplicates already carry one.
+            const morePrivateImageIds = appended
+                .filter((asset) => needsPrivatePreview(asset, previewUrls))
                 .map((asset) => asset.id)
             if (morePrivateImageIds.length > 0) {
                 void fetchPreviewUrls(morePrivateImageIds).then((urls) => {
@@ -302,14 +311,8 @@ export default function MediaLibraryClient(): React.JSX.Element {
         setUploadLimits(resolveMediaLimits(effective))
 
         const privateImageIds = assetResult
-            .filter(
-                (a) =>
-                    a.assetType === 'IMAGE' &&
-                    a.cdnUrl == null &&
-                    a.status === 'READY' &&
-                    previewUrls[a.id] === undefined,
-            )
-            .map((a) => a.id)
+            .filter((asset) => needsPrivatePreview(asset, previewUrls))
+            .map((asset) => asset.id)
         if (privateImageIds.length > 0) {
             void fetchPreviewUrls(privateImageIds).then(
                 (urls) => {
