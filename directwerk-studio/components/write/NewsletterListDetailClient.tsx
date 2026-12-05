@@ -82,6 +82,9 @@ export default function NewsletterListDetailClient(): React.JSX.Element {
             <PageStack className="page-container">
                 <Alert variant="destructive">
                     <AlertDescription>Liste nicht gefunden.</AlertDescription>
+                    <Button nativeButton={false} render={<LocaleLink href="/write/lists" />} variant="outline">
+                        {dict.common.back}
+                    </Button>
                 </Alert>
             </PageStack>
         )
@@ -97,6 +100,9 @@ export default function NewsletterListDetailClient(): React.JSX.Element {
                     <Button onClick={() => void listsQuery.reload()} type="button" variant="outline">
                         Liste erneut laden
                     </Button>
+                    <Button nativeButton={false} render={<LocaleLink href="/write/lists" />} variant="outline">
+                        {dict.common.back}
+                    </Button>
                 </Alert>
             </PageStack>
         )
@@ -110,6 +116,9 @@ export default function NewsletterListDetailClient(): React.JSX.Element {
                 ) : (
                     <Alert variant="destructive">
                         <AlertDescription>Liste nicht gefunden.</AlertDescription>
+                        <Button nativeButton={false} render={<LocaleLink href="/write/lists" />} variant="outline">
+                            {dict.common.back}
+                        </Button>
                     </Alert>
                 )}
             </PageStack>
@@ -128,7 +137,6 @@ export default function NewsletterListDetailClient(): React.JSX.Element {
                     </Button>
                 }
             />
-            {subsQuery.isLoading ? <Skeleton className="h-12 w-full" /> : null}
             {list ? (
                 <div className="grid max-w-xl gap-3">
                     <label className="grid gap-1 text-sm font-medium">
@@ -190,6 +198,7 @@ export default function NewsletterListDetailClient(): React.JSX.Element {
             ) : null}
             <section className="grid gap-2">
                 <h2 className="text-lg font-semibold">Abonnenten</h2>
+                {subsQuery.isLoading ? <Skeleton className="h-12 w-full" /> : null}
                 {subsQuery.error !== null ? (
                     <Alert variant="destructive">
                         <AlertDescription>{subsQuery.error}</AlertDescription>

@@ -65,6 +65,7 @@ describe('NewsletterListDetailClient', () => {
         renderWithLocale(<NewsletterListDetailClient />)
 
         expect(await screen.findByText('Liste konnte nicht geladen werden.')).toBeInTheDocument()
+        expect(screen.getByText('Zurück').closest('a')).toHaveAttribute('href', '/de/write/lists')
         expect(listNewsletterSubscriptions).not.toHaveBeenCalled()
         expect(screen.queryByText('Abonnenten konnten nicht geladen werden.')).not.toBeInTheDocument()
     })
@@ -88,6 +89,7 @@ describe('NewsletterListDetailClient', () => {
         renderWithLocale(<NewsletterListDetailClient />)
 
         expect(await screen.findByText('Liste nicht gefunden.')).toBeInTheDocument()
+        expect(screen.getByText('Zurück').closest('a')).toHaveAttribute('href', '/de/write/lists')
         expect(listNewsletterSubscriptions).not.toHaveBeenCalled()
     })
 
