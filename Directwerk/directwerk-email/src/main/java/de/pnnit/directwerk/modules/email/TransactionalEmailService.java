@@ -4,6 +4,7 @@ import de.pnnit.directwerk.config.DirectwerkConfig;
 import de.pnnit.directwerk.modules.email.esp.MailgunHttpEmailSender;
 import de.pnnit.directwerk.modules.email.esp.TenantEspConnectionService;
 import de.pnnit.directwerk.modules.email.sender.EmailDeliveryException;
+import de.pnnit.directwerk.modules.email.sender.EmailMessageValidator;
 import de.pnnit.directwerk.modules.email.sender.EmailSender;
 import de.pnnit.directwerk.modules.email.sender.OutboundEmail;
 import java.util.HashMap;
@@ -81,8 +82,14 @@ public class TransactionalEmailService {
         headers.put("Message-ID", "<" + jobId + "@directwerk.local>");
         if (template == EmailTemplate.CONTACT_FORM) {
             String replyTo = renderVariables.get("email");
+            // Reply-To is a convenience header; an address the transport would reject must not
+            // fail the whole message (#1426).
             if (org.springframework.util.StringUtils.hasText(replyTo)) {
-                headers.put("Reply-To", replyTo.trim());
+                if (EmailMessageValidator.isValidAddress(replyTo)) {
+                    headers.put("Reply-To", replyTo.trim());
+                } else {
+                    log.warn("Dropping invalid contact-form Reply-To for job={}", jobId);
+                }
             }
         }
         // Issue #396: bulk content/newsletter notifications carry an opt-out link in the body;
