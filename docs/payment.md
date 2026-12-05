@@ -120,7 +120,7 @@ Migrations: `V41__stripe_connect_and_prices.sql`, `V42__subscription_external_pa
 
 | Actor | Stripe object | Stored where |
 |-------|---------------|--------------|
-| Platform | Platform Stripe account | Env: secret key, webhook secret, Connect client id |
+| Platform | Platform Stripe account | Env: secret key and webhook secret |
 | Tenant | Connected Account `acct_…` | DB: tenant billing / Connect profile |
 | End customer | Customer on **connected** account | DB: user ↔ tenant ↔ `cus_…` |
 | Sellable offer | Product + Price on connected account | `SubscriptionProduct.stripe_*` columns |
@@ -133,9 +133,7 @@ Env vars (minimum):
 
 ```text
 STRIPE_SECRET_KEY=
-STRIPE_PUBLISHABLE_KEY=          # only if client needs it; prefer server-created Checkout
 STRIPE_WEBHOOK_SECRET=
-STRIPE_CONNECT_CLIENT_ID=
 # Optional later:
 # STRIPE_CONNECT_WEBHOOK_SECRET=  # if Connect uses a separate endpoint
 ```

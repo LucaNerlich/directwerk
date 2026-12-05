@@ -82,9 +82,7 @@ See [Media upload](/operators/media-upload) and [Asset storage](/architecture/as
 | Variable | Notes |
 |----------|-------|
 | `STRIPE_SECRET_KEY` | Server-only |
-| `STRIPE_PUBLISHABLE_KEY` | Used by studio/web |
 | `STRIPE_WEBHOOK_SECRET` | Webhook signature verification |
-| `STRIPE_CONNECT_CLIENT_ID` | Connect onboarding |
 
 Without these, money paths return **501** `STRIPE_NOT_IMPLEMENTED`. See [Stripe billing](/architecture/billing-stripe).
 

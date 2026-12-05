@@ -170,9 +170,7 @@ directwerk:
         cdn-purge-api-base-url: ${DIRECTWERK_STORAGE_CDN_PURGE_API_BASE_URL:https://api.bunny.net}
     stripe:
         secret-key: ${STRIPE_SECRET_KEY:}
-        publishable-key: ${STRIPE_PUBLISHABLE_KEY:}
         webhook-secret: ${STRIPE_WEBHOOK_SECRET:}
-        connect-client-id: ${STRIPE_CONNECT_CLIENT_ID:}
     marketing:
         contact:
             enabled: ${DIRECTWERK_CONTACT_FORM_ENABLED:true}

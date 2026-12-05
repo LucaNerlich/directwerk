@@ -7,16 +7,12 @@ import org.springframework.validation.annotation.Validated;
 @ConfigurationProperties(prefix = "directwerk.stripe")
 public record StripeProperties(
         String secretKey,
-        String publishableKey,
-        String webhookSecret,
-        String connectClientId
+        String webhookSecret
 ) {
 
     public StripeProperties {
         secretKey = secretKey == null ? "" : secretKey.trim();
-        publishableKey = publishableKey == null ? "" : publishableKey.trim();
         webhookSecret = webhookSecret == null ? "" : webhookSecret.trim();
-        connectClientId = connectClientId == null ? "" : connectClientId.trim();
     }
 
     public boolean isConfigured() {
