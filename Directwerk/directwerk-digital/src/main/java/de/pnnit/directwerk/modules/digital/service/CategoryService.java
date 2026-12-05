@@ -1,14 +1,14 @@
 package de.pnnit.directwerk.modules.digital.service;
 
-import de.pnnit.directwerk.modules.core.exception.ConflictException;
-import de.pnnit.directwerk.modules.core.exception.ConflictCodes;
+import de.pnnit.directwerk.modules.content.ArticleRssSnapshotStaleEvent;
 import de.pnnit.directwerk.modules.core.RequiresModule;
+import de.pnnit.directwerk.modules.core.exception.ConflictCodes;
+import de.pnnit.directwerk.modules.core.exception.ConflictException;
 import de.pnnit.directwerk.modules.core.repository.TenantRepository;
 import de.pnnit.directwerk.modules.core.util.SlugNormalizer;
 import de.pnnit.directwerk.modules.digital.DigitalContentModule;
 import de.pnnit.directwerk.modules.digital.entity.Category;
 import de.pnnit.directwerk.modules.digital.exception.CategoryNotFoundException;
-import de.pnnit.directwerk.modules.content.ArticleRssSnapshotStaleEvent;
 import de.pnnit.directwerk.modules.digital.repository.CategoryRepository;
 import jakarta.persistence.EntityManager;
 import java.util.LinkedHashSet;

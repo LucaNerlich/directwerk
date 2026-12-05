@@ -10,6 +10,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import de.pnnit.directwerk.modules.content.ArticleRssSnapshotStaleEvent;
 import de.pnnit.directwerk.modules.core.entity.Tenant;
 import de.pnnit.directwerk.modules.core.exception.ConflictException;
 import de.pnnit.directwerk.modules.core.repository.TenantRepository;
@@ -59,7 +60,7 @@ class CategoryServiceTest {
         service.updateCategory(10L, 5L, null, null, null, null, false);
 
         verify(eventPublisher).publishEvent(
-                new de.pnnit.directwerk.modules.content.ArticleRssSnapshotStaleEvent(10L));
+                new ArticleRssSnapshotStaleEvent(10L));
     }
 
     @Test
@@ -82,7 +83,7 @@ class CategoryServiceTest {
         service.updateCategory(10L, 5L, null, null, null, null, true);
 
         verify(eventPublisher).publishEvent(
-                new de.pnnit.directwerk.modules.content.ArticleRssSnapshotStaleEvent(10L));
+                new ArticleRssSnapshotStaleEvent(10L));
     }
 
     @Test
