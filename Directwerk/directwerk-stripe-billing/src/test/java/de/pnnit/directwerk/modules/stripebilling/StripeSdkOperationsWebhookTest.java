@@ -1,5 +1,6 @@
 package de.pnnit.directwerk.modules.stripebilling;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import de.pnnit.directwerk.modules.stripebilling.exception.StripeNotConfiguredException;
@@ -16,6 +17,15 @@ class StripeSdkOperationsWebhookTest {
 
     private StripeSdkOperations configuredOperations() {
         return new StripeSdkOperations(new StripeProperties("sk_test_1", "whsec_test"));
+    }
+
+    @Test
+    void propertiesExposeOnlyServerSecrets() {
+        String[] components = java.util.Arrays.stream(StripeProperties.class.getRecordComponents())
+                .map(java.lang.reflect.RecordComponent::getName)
+                .toArray(String[]::new);
+
+        assertArrayEquals(new String[] {"secretKey", "webhookSecret"}, components);
     }
 
     @Test

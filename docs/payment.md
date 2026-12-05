@@ -120,7 +120,7 @@ Migrations: `V41__stripe_connect_and_prices.sql`, `V42__subscription_external_pa
 
 | Actor | Stripe object | Stored where |
 |-------|---------------|--------------|
-| Platform | Platform Stripe account | Env: secret key, webhook secret, Connect client id |
+| Platform | Platform Stripe account | Env: secret key and webhook secret |
 | Tenant | Connected Account `acct_…` | DB: tenant billing / Connect profile |
 | End customer | Customer on **connected** account | DB: user ↔ tenant ↔ `cus_…` |
 | Sellable offer | Product + Price on connected account | `SubscriptionProduct.stripe_*` columns |
