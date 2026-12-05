@@ -80,11 +80,8 @@ public class PublicSearchDocumentService {
         if (lists) kinds.add(SearchKinds.NEWSLETTER_LIST);
         List<SearchDocument> candidates = kinds.isEmpty()
                 ? List.of()
-                : searchDocumentRepository
-                        .findByTenant_IdAndKindInOrderByIdDesc(
-                                tenantId, kinds, PageRequest.of(0, MAX_CORPUS_DOCUMENTS))
-                        .stream()
-                .toList();
+                : searchDocumentRepository.findByTenant_IdAndKindInOrderByIdDesc(
+                        tenantId, kinds, PageRequest.of(0, MAX_CORPUS_DOCUMENTS));
         Set<Long> publishedEpisodeIds = publishedEpisodeIds(tenantId, candidates);
         List<SearchDocument> visible = candidates.stream()
                 .filter(document -> episodeCatalogAllows(document, publishedEpisodeIds))
