@@ -38,11 +38,9 @@ export default function SeriesPageClient(): React.JSX.Element {
         busyItemId,
         isBulkBusy,
         selectedIds,
-        allSelected,
         viewMode,
         setViewMode,
         toggleSelection,
-        toggleSelectAll,
         publishableCount,
         unpublishableCount,
         handlePublish,
@@ -142,7 +140,6 @@ export default function SeriesPageClient(): React.JSX.Element {
             ) : (
                 <>
                     <PublicationListSection
-                        allSelected={allSelected}
                         busyItemId={busyItemId}
                         contentLabelPlural={p.showPlural}
                         editorBasePath="/podcast/series"
@@ -151,7 +148,6 @@ export default function SeriesPageClient(): React.JSX.Element {
                         onBulkPublish={() => void handleBulkPublish()}
                         onBulkUnpublish={() => void handleBulkUnpublish()}
                         onPublish={(item) => void handlePublish(item)}
-                        onToggleSelectAll={toggleSelectAll}
                         onToggleSelection={toggleSelection}
                         onUnpublish={(item) => void handleUnpublish(item)}
                         onViewModeChange={setViewMode}

@@ -106,13 +106,11 @@ export default function PublicationListClient<T extends PublicationListEntity>({
         busyItemId,
         isBulkBusy,
         selectedIds,
-        allSelected,
         viewMode,
         setViewMode,
         sort,
         setSort,
         toggleSelection,
-        toggleSelectAll,
         publishableCount,
         unpublishableCount,
         hasMore,
@@ -265,7 +263,6 @@ export default function PublicationListClient<T extends PublicationListEntity>({
             ) : (
                 <>
                     <PublicationListSection
-                        allSelected={allSelected}
                         hasMore={hasMore}
                         onLoadMore={() => void loadMore()}
                         busyItemId={busyItemId}
@@ -288,7 +285,6 @@ export default function PublicationListClient<T extends PublicationListEntity>({
                                 : (item) => setDeleteTarget(item)
                         }
                         onPublish={(item) => void handlePublish(item)}
-                        onToggleSelectAll={toggleSelectAll}
                         onToggleSelection={toggleSelection}
                         onUnarchive={(item) => void handleUnarchive(item)}
                         onUnpublish={(item) => void handleUnpublish(item)}
