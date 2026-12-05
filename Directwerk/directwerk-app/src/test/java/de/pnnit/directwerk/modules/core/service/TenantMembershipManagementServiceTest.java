@@ -102,7 +102,7 @@ class TenantMembershipManagementServiceTest {
     @Test
     void reactivatesMembership() {
         TenantMembership membership = membership(5L, MembershipStatus.DISABLED, Role.SUBSCRIBER);
-        membership.setLastLoginAt(java.time.Instant.now());
+        membership.setAcceptedAt(java.time.Instant.now());
         when(tenantMembershipRepository.findByUserIdAndTenantId(5L, TENANT_ID)).thenReturn(Optional.of(membership));
         when(tenantMembershipRepository.save(membership)).thenReturn(membership);
 
@@ -124,7 +124,7 @@ class TenantMembershipManagementServiceTest {
         // the self/last-admin guards are deactivate-only.
         authenticateAs(5L);
         TenantMembership membership = membership(5L, MembershipStatus.DISABLED, Role.TENANT_ADMIN);
-        membership.setLastLoginAt(java.time.Instant.now());
+        membership.setAcceptedAt(java.time.Instant.now());
         when(tenantMembershipRepository.findByUserIdAndTenantId(5L, TENANT_ID)).thenReturn(Optional.of(membership));
         when(tenantMembershipRepository.save(membership)).thenReturn(membership);
 
@@ -149,6 +149,20 @@ class TenantMembershipManagementServiceTest {
                 eq(TENANT_ID),
                 eq(Map.of("userId", 5L))
         );
+    }
+
+    @Test
+    void reactivateNeverAcceptedInviteRequiresAReinvite() {
+        TenantMembership membership = membership(5L, MembershipStatus.DISABLED, Role.EDITOR);
+        when(tenantMembershipRepository.findByUserIdAndTenantId(5L, TENANT_ID)).thenReturn(Optional.of(membership));
+
+        assertThatThrownBy(() -> service.reactivateMembership(TENANT_ID, 5L))
+                .isInstanceOf(ConflictException.class)
+                .extracting("code")
+                .isEqualTo(ConflictCodes.INVALID_MEMBERSHIP_STATE);
+
+        verify(tenantMembershipRepository, never()).save(membership);
+        verify(eventPublisher, never()).publishEvent(org.mockito.ArgumentMatchers.any());
     }
 
     @Test
@@ -214,18 +228,6 @@ class TenantMembershipManagementServiceTest {
         TenantUserQueryService.TenantUserView result = service.deactivateMembership(TENANT_ID, 5L);
 
         assertThat(result.status()).isEqualTo("DISABLED");
-    }
-
-    @Test
-    void reactivatingANeverAcceptedMembershipRestoresInvited() {
-        TenantMembership canceledInvite = membership(5L, MembershipStatus.DISABLED, Role.EDITOR);
-        when(tenantMembershipRepository.findByUserIdAndTenantId(5L, TENANT_ID)).thenReturn(Optional.of(canceledInvite));
-        when(tenantMembershipRepository.save(canceledInvite)).thenReturn(canceledInvite);
-
-        TenantUserQueryService.TenantUserView result = service.reactivateMembership(TENANT_ID, 5L);
-
-        assertThat(result.status()).isEqualTo("INVITED");
-        verify(eventPublisher, never()).publishEvent(org.mockito.ArgumentMatchers.any());
     }
 
     @Test

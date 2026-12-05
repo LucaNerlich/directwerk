@@ -97,12 +97,17 @@ public class TenantMembershipManagementService {
                     "Only disabled memberships can be reactivated"
             );
         }
-        boolean neverSignedIn = membership.getLastLoginAt() == null;
-        membership.setStatus(neverSignedIn ? MembershipStatus.INVITED : MembershipStatus.ACTIVE);
-        TenantMembership saved = tenantMembershipRepository.save(membership);
-        if (!neverSignedIn) {
-            eventPublisher.publishEvent(new TenantMembershipActivatedEvent(tenantId, userId));
+        if (membership.getAcceptedAt() == null) {
+            // A cancelled invitation has no accepted credential state; restoring INVITED here
+            // would produce an unusable row with no valid token. Require an explicit re-invite.
+            throw new ConflictException(
+                    ConflictCodes.INVALID_MEMBERSHIP_STATE,
+                    "Invitation was never accepted; re-invite the address instead"
+            );
         }
+        membership.setStatus(MembershipStatus.ACTIVE);
+        TenantMembership saved = tenantMembershipRepository.save(membership);
+        eventPublisher.publishEvent(new TenantMembershipActivatedEvent(tenantId, userId));
         platformAuditService.record(
                 PlatformAuditActions.MEMBERSHIP_REACTIVATED,
                 tenantId,
