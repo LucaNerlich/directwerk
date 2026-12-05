@@ -1,7 +1,10 @@
 import {render} from '@testing-library/react'
 import {afterEach, describe, expect, it, vi} from 'vitest'
 
-import UmamiAnalytics from './umami-analytics'
+import UmamiAnalytics, {TOKEN_PATH_SUFFIXES} from './umami-analytics'
+
+let currentPath = '/'
+vi.mock('next/navigation', () => ({usePathname: () => currentPath}))
 
 vi.mock('next/script', () => ({
     default: ({src, ...rest}: {src: string; [key: string]: unknown}) => (
@@ -45,6 +48,16 @@ describe('UmamiAnalytics', () => {
         expect(recorder?.getAttribute('data-mask-level')).toBe('strict')
         expect(recorder?.getAttribute('data-sample-rate')).toBe('0.25')
         expect(recorder?.getAttribute('data-max-duration')).toBe('300000')
+    })
+
+    it.each(TOKEN_PATH_SUFFIXES)('renders nothing on a token path %s', (suffix) => {
+        stubUmamiEnv('umami-token.example.com')
+        currentPath = `/de${suffix}`
+
+        const {container} = render(<UmamiAnalytics />)
+
+        currentPath = '/'
+        expect(container.innerHTML).toBe('')
     })
 
     it('honours a custom mask level', () => {

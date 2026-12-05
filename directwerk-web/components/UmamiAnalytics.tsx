@@ -5,27 +5,17 @@ import Script from 'next/script'
 
 import type {SiteAnalytics} from '@directwerk/api/types'
 import {isAllowedFeedUrl} from '@directwerk/api/validation/primitives'
+import {isTokenPath} from '@directwerk/ui/components/umami-analytics'
 
 interface UmamiAnalyticsProps {
     analytics: SiteAnalytics | null
 }
 
-// Pages whose URL carries a one-time credential. The tracker honours
-// data-exclude-search, but Umami's session recorder does not, so the recorder must
-// not be mounted here at all.
-const TOKEN_PATH_SUFFIXES = [
-    '/reset-password',
-    '/accept-invite',
-    '/verify-email',
-    '/newsletter/confirm',
-    '/newsletter/unsubscribe',
-]
-
 export default function UmamiAnalytics({
     analytics,
 }: UmamiAnalyticsProps): React.JSX.Element {
     const pathname = usePathname()
-    if (pathname !== null && TOKEN_PATH_SUFFIXES.some((suffix) => pathname.endsWith(suffix))) {
+    if (isTokenPath(pathname)) {
         return <></>
     }
     if (analytics === null) {
