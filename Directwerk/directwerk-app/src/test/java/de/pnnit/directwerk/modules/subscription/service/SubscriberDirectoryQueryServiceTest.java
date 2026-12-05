@@ -5,6 +5,7 @@ import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.atMost;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -24,11 +25,13 @@ import de.pnnit.directwerk.modules.subscription.entity.SubscriptionSource;
 import de.pnnit.directwerk.modules.subscription.entity.SubscriptionStatus;
 import de.pnnit.directwerk.modules.subscription.repository.SubscriberDirectoryRepository;
 import de.pnnit.directwerk.modules.subscription.repository.SubscriptionRepository;
+import de.pnnit.directwerk.modules.subscription.service.SubscriberDirectoryQueryService.SubscriberDirectoryPage;
 import java.time.Instant;
 import java.util.EnumSet;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -55,6 +58,66 @@ class SubscriberDirectoryQueryServiceTest {
 
     @InjectMocks
     private SubscriberDirectoryQueryService service;
+
+    @Test
+    void aHugePageReturnsAnEmptyPageInsteadOfOverflowingTheOffset() {
+        // #1438: int overflow turned a valid page number into a negative OFFSET and a 500.
+        when(tenantRepository.requireById(TENANT_ID)).thenReturn(new Tenant());
+        when(moduleGateService.isModuleActive(TENANT_ID, SubscriptionModule.MODULE_KEY)).thenReturn(false);
+        when(subscriberDirectoryRepository.countSubscriberUserIds(
+                        eq(TENANT_ID), eq(false), eq(true), anyString()))
+                .thenReturn(10L);
+
+        SubscriberDirectoryPage page = service.listSubscribers(TENANT_ID, Integer.MAX_VALUE, 50, null);
+
+        assertThat(page.content()).isEmpty();
+        assertThat(page.totalElements()).isEqualTo(10);
+        assertThat(page.page()).isEqualTo(Integer.MAX_VALUE);
+        assertThat(page.size()).isEqualTo(50);
+
+        // The guard may skip the query entirely, but it must never issue a wrapped negative
+        // offset: with the overflow it would capture -50 here.
+        ArgumentCaptor<Integer> offsets = ArgumentCaptor.forClass(Integer.class);
+        verify(subscriberDirectoryRepository, atMost(1)).findSubscriberUserIds(
+                eq(TENANT_ID), eq(false), eq(true), anyString(), offsets.capture(), anyInt());
+        assertThat(offsets.getAllValues()).allMatch(offset -> offset >= 0);
+    }
+
+    @Test
+    void theLargestOffsetThatFitsStillQueries() {
+        when(tenantRepository.requireById(TENANT_ID)).thenReturn(new Tenant());
+        when(moduleGateService.isModuleActive(TENANT_ID, SubscriptionModule.MODULE_KEY)).thenReturn(false);
+        when(subscriberDirectoryRepository.countSubscriberUserIds(
+                        eq(TENANT_ID), eq(false), eq(true), anyString()))
+                .thenReturn(10L);
+        when(subscriberDirectoryRepository.findSubscriberUserIds(
+                        eq(TENANT_ID), eq(false), eq(true), anyString(),
+                        eq(Integer.MAX_VALUE), eq(1)))
+                .thenReturn(List.of());
+
+        SubscriberDirectoryPage page = service.listSubscribers(TENANT_ID, Integer.MAX_VALUE, 1, null);
+
+        assertThat(page.content()).isEmpty();
+        verify(subscriberDirectoryRepository).findSubscriberUserIds(
+                TENANT_ID, false, true, "%", Integer.MAX_VALUE, 1);
+    }
+
+    @Test
+    void aNegativePageClampsToOffsetZero() {
+        when(tenantRepository.requireById(TENANT_ID)).thenReturn(new Tenant());
+        when(moduleGateService.isModuleActive(TENANT_ID, SubscriptionModule.MODULE_KEY)).thenReturn(false);
+        when(subscriberDirectoryRepository.countSubscriberUserIds(
+                        eq(TENANT_ID), eq(false), eq(true), anyString()))
+                .thenReturn(1L);
+        when(subscriberDirectoryRepository.findSubscriberUserIds(
+                        eq(TENANT_ID), eq(false), eq(true), anyString(), eq(0), eq(10)))
+                .thenReturn(List.of());
+
+        service.listSubscribers(TENANT_ID, -5, 10, null);
+
+        verify(subscriberDirectoryRepository).findSubscriberUserIds(
+                TENANT_ID, false, true, "%", 0, 10);
+    }
 
     @Test
     void listSubscribersSkipsSubscriptionLookupWhenModuleInactive() {

@@ -86,12 +86,18 @@ public class SubscriberDirectoryQueryService {
             return new SubscriberDirectoryPage(List.of(), 0, safePage, safeSize);
         }
 
+        long offset = (long) safePage * safeSize;
+        if (offset > Integer.MAX_VALUE) {
+            // A page number past the int range must read as an empty page, not a negative OFFSET
+            // that Postgres rejects with a 500 (#1438).
+            return new SubscriberDirectoryPage(List.of(), total, safePage, safeSize);
+        }
         List<Long> userIds = subscriberDirectoryRepository.findSubscriberUserIds(
                 tenantId,
                 includeSubscriptions,
                 queryBlank,
                 pattern,
-                safePage * safeSize,
+                (int) offset,
                 safeSize
         );
         if (userIds.isEmpty()) {
