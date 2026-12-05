@@ -97,6 +97,16 @@ public class GeneratedFeedSnapshotStore {
     }
 
     public void upload(FeedSnapshotRef ref, byte[] bytes, String contentType) {
+        upload(ref, bytes, contentType, snapshotStateStore.generation(
+                ref.tenantId(), ref.kind(), ref.subjectId()));
+    }
+
+    /**
+     * Uploads a snapshot built from {@code generation}. If invalidation bumped the generation
+     * while the XML was built, the upload still replaces the object but the row stays stale so
+     * the queued rebuild wins and old-token links are not served (#1432 review).
+     */
+    public void upload(FeedSnapshotRef ref, byte[] bytes, String contentType, long generation) {
         TenantAssetKeys.requireTenantPrefix(ref.tenantSlug(), ref.objectKey());
         s3Client().putObject(PutObjectRequest.builder()
                         .bucket(StorageConfigs.requireEnabled(directwerkConfig).bucket())
@@ -105,11 +115,18 @@ public class GeneratedFeedSnapshotStore {
                         .cacheControl(ref.privateFeed() ? "private, max-age=300" : "public, max-age=300")
                         .build(),
                 RequestBody.fromBytes(bytes));
-        snapshotStateStore.markWritten(ref.tenantId(), ref.kind(), ref.subjectId());
+        if (!snapshotStateStore.markWrittenIfUnchanged(
+                ref.tenantId(), ref.kind(), ref.subjectId(), generation)) {
+            log.info("Discarding stale snapshot presence for {} (invalidated during build)", ref.objectKey());
+        }
     }
 
     public void upload(FeedSnapshotRef ref, String xml, String contentType) {
         upload(ref, xml.getBytes(StandardCharsets.UTF_8), contentType);
+    }
+
+    public void upload(FeedSnapshotRef ref, String xml, String contentType, long generation) {
+        upload(ref, xml.getBytes(StandardCharsets.UTF_8), contentType, generation);
     }
 
     public void withdraw(FeedSnapshotRef ref) {
