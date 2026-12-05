@@ -27,7 +27,7 @@ public class ProdSecurityPropertiesValidator {
         // Parses the URL and requires a host, not just the https:// prefix: a host-less value
         // passes startsWith but makes TenantRoutingHostResolver.platformApiHost() null, which
         // silently disables the whole BFF branch at request time (#1403).
-        ProdPropertyValidation.requireHttpsUrl(security.issuer(), "DIRECTWERK_ISSUER");
+        ProdPropertyValidation.requireIssuer(security.issuer(), "DIRECTWERK_ISSUER");
         if (directwerkConfig.isExposeDevTokens()) {
             throw new IllegalStateException("Production DIRECTWERK_ACCOUNT_EXPOSE_DEV_TOKENS must be false");
         }

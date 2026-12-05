@@ -25,9 +25,14 @@ final class ProdPropertyValidation {
 
     static void requireHttpsUrl(String value, String propertyName) {
         requireConfigured(value, propertyName);
+        if (!value.equals(value.trim())) {
+            // The issuer is emitted verbatim as `iss`; a padded value would boot but be invalid.
+            throw new IllegalStateException(
+                    "Production " + propertyName + " must not have surrounding whitespace");
+        }
         URI uri;
         try {
-            uri = URI.create(value.trim());
+            uri = URI.create(value);
         } catch (IllegalArgumentException ex) {
             throw new IllegalStateException("Production " + propertyName + " must be an absolute HTTPS URL", ex);
         }
@@ -36,6 +41,16 @@ final class ProdPropertyValidation {
         }
         if (!StringUtils.hasText(uri.getHost())) {
             throw new IllegalStateException("Production " + propertyName + " must include a host");
+        }
+    }
+
+    /** An OAuth issuer is a bare origin/URL: no userinfo, query, or fragment. */
+    static void requireIssuer(String value, String propertyName) {
+        requireHttpsUrl(value, propertyName);
+        URI uri = URI.create(value);
+        if (uri.getRawUserInfo() != null || uri.getRawQuery() != null || uri.getRawFragment() != null) {
+            throw new IllegalStateException(
+                    "Production " + propertyName + " must not include userinfo, query, or fragment");
         }
     }
 }
