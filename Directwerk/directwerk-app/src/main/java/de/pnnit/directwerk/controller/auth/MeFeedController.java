@@ -110,7 +110,7 @@ public class MeFeedController {
     @RequiresModule({PodcastRssModule.KEY, SubscriptionModule.MODULE_KEY, FeedBuilderModule.KEY})
     ResponseEntity<Response<FeedPreviewView>> previewFormats(
             @AuthenticationPrincipal DirectwerkUserPrincipal principal,
-            @RequestParam List<Long> formatIds
+            @RequestParam @Size(max = BulkIdsRequest.MAX_IDS) List<Long> formatIds
     ) {
         DirectwerkUserPrincipal user = SecurityUtils.requireTenantPrincipal(principal);
 

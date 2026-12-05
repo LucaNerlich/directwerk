@@ -111,7 +111,7 @@ public class MeArticleFeedController {
     @RequiresModule({ArticleRssModule.KEY, SubscriptionModule.MODULE_KEY, ArticleFeedBuilderModule.KEY})
     ResponseEntity<Response<FeedPreviewView>> previewCategories(
             @AuthenticationPrincipal DirectwerkUserPrincipal principal,
-            @RequestParam List<Long> categoryIds
+            @RequestParam @Size(max = BulkIdsRequest.MAX_IDS) List<Long> categoryIds
     ) {
         DirectwerkUserPrincipal user = SecurityUtils.requireTenantPrincipal(principal);
 
