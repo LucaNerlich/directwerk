@@ -30,7 +30,9 @@ export default function NewsletterListDetailClient(): React.JSX.Element {
     const params = useParams<{listId: string}>()
     // Issue #420: a non-numeric segment yielded NaN, which was passed straight into the API call
     // instead of short-circuiting. Guard it and render a not-found state.
-    const parsedListId = Number(params.listId)
+    const parsedListId = /^\d+$/.test(params.listId)
+        ? Number.parseInt(params.listId, 10)
+        : Number.NaN
     const listId = Number.isSafeInteger(parsedListId) ? parsedListId : null
     const config = useSiteConfig()
     const listsQuery = useAuthedQuery(
