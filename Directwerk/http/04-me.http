@@ -160,3 +160,24 @@ Accept: application/json
         client.assert(response.status === 403, "Expected 403");
     });
 %}
+
+###
+
+### @name getStudioOverview
+GET {{baseUrl}}/api/v1/studio/overview
+Host: {{tenantAHost}}
+Authorization: Bearer {{tenantAAccessToken}}
+Accept: application/json
+
+> {%
+    client.test("GET /studio/overview", function() {
+        client.assert(response.status === 200, "Expected 200");
+        client.assert(response.body.data.articles != null, "Expected article counts");
+        client.assert(response.body.data.episodes != null, "Expected episode counts");
+        client.assert(response.body.data.series != null, "Expected series counts");
+        client.assert(typeof response.body.data.hasPublishedContent === "boolean", "Expected hasPublishedContent");
+        client.assert(Array.isArray(response.body.data.articleQueue), "Expected articleQueue");
+        client.assert(Array.isArray(response.body.data.episodeQueue), "Expected episodeQueue");
+        client.assert(Array.isArray(response.body.data.seriesQueue), "Expected seriesQueue");
+    });
+%}

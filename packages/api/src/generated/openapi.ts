@@ -2448,6 +2448,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/studio/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["overview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/security/tenant-admin": {
         parameters: {
             query?: never;
@@ -5488,6 +5504,44 @@ export interface components {
             endAt?: number;
             stats?: components["schemas"]["JsonNode"];
             pageviews?: components["schemas"]["JsonNode"];
+        };
+        Counts: {
+            /** Format: int64 */
+            total?: number;
+            /** Format: int64 */
+            draft?: number;
+            /** Format: int64 */
+            scheduled?: number;
+            /** Format: int64 */
+            published?: number;
+        };
+        ResponseStudioOverviewView: {
+            /** Format: int32 */
+            statusCode?: number;
+            statusMessage?: string;
+            data?: components["schemas"]["StudioOverviewView"];
+            errors?: components["schemas"]["ErrorDetail"][];
+            metadata?: {
+                [key: string]: unknown;
+            };
+        };
+        StudioOverviewView: {
+            articles?: components["schemas"]["Counts"];
+            episodes?: components["schemas"]["Counts"];
+            series?: components["schemas"]["Counts"];
+            hasPublishedContent?: boolean;
+            articleQueue?: components["schemas"]["Summary"][];
+            episodeQueue?: components["schemas"]["Summary"][];
+            seriesQueue?: components["schemas"]["Summary"][];
+        };
+        Summary: {
+            /** Format: int64 */
+            id?: number;
+            title?: string;
+            status?: string;
+            accessPolicy?: string;
+            /** Format: date-time */
+            publishedAt?: string;
         };
         ResponseListSeriesView: {
             /** Format: int32 */
@@ -9119,6 +9173,7 @@ export interface operations {
                 sort?: "CREATED" | "PUBLISHED" | "UPDATED" | "TITLE";
                 seriesId?: number;
                 q?: string;
+                summary?: boolean;
             };
             header?: never;
             path?: never;
@@ -9881,6 +9936,7 @@ export interface operations {
                 limit?: number;
                 offset?: number;
                 sort?: "CREATED" | "PUBLISHED" | "UPDATED" | "TITLE";
+                summary?: boolean;
             };
             header?: never;
             path?: never;
@@ -10962,6 +11018,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ResponseStatsView"];
+                };
+            };
+        };
+    };
+    overview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResponseStudioOverviewView"];
                 };
             };
         };

@@ -33,8 +33,8 @@ describe('listAllEpisodes (#953)', () => {
 
         await expect(listAllEpisodes()).resolves.toEqual([...firstPage, ...secondPage])
         expect(listEpisodes).toHaveBeenCalledTimes(2)
-        expect(listEpisodes).toHaveBeenNthCalledWith(1, {limit: 100, offset: 0})
-        expect(listEpisodes).toHaveBeenNthCalledWith(2, {limit: 100, offset: 100})
+        expect(listEpisodes).toHaveBeenNthCalledWith(1, {limit: 100, offset: 0, summary: true})
+        expect(listEpisodes).toHaveBeenNthCalledWith(2, {limit: 100, offset: 100, summary: true})
     })
 
     it('stops after a short first page', async () => {
@@ -42,6 +42,6 @@ describe('listAllEpisodes (#953)', () => {
 
         await expect(listAllEpisodes()).resolves.toEqual([episode(1)])
         expect(listEpisodes).toHaveBeenCalledTimes(1)
-        expect(listEpisodes).toHaveBeenCalledWith({limit: 100, offset: 0})
+        expect(listEpisodes).toHaveBeenCalledWith({limit: 100, offset: 0, summary: true})
     })
 })

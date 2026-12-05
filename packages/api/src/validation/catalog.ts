@@ -55,6 +55,9 @@ import type {
     SeriesStatus,
     SeriesSummary,
     SiteConfig,
+    StudioOverview,
+    StudioOverviewCounts,
+    StudioOverviewItem,
     StudioWorkspace,
     StripeStatus,
     SubscriberFeedAdminView,
@@ -2853,4 +2856,84 @@ export function parseMailgunTestSendResultEnvelope(
     value: unknown,
 ): ApiEnvelope<MailgunTestSendResult> | null {
     return parseEnvelope(value, parseMailgunTestSendResult)
+}
+
+function parseStudioOverviewCounts(value: unknown): StudioOverviewCounts | null {
+    if (
+        !isRecord(value) ||
+        !isNonNegativeSafeInteger(value.total) ||
+        !isNonNegativeSafeInteger(value.draft) ||
+        !isNonNegativeSafeInteger(value.scheduled) ||
+        !isNonNegativeSafeInteger(value.published)
+    ) {
+        return null
+    }
+    return {
+        total: value.total,
+        draft: value.draft,
+        scheduled: value.scheduled,
+        published: value.published,
+    }
+}
+
+function parseStudioOverviewItem(value: unknown): StudioOverviewItem | null {
+    if (
+        !isRecord(value) ||
+        !isPositiveSafeInteger(value.id) ||
+        !isBoundedString(value.title, 512) ||
+        !isPublicationStatus(value.status) ||
+        !isNullableString(value.publishedAt, 64)
+    ) {
+        return null
+    }
+    const accessPolicy = value.accessPolicy === undefined ? null : value.accessPolicy
+    if (accessPolicy !== null && !parseAccessPolicy(accessPolicy)) {
+        return null
+    }
+    return {
+        id: value.id,
+        title: value.title,
+        status: value.status,
+        accessPolicy,
+        publishedAt: value.publishedAt,
+    }
+}
+
+export function parseStudioOverviewEnvelope(
+    value: unknown,
+): ApiEnvelope<StudioOverview> | null {
+    return parseEnvelope(value, (data) => {
+        if (!isRecord(data)) {
+            return null
+        }
+        const articles = parseStudioOverviewCounts(data.articles)
+        const episodes = parseStudioOverviewCounts(data.episodes)
+        const series = parseStudioOverviewCounts(data.series)
+        if (
+            articles === null ||
+            episodes === null ||
+            series === null ||
+            typeof data.hasPublishedContent !== 'boolean' ||
+            !Array.isArray(data.articleQueue) ||
+            !Array.isArray(data.episodeQueue) ||
+            !Array.isArray(data.seriesQueue)
+        ) {
+            return null
+        }
+        const articleQueue = parseBoundedArray(data.articleQueue, 50, parseStudioOverviewItem)
+        const episodeQueue = parseBoundedArray(data.episodeQueue, 50, parseStudioOverviewItem)
+        const seriesQueue = parseBoundedArray(data.seriesQueue, 50, parseStudioOverviewItem)
+        if (articleQueue === null || episodeQueue === null || seriesQueue === null) {
+            return null
+        }
+        return {
+            articles,
+            episodes,
+            series,
+            hasPublishedContent: data.hasPublishedContent,
+            articleQueue,
+            episodeQueue,
+            seriesQueue,
+        }
+    })
 }

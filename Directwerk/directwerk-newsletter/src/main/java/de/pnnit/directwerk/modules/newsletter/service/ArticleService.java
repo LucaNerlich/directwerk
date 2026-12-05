@@ -86,8 +86,17 @@ public class ArticleService {
     /** Offset variant with studio list ordering (published, last modified, title). */
     @Transactional(readOnly = true)
     public List<Article> listArticles(Long tenantId, int limit, int offset, PublicationSort sort) {
-        return articleRepository.findByTenantId(
-                tenantId, OffsetLimitPageRequest.of(limit, offset, sort.toSort()));
+        return listArticles(tenantId, limit, offset, sort, false);
+    }
+
+    /** @param summary skip bodies and association graphs for callers that only need list metadata */
+    @Transactional(readOnly = true)
+    public List<Article> listArticles(
+            Long tenantId, int limit, int offset, PublicationSort sort, boolean summary) {
+        var page = OffsetLimitPageRequest.of(limit, offset, sort.toSort());
+        return summary
+                ? articleRepository.findSummariesByTenantId(tenantId, page)
+                : articleRepository.findByTenantId(tenantId, page);
     }
 
     @Transactional(readOnly = true)

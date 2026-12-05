@@ -2,6 +2,7 @@ package de.pnnit.directwerk.controller.podcast;
 
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -72,13 +73,28 @@ class EpisodeControllerTest {
     @Test
     @WithMockUser(roles = "EDITOR")
     void listPassesSeriesAndSearchFiltersToTheService() throws Exception {
-        when(episodeService.listEpisodes(10L, 4L, "batman", 100, 0, PublicationSort.CREATED))
+        when(episodeService.listEpisodes(10L, 4L, "batman", 100, 0, PublicationSort.CREATED, false))
                 .thenReturn(List.of());
 
         mockMvc.perform(get("/api/v1/episodes").param("seriesId", "4").param("q", "batman"))
                 .andExpect(status().isOk());
 
-        verify(episodeService).listEpisodes(10L, 4L, "batman", 100, 0, PublicationSort.CREATED);
+        verify(episodeService).listEpisodes(10L, 4L, "batman", 100, 0, PublicationSort.CREATED, false);
+    }
+
+    @Test
+    @WithMockUser(roles = "EDITOR")
+    void listSummaryUsesTheLightweightProjection() throws Exception {
+        Episode episode = new Episode();
+        episode.setId(7L);
+        when(episodeService.listEpisodes(10L, null, null, 100, 0, PublicationSort.CREATED, true))
+                .thenReturn(List.of(episode));
+
+        mockMvc.perform(get("/api/v1/episodes").param("summary", "true"))
+                .andExpect(status().isOk());
+
+        verify(publicEpisodeViewMapper).toSummaryView(episode);
+        verify(publicEpisodeViewMapper, never()).toStudioView(ArgumentMatchers.any(Episode.class));
     }
 
     @Test

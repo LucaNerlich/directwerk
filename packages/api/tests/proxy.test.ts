@@ -629,6 +629,18 @@ describe('buildSafePublicationListQueryString', () => {
                 new URLSearchParams('limit=100&offset=0&sort=PUBLISHED'),
             ),
         ).toBe('?limit=100&offset=0&sort=PUBLISHED')
+        expect(
+            buildSafePublicationListQueryString(
+                '/api/v1/articles',
+                new URLSearchParams('limit=100&offset=0&summary=true'),
+            ),
+        ).toBe('?limit=100&offset=0&summary=true')
+        expect(
+            buildSafePublicationListQueryString(
+                '/api/v1/episodes',
+                new URLSearchParams('limit=100&offset=0&summary=false'),
+            ),
+        ).toBe('?limit=100&offset=0&summary=false')
     })
 
     it('rejects unknown paths, keys, duplicates, and invalid values', () => {
@@ -684,6 +696,18 @@ describe('buildSafePublicationListQueryString', () => {
             buildSafePublicationListQueryString(
                 '/api/v1/episodes',
                 new URLSearchParams('sort=TITLE&sort=CREATED'),
+            ),
+        ).toBeNull()
+        expect(
+            buildSafePublicationListQueryString(
+                '/api/v1/articles',
+                new URLSearchParams('summary=yes'),
+            ),
+        ).toBeNull()
+        expect(
+            buildSafePublicationListQueryString(
+                '/api/v1/series',
+                new URLSearchParams('limit=10&summary=true'),
             ),
         ).toBeNull()
     })

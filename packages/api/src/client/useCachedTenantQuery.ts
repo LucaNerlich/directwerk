@@ -5,19 +5,24 @@ import {useCallback, useRef} from 'react'
 import {useAuthedQuery} from './useAuthedQuery'
 import type {UseAuthedQueryOptions, UseAuthedQueryResult} from './useAuthedQuery'
 
-const tenantCaches = new Map<string, Map<string, Promise<unknown>>>()
+interface CachedTenantEntry {
+    promise: Promise<unknown>
+    at: number
+}
+
+const tenantCaches = new Map<string, Map<string, CachedTenantEntry>>()
 
 function cacheKey(namespace: string, tenantHost: string): string {
     return `${namespace}:${tenantHost}`
 }
 
-function getTenantCache(namespace: string): Map<string, Promise<unknown>> {
+function getTenantCache(namespace: string): Map<string, CachedTenantEntry> {
     const existing = tenantCaches.get(namespace)
     if (existing !== undefined) {
         return existing
     }
 
-    const created = new Map<string, Promise<unknown>>()
+    const created = new Map<string, CachedTenantEntry>()
     tenantCaches.set(namespace, created)
     return created
 }
@@ -26,19 +31,23 @@ export function fetchCachedTenantData<T>(
     namespace: string,
     tenantHost: string,
     fetcher: (host: string) => Promise<T>,
+    maxAgeMs = Number.POSITIVE_INFINITY,
 ): Promise<T> {
     const cache = getTenantCache(namespace)
     const key = cacheKey(namespace, tenantHost)
     const cached = cache.get(key)
     if (cached !== undefined) {
-        return cached as Promise<T>
+        if (maxAgeMs === Number.POSITIVE_INFINITY || Date.now() - cached.at < maxAgeMs) {
+            return cached.promise as Promise<T>
+        }
+        cache.delete(key)
     }
 
     const pending = fetcher(tenantHost).catch((error: unknown) => {
         cache.delete(key)
         throw error
     })
-    cache.set(key, pending)
+    cache.set(key, {promise: pending, at: Date.now()})
     return pending
 }
 

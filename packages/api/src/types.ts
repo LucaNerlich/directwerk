@@ -140,6 +140,34 @@ export type EpisodeSummary = ContentSummary
 
 export type ArticleSummary = ContentSummary
 
+/** Status counts for one studio content type. */
+export interface StudioOverviewCounts {
+    total: number
+    draft: number
+    scheduled: number
+    published: number
+}
+
+/** One item in the bounded studio overview queue. */
+export interface StudioOverviewItem {
+    id: number
+    title: string
+    status: PublicationStatus
+    accessPolicy: AccessPolicy | null
+    publishedAt: string | null
+}
+
+/** One-request landing-page snapshot used by the studio dashboard. */
+export interface StudioOverview {
+    articles: StudioOverviewCounts
+    episodes: StudioOverviewCounts
+    series: StudioOverviewCounts
+    hasPublishedContent: boolean
+    articleQueue: StudioOverviewItem[]
+    episodeQueue: StudioOverviewItem[]
+    seriesQueue: StudioOverviewItem[]
+}
+
 export interface EpisodeDetail extends EpisodeSummary {
     seriesId: number
     seriesSlug: string | null

@@ -75,12 +75,15 @@ public class EpisodeController {
             @RequestParam(defaultValue = "0") @Min(0) int offset,
             @RequestParam(defaultValue = "CREATED") PublicationSort sort,
             @RequestParam(required = false) @Min(1) Long seriesId,
-            @RequestParam(required = false) @Size(max = 200) String q
+            @RequestParam(required = false) @Size(max = 200) String q,
+            @RequestParam(defaultValue = "false") boolean summary
     ) {
         Long tenantId = TenantContext.requireTenantId();
-        return ContentEndpointSupport.okList(
-                episodeService.listEpisodes(tenantId, seriesId, q, limit, offset, sort),
-                publicEpisodeViewMapper::toStudioView);
+        List<Episode> episodes = episodeService.listEpisodes(
+                tenantId, seriesId, q, limit, offset, sort, summary);
+        return summary
+                ? ContentEndpointSupport.okList(episodes, publicEpisodeViewMapper::toSummaryView)
+                : ContentEndpointSupport.okList(episodes, publicEpisodeViewMapper::toStudioView);
     }
 
     @GetMapping("/{episodeId}")

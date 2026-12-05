@@ -98,6 +98,18 @@ public class PublicEpisodeViewMapper {
     }
 
     public EpisodeView toStudioView(Episode episode) {
+        return toView(episode, true);
+    }
+
+    /**
+     * Lightweight studio projection for list walks that only read id/title/status.
+     * Show notes, artwork and tag graphs are omitted (#studio-performance).
+     */
+    public EpisodeView toSummaryView(Episode episode) {
+        return toView(episode, false);
+    }
+
+    private EpisodeView toView(Episode episode, boolean includeBody) {
         Map<String, Object> draft = episode.getWorkingDraft();
         boolean hasDraft = WorkingDraftMaps.isPresent(draft);
 
@@ -113,13 +125,13 @@ public class PublicEpisodeViewMapper {
         String title = hasDraft && WorkingDraftMaps.containsKey(draft, WorkingDraftMaps.TITLE)
                 ? WorkingDraftMaps.getString(draft, WorkingDraftMaps.TITLE)
                 : episode.getTitle();
-        String description = hasDraft && WorkingDraftMaps.containsKey(draft, WorkingDraftMaps.DESCRIPTION)
+        String description = includeBody && hasDraft && WorkingDraftMaps.containsKey(draft, WorkingDraftMaps.DESCRIPTION)
                 ? WorkingDraftMaps.getString(draft, WorkingDraftMaps.DESCRIPTION)
-                : episode.getDescription();
-        Long audioAssetId = hasDraft && WorkingDraftMaps.containsKey(draft, WorkingDraftMaps.AUDIO_ASSET_ID)
+                : includeBody ? episode.getDescription() : null;
+        Long audioAssetId = includeBody && hasDraft && WorkingDraftMaps.containsKey(draft, WorkingDraftMaps.AUDIO_ASSET_ID)
                 ? WorkingDraftMaps.getLong(draft, WorkingDraftMaps.AUDIO_ASSET_ID)
-                : (episode.getAudioAsset() != null ? episode.getAudioAsset().getId() : null);
-        Long coverAssetId = resolveStudioCoverAssetId(episode, draft, hasDraft);
+                : includeBody && episode.getAudioAsset() != null ? episode.getAudioAsset().getId() : null;
+        Long coverAssetId = includeBody ? resolveStudioCoverAssetId(episode, draft, hasDraft) : null;
         Integer durationSeconds = hasDraft && WorkingDraftMaps.containsKey(draft, WorkingDraftMaps.DURATION_SECONDS)
                 ? WorkingDraftMaps.getInteger(draft, WorkingDraftMaps.DURATION_SECONDS)
                 : episode.getDurationSeconds();
@@ -144,7 +156,7 @@ public class PublicEpisodeViewMapper {
                 description,
                 audioAssetId,
                 coverAssetId,
-                resolvePublicCoverImageUrl(episode),
+                includeBody ? resolvePublicCoverImageUrl(episode) : null,
                 durationSeconds,
                 accessPolicy,
                 requiredLevelSortOrder,
@@ -153,8 +165,8 @@ public class PublicEpisodeViewMapper {
                 episode.getPublishedAt(),
                 episode.getScheduledAt(),
                 episode.getEmailNotifiedAt(),
-                studioFormats(episode, draft, hasDraft),
-                studioCategories(episode, draft, hasDraft),
+                includeBody ? studioFormats(episode, draft, hasDraft) : List.of(),
+                includeBody ? studioCategories(episode, draft, hasDraft) : List.of(),
                 episode.getCreatedBy(),
                 episode.getCreatedAt(),
                 episode.getUpdatedAt(),

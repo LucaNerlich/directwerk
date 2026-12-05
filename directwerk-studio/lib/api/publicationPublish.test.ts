@@ -2,6 +2,9 @@ import {afterEach, describe, expect, it, vi} from 'vitest'
 
 import {createPublicationWorkflowApi} from '@/lib/api/studioApiCore'
 
+const invalidateStudioOverview = vi.hoisted(() => vi.fn())
+vi.mock('@/lib/api/studioOverviewCache', () => ({invalidateStudioOverview}))
+
 vi.mock('@/lib/auth/session', () => ({
     getValidAccessToken: () => Promise.resolve('test-token'),
     refreshAccessToken: () => Promise.resolve('test-token'),
@@ -35,6 +38,7 @@ function publishBody(fetchMock: ReturnType<typeof vi.fn>): unknown {
 describe('publication workflow publish', () => {
     afterEach(() => {
         vi.unstubAllGlobals()
+        invalidateStudioOverview.mockReset()
     })
 
     const api = () =>
@@ -64,6 +68,15 @@ describe('publication workflow publish', () => {
         await api().publish(1)
 
         expect(publishBody(fetchMock)).toEqual({notifySubscribers: false})
+    })
+
+    it('invalidates the overview cache after a successful publish', async () => {
+        const fetchMock = vi.fn().mockResolvedValue(jsonResponse(200, envelope({id: 1})))
+        vi.stubGlobal('fetch', fetchMock)
+
+        await api().publish(1)
+
+        expect(invalidateStudioOverview).toHaveBeenCalledTimes(1)
     })
 
     it('forwards notifySubscribers true for EMAIL_NOTIFY publish', async () => {

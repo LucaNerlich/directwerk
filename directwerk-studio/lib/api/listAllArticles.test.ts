@@ -33,8 +33,8 @@ describe('listAllArticles (#953)', () => {
 
         await expect(listAllArticles()).resolves.toEqual([...firstPage, ...secondPage])
         expect(listArticles).toHaveBeenCalledTimes(2)
-        expect(listArticles).toHaveBeenNthCalledWith(1, {limit: 100, offset: 0})
-        expect(listArticles).toHaveBeenNthCalledWith(2, {limit: 100, offset: 100})
+        expect(listArticles).toHaveBeenNthCalledWith(1, {limit: 100, offset: 0, summary: true})
+        expect(listArticles).toHaveBeenNthCalledWith(2, {limit: 100, offset: 100, summary: true})
     })
 
     it('stops after a short first page', async () => {
@@ -42,6 +42,6 @@ describe('listAllArticles (#953)', () => {
 
         await expect(listAllArticles()).resolves.toEqual([article(1)])
         expect(listArticles).toHaveBeenCalledTimes(1)
-        expect(listArticles).toHaveBeenCalledWith({limit: 100, offset: 0})
+        expect(listArticles).toHaveBeenCalledWith({limit: 100, offset: 0, summary: true})
     })
 })

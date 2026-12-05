@@ -11,7 +11,7 @@ const ARTICLE_LIST_PAGE_SIZE = 100
  */
 export async function listAllArticles(maxPages?: number): Promise<ArticleSummary[]> {
     return walkAllPages(
-        (offset, limit) => listArticles({limit, offset}),
+        (offset, limit) => listArticles({limit, offset, summary: true}),
         ARTICLE_LIST_PAGE_SIZE,
         maxPages,
     )
