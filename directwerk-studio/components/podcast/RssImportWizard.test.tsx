@@ -384,6 +384,34 @@ describe('RssImportWizard', () => {
         expect(screen.getByText('Folge 1 von 2')).toBeInTheDocument()
     })
 
+    it('deletes streamed assets when the import finds the episode already exists', async () => {
+        const user = userEvent.setup()
+        renderWizard()
+        await loadFeed()
+        await user.click(screen.getByRole('button', {name: 'Weiter zu Formaten'}))
+        await waitFor(() => expect(screen.getByText('Formate zuordnen')).toBeInTheDocument())
+        await user.click(screen.getByRole('button', {name: 'Weiter zu den Folgen'}))
+        await waitFor(() => expect(screen.getByText('Folge 1 von 2')).toBeInTheDocument())
+
+        ingestRemoteAssetWithProgress
+            .mockResolvedValueOnce({id: 21})
+            .mockResolvedValueOnce({id: 22})
+        importRssEpisode.mockResolvedValueOnce({alreadyImported: true})
+
+        await user.click(screen.getByRole('button', {name: 'Diese Folge importieren'}))
+
+        await waitFor(() => expect(screen.getByText('Folge 2 von 2')).toBeInTheDocument())
+        expect(deleteMedia).toHaveBeenCalledWith(21)
+        expect(deleteMedia).toHaveBeenCalledWith(22)
+
+        await user.click(screen.getByRole('button', {name: 'Überspringen'}))
+        await waitFor(() =>
+            expect(
+                screen.getByText(/0 Folgen importiert, 1 bereits vorhanden, 1 übersprungen/),
+            ).toBeInTheDocument(),
+        )
+    })
+
     it('advances past an existing episode without counting it as skipped', async () => {        previewRssFeed.mockResolvedValue({
             ...preview,
             episodes: [

@@ -75,6 +75,42 @@ function podcastLabels(dict: Dictionary) {
     }
 }
 
+const ORPHAN_DELETE_TIMEOUT_MS = 5_000
+
+/**
+ * Deletes assets this wizard streamed for an episode that was not created here.
+ * Best-effort and bounded so the wizard never stalls on two DELETEs. The API refuses assets
+ * already attached to content, but a reused READY asset that another tab has not attached yet
+ * is not protected: the server's reused flag is not exposed to this client (#1411 review).
+ * Cleanup also runs when another import won the episode, so the idempotent path does not leak
+ * a full audio file (#1411).
+ */
+async function deleteOrphanedAssets(
+    ...ids: Array<number | undefined>
+): Promise<void> {
+    const orphaned = ids.filter((id): id is number => id !== undefined)
+    if (orphaned.length === 0) {
+        return
+    }
+    await Promise.allSettled(
+        orphaned.map(async (id) => {
+            let timer: ReturnType<typeof setTimeout> | undefined
+            try {
+                await Promise.race([
+                    deleteMedia(id),
+                    new Promise<void>((resolve) => {
+                        timer = setTimeout(resolve, ORPHAN_DELETE_TIMEOUT_MS)
+                    }),
+                ])
+            } finally {
+                if (timer !== undefined) {
+                    clearTimeout(timer)
+                }
+            }
+        }),
+    )
+}
+
 export function usePodcastRssImportAdapter(): RssImportContentAdapter {
     const authRedirect = useAuthRequired()
     const authRedirectRef = useRef(authRedirect)
@@ -334,16 +370,13 @@ export function usePodcastRssImportAdapter(): RssImportContentAdapter {
                     coverAssetId,
                     publishedAt: item.publishedAt ?? undefined,
                 })
-                return result.alreadyImported ? 'already' : 'imported'
-            } catch (error) {
-                // Best-effort cleanup: already-streamed assets would otherwise
-                // linger unreferenced in the media library.
-                const orphaned = [audioAssetId, coverAssetId].filter(
-                    (id): id is number => id !== undefined,
-                )
-                if (orphaned.length > 0) {
-                    await Promise.allSettled(orphaned.map((id) => deleteMedia(id)))
+                if (result.alreadyImported) {
+                    await deleteOrphanedAssets(audioAssetId, coverAssetId)
+                    return 'already'
                 }
+                return 'imported'
+            } catch (error) {
+                await deleteOrphanedAssets(audioAssetId, coverAssetId)
                 throw error instanceof Error
                     ? error
                     : new Error('Folge konnte nicht importiert werden.')
