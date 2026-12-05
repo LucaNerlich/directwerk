@@ -14,7 +14,6 @@ import de.pnnit.directwerk.modules.stripebilling.entity.TenantStripeAccount;
 import de.pnnit.directwerk.modules.stripebilling.exception.StripeNotConfiguredException;
 import de.pnnit.directwerk.modules.stripebilling.repository.StripeCustomerRepository;
 import de.pnnit.directwerk.modules.subscription.service.SubscriptionProductService;
-import java.time.Instant;
 import java.util.UUID;
 import java.util.Map;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -80,6 +79,7 @@ public class StripeCheckoutService {
      * @param checkoutIntent client-generated token that stays stable across retries of the same
      *     checkout intent, so a double click collapses to one Stripe session (#1397)
      */
+    @RequiresModule(StripeBillingModule.KEY)
     public String createCheckoutSession(
             Long tenantId,
             Long userId,

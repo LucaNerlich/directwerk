@@ -264,6 +264,14 @@ public class StripeSdkOperations implements StripeOperations {
             if (!"idempotency_key_in_use".equals(ex.getCode())) {
                 throw ex;
             }
+            // The first request is still executing when Stripe returns this code; retry after a
+            // short backoff so it can finish and return the stored session (#1397 review).
+            try {
+                Thread.sleep(250);
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+                throw ex;
+            }
             return Session.create(params, connectedOptions(accountId, idempotencyKey));
         }
     }
