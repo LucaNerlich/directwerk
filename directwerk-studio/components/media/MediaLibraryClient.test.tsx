@@ -1028,6 +1028,35 @@ describe('MediaLibraryClient', () => {
         expect(getMediaPreviewUrl).not.toHaveBeenCalled()
     })
 
+    it('presigns private images appended by load-more', {timeout: 15_000}, async () => {
+        const firstPage = Array.from({length: 100}, (_, index) => ({
+            ...coverAsset,
+            id: index + 1,
+            originalFilename: `cover-${index + 1}.png`,
+            cdnUrl: `https://cdn.example/cover-${index + 1}.png`,
+        }))
+        const privateImage: MediaAsset = {
+            ...coverAsset,
+            id: 999,
+            originalFilename: 'secret.png',
+            visibility: 'PRIVATE',
+            cdnUrl: null,
+        }
+        vi.mocked(listMedia)
+            .mockResolvedValueOnce(firstPage)
+            .mockResolvedValueOnce([privateImage])
+        vi.mocked(getMediaPreviewUrl).mockResolvedValue('https://cdn.example/signed-secret.png')
+
+        renderWithLocale(<MediaLibraryClient />)
+
+        fireEvent.click(
+            await screen.findByRole('button', {name: 'Weitere Dateien laden'}),
+        )
+
+        expect(await screen.findByText('secret.png')).toBeInTheDocument()
+        await waitFor(() => expect(getMediaPreviewUrl).toHaveBeenCalledWith(999))
+    })
+
     it('surfaces load-more failures like reload instead of leaving an unhandled rejection', {timeout: 15_000}, async () => {
         const firstPage = Array.from({length: 100}, (_, index) => ({
             ...coverAsset,
