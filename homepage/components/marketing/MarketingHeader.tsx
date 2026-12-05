@@ -378,17 +378,18 @@ export default function MarketingHeader(): React.JSX.Element {
                                     </li>
                                 </ul>
                             </div>
-                            <Button
-                                className="w-full"
-                                nativeButton={false}
+                            <Link
+                                className={buttonVariants({
+                                    className: 'w-full',
+                                    size: 'lg',
+                                })}
+                                href={contactHref}
                                 onClick={() => {
                                     setOpen(false)
                                 }}
-                                render={<Link href={contactHref} />}
-                                size="lg"
                             >
                                 {copy.cta}
-                            </Button>
+                            </Link>
                         </nav>
                     </div>
                 ) : null}

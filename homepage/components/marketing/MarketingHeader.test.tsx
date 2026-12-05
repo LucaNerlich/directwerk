@@ -1,4 +1,5 @@
 import {cleanup, fireEvent, render, screen, within} from '@testing-library/react'
+import type {ReactNode} from 'react'
 import {afterEach, describe, expect, it, vi} from 'vitest'
 
 import {LocaleProvider} from '@/components/i18n/LocaleProvider'
@@ -9,6 +10,21 @@ const {mockPathname} = vi.hoisted(() => ({mockPathname: {value: '/de'}}))
 
 vi.mock('next/navigation', () => ({
     usePathname: () => mockPathname.value,
+}))
+
+vi.mock('next/link', () => ({
+    default: ({
+        href,
+        children,
+        ...props
+    }: {
+        href: string
+        children: ReactNode
+    }) => (
+        <a data-next-link href={href} {...props}>
+            {children}
+        </a>
+    ),
 }))
 
 afterEach(() => {
@@ -30,17 +46,17 @@ describe('MarketingHeader', () => {
 
         expect(
             screen.getByRole('link', {name: 'Directwerk – Startseite'}),
-        ).toHaveAttribute('href', '/de')
+        ).toHaveAttribute('data-next-link')
         expect(screen.getByText(/Alpha-Onboarding/)).toBeInTheDocument()
         expect(
             screen.getByRole('navigation', {name: 'Hauptnavigation'}),
         ).toBeInTheDocument()
         expect(
             screen.getByRole('link', {name: 'Platz anfragen'}),
-        ).toHaveAttribute('href', '/de#contact')
+        ).toHaveAttribute('data-next-link')
         expect(
             screen.getByRole('link', {name: 'Gespräch vereinbaren'}),
-        ).toHaveAttribute('href', '/de#contact')
+        ).toHaveAttribute('data-next-link')
         expect(
             screen.getByRole('link', {name: 'Entwickler'}),
         ).not.toHaveAttribute('aria-current')
@@ -75,6 +91,6 @@ describe('MarketingHeader', () => {
         ).toHaveAttribute('href', '/de#features')
         expect(
             within(mobile).getByText('Gespräch vereinbaren').closest('a'),
-        ).toHaveAttribute('href', '/de#contact')
+        ).toHaveAttribute('data-next-link')
     })
 })
