@@ -7,12 +7,12 @@
                 "command": [
                     "bash",
                     "-ic",
-                    "exec node /mnt/workspace/luca/directwerk/packages/mcp-studio/dist/index.js"
+                    "root=$(git rev-parse --show-toplevel) && if [ ! -f \"$root/packages/mcp-studio/dist/index.js\" ]; then (cd \"$root\" && pnpm --filter @directwerk/mcp-studio build) >&2; fi && exec node \"$root/packages/mcp-studio/dist/index.js\""
                 ],
                 "environment": {
                     "DIRECTWERK_API_BASE_URL": "https://api.directwerk.org",
                     "DIRECTWERK_API_KEY": "{env:DIRECTWERK_API_KEY}",
-                    "DIRECTWERK_TENANT_HOST": "lucanerlich.directwerk.org"
+                    "DIRECTWERK_TENANT_HOST": "{env:DIRECTWERK_TENANT_HOST}"
                 },
                 "timeout": {
                     "startup": 60000

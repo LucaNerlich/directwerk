@@ -81,6 +81,23 @@ test('dependency updates are recursive and scoped to the selected apps', () => {
     }
 })
 
+const opencodeConfig = JSON.parse(
+    readFileSync(new URL('../opencode.json', import.meta.url), 'utf8'),
+)
+
+test('the MCP command is repo-root anchored, build-if-missing, and has no absolute path', () => {
+    const command = opencodeConfig.mcp.servers['directwerk-studio'].command.join(' ')
+
+    assert.match(command, /git rev-parse --show-toplevel/)
+    assert.match(command, /packages\/mcp-studio\/dist\/index\.js/)
+    assert.match(command, /pnpm --filter @directwerk\/mcp-studio build/)
+    assert.doesNotMatch(command, /\/(?:mnt|home|Users)\//)
+    assert.equal(
+        opencodeConfig.mcp.servers['directwerk-studio'].environment.DIRECTWERK_TENANT_HOST,
+        '{env:DIRECTWERK_TENANT_HOST}',
+    )
+})
+
 // Issue #710: the Docker workspace copy lists are hand-maintained and nothing executes them
 // before a deploy, so a renamed root file surfaced as `cp: can't stat` in an image build.
 const dockerSources = ['scripts/docker-assemble-app.sh', 'directwerk-docs/Dockerfile'].map(
