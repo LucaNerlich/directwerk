@@ -13,7 +13,7 @@ runtime:
     - type: tests
       code: |-
         test("returns expected status", function() {
-          expect(res.getStatus() === 200 || res.getStatus() === 404).to.equal(true);
+          expect(res.getStatus() === 200 || res.getStatus() === 404 || res.getStatus() === 409).to.equal(true);
         });
 
 settings:
@@ -22,3 +22,9 @@ settings:
   followRedirects: true
   maxRedirects: 5
   forwardAuthorizationHeader: true
+
+docs: |-
+  Reactivates a DISABLED membership whose invitation was accepted. 404
+  TENANT_MEMBERSHIP_NOT_FOUND when no membership exists; 409
+  INVALID_MEMBERSHIP_STATE when the row is not DISABLED or its invitation was
+  never accepted (cancel the invite and re-invite the address instead).
