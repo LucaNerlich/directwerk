@@ -14,6 +14,8 @@ describe('media limits', () => {
         expect(MEDIA_TYPE_LIMITS.IMAGE.maxBytes).toBe(10 * 1024 * 1024)
         expect(MEDIA_TYPE_LIMITS.VIDEO.maxBytes).toBe(5 * 1024 * 1024 * 1024)
         expect(MEDIA_TYPE_LIMITS.DOCUMENT.maxBytes).toBe(50 * 1024 * 1024)
+        expect(mediaLimitLabelFor(MEDIA_TYPE_LIMITS, 'AUDIO')).toBe('5 GB')
+        expect(mediaLimitLabelFor(MEDIA_TYPE_LIMITS, 'VIDEO')).toBe('5 GB')
     })
 
     it('resolves tenant overrides into labels and checks', () => {
