@@ -59,6 +59,19 @@ class ProdStoragePropertiesValidatorTest {
     }
 
     @Test
+    void acceptsAPaddedHttpsPublicCdnBecauseTheRuntimeTrimsIt() {
+        // #1403 review: the issuer-only whitespace rule must not break unrelated storage values.
+        when(directwerkConfig.isStorageEnabled()).thenReturn(true);
+        when(directwerkConfig.storage()).thenReturn(storage);
+        when(storage.bucket()).thenReturn("directwerk");
+        when(storage.publicCdnBaseUrl()).thenReturn(" https://cdn.example.com ");
+
+        ProdStoragePropertiesValidator validator = new ProdStoragePropertiesValidator(directwerkConfig);
+
+        assertThatCode(validator::validateProductionStorage).doesNotThrowAnyException();
+    }
+
+    @Test
     void acceptsConfiguredHttpsPublicCdn() {
         when(directwerkConfig.isStorageEnabled()).thenReturn(true);
         when(directwerkConfig.storage()).thenReturn(storage);
