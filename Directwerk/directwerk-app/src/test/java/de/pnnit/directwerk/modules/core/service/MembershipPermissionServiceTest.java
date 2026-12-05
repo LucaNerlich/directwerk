@@ -23,6 +23,8 @@ import de.pnnit.directwerk.modules.core.entity.TenantMembership;
 import de.pnnit.directwerk.modules.core.exception.ContentAccessDeniedException;
 import de.pnnit.directwerk.modules.core.repository.MembershipPermissionOverrideRepository;
 import de.pnnit.directwerk.modules.core.repository.TenantMembershipRepository;
+import org.springframework.data.jpa.repository.Lock;
+import jakarta.persistence.LockModeType;
 import de.pnnit.directwerk.modules.core.repository.TenantRepository;
 import java.util.EnumSet;
 import java.util.List;
@@ -283,6 +285,19 @@ class MembershipPermissionServiceTest {
         assertThat(rights.getFirst().userId()).isEqualTo(5L);
         assertThat(rights.getFirst().roles()).containsExactly("EDITOR");
         verify(tenantMembershipRepository).findByTenantIdAndUserIdIn(eq(10L), any());
+    }
+
+    @Test
+    void restrictionReplacementLocksTheMembershipRow() throws Exception {
+        // #1442: without the pessimistic write lock, two concurrent replacements can interleave
+        // delete/insert and leave a mixed set. Pin the mechanism the service relies on.
+        var method = TenantMembershipRepository.class.getMethod(
+                "findByTenantIdAndUserIdForUpdate", Long.class, Long.class);
+
+        Lock lock = method.getAnnotation(Lock.class);
+
+        assertThat(lock).isNotNull();
+        assertThat(lock.value()).isEqualTo(LockModeType.PESSIMISTIC_WRITE);
     }
 
     private static TenantMembership membership(Long id, Tenant tenant, EnumSet<Role> roles) {
