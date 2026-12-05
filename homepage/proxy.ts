@@ -31,6 +31,9 @@ export function proxy(request: NextRequest) {
     // Issue #441: the target depends on Accept-Language and the NEXT_LOCALE cookie; without Vary a
     // shared/CDN cache can pin one locale's redirect for every visitor.
     response.headers.set('Vary', 'Accept-Language, Cookie')
+    // Many CDNs mishandle Vary: Cookie; no-store keeps one locale's redirect out of shared
+    // storage entirely (#1404).
+    response.headers.set('Cache-Control', 'private, no-store')
     return response
 }
 
