@@ -33,6 +33,11 @@ ENV NEXT_TELEMETRY_DISABLED=1
 # `NEXT_PUBLIC_*` is inlined at build time; the homepage build fails without it.
 ARG NEXT_PUBLIC_API_URL
 ENV NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL}
+# NEXT_PUBLIC_* values are inlined at build time; a runtime env alone is a no-op.
+ARG NEXT_PUBLIC_DOCS_URL
+ENV NEXT_PUBLIC_DOCS_URL=${NEXT_PUBLIC_DOCS_URL}
+ARG NEXT_PUBLIC_SWAGGER_URL
+ENV NEXT_PUBLIC_SWAGGER_URL=${NEXT_PUBLIC_SWAGGER_URL}
 RUN mkdir -p homepage/public \
     && pnpm --filter homepage build \
     && pnpm deploy --filter=homepage --prod --legacy /deploy \

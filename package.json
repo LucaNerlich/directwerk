@@ -7,7 +7,7 @@
         "typecheck": "pnpm -r --if-present typecheck",
         "check:circular": "node scripts/check-circular-deps.mjs",
         "check:openapi": "node scripts/check-openapi-contract.mjs",
-        "test:scripts": "node --test scripts/dev.test.mjs"
+        "test:scripts": "node --test scripts/dev.test.mjs scripts/docker.test.mjs"
     },
     "devDependencies": {
         "@tailwindcss/postcss": "latest",
