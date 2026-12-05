@@ -73,6 +73,20 @@ public class EpisodeService {
             int offset,
             PublicationSort sort
     ) {
+        return listEpisodes(tenantId, seriesId, q, limit, offset, sort, false);
+    }
+
+    /** @param summary skip show notes and association graphs for list-metadata callers */
+    @Transactional(readOnly = true)
+    public List<Episode> listEpisodes(
+            Long tenantId,
+            Long seriesId,
+            String q,
+            int limit,
+            int offset,
+            PublicationSort sort,
+            boolean summary
+    ) {
         String needle = q == null ? null : q.trim();
         if (needle != null && needle.isEmpty()) {
             needle = null;
@@ -89,7 +103,10 @@ public class EpisodeService {
         if (ids.isEmpty()) {
             return List.of();
         }
-        Map<Long, Episode> byId = episodeRepository.findPublicByIds(tenantId, ids).stream()
+        List<Episode> fetched = summary
+                ? episodeRepository.findSummariesByIds(tenantId, ids)
+                : episodeRepository.findPublicByIds(tenantId, ids);
+        Map<Long, Episode> byId = fetched.stream()
                 .collect(java.util.stream.Collectors.toMap(Episode::getId, episode -> episode));
         return ids.stream()
                 .map(byId::get)

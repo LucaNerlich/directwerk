@@ -75,11 +75,14 @@ public class ArticleController {
     ResponseEntity<Response<List<ArticleView>>> listArticles(
             @RequestParam(defaultValue = "100") @Min(1) @Max(500) int limit,
             @RequestParam(defaultValue = "0") @Min(0) int offset,
-            @RequestParam(defaultValue = "CREATED") PublicationSort sort
+            @RequestParam(defaultValue = "CREATED") PublicationSort sort,
+            @RequestParam(defaultValue = "false") boolean summary
     ) {
         Long tenantId = TenantContext.requireTenantId();
-        return ContentEndpointSupport.okList(
-                articleService.listArticles(tenantId, limit, offset, sort), publicArticleViewMapper::toStudioView);
+        List<Article> articles = articleService.listArticles(tenantId, limit, offset, sort, summary);
+        return summary
+                ? ContentEndpointSupport.okList(articles, publicArticleViewMapper::toSummaryView)
+                : ContentEndpointSupport.okList(articles, publicArticleViewMapper::toStudioView);
     }
 
     @GetMapping("/{articleId}")

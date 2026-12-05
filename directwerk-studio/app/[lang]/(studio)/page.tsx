@@ -1,5 +1,6 @@
 'use client'
 
+import dynamic from 'next/dynamic'
 import {useCallback, useState} from 'react'
 
 import {Button} from '@directwerk/ui/components/button'
@@ -10,11 +11,15 @@ import PageStack from '@directwerk/ui/components/page-stack'
 
 import LocaleLink from '@/components/i18n/LocaleLink'
 import {useDictionary} from '@/components/i18n/LocaleProvider'
-import OverviewOpsWidgets from '@/components/studio/OverviewOpsWidgets'
 import OverviewQueue from '@/components/studio/OverviewQueue'
 import TenantSetupChecklist from '@/components/studio/TenantSetupChecklist'
 import {t} from '@/lib/i18n/dictionary'
 import {useSiteConfig} from '@/lib/site/SiteConfigProvider'
+
+const OverviewOpsWidgets = dynamic(
+    () => import('@/components/studio/OverviewOpsWidgets'),
+    {ssr: false},
+)
 
 export default function OverviewPage() {
     const dict = useDictionary()

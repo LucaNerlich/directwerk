@@ -47,7 +47,7 @@ export async function studioDelete(path: string): Promise<void> {
 }
 
 export interface PublicationWorkflowApi<T, TCreate, TUpdate> {
-    list(page?: {limit?: number; offset?: number; sort?: PublicationSort}): Promise<T[]>
+    list(page?: {limit?: number; offset?: number; sort?: PublicationSort; summary?: boolean}): Promise<T[]>
     get(id: number): Promise<T>
     create(input: TCreate): Promise<T>
     update(id: number, input: TUpdate): Promise<T>
@@ -72,7 +72,7 @@ export function createPublicationWorkflowApi<T, TCreate extends object, TUpdate 
     const {basePath, parseEnvelope, parseListEnvelope, messages} = config
 
     return {
-        list: (page?: {limit?: number; offset?: number; sort?: PublicationSort}): Promise<T[]> => {
+        list: (page?: {limit?: number; offset?: number; sort?: PublicationSort; summary?: boolean}): Promise<T[]> => {
             const params = new URLSearchParams()
             if (page?.limit !== undefined) {
                 params.set('limit', String(page.limit))
@@ -82,6 +82,9 @@ export function createPublicationWorkflowApi<T, TCreate extends object, TUpdate 
             }
             if (page?.sort !== undefined) {
                 params.set('sort', page.sort)
+            }
+            if (page?.summary === true) {
+                params.set('summary', 'true')
             }
             const query = params.toString()
             return studioGet(

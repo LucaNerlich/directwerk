@@ -8,14 +8,13 @@ import {Skeleton} from '@directwerk/ui/components/skeleton'
 
 import SetupChecklist from '@/components/studio/SetupChecklist'
 import {useDictionary} from '@/components/i18n/LocaleProvider'
-import {hasDesk, hasModule} from '@/lib/api/client'
+import {hasModule} from '@/lib/api/client'
 import {getIntegrationsStatus} from '@/lib/api/integrationsApi'
-import {listAllArticles} from '@/lib/api/listAllArticles'
-import {listAllEpisodes} from '@/lib/api/listAllEpisodes'
 import {listDomains} from '@/lib/api/tenantSettingsApi'
 import {isTenantAdminRole} from '@/lib/api/studioHelpers'
 import {useOptionalMe} from '@/lib/auth/MeProvider'
 import {t} from '@/lib/i18n/dictionary'
+import {useStudioOverview} from '@/lib/studio/useStudioOverview'
 import {useSiteConfig} from '@/lib/site/SiteConfigProvider'
 import {
     isShowOpsPreferred,
@@ -42,11 +41,11 @@ export default function TenantSetupChecklist({
     const config = useSiteConfig()
     const me = useOptionalMe()
     const authRedirect = useAuthRequired()
+    const overview = useStudioOverview(setup.loadFailed)
     const isAdmin = me !== null && isTenantAdminRole(me.roles)
 
     const [domains, setDomains] = useState<TenantDomain[] | null>(null)
     const [integrations, setIntegrations] = useState<IntegrationsStatus | null>(null)
-    const [hasPublishedContent, setHasPublishedContent] = useState(false)
     const [errorMessage, setErrorMessage] = useState<string | null>(null)
     const [isLoading, setIsLoading] = useState(true)
     const [dismissed, setDismissed] = useState(false)
@@ -70,36 +69,12 @@ export default function TenantSetupChecklist({
         setIsLoading(true)
         setErrorMessage(null)
 
-        const loadPublished = async (): Promise<boolean> => {
-            const tasks: Promise<boolean>[] = []
-            if (hasDesk(config, 'WRITE')) {
-                tasks.push(
-                    listAllArticles().then((articles) =>
-                        articles.some((article) => article.status === 'PUBLISHED'),
-                    ),
-                )
-            }
-            if (hasDesk(config, 'PODCAST')) {
-                tasks.push(
-                    listAllEpisodes().then((episodes) =>
-                        episodes.some((episode) => episode.status === 'PUBLISHED'),
-                    ),
-                )
-            }
-            if (tasks.length === 0) {
-                return false
-            }
-            const results = await Promise.all(tasks)
-            return results.some(Boolean)
-        }
-
         void Promise.allSettled([
             listDomains(),
             hasModule(config, 'STRIPE_BILLING') || hasModule(config, 'EMAIL_NOTIFY')
                 ? getIntegrationsStatus()
                 : Promise.resolve(null),
-            loadPublished(),
-        ]).then(([domainsResult, integrationsResult, publishedResult]) => {
+        ]).then(([domainsResult, integrationsResult]) => {
             if (!active) {
                 return
             }
@@ -132,18 +107,6 @@ export default function TenantSetupChecklist({
                 )
             }
 
-            if (publishedResult.status === 'fulfilled') {
-                setHasPublishedContent(publishedResult.value)
-            } else {
-                if (authRedirect(publishedResult.reason)) return
-                setHasPublishedContent(false)
-                errors.push(
-                    publishedResult.reason instanceof Error
-                        ? publishedResult.reason.message
-                        : setup.loadFailed,
-                )
-            }
-
             if (errors.length > 0) {
                 setErrorMessage(errors.join(' '))
             }
@@ -154,6 +117,10 @@ export default function TenantSetupChecklist({
             active = false
         }
     }, [authRedirect, config, isAdmin, onOpsVisibilityChange, reloadToken, setup.loadFailed])
+
+    const hasPublishedContent = overview.data?.hasPublishedContent ?? false
+    const loadError = errorMessage ?? overview.error
+    const loading = isLoading || overview.loading
 
     const signals = useMemo(
         () =>
@@ -188,7 +155,7 @@ export default function TenantSetupChecklist({
         return null
     }
 
-    if (isLoading) {
+    if (loading) {
         return (
             <div aria-busy="true" className="flex flex-col gap-3">
                 <Skeleton className="h-8 w-64" />
@@ -198,13 +165,16 @@ export default function TenantSetupChecklist({
         )
     }
 
-    if (errorMessage !== null) {
+    if (loadError !== null) {
         return (
             <Alert variant="destructive">
-                <AlertDescription>{errorMessage}</AlertDescription>
+                <AlertDescription>{loadError}</AlertDescription>
                 <Button
                     className="mt-3"
-                    onClick={() => setReloadToken((value) => value + 1)}
+                    onClick={() => {
+                        overview.reload()
+                        setReloadToken((value) => value + 1)
+                    }}
                     type="button"
                     variant="outline"
                 >

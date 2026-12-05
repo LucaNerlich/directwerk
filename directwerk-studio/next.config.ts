@@ -2,8 +2,15 @@ import type {NextConfig} from 'next'
 
 import {createDirectwerkNextConfig} from '../packages/next-config/createDirectwerkNextConfig'
 
+const sharedConfig = createDirectwerkNextConfig()
+
 const nextConfig: NextConfig = {
-    ...createDirectwerkNextConfig(),
+    ...sharedConfig,
+    experimental: {
+        ...sharedConfig.experimental,
+        // Keep back/forward navigations instant instead of refetching the dynamic RSC payload.
+        staleTimes: {dynamic: 30, static: 300},
+    },
     async redirects() {
         return [
             {

@@ -11,7 +11,7 @@ const EPISODE_LIST_PAGE_SIZE = 100
  */
 export async function listAllEpisodes(maxPages?: number): Promise<EpisodeSummary[]> {
     return walkAllPages(
-        (offset, limit) => listEpisodes({limit, offset}),
+        (offset, limit) => listEpisodes({limit, offset, summary: true}),
         EPISODE_LIST_PAGE_SIZE,
         maxPages,
     )

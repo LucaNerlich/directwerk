@@ -242,6 +242,16 @@ export function buildSafePublicationListQueryString(
                 }
                 break
             }
+            case 'summary': {
+                // Article/episode list summary projection; the series list has no body.
+                if (
+                    apiPath === '/api/v1/series' ||
+                    (value !== 'true' && value !== 'false')
+                ) {
+                    return null
+                }
+                break
+            }
             default:
                 return null
         }

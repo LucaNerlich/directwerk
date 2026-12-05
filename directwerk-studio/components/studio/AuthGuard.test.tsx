@@ -23,6 +23,9 @@ vi.mock('@/lib/auth/session', () => ({ensureAuthenticated, clearSessionTokens: v
 vi.mock('@directwerk/api/client/useCachedTenantQuery', () => ({
     clearAllCachedTenantData: vi.fn(),
 }))
+vi.mock('@/lib/studio/useStudioOverview', () => ({
+    prefetchStudioOverview: vi.fn(),
+}))
 
 import AuthGuard from './AuthGuard'
 

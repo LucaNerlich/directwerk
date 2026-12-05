@@ -6,10 +6,13 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.hamcrest.Matchers.nullValue;
 
+import de.pnnit.directwerk.modules.core.content.PublicationSort;
 import de.pnnit.directwerk.modules.core.service.ModuleGateService;
 import de.pnnit.directwerk.modules.digital.entity.AccessPolicy;
 import de.pnnit.directwerk.modules.newsletter.entity.Article;
@@ -60,6 +63,25 @@ class ArticleControllerTest {
     @AfterEach
     void clearTenantContext() {
         TenantContext.clear();
+    }
+
+    @Test
+    @WithMockUser(roles = "EDITOR")
+    void listSummaryOmitsTheArticleBody() throws Exception {
+        Article article = new Article();
+        article.setId(7L);
+        article.setSlug("summary");
+        article.setTitle("Summary");
+        article.setBody("<p>body</p>");
+        article.setStatus(ArticleStatus.DRAFT);
+        article.setAccessPolicy(AccessPolicy.FREE);
+        when(articleService.listArticles(10L, 100, 0, PublicationSort.CREATED, true))
+                .thenReturn(List.of(article));
+
+        mockMvc.perform(get("/api/v1/articles").param("summary", "true"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[0].title").value("Summary"))
+                .andExpect(jsonPath("$.data[0].body").value(nullValue()));
     }
 
     @Test

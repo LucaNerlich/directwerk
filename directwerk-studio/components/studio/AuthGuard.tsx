@@ -19,6 +19,7 @@ import {isEditorRole} from '@/lib/api/studioHelpers'
 import {fetchMe} from '@/lib/api/authApi'
 import {MeProvider} from '@/lib/auth/MeProvider'
 import {ensureAuthenticated, clearSessionTokens} from '@/lib/auth/session'
+import {prefetchStudioOverview} from '@/lib/studio/useStudioOverview'
 import {AUTH_REQUIRED} from '@directwerk/api/constants'
 import {clearAllCachedTenantData} from '@directwerk/api/client/useCachedTenantQuery'
 
@@ -79,6 +80,9 @@ export default function AuthGuard({children}: Readonly<{children: ReactNode}>) {
             // refresh cookie is the session, and ensureAuthenticated() refreshes silently (#1017).
             try {
                 await ensureAuthenticated()
+                // The overview only needs the tenant token. Start it while `/me` is in
+                // flight so the dashboard data is already cached when the gate opens.
+                prefetchStudioOverview()
                 const account = await fetchMe()
                 if (!active) {
                     return

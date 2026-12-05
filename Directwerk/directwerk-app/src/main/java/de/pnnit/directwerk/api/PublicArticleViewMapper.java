@@ -75,6 +75,19 @@ public class PublicArticleViewMapper {
      * replace editable fields when present.
      */
     public ArticleView toStudioView(Article article) {
+        return toView(article, true);
+    }
+
+    /**
+     * Lightweight studio projection for list walks that only read id/title/status.
+     * Heavy text and association-backed fields are omitted so a summary page does not
+     * transfer every article body (#studio-performance).
+     */
+    public ArticleView toSummaryView(Article article) {
+        return toView(article, false);
+    }
+
+    private ArticleView toView(Article article, boolean includeBody) {
         Map<String, Object> draft = article.getWorkingDraft();
         boolean hasDraft = WorkingDraftMaps.isPresent(draft);
 
@@ -84,16 +97,16 @@ public class PublicArticleViewMapper {
         String title = hasDraft && WorkingDraftMaps.containsKey(draft, WorkingDraftMaps.TITLE)
                 ? WorkingDraftMaps.getString(draft, WorkingDraftMaps.TITLE)
                 : article.getTitle();
-        String body = hasDraft && WorkingDraftMaps.containsKey(draft, WorkingDraftMaps.BODY)
+        String body = includeBody && hasDraft && WorkingDraftMaps.containsKey(draft, WorkingDraftMaps.BODY)
                 ? WorkingDraftMaps.getString(draft, WorkingDraftMaps.BODY)
-                : article.getBody();
-        String excerpt = hasDraft && WorkingDraftMaps.containsKey(draft, WorkingDraftMaps.EXCERPT)
+                : includeBody ? article.getBody() : null;
+        String excerpt = includeBody && hasDraft && WorkingDraftMaps.containsKey(draft, WorkingDraftMaps.EXCERPT)
                 ? WorkingDraftMaps.getString(draft, WorkingDraftMaps.EXCERPT)
-                : article.getExcerpt();
-        String seoDescription = hasDraft && WorkingDraftMaps.containsKey(draft, WorkingDraftMaps.SEO_DESCRIPTION)
+                : includeBody ? article.getExcerpt() : null;
+        String seoDescription = includeBody && hasDraft && WorkingDraftMaps.containsKey(draft, WorkingDraftMaps.SEO_DESCRIPTION)
                 ? WorkingDraftMaps.getString(draft, WorkingDraftMaps.SEO_DESCRIPTION)
-                : article.getSeoDescription();
-        Long heroAssetId = resolveStudioHeroAssetId(article, draft, hasDraft);
+                : includeBody ? article.getSeoDescription() : null;
+        Long heroAssetId = includeBody ? resolveStudioHeroAssetId(article, draft, hasDraft) : null;
         String accessPolicy = hasDraft && WorkingDraftMaps.containsKey(draft, WorkingDraftMaps.ACCESS_POLICY)
                 ? WorkingDraftMaps.getString(draft, WorkingDraftMaps.ACCESS_POLICY)
                 : article.getAccessPolicy().name();
@@ -110,15 +123,15 @@ public class PublicArticleViewMapper {
                 excerpt,
                 seoDescription,
                 heroAssetId,
-                resolvePublicHeroImageUrl(article),
+                includeBody ? resolvePublicHeroImageUrl(article) : null,
                 accessPolicy,
                 requiredLevelSortOrder,
                 article.getStatus().name(),
                 article.getPublishedAt(),
                 article.getScheduledAt(),
                 article.getEmailNotifiedAt(),
-                studioCategories(article, draft, hasDraft),
-                studioNewsletterLists(article, draft, hasDraft),
+                includeBody ? studioCategories(article, draft, hasDraft) : List.of(),
+                includeBody ? studioNewsletterLists(article, draft, hasDraft) : List.of(),
                 article.getCreatedBy(),
                 article.getCreatedAt(),
                 article.getUpdatedAt(),

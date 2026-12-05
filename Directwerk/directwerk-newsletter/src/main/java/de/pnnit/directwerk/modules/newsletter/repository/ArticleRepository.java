@@ -147,6 +147,32 @@ public interface ArticleRepository extends JpaRepository<Article, Long> {
 
     boolean existsByIdAndTenantIdAndStatus(Long id, Long tenantId, ArticleStatus status);
 
+
+    /** Grouped status counts for the studio overview; one query per content type. */
+    @Query("""
+            select a.status, count(a)
+            from Article a
+            where a.tenant.id = :tenantId
+            group by a.status
+            """)
+    List<Object[]> countByStatus(@Param("tenantId") Long tenantId);
+
+    /** Summary projection: no tenant graph or collection fetch, ordered by the pageable. */
+    @Query("select a from Article a where a.tenant.id = :tenantId")
+    List<Article> findSummariesByTenantId(@Param("tenantId") Long tenantId, Pageable pageable);
+
+    /** Summary projection bounded to the overview queue statuses. */
+    @Query("""
+            select a from Article a
+            where a.tenant.id = :tenantId
+              and a.status in :statuses
+            """)
+    List<Article> findSummariesByTenantIdAndStatusIn(
+            @Param("tenantId") Long tenantId,
+            @Param("statuses") Collection<ArticleStatus> statuses,
+            Pageable pageable
+    );
+
     interface ImportIdentityId {
         String getImportIdentity();
 

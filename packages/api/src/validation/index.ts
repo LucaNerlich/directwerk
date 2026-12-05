@@ -19,6 +19,7 @@ export {parseTokenResponse} from './token'
 export {
     parseMeEnvelope,
     parseStudioWorkspacesEnvelope,
+    parseStudioOverviewEnvelope,
     parseStudioSiteConfigEnvelope,
     parseArticleEnvelope,
     parseArticleListEnvelope,

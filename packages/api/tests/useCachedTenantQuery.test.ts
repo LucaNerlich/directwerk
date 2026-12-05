@@ -8,6 +8,7 @@ import {
 describe('clearAllCachedTenantData', () => {
     afterEach(() => {
         clearAllCachedTenantData()
+        vi.restoreAllMocks()
     })
 
     it('drops every namespace so a later account refetches instead of reusing cached data', async () => {
@@ -28,5 +29,19 @@ describe('clearAllCachedTenantData', () => {
 
         expect(subscribers).toHaveBeenCalledTimes(2)
         expect(products).toHaveBeenCalledTimes(2)
+    })
+
+    it('refetches after the optional max age', async () => {
+        const fetcher = vi.fn(async () => 'value')
+        const now = vi.spyOn(Date, 'now')
+        now.mockReturnValue(1_000)
+
+        await fetchCachedTenantData('studio-overview', 'tenant.test', fetcher, 50)
+        now.mockReturnValue(1_049)
+        await fetchCachedTenantData('studio-overview', 'tenant.test', fetcher, 50)
+        now.mockReturnValue(1_050)
+        await fetchCachedTenantData('studio-overview', 'tenant.test', fetcher, 50)
+
+        expect(fetcher).toHaveBeenCalledTimes(2)
     })
 })

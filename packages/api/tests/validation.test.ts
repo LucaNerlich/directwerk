@@ -22,6 +22,7 @@ import {
     parsePermissionRestriction,
     parsePermissionRestrictionListEnvelope,
     parseRssImportPreviewEnvelope,
+    parseStudioOverviewEnvelope,
     parseStudioSiteConfigEnvelope,
     parsePublicSiteConfigEnvelope,
     parseSubscriberDownloadPageEnvelope,
@@ -1170,6 +1171,68 @@ describe('parseSubscriberDownloadPageEnvelope (#1368)', () => {
                 data: [{id: 'nope'}],
                 errors: [],
                 metadata: {hasMore: true},
+            }),
+        ).toBeNull()
+    })
+})
+
+describe('parseStudioOverviewEnvelope', () => {
+    const payload = {
+        statusCode: 200,
+        statusMessage: 'OK',
+        data: {
+            articles: {total: 7, draft: 2, scheduled: 1, published: 3},
+            episodes: {total: 4, draft: 0, scheduled: 1, published: 3},
+            series: {total: 1, draft: 1, scheduled: 0, published: 0},
+            hasPublishedContent: true,
+            articleQueue: [
+                {
+                    id: 11,
+                    title: 'Draft article',
+                    status: 'DRAFT',
+                    accessPolicy: 'FREE',
+                    publishedAt: null,
+                },
+            ],
+            episodeQueue: [],
+            seriesQueue: [
+                {
+                    id: 33,
+                    title: 'Draft show',
+                    status: 'DRAFT',
+                    accessPolicy: null,
+                    publishedAt: null,
+                },
+            ],
+        },
+    }
+
+    it('accepts the overview snapshot', () => {
+        const parsed = parseStudioOverviewEnvelope(payload)
+
+        expect(parsed?.data.articles).toEqual({
+            total: 7,
+            draft: 2,
+            scheduled: 1,
+            published: 3,
+        })
+        expect(parsed?.data.hasPublishedContent).toBe(true)
+        expect(parsed?.data.articleQueue[0]?.title).toBe('Draft article')
+        expect(parsed?.data.seriesQueue[0]?.accessPolicy).toBeNull()
+    })
+
+    it('rejects negative counts and malformed queue items', () => {
+        expect(
+            parseStudioOverviewEnvelope({
+                ...payload,
+                data: {...payload.data, articles: {...payload.data.articles, draft: -1}},
+            }),
+        ).toBeNull()
+
+        expect(
+            parseStudioOverviewEnvelope({
+                ...payload,
+                data: {...payload.data, episodeQueue: [{id: 'nope'}]},
             }),
         ).toBeNull()
     })

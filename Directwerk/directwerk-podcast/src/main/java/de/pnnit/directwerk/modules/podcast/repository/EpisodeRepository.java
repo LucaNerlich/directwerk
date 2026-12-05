@@ -237,4 +237,34 @@ public interface EpisodeRepository extends JpaRepository<Episode, Long> {
             @Param("tenantId") Long tenantId,
             @Param("episodeId") Long episodeId
     );
+
+
+    /** Summary projection for an already-ordered id list; series is needed for the view. */
+    @Query("select e from Episode e join fetch e.series where e.tenant.id = :tenantId and e.id in :ids")
+    List<Episode> findSummariesByIds(
+            @Param("tenantId") Long tenantId,
+            @Param("ids") Collection<Long> ids
+    );
+
+    /** Grouped status counts for the studio overview; one query per content type. */
+    @Query("""
+            select e.status, count(e)
+            from Episode e
+            where e.tenant.id = :tenantId
+            group by e.status
+            """)
+    List<Object[]> countByStatus(@Param("tenantId") Long tenantId);
+
+    /** Summary projection bounded to the overview queue statuses. */
+    @Query("""
+            select e from Episode e
+            where e.tenant.id = :tenantId
+              and e.status in :statuses
+            """)
+    List<Episode> findSummariesByTenantIdAndStatusIn(
+            @Param("tenantId") Long tenantId,
+            @Param("statuses") Collection<EpisodeStatus> statuses,
+            Pageable pageable
+    );
+
 }

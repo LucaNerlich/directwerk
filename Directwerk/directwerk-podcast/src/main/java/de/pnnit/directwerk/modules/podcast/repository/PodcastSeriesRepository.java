@@ -7,6 +7,8 @@ import java.util.Optional;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 @Repository
@@ -45,4 +47,14 @@ public interface PodcastSeriesRepository extends JpaRepository<PodcastSeries, Lo
     boolean existsByTenantIdAndSlug(Long tenantId, String slug);
 
     boolean existsByTenantIdAndSlugAndIdNot(Long tenantId, String slug, Long id);
+
+    /** Grouped status counts for the studio overview. */
+    @Query("""
+            select s.status, count(s)
+            from PodcastSeries s
+            where s.tenant.id = :tenantId
+            group by s.status
+            """)
+    List<Object[]> countByStatus(@Param("tenantId") Long tenantId);
+
 }
