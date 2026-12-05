@@ -47,7 +47,7 @@ describe('OverviewQueue', () => {
         )
         expect(listArticlesMock).toHaveBeenCalledWith({limit: 100, offset: 0})
         expect(listEpisodesMock).toHaveBeenCalledWith({limit: 100, offset: 0})
-        expect(listSeriesMock).toHaveBeenCalledWith()
+        expect(listSeriesMock).toHaveBeenCalledWith({limit: 100, offset: 0})
         expect(screen.getByRole('link', {name: 'Ersten Beitrag schreiben'})).toHaveAttribute(
             'href',
             '/de/write/articles/new',
