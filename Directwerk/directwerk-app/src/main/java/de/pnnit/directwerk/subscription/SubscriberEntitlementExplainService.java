@@ -75,10 +75,9 @@ public class SubscriberEntitlementExplainService {
         }
         EpisodeAccessSubject subject = EpisodeAccessSubjects.toSubject(episode);
         SubjectSnapshotView snapshot = SubjectSnapshotView.fromEpisode(subject);
-        // Same two-part gate as PublicPodcastQueryService.requirePublishedEpisode: a published
-        // episode in a withdrawn series is not publicly open (#1445).
+        // Same two-part gate as PublicPodcastQueryService.requirePublishedEpisode. The series FK
+        // is non-null (toSubject already dereferences it), so no null check here (#1445 review).
         if (episode.getStatus() != EpisodeStatus.PUBLISHED
-                || episode.getSeries() == null
                 || episode.getSeries().getStatus() != SeriesStatus.PUBLISHED) {
             return new ContentCheckView(
                     "EPISODE",
