@@ -171,7 +171,7 @@ public class QueueRepository {
                         updated_at = clock_timestamp()
                     WHERE queue_name = ?
                       AND status = 'PROCESSING'
-                      AND locked_until <= clock_timestamp()
+                      AND locked_until <= clock_timestamp() - (? * interval '1 millisecond')
                       AND attempts >= max_attempts
                     RETURNING id
                 ),
@@ -200,7 +200,7 @@ public class QueueRepository {
                           j.available_at, j.attempts, j.max_attempts, j.locked_by, j.locked_until,
                           j.last_error, j.tenant_id, j.correlation_id, j.metadata::text,
                           j.created_at, j.updated_at
-                """, this::mapJob, queue, queue, limit, worker, lease.toMillis()).stream()
+                """, this::mapJob, queue, lease.toMillis(), queue, limit, worker, lease.toMillis()).stream()
                 .sorted(Comparator.comparingInt(QueueJob::priority).reversed()
                         .thenComparing(QueueJob::availableAt)
                         .thenComparing(QueueJob::id))

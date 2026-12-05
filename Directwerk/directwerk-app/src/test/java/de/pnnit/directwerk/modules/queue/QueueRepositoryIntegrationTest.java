@@ -77,6 +77,26 @@ class QueueRepositoryIntegrationTest {
     }
 
     @Test
+    void exhaustionWaitsOneLeaseOfGraceForALiveOwner() {
+        // #1391: a max-attempt job whose lease just lapsed may still be renewed by its owner.
+        // Another instance's claim must not FAIL it before that grace period ends.
+        enqueue("mail", 0, Instant.now(), 1);
+        List<QueueJob> claimed = queueRepository.claim("mail", "worker-1", 1, Duration.ofSeconds(60));
+        assertThat(claimed).hasSize(1);
+        UUID id = claimed.getFirst().id();
+        jdbcTemplate.update("UPDATE jobs SET locked_until = now() - interval '10 seconds' WHERE id = ?", id);
+
+        queueRepository.claim("mail", "worker-2", 1, Duration.ofSeconds(60));
+        assertThat(jdbcTemplate.queryForObject(
+                "SELECT status FROM jobs WHERE id = ?", String.class, id)).isEqualTo("PROCESSING");
+
+        jdbcTemplate.update("UPDATE jobs SET locked_until = now() - interval '70 seconds' WHERE id = ?", id);
+        queueRepository.claim("mail", "worker-2", 1, Duration.ofSeconds(60));
+        assertThat(jdbcTemplate.queryForObject(
+                "SELECT status FROM jobs WHERE id = ?", String.class, id)).isEqualTo("FAILED");
+    }
+
+    @Test
     void completeAndFailStillWorkForTheOwnerAfterTheLeaseExpired() {
         // #1391 review: the same ownership rule must hold at the finish line. A heartbeat that
         // could not extend during a DB blip leaves the owner with a lapsed lease; the handler
