@@ -442,19 +442,20 @@ class PublicationWorkflowServiceTest {
     }
 
     @Test
-    void publishDueScheduledSkipsASuspendedTenant() {
-        when(episodeRepository.findByStatusAndScheduledAtLessThanEqualOrderByScheduledAtAscIdAsc(
-                eq(EpisodeStatus.SCHEDULED), any(Instant.class)))
-                .thenReturn(List.of(dueEpisodeStub(10L, 55L)));
+    void publishScheduledEpisodeSkipsASuspendedTenant() {
+        // Direct call so a swallowed validation failure cannot make the skip look real.
         Episode episode = draftEpisode();
         episode.setStatus(EpisodeStatus.SCHEDULED);
         episode.setScheduledAt(Instant.now().minusSeconds(60));
         episode.getTenant().setStatus(TenantStatus.SUSPENDED);
         when(episodeService.requireEpisode(10L, 55L)).thenReturn(episode);
 
-        publicationWorkflowService.publishDueScheduled();
+        publicationWorkflowService.publishScheduledEpisode(10L, 55L);
 
         assertThat(episode.getStatus()).isEqualTo(EpisodeStatus.SCHEDULED);
+        verify(episodeRepository, never()).save(any());
+        verify(episodeMediaApi, never()).attachEpisode(any(), any());
+        verify(contentPublishedNotifier, never()).notifyContentPublished(any());
     }
 
     @Test
