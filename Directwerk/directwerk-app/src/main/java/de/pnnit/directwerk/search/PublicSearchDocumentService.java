@@ -80,12 +80,8 @@ public class PublicSearchDocumentService {
         if (lists) kinds.add(SearchKinds.NEWSLETTER_LIST);
         List<SearchDocument> candidates = kinds.isEmpty()
                 ? List.of()
-                : searchDocumentRepository
-                        .findByTenant_IdAndKindInOrderByIdDesc(
-                                tenantId, kinds, PageRequest.of(0, MAX_CORPUS_DOCUMENTS))
-                        .stream()
-                .filter(document -> included(document.getKind(), articles, episodes, products, lists))
-                .toList();
+                : searchDocumentRepository.findByTenant_IdAndKindInOrderByIdDesc(
+                        tenantId, kinds, PageRequest.of(0, MAX_CORPUS_DOCUMENTS));
         Set<Long> publishedEpisodeIds = publishedEpisodeIds(tenantId, candidates);
         List<SearchDocument> visible = candidates.stream()
                 .filter(document -> episodeCatalogAllows(document, publishedEpisodeIds))
@@ -126,21 +122,6 @@ public class PublicSearchDocumentService {
         return publishedEpisodeIds.contains(document.getSourceId());
     }
 
-    private static boolean included(
-            String kind,
-            boolean articles,
-            boolean episodes,
-            boolean products,
-            boolean lists
-    ) {
-        return switch (kind) {
-            case SearchKinds.ARTICLE -> articles;
-            case SearchKinds.EPISODE -> episodes;
-            case SearchKinds.PRODUCT -> products;
-            case SearchKinds.NEWSLETTER_LIST -> lists;
-            default -> false;
-        };
-    }
 
     /**
      * Session is optional. A token for another tenant is treated as a guest so paid bodies
