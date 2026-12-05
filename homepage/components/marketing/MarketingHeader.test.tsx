@@ -1,4 +1,4 @@
-import {cleanup, fireEvent, render, screen} from '@testing-library/react'
+import {cleanup, fireEvent, render, screen, within} from '@testing-library/react'
 import {afterEach, describe, expect, it, vi} from 'vitest'
 
 import {LocaleProvider} from '@/components/i18n/LocaleProvider'
@@ -36,6 +36,9 @@ describe('MarketingHeader', () => {
             screen.getByRole('navigation', {name: 'Hauptnavigation'}),
         ).toBeInTheDocument()
         expect(
+            screen.getByRole('link', {name: 'Platz anfragen'}),
+        ).toHaveAttribute('href', '/de#contact')
+        expect(
             screen.getByRole('link', {name: 'Gespräch vereinbaren'}),
         ).toHaveAttribute('href', '/de#contact')
         expect(
@@ -62,11 +65,16 @@ describe('MarketingHeader', () => {
         ).not.toBeInTheDocument()
 
         fireEvent.click(toggle)
-        expect(
-            screen.getByRole('navigation', {name: 'Mobile Navigation'}),
-        ).toBeInTheDocument()
+        const mobile = screen.getByRole('navigation', {name: 'Mobile Navigation'})
+        expect(mobile).toBeInTheDocument()
         expect(
             screen.getByRole('button', {name: 'Menü schließen'}),
         ).toBeInTheDocument()
+        expect(
+            within(mobile).getByRole('link', {name: /Plattform/}),
+        ).toHaveAttribute('href', '/de#features')
+        expect(
+            within(mobile).getByText('Gespräch vereinbaren').closest('a'),
+        ).toHaveAttribute('href', '/de#contact')
     })
 })

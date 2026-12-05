@@ -6,7 +6,7 @@ describe('pathname helpers', () => {
     it('prefixes locale paths', () => {
         expect(hrefFor('de', '/')).toBe('/de')
         expect(hrefFor('en', '/developers')).toBe('/en/developers')
-        expect(hrefFor('de', '/#contact')).toBe('/de/#contact')
+        expect(hrefFor('de', '/#contact')).toBe('/de#contact')
         expect(hrefFor('en', 'https://docs.directwerk.org')).toBe(
             'https://docs.directwerk.org',
         )

@@ -380,6 +380,7 @@ export default function MarketingHeader(): React.JSX.Element {
                             </div>
                             <Button
                                 className="w-full"
+                                nativeButton={false}
                                 onClick={() => {
                                     setOpen(false)
                                 }}
