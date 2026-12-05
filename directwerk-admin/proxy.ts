@@ -38,7 +38,12 @@ export function proxy(request: NextRequest) {
         const loginUrl = request.nextUrl.clone()
         loginUrl.pathname = '/login'
         loginUrl.searchParams.set('next', pathname)
-        return NextResponse.redirect(loginUrl)
+        const response = NextResponse.redirect(loginUrl)
+        // The redirect is selected by the refresh cookie, so cache keys must include it and
+        // shared caches must not store the response (#1404 review).
+        response.headers.set('Vary', 'Cookie')
+        response.headers.set('Cache-Control', 'private, no-store')
+        return response
     }
 
     const nonce = Buffer.from(crypto.randomUUID()).toString('base64')

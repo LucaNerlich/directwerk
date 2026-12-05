@@ -44,7 +44,12 @@ export function proxy(request: NextRequest) {
     const url = request.nextUrl.clone()
     url.pathname =
         pathname === '/' ? `/${locale}` : `/${locale}${pathname}`
-    return NextResponse.redirect(url)
+    const response = NextResponse.redirect(url)
+    // The target depends on Accept-Language and the NEXT_LOCALE cookie; without Vary and
+    // no-store a shared cache can pin one locale's redirect for every visitor (#1404).
+    response.headers.set('Vary', 'Accept-Language, Cookie')
+    response.headers.set('Cache-Control', 'private, no-store')
+    return response
 }
 
 // Inline literal: Next.js must statically parse `config` at build time, so it
