@@ -21,7 +21,8 @@ import {useDictionary} from '@/components/i18n/LocaleProvider'
 export type BulkEditOperation =
     | {kind: 'formats', formatIds: number[]}
     | {kind: 'categories', categoryIds: number[]}
-    | {kind: 'accessPolicy', accessPolicy: AccessPolicy, requiredLevelSortOrder: number | null}
+    | {kind: 'accessPolicy', accessPolicy: 'FREE', requiredLevelSortOrder: null}
+    | {kind: 'accessPolicy', accessPolicy: 'PAID', requiredLevelSortOrder: number}
 
 type BulkEditKind = BulkEditOperation['kind']
 
@@ -122,12 +123,22 @@ export default function BulkEditDialog({
         } else if (kind === 'categories' && selectedCategoryIds.length > 0) {
             onApply({categoryIds: selectedCategoryIds, kind: 'categories'})
         } else if (kind === 'accessPolicy') {
-            onApply({
-                accessPolicy,
-                kind: 'accessPolicy',
-                requiredLevelSortOrder:
-                    accessPolicy === 'PAID' ? levelSortOrder : null,
-            })
+            if (accessPolicy === 'PAID') {
+                if (levelSortOrder === null) {
+                    return
+                }
+                onApply({
+                    accessPolicy: 'PAID',
+                    kind: 'accessPolicy',
+                    requiredLevelSortOrder: levelSortOrder,
+                })
+            } else {
+                onApply({
+                    accessPolicy: 'FREE',
+                    kind: 'accessPolicy',
+                    requiredLevelSortOrder: null,
+                })
+            }
         }
     }
 

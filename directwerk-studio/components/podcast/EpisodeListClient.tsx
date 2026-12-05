@@ -238,7 +238,13 @@ export default function EpisodeListClient() {
                         if (operation.kind === 'categories') {
                             return replaceEpisodeCategories(id, operation.categoryIds)
                         }
-                        return updateEpisode(id, {accessPolicy: operation.accessPolicy})
+                        return updateEpisode(id, {
+                            accessPolicy: operation.accessPolicy,
+                            requiredLevelSortOrder:
+                                operation.accessPolicy === 'PAID'
+                                    ? operation.requiredLevelSortOrder
+                                    : 0,
+                        })
                     }
                     await runBulkEdit(
                         eligible,
