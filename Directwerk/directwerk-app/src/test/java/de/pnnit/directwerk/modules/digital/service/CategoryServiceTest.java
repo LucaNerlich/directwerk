@@ -7,9 +7,11 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import de.pnnit.directwerk.modules.content.ArticleRssSnapshotStaleEvent;
 import de.pnnit.directwerk.modules.core.entity.Tenant;
 import de.pnnit.directwerk.modules.core.exception.ConflictException;
 import de.pnnit.directwerk.modules.core.repository.TenantRepository;
@@ -24,6 +26,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 
 @ExtendWith(MockitoExtension.class)
 class CategoryServiceTest {
@@ -37,13 +40,51 @@ class CategoryServiceTest {
     @Mock
     private EntityManager entityManager;
 
+    @Mock
+    private ApplicationEventPublisher eventPublisher;
+
     private CategoryService service;
 
     @BeforeEach
     void setUp() {
-        service = new CategoryService(categoryRepository, tenantRepository, entityManager);
+        service = new CategoryService(categoryRepository, tenantRepository, entityManager, eventPublisher);
         lenient().when(categoryRepository.save(any(Category.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
+    }
+
+    @Test
+    void changingTheActiveFlagRequestsAFeedRefresh() {
+        Category category = categoryWithId(5L);
+        category.setActive(true);
+        when(categoryRepository.findByIdAndTenantId(5L, 10L)).thenReturn(java.util.Optional.of(category));
+
+        service.updateCategory(10L, 5L, null, null, null, null, false);
+
+        verify(eventPublisher).publishEvent(
+                new ArticleRssSnapshotStaleEvent(10L));
+    }
+
+    @Test
+    void nameOnlyUpdateDoesNotRequestAFeedRefresh() {
+        Category category = categoryWithId(5L);
+        category.setActive(true);
+        when(categoryRepository.findByIdAndTenantId(5L, 10L)).thenReturn(java.util.Optional.of(category));
+
+        service.updateCategory(10L, 5L, null, "New name", null, null, null);
+
+        verifyNoInteractions(eventPublisher);
+    }
+
+    @Test
+    void reactivatingACategoryRequestsAFeedRefresh() {
+        Category category = categoryWithId(5L);
+        category.setActive(false);
+        when(categoryRepository.findByIdAndTenantId(5L, 10L)).thenReturn(java.util.Optional.of(category));
+
+        service.updateCategory(10L, 5L, null, null, null, null, true);
+
+        verify(eventPublisher).publishEvent(
+                new ArticleRssSnapshotStaleEvent(10L));
     }
 
     @Test
