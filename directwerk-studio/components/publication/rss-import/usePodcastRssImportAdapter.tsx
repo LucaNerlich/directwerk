@@ -79,10 +79,11 @@ const ORPHAN_DELETE_TIMEOUT_MS = 5_000
 
 /**
  * Deletes assets this wizard streamed for an episode that was not created here.
- * Best-effort and bounded: the wizard must not stall on two DELETEs, and the API refuses
- * assets that are already attached, so a reused READY asset is protected by its in-use
- * guard. Cleanup also runs when another import won the episode, so the idempotent path
- * does not leak a full audio file (#1411).
+ * Best-effort and bounded so the wizard never stalls on two DELETEs. The API refuses assets
+ * already attached to content, but a reused READY asset that another tab has not attached yet
+ * is not protected: the server's reused flag is not exposed to this client (#1411 review).
+ * Cleanup also runs when another import won the episode, so the idempotent path does not leak
+ * a full audio file (#1411).
  */
 async function deleteOrphanedAssets(
     ...ids: Array<number | undefined>
@@ -92,14 +93,21 @@ async function deleteOrphanedAssets(
         return
     }
     await Promise.allSettled(
-        orphaned.map((id) =>
-            Promise.race([
-                deleteMedia(id),
-                new Promise<void>((resolve) =>
-                    setTimeout(resolve, ORPHAN_DELETE_TIMEOUT_MS),
-                ),
-            ]),
-        ),
+        orphaned.map(async (id) => {
+            let timer: ReturnType<typeof setTimeout> | undefined
+            try {
+                await Promise.race([
+                    deleteMedia(id),
+                    new Promise<void>((resolve) => {
+                        timer = setTimeout(resolve, ORPHAN_DELETE_TIMEOUT_MS)
+                    }),
+                ])
+            } finally {
+                if (timer !== undefined) {
+                    clearTimeout(timer)
+                }
+            }
+        }),
     )
 }
 
