@@ -49,7 +49,6 @@ export function usePublicationEditorWorkflow<T extends {
 }): PublicationEditorWorkflowState<T> {
     const [isSaving, setIsSaving] = useState(false)
     const [isAutosaving, setIsAutosaving] = useState(false)
-    const autosaveInFlightRef = useRef<Promise<unknown> | null>(null)
     const [errorMessage, setErrorMessage] = useState<string | null>(null)
     const [saveHint, setSaveHint] = useState<string | null>(null)
     const [isDirty, setIsDirty] = useState(false)
@@ -75,6 +74,9 @@ export function usePublicationEditorWorkflow<T extends {
     }, [publicationId, isEditablePublication])
 
     const dirtyRevisionRef = useRef(0)
+    // One in-flight write at a time, regardless of who started it.
+    const writeInFlightRef = useRef<Promise<T | null> | null>(null)
+    const writeAuthFailedRef = useRef(false)
 
     const markDirty = useCallback(() => {
         if (!isEditablePublication()) {
@@ -114,20 +116,41 @@ export function usePublicationEditorWorkflow<T extends {
             if (options?.autosave === true) {
                 setIsAutosaving(true)
             }
-            if (autosaveInFlightRef.current !== null) {
-                // No write may overlap an autosave PUT that is still in flight: the older body
-                // can land last and overwrite newer text, whether the overlap comes from a
-                // workflow action or from the user pressing Save.
-                await autosaveInFlightRef.current.catch(() => null)
+            if (writeInFlightRef.current !== null) {
+                // No write may overlap one that is still in flight: the older body can land last
+                // and overwrite newer text, whether the overlap comes from two manual saves, a
+                // workflow action, or the autosave (#1388 review).
+                await writeInFlightRef.current.catch(() => null)
+                if (writeAuthFailedRef.current) {
+                    // The write we waited for already hit an auth failure; do not send a second
+                    // doomed request (#1388).
+                    if (userInitiated) {
+                        setIsSaving(false)
+                    }
+                    if (options?.autosave === true) {
+                        setIsAutosaving(false)
+                    }
+                    return null
+                }
+                // The waiter may have outlived the previous request's busy cleanup.
+                if (userInitiated) {
+                    setIsSaving(true)
+                }
+                if (options?.autosave === true) {
+                    setIsAutosaving(true)
+                }
             }
             setErrorMessage(null)
             const revisionAtStart = dirtyRevisionRef.current
 
+            let pending: Promise<T | null> | null = null
             try {
-                const pending = saveImpl(options)
-                if (options?.autosave === true) {
-                    autosaveInFlightRef.current = pending
+                pending = saveImpl(options)
+                if (pending === null) {
+                    return publicationRef.current
                 }
+                writeInFlightRef.current = pending
+                writeAuthFailedRef.current = false
                 const result = await pending
                 if (result !== null) {
                     // #557: only clear the dirty flag when nothing was typed while the request was
@@ -146,6 +169,7 @@ export function usePublicationEditorWorkflow<T extends {
                 return result
             } catch (error) {
                 if (authRedirect(error)) {
+                    writeAuthFailedRef.current = true
                     return null
                 }
                 setErrorMessage(
@@ -158,7 +182,9 @@ export function usePublicationEditorWorkflow<T extends {
                 }
                 if (options?.autosave === true) {
                     setIsAutosaving(false)
-                    autosaveInFlightRef.current = null
+                }
+                if (writeInFlightRef.current === pending) {
+                    writeInFlightRef.current = null
                 }
             }
         },
