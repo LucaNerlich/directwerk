@@ -12,7 +12,6 @@ import {
 
 import type {
     LevelSummary,
-    PublicArticle,
     PublicCategory,
     PublicEpisode,
     PublicFormat,
@@ -22,6 +21,7 @@ import type {
 } from '@directwerk/api/types'
 import {collectAllPages} from '@/lib/catalog/paging'
 import {createWebCatalogParsers} from '@/lib/publicContent/catalogParsers'
+import {projectArticleListRow, type PublicArticleListItem} from '@/lib/publicContent/articleListProjection'
 import {envelopeResult, jsonRequest} from './transport'
 
 const publicParsers = createWebCatalogParsers()
@@ -29,13 +29,12 @@ const parsePublicArticleListEnvelope = publicParsers.parsePublicArticleListEnvel
 const parsePublicSeriesListEnvelope = publicParsers.parsePublicSeriesListEnvelope
 const parsePublicEpisodeListEnvelope = publicParsers.parsePublicEpisodeListEnvelope
 
-export async function listPublicArticles(
-): Promise<PublicArticle[]> {
+export async function listPublicArticles(): Promise<PublicArticleListItem[]> {
     return envelopeResult(
         parsePublicArticleListEnvelope,
         await jsonRequest('/api/proxy/public/articles'),
         'The server returned an invalid article list.',
-    ).data
+    ).data.map(projectArticleListRow)
 }
 
 const CATALOG_PAGE_SIZE = 200

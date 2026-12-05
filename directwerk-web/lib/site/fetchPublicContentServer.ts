@@ -4,7 +4,9 @@ import {cache} from 'react'
 
 import {directwerkFetch} from '@/lib/server/api'
 import {extractApiErrorCode} from '@directwerk/api/envelope'
+import {createWebCatalogParsers} from '@/lib/publicContent/catalogParsers'
 import {createWebPublicParsers} from '@/lib/publicContent/parsers'
+import {projectArticleListRow, type PublicArticleListItem} from '@/lib/publicContent/articleListProjection'
 import {
     parsePublicNewsletterListEnvelope,
     parsePublicNewsletterListListEnvelope,
@@ -25,10 +27,11 @@ import {
 
 const {
     parsePublicArticleEnvelope,
-    parsePublicArticleListEnvelope,
     parsePublicEpisodeEnvelope,
     parsePublicEpisodeListEnvelope,
 } = createWebPublicParsers()
+
+const listArticleParsers = createWebCatalogParsers()
 
 /** The public list endpoints are paged; pages are fetched until a short one arrives. */
 const PUBLIC_LIST_PAGE_SIZE = 200
@@ -74,8 +77,8 @@ export async function fetchPublicEpisodesServer(
     }
 }
 
-async function loadPublicArticleList(host: string): Promise<PublicArticle[]> {
-    const articles: PublicArticle[] = []
+async function loadPublicArticleList(host: string): Promise<PublicArticleListItem[]> {
+    const articles: PublicArticleListItem[] = []
     for (let offset = 0; ; offset += PUBLIC_LIST_PAGE_SIZE) {
         const response = await directwerkFetch({
             path: '/api/v1/public/articles',
@@ -86,16 +89,13 @@ async function loadPublicArticleList(host: string): Promise<PublicArticle[]> {
         if (!response.ok) {
             throw new Error(`public articles request failed (HTTP ${response.status})`)
         }
-        const parsed = parsePublicArticleListEnvelope(await response.json())
+        // Identity sanitizer: list rows drop the body below, so sanitizing it first is wasted
+        // work on every page (#1415 review).
+        const parsed = listArticleParsers.parsePublicArticleListEnvelope(await response.json())
         if (parsed === null) {
             throw new Error(`public articles response invalid for host ${host}`)
         }
-        // The list UI only needs the null-vs-present entitlement signal and the excerpt; the
-        // full body HTML of every free article would otherwise ship in the RSC payload (#1415).
-        articles.push(...parsed.data.map((article) => ({
-            ...article,
-            body: article.body === null ? null : '',
-        })))
+        articles.push(...parsed.data.map(projectArticleListRow))
         if (parsed.data.length < PUBLIC_LIST_PAGE_SIZE) {
             return articles
         }
@@ -108,7 +108,7 @@ async function loadPublicArticleList(host: string): Promise<PublicArticle[]> {
  */
 export async function fetchPublicArticlesServer(
     host: string,
-): Promise<PublicArticle[] | null> {
+): Promise<PublicArticleListItem[] | null> {
     try {
         return await cachePublicBffByHost('articles', host, () =>
             loadPublicArticleList(host),

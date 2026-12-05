@@ -28,7 +28,7 @@ import {
     toggleId,
 } from '@/lib/catalog/catalogBrowse'
 import {useSubscriberAuth} from '@/lib/auth/useSubscriberAuth'
-import type {PublicArticle} from '@directwerk/api/types'
+import type {PublicArticleListItem} from '@/lib/publicContent/articleListProjection'
 import {getWebClientTenantHost} from '@/lib/tenant/clientHost'
 import {webPublicArticleFeedUrl} from '@/lib/feeds/webPublicFeedUrl'
 import {formatPublishedAt} from '@/lib/format/dateTime'
@@ -42,13 +42,13 @@ const PAGE_SIZE = 20
 export default function ArticlesClient({
     initialArticles,
 }: {
-    initialArticles: PublicArticle[] | null
+    initialArticles: PublicArticleListItem[] | null
 }): React.JSX.Element {
     const lang = useLocale()
     const {catalog, common, format, nav} = useDictionary()
     const tenantHost = getWebClientTenantHost()
     const {isAuthenticated} = useSubscriberAuth()
-    const {siteConfig, items: articles, errorMessage, isLoading} = usePublicCatalog({
+    const {siteConfig, items: articles, errorMessage, isLoading} = usePublicCatalog<PublicArticleListItem>({
         tenantHost,
         isAuthenticated,
         authRequiredMessage: catalog.articleAuthRequired,
@@ -213,7 +213,7 @@ export default function ArticlesClient({
                                             policy={featured.accessPolicy}
                                             isEntitled={
                                                 featured.accessPolicy === 'PAID'
-                                                    ? featured.body !== null
+                                                    ? featured.bodyUnlocked
                                                     : undefined
                                             }
                                         />
@@ -234,7 +234,7 @@ export default function ArticlesClient({
                             }
                         >
                             <div className="flex flex-wrap gap-2">
-                                {featured.body !== null ? (
+                                {featured.bodyUnlocked ? (
                                     <Button
                                         nativeButton={false}
                                         render={
@@ -269,7 +269,7 @@ export default function ArticlesClient({
                                           )
                                           const isLocked =
                                               article.accessPolicy === 'PAID' &&
-                                              article.body === null
+                                              !article.bodyUnlocked
                                           return (
                                               <CatalogRow
                                                   key={`${group.key}-${article.id}`}
@@ -301,7 +301,7 @@ export default function ArticlesClient({
                                                   ]}
                                                   excerpt={article.excerpt}
                                                   action={
-                                                      article.body !== null ? (
+                                                      article.bodyUnlocked ? (
                                                           <Button
                                                               nativeButton={false}
                                                               render={<Link href={href} />}

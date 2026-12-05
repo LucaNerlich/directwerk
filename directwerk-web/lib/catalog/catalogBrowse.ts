@@ -75,10 +75,10 @@ function matchesAnyTag(
  * Filter + Fuse search for public articles.
  * Taxonomy filter runs before fuzzy search so chips narrow the Fuse corpus.
  */
-export function browseArticles(
-    items: readonly PublicArticle[],
+export function browseArticles<T extends Omit<PublicArticle, 'body'>>(
+    items: readonly T[],
     options: ArticleBrowseOptions,
-): PublicArticle[] {
+): T[] {
     const tagged = items.filter((item) => matchesAnyTag(item.categories, options.categoryIds))
     return fuzzyFilter(tagged, options.query, {
         keys: [
