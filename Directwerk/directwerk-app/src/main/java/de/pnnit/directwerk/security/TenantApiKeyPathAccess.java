@@ -56,10 +56,6 @@ public final class TenantApiKeyPathAccess {
         return false;
     }
 
-    public static boolean isMethodAllowed(String method, Set<String> scopes) {
-        return isMethodAllowed(method, null, scopes);
-    }
-
     /**
      * Method gate for opaque keys. Hosted Streamable HTTP speaks JSON-RPC over
      * {@code POST /mcp}; read keys must reach initialize / tools/list / read tools.
@@ -84,9 +80,5 @@ public final class TenantApiKeyPathAccess {
 
     private static boolean isMcpProtocolPath(String path) {
         return path != null && (path.equals("/mcp") || path.startsWith("/mcp/"));
-    }
-
-    static List<String> allowedBases() {
-        return ALLOWED_BASES;
     }
 }

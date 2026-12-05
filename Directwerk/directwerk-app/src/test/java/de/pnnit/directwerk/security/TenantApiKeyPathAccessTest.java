@@ -51,11 +51,20 @@ class TenantApiKeyPathAccessTest {
     }
 
     @Test
+    void exposesExactlyOneIsMethodAllowedOverload() {
+        long overloads = java.util.Arrays.stream(TenantApiKeyPathAccess.class.getDeclaredMethods())
+                .filter(method -> method.getName().equals("isMethodAllowed"))
+                .count();
+
+        assertThat(overloads).isEqualTo(1);
+    }
+
+    @Test
     void readScopeAllowsGetOnly() {
         Set<String> read = Set.of(TenantApiKeyScopes.CONTENT_READ);
-        assertThat(TenantApiKeyPathAccess.isMethodAllowed("GET", read)).isTrue();
-        assertThat(TenantApiKeyPathAccess.isMethodAllowed("POST", read)).isFalse();
-        assertThat(TenantApiKeyPathAccess.isMethodAllowed("DELETE", read)).isFalse();
+        assertThat(TenantApiKeyPathAccess.isMethodAllowed("GET", "/api/v1/articles", read)).isTrue();
+        assertThat(TenantApiKeyPathAccess.isMethodAllowed("POST", "/api/v1/articles", read)).isFalse();
+        assertThat(TenantApiKeyPathAccess.isMethodAllowed("DELETE", "/api/v1/articles", read)).isFalse();
     }
 
     @Test
@@ -72,10 +81,10 @@ class TenantApiKeyPathAccessTest {
     @Test
     void writeScopeAllowsMutations() {
         Set<String> write = Set.of(TenantApiKeyScopes.CONTENT_WRITE);
-        assertThat(TenantApiKeyPathAccess.isMethodAllowed("GET", write)).isTrue();
-        assertThat(TenantApiKeyPathAccess.isMethodAllowed("POST", write)).isTrue();
-        assertThat(TenantApiKeyPathAccess.isMethodAllowed("PUT", write)).isTrue();
-        assertThat(TenantApiKeyPathAccess.isMethodAllowed("DELETE", write)).isTrue();
+        assertThat(TenantApiKeyPathAccess.isMethodAllowed("GET", "/api/v1/articles", write)).isTrue();
+        assertThat(TenantApiKeyPathAccess.isMethodAllowed("POST", "/api/v1/articles", write)).isTrue();
+        assertThat(TenantApiKeyPathAccess.isMethodAllowed("PUT", "/api/v1/articles", write)).isTrue();
+        assertThat(TenantApiKeyPathAccess.isMethodAllowed("DELETE", "/api/v1/articles", write)).isTrue();
         assertThat(TenantApiKeyPathAccess.isMethodAllowed("POST", "/mcp", write)).isTrue();
     }
 }
