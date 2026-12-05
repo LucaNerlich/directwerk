@@ -386,6 +386,42 @@ describe('MediaLibraryClient', () => {
         )
     })
 
+    it('reports a failed post-upload refresh without retrying the upload', async () => {
+        vi.mocked(listMedia)
+            .mockResolvedValueOnce([])
+            .mockRejectedValueOnce(new Error('Netzwerkfehler'))
+        vi.mocked(uploadMediaFile).mockResolvedValue({
+            ...coverAsset,
+            id: 8,
+            assetType: 'AUDIO',
+            mimeType: 'audio/mpeg',
+            originalFilename: 'folge.mp3',
+            sizeBytes: 1024,
+            cdnUrl: null,
+        })
+
+        renderWithLocale(<MediaLibraryClient />)
+
+        await waitFor(() =>
+            expect(screen.getByText('Noch keine Medien')).toBeInTheDocument(),
+        )
+        const dropzone = screen.getByText('Datei hierher ziehen').parentElement
+        const file = new File(['audio'], 'folge.mp3', {type: 'audio/mpeg'})
+        fireEvent.drop(dropzone as HTMLElement, {
+            dataTransfer: {files: [file]},
+        })
+
+        await waitFor(() =>
+            expect(screen.getByRole('status')).toHaveTextContent(
+                'Hochgeladen: folge.mp3 – Liste konnte nicht aktualisiert werden.',
+            ),
+        )
+        expect(uploadMediaFile).toHaveBeenCalledTimes(1)
+        expect(
+            screen.queryByRole('button', {name: 'Upload erneut versuchen'}),
+        ).not.toBeInTheDocument()
+    })
+
     it('retries loading the library after a load error', async () => {
         vi.mocked(listMedia)
             .mockRejectedValueOnce(new Error('Netzwerkfehler'))
