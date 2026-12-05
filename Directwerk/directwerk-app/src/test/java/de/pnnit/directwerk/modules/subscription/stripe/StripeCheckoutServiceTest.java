@@ -178,6 +178,66 @@ class StripeCheckoutServiceTest {
     }
 
     @Test
+    void closesAnExpiredStripeRowBeforeAllowingCheckout() {
+        when(stripeOperations.isConfigured()).thenReturn(true);
+        SubscriptionProduct product = pricedProduct(true, 500, "price_123");
+        when(subscriptionProductService.requireProductBySlug(TENANT_ID, "premium")).thenReturn(product);
+        Subscription expired = new Subscription();
+        expired.setStatus(SubscriptionStatus.ACTIVE);
+        expired.setSource(de.pnnit.directwerk.modules.subscription.entity.SubscriptionSource.STRIPE);
+        expired.setExternalSubscriptionId("sub_old");
+        expired.setEndsAt(java.time.Instant.now().minusSeconds(60));
+        when(subscriptionRepository.findByTenantIdAndUserIdAndProductId(TENANT_ID, USER_ID, product.getId()))
+                .thenReturn(java.util.Optional.of(expired));
+        when(subscriptionRepository.findByTenantIdAndUserIdAndProductIdForUpdate(
+                TENANT_ID, USER_ID, product.getId())).thenReturn(java.util.Optional.of(expired));
+        TenantStripeAccount account = org.mockito.Mockito.mock(TenantStripeAccount.class);
+        when(account.getStripeAccountId()).thenReturn("acct_123");
+        when(stripeConnectService.requireChargeableAccount(TENANT_ID)).thenReturn(account);
+        when(stripeOperations.retrieveSubscriptionStatus("acct_123", "sub_old")).thenReturn("canceled");
+        StripeCustomer existingCustomer = org.mockito.Mockito.mock(StripeCustomer.class);
+        when(existingCustomer.getStripeCustomerId()).thenReturn("cus_existing");
+        when(stripeCustomerRepository.findByTenantIdAndUserId(TENANT_ID, USER_ID))
+                .thenReturn(java.util.Optional.of(existingCustomer));
+        when(redirectUrlValidator.defaultPublicUrl(TENANT_ID, "/checkout/success"))
+                .thenReturn("https://podcast.example.com/checkout/success");
+        when(redirectUrlValidator.defaultPublicUrl(TENANT_ID, "/checkout/cancel"))
+                .thenReturn("https://podcast.example.com/checkout/cancel");
+        when(stripeOperations.createCheckoutSession(any())).thenReturn(
+                new StripeOperations.CheckoutSessionResult("cs_123", "https://checkout.stripe.test/cs_123"));
+
+        assertThat(service.createCheckoutSession(TENANT_ID, USER_ID, "premium", null, null))
+                .isEqualTo("https://checkout.stripe.test/cs_123");
+        assertThat(expired.getStatus()).isEqualTo(SubscriptionStatus.CANCELED);
+    }
+
+    @Test
+    void keepsBlockingCheckoutWhenTheExpiredStripeSubscriptionIsStillLive() {
+        when(stripeOperations.isConfigured()).thenReturn(true);
+        SubscriptionProduct product = pricedProduct(true, 500, "price_123");
+        when(subscriptionProductService.requireProductBySlug(TENANT_ID, "premium")).thenReturn(product);
+        Subscription expired = new Subscription();
+        expired.setStatus(SubscriptionStatus.ACTIVE);
+        expired.setSource(de.pnnit.directwerk.modules.subscription.entity.SubscriptionSource.STRIPE);
+        expired.setExternalSubscriptionId("sub_old");
+        expired.setEndsAt(java.time.Instant.now().minusSeconds(60));
+        when(subscriptionRepository.findByTenantIdAndUserIdAndProductId(TENANT_ID, USER_ID, product.getId()))
+                .thenReturn(java.util.Optional.of(expired));
+        when(subscriptionRepository.findByTenantIdAndUserIdAndProductIdForUpdate(
+                TENANT_ID, USER_ID, product.getId())).thenReturn(java.util.Optional.of(expired));
+        TenantStripeAccount account = org.mockito.Mockito.mock(TenantStripeAccount.class);
+        when(account.getStripeAccountId()).thenReturn("acct_123");
+        when(stripeConnectService.requireChargeableAccount(TENANT_ID)).thenReturn(account);
+        when(stripeOperations.retrieveSubscriptionStatus("acct_123", "sub_old")).thenReturn("active");
+
+        assertThatThrownBy(() -> service.createCheckoutSession(TENANT_ID, USER_ID, "premium", null, null))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("active subscription");
+
+        verify(stripeOperations, never()).createCheckoutSession(any());
+    }
+
+    @Test
     void createCheckoutSessionRejectsAnOpenNonActiveStripeSubscription() {
         // #705 review: a PAST_DUE / INCOMPLETE row keeps its Stripe id, so the inbound webhook
         // refuses the rebind — checkout must refuse first instead of charging into a void.
