@@ -159,7 +159,11 @@ public class QueueRepository {
                 metadata == null ? null : metadata.toString()).stream().findFirst();
     }
 
-    /** {@code exhausted} fails leases that expired after their last allowed attempt; {@code candidates} then claims from what's left, skipping rows locked by a concurrent claim. */
+    /**
+     * {@code exhausted} fails leases that expired for a full lease after their last allowed
+     * attempt, giving a live owner time to renew; {@code candidates} then claims from what's
+     * left, skipping rows locked by a concurrent claim.
+     */
     public List<QueueJob> claim(String queue, String worker, int limit, Duration lease) {
         return jdbcTemplate.query("""
                 WITH exhausted AS (
@@ -171,7 +175,7 @@ public class QueueRepository {
                         updated_at = clock_timestamp()
                     WHERE queue_name = ?
                       AND status = 'PROCESSING'
-                      AND locked_until <= clock_timestamp()
+                      AND locked_until <= clock_timestamp() - (? * interval '1 millisecond')
                       AND attempts >= max_attempts
                     RETURNING id
                 ),
@@ -200,7 +204,7 @@ public class QueueRepository {
                           j.available_at, j.attempts, j.max_attempts, j.locked_by, j.locked_until,
                           j.last_error, j.tenant_id, j.correlation_id, j.metadata::text,
                           j.created_at, j.updated_at
-                """, this::mapJob, queue, queue, limit, worker, lease.toMillis()).stream()
+                """, this::mapJob, queue, lease.toMillis(), queue, limit, worker, lease.toMillis()).stream()
                 .sorted(Comparator.comparingInt(QueueJob::priority).reversed()
                         .thenComparing(QueueJob::availableAt)
                         .thenComparing(QueueJob::id))
@@ -213,19 +217,22 @@ public class QueueRepository {
                 SET status = 'COMPLETED', locked_by = NULL, locked_until = NULL,
                     updated_at = clock_timestamp()
                 WHERE id = ? AND status = 'PROCESSING' AND locked_by = ?
-                  AND locked_until > clock_timestamp()
                 RETURNING %s
                 """.formatted(COLUMNS), this::mapJob, id, worker).stream().findFirst();
     }
 
-    /** New expiry is computed from now, not the old expiry, so a heartbeat issued just before expiry still rescues the job. */
+    /**
+     * Extends the lease of a job this worker still owns. Expiry alone is not ownership loss: the
+     * batch is claimed up front and processed serially, so a tail job can outlive its deadline
+     * while nobody else has claimed it. A concurrent re-claim changes {@code locked_by}
+     * atomically, which is the real ownership check (#1391).
+     */
     public Optional<QueueJob> renew(UUID id, String worker, Duration extension) {
         return jdbcTemplate.query("""
                 UPDATE jobs
                 SET locked_until = clock_timestamp() + (? * interval '1 millisecond'),
                     updated_at = clock_timestamp()
                 WHERE id = ? AND status = 'PROCESSING' AND locked_by = ?
-                  AND locked_until > clock_timestamp()
                 RETURNING %s
                 """.formatted(COLUMNS), this::mapJob, extension.toMillis(), id, worker)
                 .stream().findFirst();
@@ -255,7 +262,6 @@ public class QueueRepository {
                     last_error = ?,
                     updated_at = clock_timestamp()
                 WHERE j.id = ? AND j.status = 'PROCESSING' AND j.locked_by = ?
-                  AND j.locked_until > clock_timestamp()
                 RETURNING %s
                 """.formatted(COLUMNS), this::mapJob,
                 retryDelay.toMillis(), error, id, worker).stream().findFirst();

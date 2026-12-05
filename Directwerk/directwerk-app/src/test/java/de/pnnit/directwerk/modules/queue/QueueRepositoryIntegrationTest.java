@@ -63,6 +63,59 @@ class QueueRepositoryIntegrationTest {
     }
 
     @Test
+    void renewSucceedsForTheOwningWorkerAfterTheLeaseExpired() {
+        // Issue #1391: the batch is claimed up front and processed serially, so a tail job's
+        // lease can lapse while this worker still owns it. Expiry is not ownership loss.
+        enqueue("mail", 0, Instant.now());
+        List<QueueJob> claimed = queueRepository.claim("mail", "worker-1", 1, Duration.ofSeconds(60));
+        assertThat(claimed).hasSize(1);
+        UUID id = claimed.getFirst().id();
+        jdbcTemplate.update("UPDATE jobs SET locked_until = now() - interval '1 second' WHERE id = ?", id);
+
+        assertThat(queueRepository.renew(id, "worker-1", Duration.ofSeconds(60))).isPresent();
+        assertThat(queueRepository.renew(id, "worker-2", Duration.ofSeconds(60))).isEmpty();
+    }
+
+    @Test
+    void exhaustionWaitsOneLeaseOfGraceForALiveOwner() {
+        // #1391: a max-attempt job whose lease just lapsed may still be renewed by its owner.
+        // Another instance's claim must not FAIL it before that grace period ends.
+        enqueue("mail", 0, Instant.now(), 1);
+        List<QueueJob> claimed = queueRepository.claim("mail", "worker-1", 1, Duration.ofSeconds(60));
+        assertThat(claimed).hasSize(1);
+        UUID id = claimed.getFirst().id();
+        jdbcTemplate.update("UPDATE jobs SET locked_until = now() - interval '10 seconds' WHERE id = ?", id);
+
+        queueRepository.claim("mail", "worker-2", 1, Duration.ofSeconds(60));
+        assertThat(jdbcTemplate.queryForObject(
+                "SELECT status FROM jobs WHERE id = ?", String.class, id)).isEqualTo("PROCESSING");
+
+        jdbcTemplate.update("UPDATE jobs SET locked_until = now() - interval '70 seconds' WHERE id = ?", id);
+        queueRepository.claim("mail", "worker-2", 1, Duration.ofSeconds(60));
+        assertThat(jdbcTemplate.queryForObject(
+                "SELECT status FROM jobs WHERE id = ?", String.class, id)).isEqualTo("FAILED");
+    }
+
+    @Test
+    void completeAndFailStillWorkForTheOwnerAfterTheLeaseExpired() {
+        // #1391 review: the same ownership rule must hold at the finish line. A heartbeat that
+        // could not extend during a DB blip leaves the owner with a lapsed lease; the handler
+        // still ran and must be able to record its outcome.
+        enqueue("mail", 0, Instant.now());
+        enqueue("mail", 0, Instant.now());
+        List<QueueJob> claimed = queueRepository.claim("mail", "worker-1", 2, Duration.ofSeconds(60));
+        assertThat(claimed).hasSize(2);
+        UUID completeId = claimed.get(0).id();
+        UUID failId = claimed.get(1).id();
+        jdbcTemplate.update("UPDATE jobs SET locked_until = now() - interval '1 second' WHERE id IN (?, ?)",
+                completeId, failId);
+
+        assertThat(queueRepository.complete(completeId, "worker-1")).isPresent();
+        assertThat(queueRepository.complete(completeId, "worker-2")).isEmpty();
+        assertThat(queueRepository.fail(failId, "worker-1", "boom", Duration.ofSeconds(1))).isPresent();
+    }
+
+    @Test
     void claimOrdersByPriorityThenAvailability() {
         enqueue("mail", 1, Instant.now().minusSeconds(10));
         QueueJob high = enqueue("mail", 10, Instant.now().minusSeconds(5));
