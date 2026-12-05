@@ -287,7 +287,7 @@ public class MembershipPermissionService {
             Long tenantId, Long targetUserId, List<OverrideInput> inputs) {
         tenantRepository.requireById(tenantId);
         TenantMembership membership = tenantMembershipRepository
-                .findByTenantIdAndUserId(tenantId, targetUserId)
+                .findByTenantIdAndUserIdForUpdate(tenantId, targetUserId)
                 .orElseThrow(() -> new TenantMembershipNotFoundException(tenantId, targetUserId));
         if (!AuthorizationService.supportsRestrictions(membership.getRoles())) {
             throw new IllegalArgumentException(
