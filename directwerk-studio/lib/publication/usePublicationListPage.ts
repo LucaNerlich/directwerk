@@ -76,13 +76,8 @@ export function usePublicationListPage<T extends {
         () =>
             items
                 .filter((item) => isBulkPublicationStatus(item.status))
-                .filter((item) =>
-                    item.status === 'DRAFT'
-                        ? (isBulkPublishEligible?.(item) ?? true)
-                        : (isBulkUnpublishEligible?.(item) ?? true),
-                )
                 .map((item) => item.id),
-        [isBulkPublishEligible, isBulkUnpublishEligible, items],
+        [items],
     )
 
     const itemsRef = useRef(items)
@@ -210,6 +205,8 @@ export function usePublicationListPage<T extends {
         setStatusMessage: setActionStatusMessage,
         beginActionEpoch,
         isActionEpoch,
+        isPublishEligible: isBulkPublishEligible,
+        isUnpublishEligible: isBulkUnpublishEligible,
     })
 
     useEffect(() => {
