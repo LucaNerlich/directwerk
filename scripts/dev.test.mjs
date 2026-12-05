@@ -29,12 +29,30 @@ test('no launcher still references the deleted example app', () => {
 })
 
 // Issue #1412: a non-recursive update silently skipped workspace packages.
-const updateScript = readFileSync(new URL('../update-nextjs-apps.sh', import.meta.url), 'utf8')
-
 test('dependency updates are recursive and scoped to the selected apps', () => {
-    assert.match(updateScript, /\$PM"? -r /)
-    assert.match(updateScript, /--filter/)
-    assert.doesNotMatch(updateScript, /include-workspace-root/)
+    const binDir = mkdtempSync(path.join(tmpdir(), 'dw-fake-pm-'))
+    const log = path.join(binDir, 'calls.log')
+    const pm = path.join(binDir, 'pnpm')
+    writeFileSync(pm, `#!/usr/bin/env bash\nprintf '%s\\n' "$*" >> '${log}'\n`)
+    chmodSync(pm, 0o755)
+    try {
+        execFileSync('bash', ['update-nextjs-apps.sh', 'homepage'], {
+            cwd: repoRoot,
+            env: {...process.env, PM: pm},
+            encoding: 'utf8',
+            stdio: 'pipe',
+        })
+        const calls = readFileSync(log, 'utf8').trim().split('\n')
+        // The real invocation, not the progress echo, must carry the filter.
+        assert.ok(
+            calls.includes('-r --filter ./homepage update'),
+            `unexpected update call: ${calls.join(' | ')}`,
+        )
+        assert.ok(calls.every((call) => !call.includes('include-workspace-root')))
+        assert.ok(!calls.some((call) => call.includes('directwerk-admin')))
+    } finally {
+        rmSync(binDir, {recursive: true, force: true})
+    }
 })
 
 // Issue #710: the Docker workspace copy lists are hand-maintained and nothing executes them
