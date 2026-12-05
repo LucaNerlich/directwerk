@@ -1,7 +1,10 @@
 import {render} from '@testing-library/react'
 import {afterEach, describe, expect, it, vi} from 'vitest'
 
-import UmamiAnalytics from './umami-analytics'
+import UmamiAnalytics, {TOKEN_PATH_SUFFIXES} from './umami-analytics'
+
+let currentPath = '/'
+vi.mock('next/navigation', () => ({usePathname: () => currentPath}))
 
 vi.mock('next/script', () => ({
     default: ({src, ...rest}: {src: string; [key: string]: unknown}) => (
@@ -11,6 +14,12 @@ vi.mock('next/script', () => ({
 
 afterEach(() => {
     vi.unstubAllEnvs()
+    currentPath = '/'
+    // React 19 hoists script elements into document.head; remove them so one test cannot
+    // satisfy another.
+    document.head
+        .querySelectorAll('script[src^="https://umami-"]')
+        .forEach((node) => node.remove())
 })
 
 function stubUmamiEnv(host: string): void {
@@ -45,6 +54,20 @@ describe('UmamiAnalytics', () => {
         expect(recorder?.getAttribute('data-mask-level')).toBe('strict')
         expect(recorder?.getAttribute('data-sample-rate')).toBe('0.25')
         expect(recorder?.getAttribute('data-max-duration')).toBe('300000')
+    })
+
+    it.each(TOKEN_PATH_SUFFIXES)('renders nothing on a token path %s', (suffix) => {
+        stubUmamiEnv('umami-token.example.com')
+        currentPath = `/de${suffix}`
+
+        render(<UmamiAnalytics />)
+
+        // React hoists scripts to document.head, so inspect the head rather than the fragment.
+        expect(
+            document.querySelector(
+                'script[src^="https://umami-token.example.com/"]',
+            ),
+        ).toBeNull()
     })
 
     it('honours a custom mask level', () => {

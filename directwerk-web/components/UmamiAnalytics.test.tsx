@@ -19,8 +19,14 @@ const analytics = {
 } as Parameters<typeof UmamiAnalytics>[0]['analytics']
 
 describe('UmamiAnalytics', () => {
-    it('is not mounted on pages whose URL carries a one-time token', () => {
-        currentPath = '/de/reset-password'
+    it.each([
+        '/de/reset-password',
+        '/de/accept-invite',
+        '/de/verify-email',
+        '/de/newsletter/confirm',
+        '/de/newsletter/unsubscribe',
+    ])('is not mounted on %s', (path) => {
+        currentPath = path
         const {queryAllByTestId} = render(<UmamiAnalytics analytics={analytics} />)
         expect(queryAllByTestId('umami-script')).toHaveLength(0)
         currentPath = '/de'

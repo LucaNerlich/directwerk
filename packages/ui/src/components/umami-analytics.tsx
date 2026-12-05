@@ -1,4 +1,27 @@
+'use client'
+
+import {usePathname} from 'next/navigation'
 import Script from 'next/script'
+
+/**
+ * Pages whose URL carries a one-time credential. The tracker honours
+ * data-exclude-search, but Umami's session recorder does not, so the recorder must not be
+ * mounted here at all (#1398).
+ */
+export const TOKEN_PATH_SUFFIXES = [
+    '/reset-password',
+    '/accept-invite',
+    '/verify-email',
+    '/newsletter/confirm',
+    '/newsletter/unsubscribe',
+] as const
+
+export function isTokenPath(pathname: string | null): boolean {
+    return (
+        pathname !== null &&
+        TOKEN_PATH_SUFFIXES.some((suffix) => pathname.endsWith(suffix))
+    )
+}
 
 /**
  * Issue #405: accepts https, or http on loopback for local development. Kept local so
@@ -38,6 +61,11 @@ interface UmamiAnalyticsProps {
 export default function UmamiAnalytics({
     maskLevel = process.env.NEXT_PUBLIC_UMAMI_MASK_LEVEL ?? 'strict',
 }: UmamiAnalyticsProps): React.JSX.Element {
+    const pathname = usePathname()
+    if (isTokenPath(pathname)) {
+        // Studio accept-invite lives in the URL, so a pageview or replay would leak the token.
+        return <></>
+    }
     const websiteId = process.env.NEXT_PUBLIC_UMAMI_WEBSITE_ID
     const umamiUrl = process.env.NEXT_PUBLIC_UMAMI_URL
     const sampleRate = process.env.NEXT_PUBLIC_UMAMI_SAMPLE_RATE ?? '0.25'
