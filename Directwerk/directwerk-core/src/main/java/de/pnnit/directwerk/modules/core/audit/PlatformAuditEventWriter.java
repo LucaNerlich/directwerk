@@ -14,8 +14,11 @@ class PlatformAuditEventWriter {
 
     private final PlatformAuditEventRepository platformAuditEventRepository;
 
+    // Spring's default transaction attribute source ignores @Transactional on non-public
+    // methods, so this method must be public for REQUIRES_NEW to apply (#1446). The class may
+    // stay package-private; CGLIB proxies it in the same package.
     @Transactional(propagation = Propagation.REQUIRES_NEW)
-    void write(String action, Long tenantId, Long actorUserId, Map<String, Object> details) {
+    public void write(String action, Long tenantId, Long actorUserId, Map<String, Object> details) {
         PlatformAuditEvent event = new PlatformAuditEvent();
         event.setAction(action);
         event.setTenantId(tenantId);
