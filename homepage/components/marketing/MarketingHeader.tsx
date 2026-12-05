@@ -182,12 +182,12 @@ export default function MarketingHeader(): React.JSX.Element {
                         className="hidden size-1.5 rounded-full bg-current opacity-70 sm:inline-block"
                     />
                     <p className="truncate">{copy.announcement}</p>
-                    <a
+                    <Link
                         className="shrink-0 font-semibold underline underline-offset-4 hover:opacity-85"
                         href={contactHref}
                     >
                         {copy.announcementCta}
-                    </a>
+                    </Link>
                 </div>
             </div>
             <header
@@ -249,9 +249,9 @@ export default function MarketingHeader(): React.JSX.Element {
                             lang={lang}
                             onSelect={setLocalePreference}
                         />
-                        <a className={buttonVariants()} href={contactHref}>
+                        <Link className={buttonVariants()} href={contactHref}>
                             {copy.cta}
-                        </a>
+                        </Link>
                     </div>
                     <Button
                         aria-controls="marketing-mobile-nav"
@@ -308,7 +308,7 @@ export default function MarketingHeader(): React.JSX.Element {
                                 <ul className="mt-2 grid gap-1">
                                     {copy.platformLinks.map((item) => (
                                         <li key={item.href}>
-                                            <a
+                                            <Link
                                                 className="flex min-h-[44px] items-center justify-between gap-3 rounded-xl px-3 py-2.5 transition-colors hover:bg-accent/70"
                                                 href={hrefFor(lang, item.href)}
                                                 onClick={() => {
@@ -321,7 +321,7 @@ export default function MarketingHeader(): React.JSX.Element {
                                                 <span className="text-xs text-muted-foreground">
                                                     {item.description}
                                                 </span>
-                                            </a>
+                                            </Link>
                                         </li>
                                     ))}
                                 </ul>
@@ -378,16 +378,18 @@ export default function MarketingHeader(): React.JSX.Element {
                                     </li>
                                 </ul>
                             </div>
-                            <Button
-                                className="w-full"
+                            <Link
+                                className={buttonVariants({
+                                    className: 'w-full',
+                                    size: 'lg',
+                                })}
+                                href={contactHref}
                                 onClick={() => {
                                     setOpen(false)
                                 }}
-                                render={<a href={contactHref} />}
-                                size="lg"
                             >
                                 {copy.cta}
-                            </Button>
+                            </Link>
                         </nav>
                     </div>
                 ) : null}

@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import {useState} from 'react'
 
 import {Button, buttonVariants} from '@directwerk/ui/components/button'
@@ -165,7 +166,7 @@ export default function ContactFormSection(): React.JSX.Element {
                             >
                                 {status === 'submitting' ? copy.submitting : copy.submit}
                             </Button>
-                            <a
+                            <Link
                                 className={buttonVariants({
                                     variant: 'outline',
                                     size: 'lg',
@@ -175,7 +176,7 @@ export default function ContactFormSection(): React.JSX.Element {
                                 href={hrefFor(lang, '/developers')}
                             >
                                 {copy.apiExcerpt}
-                            </a>
+                            </Link>
                         </div>
                     </form>
                 </div>

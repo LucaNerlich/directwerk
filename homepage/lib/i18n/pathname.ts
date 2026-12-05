@@ -13,8 +13,9 @@ export function hrefFor(lang: Locale, path: string = '/'): string {
     const withoutHash = hashIndex >= 0 ? path.slice(0, hashIndex) : path
 
     if (withoutHash === '' || withoutHash === '/') {
-        // Keep a slash before hash anchors on the locale home (`/de/#contact`).
-        return hash.length > 0 ? `/${lang}/${hash}` : `/${lang}`
+        // Next resolves the home anchor to `/de#contact`; keep this helper in sync so tests do
+        // not depend on a trailing-slash rewrite (#1436 review).
+        return hash.length > 0 ? `/${lang}${hash}` : `/${lang}`
     }
 
     const normalized = withoutHash.startsWith('/') ? withoutHash : `/${withoutHash}`
