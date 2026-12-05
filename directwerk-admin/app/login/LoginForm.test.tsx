@@ -90,8 +90,9 @@ describe('LoginForm', () => {
         await user.click(screen.getByRole('button', {name: 'Sign in'}))
 
         await waitFor(() => expect(replaceMock).toHaveBeenCalledWith('/tenants/7'))
-        // #1389: submit aborts once, then the success effect aborts again before clearing.
-        expect(invalidatePendingTenantRefresh).toHaveBeenCalledTimes(2)
+        // #1389: the submit handler aborts the in-flight refresh before the server clears
+        // the cookies; clearTenantSessionTokens already invalidates the store.
+        expect(invalidatePendingTenantRefresh).toHaveBeenCalledTimes(1)
         expect(clearTenantSessionTokens).toHaveBeenCalled()
         expect(storeTokens).toHaveBeenCalled()
         expect(invalidatePendingRefresh).toHaveBeenCalled()

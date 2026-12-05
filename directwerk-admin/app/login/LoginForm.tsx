@@ -60,7 +60,10 @@ export default function LoginForm() {
         // A new platform identity must not inherit the previous admin's tenant session: the
         // access token lives in sessionStorage and the httpOnly tenant refresh cookie would let
         // this login keep renewing it (#1389). loginAction also clears the cookies server-side.
-        invalidatePendingTenantRefresh()
+        // sessionStorage is per-tab, so a tenant tab that is already open keeps its in-memory
+        // access token until its TTL. Binding the tenant session to the platform identity
+        // server-side is outside #1389; this effect covers this tab, and onSubmit aborts this
+        // tab's in-flight tenant refresh before the server clears the cookies.
         clearTenantSessionTokens()
         storeTokens(state.tokens)
         router.replace(resolvePostLoginPath(window.location.search))
