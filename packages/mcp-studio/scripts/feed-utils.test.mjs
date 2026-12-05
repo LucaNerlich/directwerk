@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import {test} from 'node:test'
 
-import {allocateSlug, audioVisibility, day, draftTitlesOf, mediaFile, parseFeedDate, publishThenVerify, publicAudioEpisodes, storedDay, urlExtension} from './feed-utils.mjs'
+import {allocateSlug, audioVisibility, day, draftTitlesOf, fetchFeed, mediaFile, parseFeedDate, publishThenVerify, publicAudioEpisodes, storedDay, urlExtension} from './feed-utils.mjs'
 
 test('audio for a PAID show is uploaded private', () => {
     assert.equal(audioVisibility({accessPolicy: 'PAID'}), 'PRIVATE')
@@ -167,4 +167,48 @@ test('publishThenVerify rethrows the publish error when cleanup also fails', asy
         /publish failed/)
     assert.equal(warnings.length, 1)
     assert.match(warnings[0], /could not remove draft 9: delete failed/)
+})
+
+test('fetchFeed rejects a non-ok status with a body snippet', async () => {
+    await assert.rejects(
+        () => fetchFeed('https://feed.test/rss', {
+            fetchImpl: async () => ({ok: false, status: 404, text: async () => '<html>gone</html>'}),
+            attempts: 1,
+        }),
+        /feed https:\/\/feed\.test\/rss -> 404 <html>gone<\/html>/,
+    )
+})
+
+test('fetchFeed retries a transient 503 and returns the feed', async () => {
+    let calls = 0
+    const body = await fetchFeed('https://feed.test/rss', {
+        fetchImpl: async () => {
+            calls += 1
+            return calls === 1
+                ? {ok: false, status: 503, text: async () => 'busy'}
+                : {ok: true, status: 200, text: async () => '<rss version="2.0"></rss>'}
+        },
+        sleepImpl: async () => {},
+    })
+
+    assert.equal(calls, 2)
+    assert.match(body, /<rss/)
+})
+
+test('fetchFeed rejects a 200 response that is not a feed', async () => {
+    await assert.rejects(
+        () => fetchFeed('https://feed.test/rss', {
+            fetchImpl: async () => ({ok: true, status: 200, text: async () => '<html>parked</html>'}),
+            attempts: 1,
+        }),
+        /not an RSS\/Atom feed/,
+    )
+})
+
+test('fetchFeed accepts an Atom feed', async () => {
+    const body = await fetchFeed('https://feed.test/atom', {
+        fetchImpl: async () => ({ok: true, status: 200, text: async () => '<feed xmlns="http://www.w3.org/2005/Atom"></feed>'}),
+    })
+
+    assert.match(body, /<feed/)
 })

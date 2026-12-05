@@ -19,7 +19,7 @@ import {join, resolve} from 'node:path'
 import {realpathSync} from 'node:fs'
 import {pathToFileURL} from 'node:url'
 
-import {allocateSlug, audioVisibility, day, draftTitlesOf, mediaFile, parseFeedDate, publishThenVerify, publicAudioEpisodes, storedDay} from './feed-utils.mjs'
+import {allocateSlug, audioVisibility, fetchFeed, day, draftTitlesOf, mediaFile, parseFeedDate, publishThenVerify, publicAudioEpisodes, storedDay} from './feed-utils.mjs'
 
 let skippedItems = 0
 const MAX_DESCRIPTION = 90000
@@ -256,12 +256,7 @@ function downloadToFile(url, path) {
 
 async function syncShow(show, options, tenantSlugs) {
     console.log(`\n== ${show.name}`)
-    const response = await fetch(show.feedUrl, {headers: {'User-Agent': 'directwerk-feed-sync/1.0'}})
-    if (!response.ok) {
-        // An error page parses as an empty feed; without this the run looks healthy and exits 0.
-        throw new Error(`feed ${show.feedUrl} -> ${response.status}`)
-    }
-    const xml = await response.text()
+    const xml = await fetchFeed(show.feedUrl)
     const items = parseFeed(xml)
     const existingEpisodes = await listAllEpisodes(show.seriesId)
     const seen = new Set(existingEpisodes.map(episode => `${cleanTitle(episode.title).toLowerCase()}|${storedDay(episode)}`))
