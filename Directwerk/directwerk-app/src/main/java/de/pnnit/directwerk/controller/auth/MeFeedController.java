@@ -1,5 +1,6 @@
 package de.pnnit.directwerk.controller.auth;
 
+import de.pnnit.directwerk.api.dto.BulkIdsRequest;
 import de.pnnit.directwerk.api.dto.FeedEnabledRequest;
 import de.pnnit.directwerk.api.dto.FormatView;
 import de.pnnit.directwerk.api.response.Response;
@@ -16,6 +17,8 @@ import de.pnnit.directwerk.security.DirectwerkUserPrincipal;
 import de.pnnit.directwerk.security.SecurityUtils;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Size;
 import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
@@ -69,7 +72,7 @@ public class MeFeedController {
     @RequiresModule({PodcastRssModule.KEY, SubscriptionModule.MODULE_KEY, FeedBuilderModule.KEY})
     ResponseEntity<Response<SubscriberFeedView>> createCustomFeed(
             @AuthenticationPrincipal DirectwerkUserPrincipal principal,
-            @RequestBody CreateCustomFeedRequest body,
+            @Valid @RequestBody CreateCustomFeedRequest body,
             HttpServletRequest request
     ) {
         DirectwerkUserPrincipal user = SecurityUtils.requireTenantPrincipal(principal);
@@ -88,7 +91,7 @@ public class MeFeedController {
     ResponseEntity<Response<SubscriberFeedView>> updateCustomFeed(
             @AuthenticationPrincipal DirectwerkUserPrincipal principal,
             @PathVariable Long feedId,
-            @RequestBody UpdateCustomFeedRequest body,
+            @Valid @RequestBody UpdateCustomFeedRequest body,
             HttpServletRequest request
     ) {
         DirectwerkUserPrincipal user = SecurityUtils.requireTenantPrincipal(principal);
@@ -107,7 +110,7 @@ public class MeFeedController {
     @RequiresModule({PodcastRssModule.KEY, SubscriptionModule.MODULE_KEY, FeedBuilderModule.KEY})
     ResponseEntity<Response<FeedPreviewView>> previewFormats(
             @AuthenticationPrincipal DirectwerkUserPrincipal principal,
-            @RequestParam List<Long> formatIds
+            @RequestParam @Size(max = BulkIdsRequest.MAX_IDS) List<Long> formatIds
     ) {
         DirectwerkUserPrincipal user = SecurityUtils.requireTenantPrincipal(principal);
 
@@ -240,10 +243,14 @@ public class MeFeedController {
         return new FeedPreviewView(preview.episodeCount(), preview.sampleTitles());
     }
 
-    public record CreateCustomFeedRequest(String title, List<Long> formatIds) {
+    public record CreateCustomFeedRequest(
+            String title,
+            @Size(max = BulkIdsRequest.MAX_IDS) List<@Min(1) Long> formatIds) {
     }
 
-    public record UpdateCustomFeedRequest(String title, List<Long> formatIds) {
+    public record UpdateCustomFeedRequest(
+            String title,
+            @Size(max = BulkIdsRequest.MAX_IDS) List<@Min(1) Long> formatIds) {
     }
 
     public record FeedPreviewView(int episodeCount, List<String> sampleTitles) {
