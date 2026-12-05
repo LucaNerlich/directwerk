@@ -15,7 +15,8 @@ http:
       {
         "productSlug": "supporter",
         "successUrl": "http://localhost:3001/checkout/success",
-        "cancelUrl": "http://localhost:3001/checkout/cancel"
+        "cancelUrl": "http://localhost:3001/checkout/cancel",
+        "idempotencyKey": "intent-{{$uuid}}"
       }
   auth: inherit
 
@@ -47,7 +48,8 @@ docs: |-
   POST /api/v1/me/billing/checkout-sessions — MeBillingController.
   Body: productSlug (required), optional successUrl/cancelUrl (HTTPS or loopback;
   host must be tenant domain, studio, or localhost). Missing URLs default to the
-  tenant primary domain /checkout/success and /checkout/cancel.
+  tenant primary domain /checkout/success and /checkout/cancel. Optional idempotencyKey
+  is a client intent token reused across retries of the same checkout.
   201 {url} when keys + Connect + price are ready;
   409 STRIPE_NOT_CONNECTED without a chargeable Connect account;
   501 STRIPE_NOT_IMPLEMENTED without platform keys.

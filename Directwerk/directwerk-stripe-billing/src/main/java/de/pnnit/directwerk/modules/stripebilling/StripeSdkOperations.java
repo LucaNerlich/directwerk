@@ -240,12 +240,31 @@ public class StripeSdkOperations implements StripeOperations {
                 command.metadata().forEach(subscriptionData::putMetadata);
                 builder.setSubscriptionData(subscriptionData.build());
             }
-            Session session = Session.create(
-                    builder.build(),
-                    connectedOptions(command.accountId(), command.idempotencyKey()));
+            Session session = createSessionWithIdempotencyRetry(
+                    builder.build(), command.accountId(), command.idempotencyKey());
             return new CheckoutSessionResult(session.getId(), session.getUrl());
         } catch (StripeException ex) {
             throw wrap(ex);
+        }
+    }
+
+    /**
+     * A concurrent request with the same idempotency key can win while this one gets
+     * `idempotency_key_in_use`. Retry once with the same key: Stripe then returns the stored
+     * session instead of a second payable one (#1397 review).
+     */
+    private Session createSessionWithIdempotencyRetry(
+            SessionCreateParams params,
+            String accountId,
+            String idempotencyKey
+    ) throws StripeException {
+        try {
+            return Session.create(params, connectedOptions(accountId, idempotencyKey));
+        } catch (StripeException ex) {
+            if (!"idempotency_key_in_use".equals(ex.getCode())) {
+                throw ex;
+            }
+            return Session.create(params, connectedOptions(accountId, idempotencyKey));
         }
     }
 

@@ -37,12 +37,12 @@ class MeBillingControllerTest {
     @Test
     void createCheckoutSessionReturnsHostedUrl() {
         DirectwerkUserPrincipal principal = principal();
-        when(stripeCheckoutService.createCheckoutSession(5L, 1L, "supporter", null, null))
+        when(stripeCheckoutService.createCheckoutSession(5L, 1L, "supporter", null, null, null))
                 .thenReturn("https://checkout.stripe.com/c/pay/cs_test");
 
         ResponseEntity<Response<CheckoutSessionView>> response = controller.createCheckoutSession(
                 principal,
-                new MeBillingController.CheckoutSessionRequest("supporter", null, null)
+                new MeBillingController.CheckoutSessionRequest("supporter", null, null, null)
         );
 
         assertThat(response.getStatusCode().value()).isEqualTo(201);

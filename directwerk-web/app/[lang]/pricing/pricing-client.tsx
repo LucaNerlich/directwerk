@@ -58,6 +58,8 @@ function PricingContent({
     const [isLoading, setIsLoading] = useState(!seeded)
     const [busySlug, setBusySlug] = useState<string | null>(null)
     const resumedBuyRef = useRef(false)
+    // Stable across retries of the same click, so a double click collapses to one session.
+    const checkoutIntentsRef = useRef(new Map<string, string>())
 
     useEffect(() => {
         if (seeded) {
@@ -111,8 +113,17 @@ function PricingContent({
             }
 
             setBusySlug(productSlug)
+            let checkoutIntent = checkoutIntentsRef.current.get(productSlug)
+            if (checkoutIntent === undefined) {
+                checkoutIntent = crypto.randomUUID()
+                checkoutIntentsRef.current.set(productSlug, checkoutIntent)
+            }
             try {
-                const checkoutUrl = await createCheckoutSession(tenantHost, productSlug)
+                const checkoutUrl = await createCheckoutSession(
+                    tenantHost,
+                    productSlug,
+                    checkoutIntent,
+                )
                 if (checkoutUrl !== null) {
                     window.location.assign(checkoutUrl)
                     return

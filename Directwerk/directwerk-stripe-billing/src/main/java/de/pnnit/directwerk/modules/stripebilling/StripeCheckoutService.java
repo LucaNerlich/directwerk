@@ -15,6 +15,7 @@ import de.pnnit.directwerk.modules.stripebilling.exception.StripeNotConfiguredEx
 import de.pnnit.directwerk.modules.stripebilling.repository.StripeCustomerRepository;
 import de.pnnit.directwerk.modules.subscription.service.SubscriptionProductService;
 import java.time.Instant;
+import java.util.UUID;
 import java.util.Map;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
@@ -72,6 +73,21 @@ public class StripeCheckoutService {
             String successUrl,
             String cancelUrl
     ) {
+        return createCheckoutSession(tenantId, userId, productSlug, successUrl, cancelUrl, null);
+    }
+
+    /**
+     * @param checkoutIntent client-generated token that stays stable across retries of the same
+     *     checkout intent, so a double click collapses to one Stripe session (#1397)
+     */
+    public String createCheckoutSession(
+            Long tenantId,
+            Long userId,
+            String productSlug,
+            String successUrl,
+            String cancelUrl,
+            String checkoutIntent
+    ) {
         if (!stripeOperations.isConfigured()) {
             throw new StripeNotConfiguredException(
                     "Stripe checkout is not implemented yet for product=" + productSlug
@@ -84,9 +100,10 @@ public class StripeCheckoutService {
         if (product.getPriceCents() == null || product.getPriceCents() <= 0) {
             throw new IllegalArgumentException("Product is not priced for checkout");
         }
-        // #534 / #944: lock the (tenant, user, product) row while checking for an open
-        // subscription so concurrent checkouts cannot both pass a non-locking read and create
-        // Stripe sessions. Keep the lock in a short transaction — do not hold it across Stripe HTTP.
+        // #534 / #944: lock the (tenant, user, product) row so an existing open subscription
+        // blocks a second checkout. On a first checkout there is no row to lock; the intent-based
+        // idempotency key below covers concurrent POSTs. Keep the lock in a short transaction —
+        // do not hold it across Stripe HTTP.
         refuseIfOpenSubscriptionLocked(tenantId, userId, product.getId());
         TenantStripeAccount account = stripeConnectService.requireChargeableAccount(tenantId);
         if (product.getStripePriceId() == null || product.getStripePriceId().isBlank()) {
@@ -115,13 +132,32 @@ public class StripeCheckoutService {
                                 "product_slug", product.getSlug()
                         ),
                         // #1397: no row exists to lock on the first checkout, so concurrent or
-                        // retried POSTs could each create a payable session. A short time bucket
-                        // lets Stripe collapse them; a later checkout still gets a new key.
-                        "checkout-" + tenantId + "-" + userId + "-" + product.getId()
-                                + "-" + (Instant.now().getEpochSecond() / 60)
+                        // retried POSTs could each create a payable session. The client intent
+                        // token stays stable across retries; the parameter hash covers the
+                        // varying URLs. A new intent (a later checkout) gets a new key.
+                        checkoutIdempotencyKey(
+                                tenantId, userId, product.getId(), safeSuccess, safeCancel, checkoutIntent)
                 )
         );
         return session.url();
+    }
+
+    private static String checkoutIdempotencyKey(
+            Long tenantId,
+            Long userId,
+            Long productId,
+            String successUrl,
+            String cancelUrl,
+            String checkoutIntent
+    ) {
+        String intent = checkoutIntent == null || checkoutIntent.isBlank()
+                ? UUID.randomUUID().toString()
+                : checkoutIntent;
+        String parameters = org.springframework.util.DigestUtils.md5DigestAsHex(
+                        (successUrl + "|" + cancelUrl).getBytes(java.nio.charset.StandardCharsets.UTF_8))
+                .substring(0, 8);
+        return "checkout-" + tenantId + "-" + userId + "-" + productId + "-"
+                + intent + "-" + parameters;
     }
 
     private void refuseIfOpenSubscriptionLocked(Long tenantId, Long userId, Long productId) {

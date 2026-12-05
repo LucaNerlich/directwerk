@@ -132,7 +132,8 @@ Accept: application/json
 {
   "productSlug": "supporter",
   "successUrl": "http://localhost:3001/checkout/success",
-  "cancelUrl": "http://localhost:3001/checkout/cancel"
+  "cancelUrl": "http://localhost:3001/checkout/cancel",
+  "idempotencyKey": "intent-{{$uuid}}"
 }
 
 > {%
