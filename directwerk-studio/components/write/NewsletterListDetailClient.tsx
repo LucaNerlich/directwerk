@@ -12,6 +12,7 @@ import PageHeader from '@directwerk/ui/components/page-header'
 import PageStack from '@directwerk/ui/components/page-stack'
 import {Skeleton} from '@directwerk/ui/components/skeleton'
 import {publicNewsletterSubscribeUrl} from '@directwerk/api/urls/publicContentUrls'
+import {parseCanonicalIdParam} from '@/lib/routing/parseIdParam'
 
 import PublishedLinksPanel from '@/components/publication/PublishedLinksPanel'
 import {
@@ -30,8 +31,7 @@ export default function NewsletterListDetailClient(): React.JSX.Element {
     const params = useParams<{listId: string}>()
     // Issue #420: a non-numeric segment yielded NaN, which was passed straight into the API call
     // instead of short-circuiting. Guard it and render a not-found state.
-    const parsedListId = Number(params.listId)
-    const listId = Number.isSafeInteger(parsedListId) ? parsedListId : null
+    const listId = parseCanonicalIdParam(params.listId)
     const config = useSiteConfig()
     const listsQuery = useAuthedQuery(
         () => listNewsletterLists(),
