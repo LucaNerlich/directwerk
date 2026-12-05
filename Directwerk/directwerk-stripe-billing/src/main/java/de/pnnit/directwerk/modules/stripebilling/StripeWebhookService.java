@@ -416,7 +416,6 @@ public class StripeWebhookService {
                 SubscriptionStatus.PAST_DUE,
                 event.currentPeriodEnd()
         );
-        applyByProductFallback(tenantId, event, SubscriptionStatus.PAST_DUE);
     }
 
     private Long findProductIdByStripePrice(Long tenantId, String stripePriceId) {

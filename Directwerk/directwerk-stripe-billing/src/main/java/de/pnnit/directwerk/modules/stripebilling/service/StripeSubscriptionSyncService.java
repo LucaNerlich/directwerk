@@ -278,7 +278,11 @@ public class StripeSubscriptionSyncService {
         }
         subscriptionRepository.findByTenantIdAndUserIdAndProductIdForUpdate(tenantId, userId, productId)
                 .filter(existing -> externalSubscriptionId.equals(existing.getExternalSubscriptionId()))
+                // A MANUAL grant records the Stripe id for reporting only; a lifecycle event must
+                // never rewrite its status (#1395 review).
+                .filter(existing -> existing.getSource() != SubscriptionSource.MANUAL)
                 .filter(existing -> existing.getStatus() != status)
+                .filter(existing -> !isCanceledTerminalRewrite(existing.getStatus(), status))
                 .ifPresent(existing -> {
                     existing.setStatus(status);
                     if (endsAt != null) {

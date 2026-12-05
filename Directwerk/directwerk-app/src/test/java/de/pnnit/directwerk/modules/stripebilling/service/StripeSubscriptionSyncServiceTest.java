@@ -510,6 +510,34 @@ class StripeSubscriptionSyncServiceTest {
     }
 
     @Test
+    void byProductFallbackLeavesAManualGrantAlone() {
+        Subscription manual = subscription(SubscriptionSource.MANUAL, SubscriptionStatus.ACTIVE);
+        manual.setExternalSubscriptionId("sub_recorded");
+        when(subscriptionRepository.findByTenantIdAndUserIdAndProductIdForUpdate(
+                TENANT_ID, USER_ID, PRODUCT_ID)).thenReturn(Optional.of(manual));
+
+        service.applyStatusByProductIfExternalIdMatches(
+                TENANT_ID, USER_ID, PRODUCT_ID, "sub_recorded", SubscriptionStatus.CANCELED, null);
+
+        assertThat(manual.getStatus()).isEqualTo(SubscriptionStatus.ACTIVE);
+        verify(subscriptionRepository, never()).save(manual);
+    }
+
+    @Test
+    void byProductFallbackDoesNotRewriteACanceledRowToPastDue() {
+        Subscription canceled = subscription(SubscriptionSource.STRIPE, SubscriptionStatus.CANCELED);
+        canceled.setExternalSubscriptionId("sub_recorded");
+        when(subscriptionRepository.findByTenantIdAndUserIdAndProductIdForUpdate(
+                TENANT_ID, USER_ID, PRODUCT_ID)).thenReturn(Optional.of(canceled));
+
+        service.applyStatusByProductIfExternalIdMatches(
+                TENANT_ID, USER_ID, PRODUCT_ID, "sub_recorded", SubscriptionStatus.PAST_DUE, null);
+
+        assertThat(canceled.getStatus()).isEqualTo(SubscriptionStatus.CANCELED);
+        verify(subscriptionRepository, never()).save(canceled);
+    }
+
+    @Test
     void cancelIfOpenCancelsAnIncompleteRow() {
         Subscription open = subscription(SubscriptionSource.STRIPE, SubscriptionStatus.INCOMPLETE);
         when(subscriptionRepository.findByTenantIdAndExternalSubscriptionIdForUpdate(TENANT_ID, "sub_open"))
