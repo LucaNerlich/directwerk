@@ -198,3 +198,33 @@ export function allocateSlug(usedSlugs, title) {
     usedSlugs.add(slug)
     return slug
 }
+
+/**
+ * Fetches an RSS feed with a small retry for transient 429/5xx responses.
+ * A non-ok status or a 200 that is not an RSS feed (parked domain, HTML error page, or an Atom
+ * document the importer cannot read) throws so the sync cannot report success while importing
+ * nothing (#1418).
+ */
+export async function fetchFeed(
+    url,
+    {fetchImpl = globalThis.fetch, attempts = 3, sleepImpl = (ms) => new Promise(resolve => setTimeout(resolve, ms))} = {},
+) {
+    let lastError
+    for (let attempt = 1; attempt <= attempts; attempt += 1) {
+        const response = await fetchImpl(url, {headers: {'User-Agent': 'directwerk-feed-sync/1.0'}})
+        const body = await response.text()
+        if (!response.ok) {
+            lastError = new Error(`feed ${url} -> ${response.status} ${body.slice(0, 120)}`)
+            if ((response.status === 429 || response.status >= 500) && attempt < attempts) {
+                await sleepImpl(attempt * 1000)
+                continue
+            }
+            throw lastError
+        }
+        if (!/<rss[\s>]/i.test(body)) {
+            throw new Error(`feed ${url} -> not an RSS feed: ${body.slice(0, 120)}`)
+        }
+        return body
+    }
+    throw lastError ?? new Error(`feed ${url} -> request failed`)
+}
