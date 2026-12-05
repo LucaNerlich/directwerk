@@ -158,6 +158,7 @@ export default function AccountPage() {
     } = useAccountDashboard()
     const showPrivateFeedOnboarding =
         me !== null &&
+        (siteConfig?.enabledModules.includes('SUBSCRIPTION') ?? false) &&
         ((siteConfig?.enabledModules.includes('PODCAST_RSS') ?? false) ||
             (siteConfig?.enabledModules.includes('ARTICLE_RSS') ?? false))
     const [, logoutAction, isLoggingOut] = useActionState(
