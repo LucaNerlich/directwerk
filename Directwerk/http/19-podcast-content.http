@@ -160,7 +160,7 @@ Accept: application/json
 ###
 
 ### @name listPodcastSeries
-GET {{baseUrl}}/api/v1/series
+GET {{baseUrl}}/api/v1/series?limit=100&offset=0
 Host: {{tenantAHost}}
 Authorization: Bearer {{tenantAAccessToken}}
 Accept: application/json

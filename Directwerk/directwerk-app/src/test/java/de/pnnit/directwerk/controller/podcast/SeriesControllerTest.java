@@ -74,9 +74,20 @@ class SeriesControllerTest {
 
     @Test
     @WithMockUser(roles = "EDITOR")
+    void listSeriesForwardsANonZeroOffset() throws Exception {
+        when(seriesService.listSeries(10L, false, 100, 50)).thenReturn(List.of());
+
+        mockMvc.perform(get("/api/v1/series?offset=50"))
+                .andExpect(status().isOk());
+
+        verify(seriesService).listSeries(10L, false, 100, 50);
+    }
+
+    @Test
+    @WithMockUser(roles = "EDITOR")
     void listSeriesReturnsTenantSeriesForEditor() throws Exception {
         PodcastSeries series = series(7L);
-        when(seriesService.listSeries(10L, false, 100)).thenReturn(List.of(series));
+        when(seriesService.listSeries(10L, false, 100, 0)).thenReturn(List.of(series));
 
         mockMvc.perform(get("/api/v1/series"))
                 .andExpect(status().isOk())
@@ -86,14 +97,14 @@ class SeriesControllerTest {
                 .andExpect(jsonPath("$.data[0].availableActions[0]").value("EDIT"))
                 .andExpect(jsonPath("$.data[0].availableActions[1]").value("PUBLISH"));
 
-        verify(seriesService).listSeries(10L, false, 100);
+        verify(seriesService).listSeries(10L, false, 100, 0);
     }
 
     @Test
     @WithMockUser(roles = "EDITOR")
     void listSeriesIncludesRssUrlWhenPodcastRssModuleEnabled() throws Exception {
         PodcastSeries series = series(7L);
-        when(seriesService.listSeries(10L, false, 100)).thenReturn(List.of(series));
+        when(seriesService.listSeries(10L, false, 100, 0)).thenReturn(List.of(series));
         rssEnabled();
 
         mockMvc.perform(get("/api/v1/series"))
@@ -105,7 +116,7 @@ class SeriesControllerTest {
     @WithMockUser(roles = "EDITOR")
     void listSeriesRssUrlIsNullWhenPodcastRssModuleDisabled() throws Exception {
         PodcastSeries series = series(7L);
-        when(seriesService.listSeries(10L, false, 100)).thenReturn(List.of(series));
+        when(seriesService.listSeries(10L, false, 100, 0)).thenReturn(List.of(series));
         rssDisabled();
 
         mockMvc.perform(get("/api/v1/series"))
