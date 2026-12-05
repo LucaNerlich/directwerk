@@ -15,6 +15,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -43,6 +44,13 @@ public class FeedSnapshotCoordinator {
     private final DirectwerkConfig directwerkConfig;
     private final FeedSnapshotKind kind;
 
+    /** Serializes refresh and invalidation per tenant so a pre-rotation build cannot upload after. */
+    private final ConcurrentHashMap<Long, Object> tenantLocks = new ConcurrentHashMap<>();
+
+    private Object lockFor(Long tenantId) {
+        return tenantLocks.computeIfAbsent(tenantId, ignored -> new Object());
+    }
+
     public FeedDelivery deliverTenant(Tenant tenant) {
         return snapshotStore.deliver(tenantRef(tenant.getId(), tenant.getSlug()));
     }
@@ -65,6 +73,12 @@ public class FeedSnapshotCoordinator {
      * (uploads are idempotent).</p>
      */
     public void refreshTenant(Long tenantId) {
+        synchronized (lockFor(tenantId)) {
+            refreshTenantLocked(tenantId);
+        }
+    }
+
+    private void refreshTenantLocked(Long tenantId) {
         Tenant tenant = tenantRepository.findById(tenantId)
                 .orElseThrow(() -> new IllegalArgumentException("Unknown tenant id: " + tenantId));
         withdrawStalePrefixes(tenant);
@@ -129,11 +143,13 @@ public class FeedSnapshotCoordinator {
         if (tenant == null || feedId == null) {
             return;
         }
-        if (!directwerkConfig.isStorageEnabled()) {
-            snapshotStateStore.markStale(tenant.getId(), kind.layout().privateKind(), feedId);
-            return;
+        synchronized (lockFor(tenant.getId())) {
+            if (!directwerkConfig.isStorageEnabled()) {
+                snapshotStateStore.markStale(tenant.getId(), kind.layout().privateKind(), feedId);
+                return;
+            }
+            snapshotStore.withdraw(privateRef(tenant.getId(), tenant.getSlug(), feedId));
         }
-        snapshotStore.withdraw(privateRef(tenant.getId(), tenant.getSlug(), feedId));
     }
 
     /**
@@ -144,7 +160,9 @@ public class FeedSnapshotCoordinator {
         if (tenant == null || feedId == null) {
             return;
         }
-        snapshotStateStore.markStale(tenant.getId(), kind.layout().privateKind(), feedId);
+        synchronized (lockFor(tenant.getId())) {
+            snapshotStateStore.markStale(tenant.getId(), kind.layout().privateKind(), feedId);
+        }
     }
 
     private void withdrawStalePrefixes(Tenant tenant) {
