@@ -2,6 +2,7 @@
 
 import type {PublicationSort, PublishOptions, ScheduleOptions} from '@directwerk/api/types'
 import {authenticatedRequest, INVALID_RESPONSE, jsonInit, proxyRequest} from './studioTransport'
+import {invalidateStudioOverview} from './studioOverviewCache'
 
 
 export async function studioGet<T>(
@@ -19,7 +20,9 @@ export async function studioMutate<T>(
     parser: (value: unknown) => {data: T} | null,
     errorMessage: string,
 ): Promise<T> {
-    return proxyRequest(path, '', init, parser, errorMessage)
+    const result = await proxyRequest(path, '', init, parser, errorMessage)
+    invalidateStudioOverview()
+    return result
 }
 
 /**
@@ -40,10 +43,12 @@ export async function studioDelete(path: string): Promise<void> {
             'status' in error &&
             (error.status === 204 || error.status === 205)
         ) {
+            invalidateStudioOverview()
             return
         }
         throw error
     }
+    invalidateStudioOverview()
 }
 
 export interface PublicationWorkflowApi<T, TCreate, TUpdate> {

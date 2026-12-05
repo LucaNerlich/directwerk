@@ -2,16 +2,17 @@
 
 import {useEffect, useState, useCallback} from 'react'
 
-import {clearCachedTenantData, fetchCachedTenantData} from '@directwerk/api/client/useCachedTenantQuery'
+import {fetchCachedTenantData} from '@directwerk/api/client/useCachedTenantQuery'
 import {useAuthRequired} from '@directwerk/api/auth/useAuthRequired'
 import {getClientTenantHost} from '@directwerk/api/tenant'
 import type {StudioOverview} from '@directwerk/api/types'
 
 import {getStudioOverview} from '@/lib/api/studioOverviewApi'
-
-const OVERVIEW_NAMESPACE = 'studio-overview'
-/** Counts can lag a fresh publish by this much; mutations still trigger a reload. */
-const OVERVIEW_CACHE_MS = 30_000
+import {
+    invalidateStudioOverview,
+    STUDIO_OVERVIEW_CACHE_MS,
+    STUDIO_OVERVIEW_NAMESPACE,
+} from '@/lib/api/studioOverviewCache'
 
 export interface StudioOverviewState {
     data: StudioOverview | null
@@ -38,10 +39,10 @@ export function useStudioOverview(fallbackError: string): StudioOverviewState {
 
         const host = getClientTenantHost()
         fetchCachedTenantData(
-            OVERVIEW_NAMESPACE,
+            STUDIO_OVERVIEW_NAMESPACE,
             host,
             getStudioOverview,
-            OVERVIEW_CACHE_MS,
+            STUDIO_OVERVIEW_CACHE_MS,
         )
             .then((overview) => {
                 if (active) {
@@ -66,7 +67,7 @@ export function useStudioOverview(fallbackError: string): StudioOverviewState {
     }, [authRedirect, attempt, fallbackError])
 
     const reload = useCallback(() => {
-        clearCachedTenantData(OVERVIEW_NAMESPACE, getClientTenantHost())
+        invalidateStudioOverview()
         setAttempt((value) => value + 1)
     }, [])
 
@@ -76,9 +77,9 @@ export function useStudioOverview(fallbackError: string): StudioOverviewState {
 /** Starts the shared overview request without subscribing to it. */
 export function prefetchStudioOverview(): void {
     void fetchCachedTenantData(
-        OVERVIEW_NAMESPACE,
+        STUDIO_OVERVIEW_NAMESPACE,
         getClientTenantHost(),
         getStudioOverview,
-        OVERVIEW_CACHE_MS,
+        STUDIO_OVERVIEW_CACHE_MS,
     ).catch(() => undefined)
 }
