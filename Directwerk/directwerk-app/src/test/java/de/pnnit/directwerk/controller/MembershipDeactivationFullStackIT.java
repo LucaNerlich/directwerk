@@ -204,6 +204,31 @@ class MembershipDeactivationFullStackIT {
     }
 
     @Test
+    void lastAdminGuardIgnoresAdminsWhoCannotLogIn() throws Exception {
+        // #1406 review: a pending-verification admin has an ACTIVE membership but cannot log in,
+        // so it must neither count as a remaining admin nor make its own removal a conflict.
+        TenantFixture tenant = seedTenant("tenant-pending-admin");
+        MemberFixture activeAdmin = seedMember(tenant.tenantId(), Role.TENANT_ADMIN, MembershipStatus.ACTIVE);
+        MemberFixture pendingAdmin = seedMember(
+                tenant.tenantId(), Role.TENANT_ADMIN, MembershipStatus.ACTIVE, UserStatus.PENDING_VERIFICATION);
+        String platformToken = mintPlatformAdminToken(seedPlatformAdmin("platform-admin-pending"));
+
+        mockMvc.perform(post(
+                        "/api/v1/platform/tenants/{tenantId}/users/{userId}/deactivate",
+                        tenant.tenantId(), activeAdmin.userId())
+                        .header("Authorization", "Bearer " + platformToken))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.errors[0].code").value("CANNOT_DEACTIVATE_LAST_ADMIN"));
+
+        mockMvc.perform(post(
+                        "/api/v1/platform/tenants/{tenantId}/users/{userId}/deactivate",
+                        tenant.tenantId(), pendingAdmin.userId())
+                        .header("Authorization", "Bearer " + platformToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.status").value("DISABLED"));
+    }
+
+    @Test
     void deactivatingNonAdminMemberSucceedsWithNoGuard() throws Exception {
         TenantFixture tenant = seedTenant("tenant-non-admin");
         MemberFixture subscriber = seedMember(tenant.tenantId(), Role.SUBSCRIBER, MembershipStatus.ACTIVE);
@@ -273,6 +298,11 @@ class MembershipDeactivationFullStackIT {
     }
 
     private MemberFixture seedMember(Long tenantId, Role role, MembershipStatus status) {
+        return seedMember(tenantId, role, status, UserStatus.ACTIVE);
+    }
+
+    private MemberFixture seedMember(
+            Long tenantId, Role role, MembershipStatus status, UserStatus userStatus) {
         long[] userIdHolder = new long[1];
 
         transactionTemplate.executeWithoutResult(txStatus -> {
@@ -280,6 +310,7 @@ class MembershipDeactivationFullStackIT {
             try {
                 User user = new User();
                 user.setEmail(role.name().toLowerCase() + "-" + suffix() + "@example.test");
+                user.setStatus(userStatus);
                 user = userRepository.saveAndFlush(user);
                 userIdHolder[0] = user.getId();
 

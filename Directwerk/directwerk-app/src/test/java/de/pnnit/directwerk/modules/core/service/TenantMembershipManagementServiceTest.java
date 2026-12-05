@@ -129,7 +129,7 @@ class TenantMembershipManagementServiceTest {
         TenantUserQueryService.TenantUserView result = service.reactivateMembership(TENANT_ID, 5L);
 
         assertThat(result.status()).isEqualTo("ACTIVE");
-        verify(tenantMembershipRepository, never()).findByTenantId(TENANT_ID);
+        verify(tenantMembershipRepository, never()).countOtherActiveAdmins(TENANT_ID, 5L);
     }
 
     @Test
@@ -178,7 +178,7 @@ class TenantMembershipManagementServiceTest {
         authenticateAs(99L);
         TenantMembership target = membership(5L, MembershipStatus.ACTIVE, Role.TENANT_ADMIN);
         when(tenantMembershipRepository.findByUserIdAndTenantId(5L, TENANT_ID)).thenReturn(Optional.of(target));
-        when(tenantMembershipRepository.findByTenantId(TENANT_ID)).thenReturn(List.of(target));
+        when(tenantMembershipRepository.countOtherActiveAdmins(TENANT_ID, 5L)).thenReturn(0L);
 
         assertThatThrownBy(() -> service.deactivateMembership(TENANT_ID, 5L))
                 .isInstanceOf(CannotDeactivateLastAdminException.class);
@@ -189,7 +189,7 @@ class TenantMembershipManagementServiceTest {
         authenticateAs(99L);
         TenantMembership target = membership(5L, MembershipStatus.ACTIVE, Role.TENANT_ADMIN);
         when(tenantMembershipRepository.findByUserIdAndTenantId(5L, TENANT_ID)).thenReturn(Optional.of(target));
-        when(tenantMembershipRepository.findByTenantId(TENANT_ID)).thenReturn(List.of(target));
+        when(tenantMembershipRepository.countOtherActiveAdmins(TENANT_ID, 5L)).thenReturn(0L);
 
         assertThatThrownBy(() -> service.deactivateMembership(TENANT_ID, 5L))
                 .isInstanceOf(CannotDeactivateLastAdminException.class);
@@ -199,16 +199,15 @@ class TenantMembershipManagementServiceTest {
         inOrder.verify(entityManager).createNativeQuery(LOCK_QUERY);
         inOrder.verify(lockQuery).getSingleResult();
         inOrder.verify(tenantMembershipRepository).findByUserIdAndTenantId(5L, TENANT_ID);
-        inOrder.verify(tenantMembershipRepository).findByTenantId(TENANT_ID);
+        inOrder.verify(tenantMembershipRepository).countOtherActiveAdmins(TENANT_ID, 5L);
     }
 
     @Test
     void allowsDeactivatingAdminWhenAnotherActiveAdminRemains() {
         authenticateAs(99L);
         TenantMembership target = membership(5L, MembershipStatus.ACTIVE, Role.TENANT_ADMIN);
-        TenantMembership otherAdmin = membership(6L, MembershipStatus.ACTIVE, Role.TENANT_ADMIN);
         when(tenantMembershipRepository.findByUserIdAndTenantId(5L, TENANT_ID)).thenReturn(Optional.of(target));
-        when(tenantMembershipRepository.findByTenantId(TENANT_ID)).thenReturn(List.of(target, otherAdmin));
+        when(tenantMembershipRepository.countOtherActiveAdmins(TENANT_ID, 5L)).thenReturn(1L);
         when(tenantMembershipRepository.save(target)).thenReturn(target);
 
         TenantUserQueryService.TenantUserView result = service.deactivateMembership(TENANT_ID, 5L);
@@ -304,7 +303,7 @@ class TenantMembershipManagementServiceTest {
     void updateRoleRejectsDemotingLastActiveAdmin() {
         TenantMembership target = membership(5L, MembershipStatus.ACTIVE, Role.TENANT_ADMIN);
         when(tenantMembershipRepository.findByUserIdAndTenantId(5L, TENANT_ID)).thenReturn(Optional.of(target));
-        when(tenantMembershipRepository.findByTenantId(TENANT_ID)).thenReturn(List.of(target));
+        when(tenantMembershipRepository.countOtherActiveAdmins(TENANT_ID, 5L)).thenReturn(0L);
 
         assertThatThrownBy(() -> service.updateRole(TENANT_ID, 5L, "EDITOR"))
                 .isInstanceOf(CannotDeactivateLastAdminException.class);
