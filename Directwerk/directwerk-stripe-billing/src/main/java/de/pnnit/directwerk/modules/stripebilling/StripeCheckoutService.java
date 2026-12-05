@@ -14,6 +14,7 @@ import de.pnnit.directwerk.modules.stripebilling.entity.TenantStripeAccount;
 import de.pnnit.directwerk.modules.stripebilling.exception.StripeNotConfiguredException;
 import de.pnnit.directwerk.modules.stripebilling.repository.StripeCustomerRepository;
 import de.pnnit.directwerk.modules.subscription.service.SubscriptionProductService;
+import java.time.Instant;
 import java.util.UUID;
 import java.util.Map;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -104,8 +105,8 @@ public class StripeCheckoutService {
         // blocks a second checkout. On a first checkout there is no row to lock; the intent-based
         // idempotency key below covers concurrent POSTs. Keep the lock in a short transaction —
         // do not hold it across Stripe HTTP.
-        refuseIfOpenSubscriptionLocked(tenantId, userId, product.getId());
         TenantStripeAccount account = stripeConnectService.requireChargeableAccount(tenantId);
+        closeExpiredOrRefuse(tenantId, userId, product.getId(), account.getStripeAccountId());
         if (product.getStripePriceId() == null || product.getStripePriceId().isBlank()) {
             product = stripeCatalogSyncService.syncProduct(tenantId, product.getId());
         }
@@ -160,18 +161,99 @@ public class StripeCheckoutService {
                 + intent + "-" + parameters;
     }
 
-    private void refuseIfOpenSubscriptionLocked(Long tenantId, Long userId, Long productId) {
-        new TransactionTemplate(transactionManager).executeWithoutResult(status ->
-                subscriptionRepository
-                        .findByTenantIdAndUserIdAndProductIdForUpdate(tenantId, userId, productId)
-                        .filter(StripeCheckoutService::isOpenSubscription)
-                        .ifPresent(existing -> {
-                            throw new IllegalArgumentException(
-                                    existing.getStatus() == SubscriptionStatus.ACTIVE
-                                            ? "An active subscription already exists for this product"
-                                            : "An open Stripe subscription still exists for this product; cancel it"
-                                                    + " before starting a new checkout");
-                        }));
+    /**
+     * Closes an expired ACTIVE row before checkout, but only after confirming with Stripe that
+     * its subscription is no longer live. Leaving the row ACTIVE makes the new webhook refuse
+     * the rebind and cancel the new subscription after payment (#1425 review).
+     */
+    private void closeExpiredOrRefuse(
+            Long tenantId, Long userId, Long productId, String stripeAccountId) {
+        Subscription snapshot = subscriptionRepository
+                .findByTenantIdAndUserIdAndProductId(tenantId, userId, productId)
+                .orElse(null);
+        // Only an expired ACTIVE row needs the Stripe liveness check before the lock; any other
+        // row is decided by the locked read alone.
+        Boolean stillLive = snapshot != null && isExpiredActive(snapshot)
+                ? isStillLiveAtStripe(snapshot, stripeAccountId)
+                : null;
+        new TransactionTemplate(transactionManager).executeWithoutResult(status -> {
+            Subscription locked = subscriptionRepository
+                    .findByTenantIdAndUserIdAndProductIdForUpdate(tenantId, userId, productId)
+                    .orElse(null);
+            if (locked == null) {
+                return;
+            }
+            // Re-check under the lock: the row may have expired after the unlocked read. Never
+            // return with an expired ACTIVE row still open.
+            if (locked.getStatus() == SubscriptionStatus.ACTIVE
+                    && !locked.isActiveAt(Instant.now())) {
+                boolean sameSubscription = snapshot != null
+                        && java.util.Objects.equals(
+                                locked.getExternalSubscriptionId(),
+                                snapshot.getExternalSubscriptionId());
+                if (sameSubscription && Boolean.FALSE.equals(stillLive)) {
+                    locked.setStatus(SubscriptionStatus.CANCELED);
+                    subscriptionRepository.save(locked);
+                    return;
+                }
+                // Expired but unverified, or replaced under the lock: refuse this attempt. The
+                // next checkout re-reads the row as expired and confirms with Stripe first.
+                throw activeSubscriptionError(locked);
+            }
+            if (isOpenSubscription(locked)) {
+                throw activeSubscriptionError(locked);
+            }
+        });
+    }
+
+    private static boolean isExpiredActive(Subscription subscription) {
+        return subscription.getStatus() == SubscriptionStatus.ACTIVE
+                && subscription.getEndsAt() != null
+                && !subscription.getEndsAt().isAfter(Instant.now());
+    }
+
+    private boolean isStillLiveAtStripe(Subscription subscription, String stripeAccountId) {
+        String externalId = subscription.getExternalSubscriptionId();
+        if (externalId == null || externalId.isBlank()) {
+            return false;
+        }
+        try {
+            String status = stripeOperations.retrieveSubscriptionStatus(stripeAccountId, externalId);
+            if (status == null) {
+                return true;
+            }
+            return !"canceled".equalsIgnoreCase(status)
+                    && !"incomplete_expired".equalsIgnoreCase(status);
+        } catch (RuntimeException ex) {
+            // A stored id that no longer exists at Stripe can never be billed; treat it as dead
+            // so an orphaned row cannot lock checkout forever (#1425 review).
+            if (mentionsMissingResource(ex)) {
+                return false;
+            }
+            // Cannot confirm the old subscription is dead: do not unblock a double charge.
+            return true;
+        }
+    }
+
+    private static boolean mentionsMissingResource(Throwable error) {
+        for (Throwable current = error; current != null; current = current.getCause()) {
+            String message = current.getMessage();
+            if (message != null
+                    && (message.contains("resource_missing")
+                            || message.toLowerCase(java.util.Locale.ROOT)
+                                    .contains("no such subscription"))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static IllegalArgumentException activeSubscriptionError(Subscription existing) {
+        return new IllegalArgumentException(
+                existing.getStatus() == SubscriptionStatus.ACTIVE
+                        ? "An active subscription already exists for this product"
+                        : "An open Stripe subscription still exists for this product; cancel it"
+                                + " before starting a new checkout");
     }
 
     /**
@@ -181,7 +263,9 @@ public class StripeCheckoutService {
      */
     private static boolean isOpenSubscription(Subscription existing) {
         if (existing.getStatus() == SubscriptionStatus.ACTIVE) {
-            return true;
+            // Match the entitlement gate: an ACTIVE row past endsAt grants nothing, so it must
+            // not block a new purchase (#1425).
+            return existing.isActiveAt(Instant.now());
         }
         return existing.getSource() == SubscriptionSource.STRIPE
                 && existing.getStatus() != SubscriptionStatus.CANCELED
