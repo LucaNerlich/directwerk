@@ -59,7 +59,30 @@ class CategoryServiceTest {
         service.updateCategory(10L, 5L, null, null, null, null, false);
 
         verify(eventPublisher).publishEvent(
-                new de.pnnit.directwerk.modules.content.TenantRssSnapshotStaleEvent(10L));
+                new de.pnnit.directwerk.modules.content.ArticleRssSnapshotStaleEvent(10L));
+    }
+
+    @Test
+    void nameOnlyUpdateDoesNotRequestAFeedRefresh() {
+        Category category = categoryWithId(5L);
+        category.setActive(true);
+        when(categoryRepository.findByIdAndTenantId(5L, 10L)).thenReturn(java.util.Optional.of(category));
+
+        service.updateCategory(10L, 5L, null, "New name", null, null, null);
+
+        verify(eventPublisher, never()).publishEvent(any());
+    }
+
+    @Test
+    void reactivatingACategoryRequestsAFeedRefresh() {
+        Category category = categoryWithId(5L);
+        category.setActive(false);
+        when(categoryRepository.findByIdAndTenantId(5L, 10L)).thenReturn(java.util.Optional.of(category));
+
+        service.updateCategory(10L, 5L, null, null, null, null, true);
+
+        verify(eventPublisher).publishEvent(
+                new de.pnnit.directwerk.modules.content.ArticleRssSnapshotStaleEvent(10L));
     }
 
     @Test

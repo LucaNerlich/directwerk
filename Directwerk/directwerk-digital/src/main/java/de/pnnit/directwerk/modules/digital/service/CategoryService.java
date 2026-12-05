@@ -8,7 +8,7 @@ import de.pnnit.directwerk.modules.core.util.SlugNormalizer;
 import de.pnnit.directwerk.modules.digital.DigitalContentModule;
 import de.pnnit.directwerk.modules.digital.entity.Category;
 import de.pnnit.directwerk.modules.digital.exception.CategoryNotFoundException;
-import de.pnnit.directwerk.modules.content.TenantRssSnapshotStaleEvent;
+import de.pnnit.directwerk.modules.content.ArticleRssSnapshotStaleEvent;
 import de.pnnit.directwerk.modules.digital.repository.CategoryRepository;
 import jakarta.persistence.EntityManager;
 import java.util.LinkedHashSet;
@@ -111,7 +111,7 @@ public class CategoryService {
         if (activeChanged) {
             // Custom feed membership depends on Category.isActive, so a snapshot built before
             // this change must be rebuilt (#1401).
-            eventPublisher.publishEvent(new TenantRssSnapshotStaleEvent(tenantId));
+            eventPublisher.publishEvent(new ArticleRssSnapshotStaleEvent(tenantId));
         }
         return saved;
     }
