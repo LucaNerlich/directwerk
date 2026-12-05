@@ -59,20 +59,20 @@ export default async function NewsletterListSubscribePage({
     }
 
     let list = null
-    let hostResolved = false
+    let missing = false
     try {
         const host = await getTenantHost()
         if (host !== null) {
-            hostResolved = true
             list = await fetchPublicNewsletterListServer(host, slug)
+            // Only a resolved null is a definitive NOT_FOUND; a transport failure throws and
+            // must still render the client shell, which fetches/falls back client-side (#753).
+            missing = list === null
         }
     } catch {
         list = null
     }
 
-    // The fetcher returns null only for a definitive NOT_FOUND; a transport failure throws
-    // and still renders the client shell (#753).
-    if (hostResolved && list === null) {
+    if (missing) {
         notFound()
     }
 
