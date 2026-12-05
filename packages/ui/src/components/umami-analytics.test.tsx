@@ -14,6 +14,12 @@ vi.mock('next/script', () => ({
 
 afterEach(() => {
     vi.unstubAllEnvs()
+    currentPath = '/'
+    // React 19 hoists script elements into document.head; remove them so one test cannot
+    // satisfy another.
+    document.head
+        .querySelectorAll('script[src^="https://umami-"]')
+        .forEach((node) => node.remove())
 })
 
 function stubUmamiEnv(host: string): void {
@@ -54,10 +60,14 @@ describe('UmamiAnalytics', () => {
         stubUmamiEnv('umami-token.example.com')
         currentPath = `/de${suffix}`
 
-        const {container} = render(<UmamiAnalytics />)
+        render(<UmamiAnalytics />)
 
-        currentPath = '/'
-        expect(container.innerHTML).toBe('')
+        // React hoists scripts to document.head, so inspect the head rather than the fragment.
+        expect(
+            document.querySelector(
+                'script[src^="https://umami-token.example.com/"]',
+            ),
+        ).toBeNull()
     })
 
     it('honours a custom mask level', () => {
