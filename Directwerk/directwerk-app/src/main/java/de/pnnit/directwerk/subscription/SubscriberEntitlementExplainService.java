@@ -9,6 +9,7 @@ import de.pnnit.directwerk.modules.podcast.api.EpisodeAccessSubjects;
 import de.pnnit.directwerk.modules.podcast.entity.Episode;
 import de.pnnit.directwerk.modules.podcast.entity.EpisodeStatus;
 import de.pnnit.directwerk.modules.podcast.entity.SeriesStatus;
+import de.pnnit.directwerk.modules.podcast.access.PublicEpisodeVisibility;
 import de.pnnit.directwerk.modules.podcast.repository.EpisodeRepository;
 import de.pnnit.directwerk.modules.subscription.service.EntitlementService;
 import de.pnnit.directwerk.modules.subscription.service.EntitlementService.AccessExplanation;
@@ -75,20 +76,17 @@ public class SubscriberEntitlementExplainService {
         }
         EpisodeAccessSubject subject = EpisodeAccessSubjects.toSubject(episode);
         SubjectSnapshotView snapshot = SubjectSnapshotView.fromEpisode(subject);
-        // Same two-part gate as PublicPodcastQueryService.requirePublishedEpisode. The series FK
-        // is non-null (toSubject already dereferences it), so no null check here (#1445 review).
-        if (episode.getStatus() != EpisodeStatus.PUBLISHED
-                || episode.getSeries().getStatus() != SeriesStatus.PUBLISHED) {
+        // Same two-part gate as PublicPodcastQueryService.requirePublishedEpisode, via one
+        // shared predicate so the explainer cannot drift from enforcement (#1445 review).
+        if (episode.getStatus() != EpisodeStatus.PUBLISHED) {
             return new ContentCheckView(
-                    "EPISODE",
-                    episodeId,
-                    episode.getTitle(),
-                    episode.getSlug(),
-                    false,
-                    "NOT_PUBLISHED",
-                    snapshot,
-                    List.of()
-            );
+                    "EPISODE", episodeId, episode.getTitle(), episode.getSlug(),
+                    false, "NOT_PUBLISHED", snapshot, List.of());
+        }
+        if (!PublicEpisodeVisibility.isPubliclyPublished(episode)) {
+            return new ContentCheckView(
+                    "EPISODE", episodeId, episode.getTitle(), episode.getSlug(),
+                    false, "SERIES_NOT_PUBLISHED", snapshot, List.of());
         }
         AccessExplanation explanation = entitlementService.explainAccess(tenantId, userId, subject);
         return ContentCheckView.fromExplanation(

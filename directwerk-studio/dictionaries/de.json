@@ -864,6 +864,7 @@
         "entitlementReasonDeniedLevel": "Stufe zu niedrig (oder Format-Mindeststufe nicht erreicht)",
         "entitlementReasonDeniedNoMatch": "Keine passende Paketregel",
         "entitlementReasonNotPublished": "Noch nicht veröffentlicht",
+        "entitlementReasonSeriesNotPublished": "Sendung noch nicht veröffentlicht",
         "entitlementReasonNotFound": "Inhalt nicht gefunden",
         "preisKannNichtEntferntWerden": "Ein hinterlegter Preis kann nicht entfernt werden. Trage stattdessen einen Preis ein."
     },

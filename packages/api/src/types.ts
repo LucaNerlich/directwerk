@@ -1289,6 +1289,7 @@ export type SubscriberAccessCheckReason =
     | 'DENIED_LEVEL'
     | 'DENIED_NO_MATCH'
     | 'NOT_PUBLISHED'
+    | 'SERIES_NOT_PUBLISHED'
     | 'CONTENT_NOT_FOUND'
 
 export interface SubscriberAccessMatchedRule {

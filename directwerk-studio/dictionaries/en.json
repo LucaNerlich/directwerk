@@ -864,6 +864,7 @@
         "entitlementReasonDeniedLevel": "Level too low (or format minimum not met)",
         "entitlementReasonDeniedNoMatch": "No matching package rule",
         "entitlementReasonNotPublished": "Not published yet",
+        "entitlementReasonSeriesNotPublished": "Series not published yet",
         "entitlementReasonNotFound": "Content not found",
         "preisKannNichtEntferntWerden": "A stored price cannot be removed. Enter a price instead."
     },
