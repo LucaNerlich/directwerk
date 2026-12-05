@@ -76,12 +76,12 @@ export default function OverviewQueue({desks}: OverviewQueueProps): React.JSX.El
         )
     }
 
-    const awaitingArticles = overview?.articleQueue ?? []
-    const awaitingEpisodes = overview?.episodeQueue ?? []
-    const draftSeries = overview?.seriesQueue ?? []
-    const articles = overview?.articles
-    const episodes = overview?.episodes
-    const series = overview?.series
+    const awaitingArticles = showWrite ? overview?.articleQueue ?? [] : []
+    const awaitingEpisodes = showPodcast ? overview?.episodeQueue ?? [] : []
+    const draftSeries = showPodcast ? overview?.seriesQueue ?? [] : []
+    const articles = showWrite ? overview?.articles : undefined
+    const episodes = showPodcast ? overview?.episodes : undefined
+    const series = showPodcast ? overview?.series : undefined
     const awaitingArticleCount = (articles?.draft ?? 0) + (articles?.scheduled ?? 0)
     const awaitingEpisodeCount = (episodes?.draft ?? 0) + (episodes?.scheduled ?? 0)
     const draftSeriesCount = series?.draft ?? 0

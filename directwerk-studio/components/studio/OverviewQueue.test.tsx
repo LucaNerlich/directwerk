@@ -129,6 +129,39 @@ describe('OverviewQueue', () => {
         )
     })
 
+    it('does not render a disabled desk queue', async () => {
+        respondWith(
+            overview({
+                episodes: {total: 1, draft: 1, scheduled: 0, published: 0},
+                series: {total: 1, draft: 1, scheduled: 0, published: 0},
+                episodeQueue: [
+                    {
+                        id: 9,
+                        title: 'Versteckte Folge',
+                        status: 'DRAFT',
+                        accessPolicy: 'FREE',
+                        publishedAt: null,
+                    },
+                ],
+                seriesQueue: [
+                    {
+                        id: 3,
+                        title: 'Versteckte Sendung',
+                        status: 'DRAFT',
+                        accessPolicy: null,
+                        publishedAt: null,
+                    },
+                ],
+            }),
+        )
+
+        renderWithLocale(<OverviewQueue desks={['WRITE']} />)
+
+        expect(screen.queryByRole('link', {name: /Versteckte Folge/})).not.toBeInTheDocument()
+        expect(screen.queryByRole('link', {name: /Versteckte Sendung/})).not.toBeInTheDocument()
+        expect(screen.queryByRole('button', {name: 'Raster'})).not.toBeInTheDocument()
+    })
+
     it('prompts for the first episode once a series exists', async () => {
         respondWith(
             overview({
