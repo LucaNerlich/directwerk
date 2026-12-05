@@ -6,6 +6,8 @@ import path from 'node:path'
 import test from 'node:test'
 import {fileURLToPath} from 'node:url'
 
+import {parseProjectDeps} from './gradle-project-deps.mjs'
+
 // Issue #573: the tmux launchers listed a deleted example-fe window and kept the app list
 // duplicated across several scripts.
 const script = readFileSync(new URL('./dev.sh', import.meta.url), 'utf8')
@@ -22,6 +24,30 @@ test('every launcher window points at an existing app', () => {
             `${app} is listed in scripts/dev.sh but does not exist`,
         )
     }
+})
+
+test('Gradle project edges parse every spelling and reject phantom names', () => {
+    const known = new Set(['directwerk-a', 'directwerk-b'])
+    const contents = [
+        "implementation project(':directwerk-a')",
+        'api project(path: ":directwerk-b")',
+        'runtimeOnly project(path: ":directwerk-a", configuration: "runtimeElements")',
+        // Kotlin DSL named-argument spelling.
+        'implementation project(path = ":directwerk-a")',
+        'runtimeOnly project(path = ":directwerk-b", configuration = "runtimeElements")',
+        "implementation project(':directwerk-a\")",
+        "implementation project(\":${'directwerk-b'}')",
+        "println(\"project(':directwerk-b')\")",
+        "// implementation project(':directwerk-b')",
+        '/* implementation project(path: ":directwerk-b") */',
+        "implementation project(':directwerk-c')",
+        "implementation project(':not-a-module')",
+    ].join('\n')
+
+    assert.deepEqual([...parseProjectDeps(contents, known)].sort(), [
+        'directwerk-a',
+        'directwerk-b',
+    ])
 })
 
 test('no launcher still references the deleted example app', () => {

@@ -5,9 +5,11 @@
  * Backend: Gradle `project(':…')` edges must form a DAG (no module cycles).
  */
 import {execSync} from 'node:child_process'
-import {readFileSync, readdirSync} from 'node:fs'
+import {existsSync, readFileSync, readdirSync} from 'node:fs'
 import {fileURLToPath} from 'node:url'
 import path from 'node:path'
+
+import {parseProjectDeps} from './gradle-project-deps.mjs'
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const directwerkRoot = path.join(repoRoot, 'Directwerk')
@@ -50,27 +52,25 @@ for (const pkg of PACKAGES) {
 
 process.stdout.write('\n=== Directwerk Gradle modules ===\n')
 
+const moduleNames = readdirSync(directwerkRoot, {withFileTypes: true})
+    .filter((entry) => entry.isDirectory() && entry.name.startsWith('directwerk-'))
+    .map((entry) => entry.name)
+const knownModules = new Set(moduleNames)
+
 /** @type {Map<string, Set<string>>} */
 const moduleDeps = new Map()
+let missingBuildFile = false
 
-for (const entry of readdirSync(directwerkRoot, {withFileTypes: true})) {
-    if (!entry.isDirectory() || !entry.name.startsWith('directwerk-')) {
+for (const moduleName of moduleNames) {
+    const gradle = path.join(directwerkRoot, moduleName, 'build.gradle')
+    const kotlin = path.join(directwerkRoot, moduleName, 'build.gradle.kts')
+    const buildFile = existsSync(gradle) ? gradle : existsSync(kotlin) ? kotlin : null
+    if (buildFile === null) {
+        console.error(`✖ ${moduleName} has neither build.gradle nor build.gradle.kts`)
+        missingBuildFile = true
         continue
     }
-
-    const buildFile = path.join(directwerkRoot, entry.name, 'build.gradle')
-    let contents
-    try {
-        contents = readFileSync(buildFile, 'utf8')
-    } catch {
-        continue
-    }
-
-    const deps = new Set()
-    for (const match of contents.matchAll(/project\(':(directwerk-[^']+)'\)/g)) {
-        deps.add(match[1])
-    }
-    moduleDeps.set(entry.name, deps)
+    moduleDeps.set(moduleName, parseProjectDeps(readFileSync(buildFile, 'utf8'), knownModules))
 }
 
 /** @param {string} node @param {string[]} stack @param {Set<string>} visiting @param {Set<string>} visited @returns {string[] | null} */
@@ -113,8 +113,11 @@ for (const moduleName of moduleDeps.keys()) {
 if (gradleCycle) {
     failed = true
     console.error(`✖ Gradle module cycle: ${gradleCycle.join(' → ')}`)
-} else {
-    console.log(`✔ No circular Gradle module dependencies (${moduleDeps.size} modules).`)
+} else if (!missingBuildFile) {
+    const edgeCount = [...moduleDeps.values()].reduce((total, deps) => total + deps.size, 0)
+    console.log(
+        `✔ No circular Gradle module dependencies (${moduleDeps.size} modules, ${edgeCount} edges).`,
+    )
 }
 
 // Report both findings: a mixed run must not hide the part that was never audited.
@@ -124,6 +127,13 @@ if (failed) {
 
 if (toolFailed) {
     console.error('\nCircular-dependency check could not run (tool failure, not a cycle).')
+}
+
+if (missingBuildFile) {
+    console.error('\nCircular-dependency check could not audit every module (missing build file).')
+}
+
+if (toolFailed || missingBuildFile) {
     process.exit(2)
 }
 
