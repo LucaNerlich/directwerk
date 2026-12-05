@@ -27,12 +27,10 @@ export interface DirectwerkFetchRequest {
     contentType?: 'application/json' | 'application/x-www-form-urlencoded'
     useOAuthClient?: boolean
     /**
-     * Canonical `?…` query appended to the upstream path. Only ever set from
-     * the canonical builders in `proxy/path.ts` (`buildSafePreviewQueryString`,
-     * `buildSafeMediaListQueryString`, `buildSafeMediaFolderDeleteQueryString`,
-     * `buildSafePublicationListQueryString`), so it matches
-     * `?key=value(&key=value)*` with word-char keys/values by construction;
-     * anything else is rejected.
+     * Canonical `?…` query appended to the upstream path. Only ever set from the canonical
+     * builders in `proxy/path.ts`; those builders are the key/value allowlist. The gate below
+     * only proves the string is a canonical `URLSearchParams` serialization, so do not pass
+     * request-derived input here directly.
      */
     query?: string
 }
@@ -51,7 +49,23 @@ function getApiUrl(apiUrlEnv: string): URL {
     return apiUrl
 }
 
-const SAFE_PROXY_QUERY = /^\?[A-Za-z0-9_]+=[A-Za-z0-9_]+(&[A-Za-z0-9_]+=[A-Za-z0-9_]+)*$/
+/**
+ * Accept only a canonically encoded query string. Encoding is what makes an embedded `&`/`=`
+ * safe, so compare against the canonical re-serialization instead of a character class that
+ * rejected every space, `@`, or umlaut (#1393). This is not an allowlist: keys and values are
+ * constrained by the builders in `proxy/path.ts`.
+ */
+export function isCanonicalProxyQuery(query: string): boolean {
+    if (query.length > 2048) {
+        return false
+    }
+    try {
+        const canonical = `?${new URLSearchParams(query.startsWith('?') ? query.slice(1) : query).toString()}`
+        return canonical === query
+    } catch {
+        return false
+    }
+}
 
 function getOAuthAuthorization(clientIdEnv: string, clientSecretEnv: string): string {
     const clientId = process.env[clientIdEnv]
@@ -114,7 +128,7 @@ export function createDirectwerkServerClient(
             }
             if (
                 query !== undefined &&
-                (query.length > 2048 || !SAFE_PROXY_QUERY.test(query))
+                !isCanonicalProxyQuery(query)
             ) {
                 throw new Error('Directwerk request query is invalid')
             }
