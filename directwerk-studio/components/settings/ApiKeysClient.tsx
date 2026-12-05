@@ -231,6 +231,7 @@ export default function ApiKeysClient({mcpUrl}: {mcpUrl: string}): React.JSX.Ele
                                 size="sm"
                                 onClick={() => {
                                     setStatusMessage(null)
+                                    setErrorMessage(null)
                                     setRevokeTarget(key)
                                 }}
                             >
