@@ -36,15 +36,19 @@ public final class EmailMessageValidator {
      * NBSP/zero-width/BOM spellings that would throw later are rejected here (#1426 review).
      */
     public static boolean isValidAddress(String value) {
-        if (value == null
-                || containsLineBreak(value)
-                || value.length() > MAX_ADDRESS_LENGTH
-                || containsUnquotedWhitespace(value)) {
+        if (value == null || containsLineBreak(value)) {
+            return false;
+        }
+        // The transport trims the header value, so surrounding whitespace must not make an
+        // otherwise valid address fail here (#1426 review). Internal whitespace stays invalid.
+        String trimmed = value.trim();
+        if (trimmed.length() > MAX_ADDRESS_LENGTH || containsUnquotedWhitespace(trimmed)) {
             return false;
         }
         try {
-            InternetAddress[] parsed = InternetAddress.parse(value, true);
+            InternetAddress[] parsed = InternetAddress.parse(trimmed, true);
             return parsed.length == 1
+                    && !parsed[0].isGroup()
                     && parsed[0].getAddress() != null
                     && parsed[0].getAddress().indexOf('@') > 0
                     && parsed[0].getAddress().length() <= MAX_ADDRESS_LENGTH;

@@ -11,6 +11,8 @@ class EmailMessageValidatorTest {
     @ParameterizedTest
     @ValueSource(strings = {
             "visitor@example.com",
+            " visitor@example.com ",
+            "visitor@example.com ",
             "\"John Doe\"@example.com"
     })
     void acceptsAddressesTheTransportAccepts(String value) {
@@ -22,6 +24,7 @@ class EmailMessageValidatorTest {
             "",
             "not-an-address",
             "a@b, c@d",
+            "Team:a@b.com,c@d.com;",
             "visitor@example.com\r\nBcc: attacker@example.com",
             "visitor\u00a0@example.com",
             "visitor\u200b@example.com",
