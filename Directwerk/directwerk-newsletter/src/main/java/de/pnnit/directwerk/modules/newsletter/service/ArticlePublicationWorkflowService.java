@@ -177,6 +177,12 @@ public class ArticlePublicationWorkflowService extends PublicationWorkflow<Artic
     }
 
     @Override
+    protected Article requireEntityForUpdate(Long tenantId, Long contentId) {
+        return articleRepository.findByIdAndTenantIdForUpdate(contentId, tenantId)
+                .orElseThrow(() -> new de.pnnit.directwerk.modules.newsletter.exception.ArticleNotFoundException(contentId));
+    }
+
+    @Override
     protected Article save(Article entity) {
         return articleRepository.save(entity);
     }

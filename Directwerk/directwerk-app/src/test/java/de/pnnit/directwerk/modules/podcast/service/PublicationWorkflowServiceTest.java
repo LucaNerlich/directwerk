@@ -430,8 +430,8 @@ class PublicationWorkflowServiceTest {
         succeedingEpisode.setStatus(EpisodeStatus.SCHEDULED);
         succeedingEpisode.setScheduledAt(Instant.now().minusSeconds(60));
 
-        when(episodeService.requireEpisode(10L, 55L)).thenReturn(failingEpisode);
-        when(episodeService.requireEpisode(10L, 56L)).thenReturn(succeedingEpisode);
+        when(episodeRepository.findByIdAndTenantIdForUpdate(55L, 10L)).thenReturn(java.util.Optional.of(failingEpisode));
+        when(episodeRepository.findByIdAndTenantIdForUpdate(56L, 10L)).thenReturn(java.util.Optional.of(succeedingEpisode));
         when(episodeMediaApi.requireReadyAudio(99L)).thenReturn(succeedingEpisode.getAudioAsset());
         when(formatService.hasActiveFormats(10L)).thenReturn(false);
 
@@ -453,7 +453,8 @@ class PublicationWorkflowServiceTest {
         episode.setScheduledAt(Instant.now().plusSeconds(3600));
         episode.setNotifySubscribersOnPublish(true);
         episode.getFormats().add(activeFormat());
-        when(episodeService.requireEpisode(10L, 55L)).thenReturn(episode);
+        when(episodeRepository.findByIdAndTenantIdForUpdate(55L, 10L))
+                .thenReturn(java.util.Optional.of(episode));
         // Lenient because the guard must stop before these; they let a removed guard publish.
         lenient().when(formatService.hasActiveFormats(10L)).thenReturn(true);
         lenient().when(episodeMediaApi.requireReadyAudio(99L)).thenReturn(episode.getAudioAsset());
@@ -477,7 +478,8 @@ class PublicationWorkflowServiceTest {
         episode.setNotifySubscribersOnPublish(true);
         episode.getFormats().add(activeFormat());
         episode.getTenant().setStatus(TenantStatus.SUSPENDED);
-        when(episodeService.requireEpisode(10L, 55L)).thenReturn(episode);
+        when(episodeRepository.findByIdAndTenantIdForUpdate(55L, 10L))
+                .thenReturn(java.util.Optional.of(episode));
         // Lenient because the guard must stop before any of these; they exist so a removed guard
         // reaches the notifier instead of failing on an unstubbed collaborator.
         lenient().when(formatService.hasActiveFormats(10L)).thenReturn(true);
@@ -535,7 +537,7 @@ class PublicationWorkflowServiceTest {
         Episode episode = draftEpisode();
         episode.setStatus(EpisodeStatus.DRAFT);
 
-        when(episodeService.requireEpisode(10L, 55L)).thenReturn(episode);
+        when(episodeRepository.findByIdAndTenantIdForUpdate(55L, 10L)).thenReturn(java.util.Optional.of(episode));
 
         publicationWorkflowService.publishScheduledEpisode(10L, 55L);
 
@@ -551,7 +553,7 @@ class PublicationWorkflowServiceTest {
         episode.setScheduledAt(Instant.now().minusSeconds(60));
         episode.setCreatedBy(5L);
 
-        when(episodeService.requireEpisode(10L, 55L)).thenReturn(episode);
+        when(episodeRepository.findByIdAndTenantIdForUpdate(55L, 10L)).thenReturn(java.util.Optional.of(episode));
         when(overrideRepository.findByTenantIdAndUserId(10L, 5L)).thenReturn(List.of(
                 override(ContentEntityType.EPISODE, ContentOperation.PUBLISH, RestrictionScope.DENY)));
 

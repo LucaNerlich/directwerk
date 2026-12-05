@@ -11,6 +11,8 @@ import java.util.Optional;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -18,6 +20,11 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface EpisodeRepository extends JpaRepository<Episode, Long> {
+
+    /** Serializes the scheduled-publish re-check with a concurrent reschedule/edit. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select e from Episode e where e.id = :id and e.tenant.id = :tenantId")
+    Optional<Episode> findByIdAndTenantIdForUpdate(@Param("id") Long id, @Param("tenantId") Long tenantId);
 
     @EntityGraph(attributePaths = {"tenant", "series", "formats", "categories"})
     List<Episode> findByTenantIdAndIdIn(Long tenantId, Collection<Long> ids);

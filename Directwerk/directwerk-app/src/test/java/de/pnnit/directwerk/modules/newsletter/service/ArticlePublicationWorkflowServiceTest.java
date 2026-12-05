@@ -303,7 +303,7 @@ class ArticlePublicationWorkflowServiceTest {
     void publishScheduledArticleSkipsWhenNoLongerScheduled() {
         Article article = draftArticle();
         article.setStatus(ArticleStatus.DRAFT);
-        when(articleService.requireArticle(10L, 7L)).thenReturn(article);
+        when(articleRepository.findByIdAndTenantIdForUpdate(7L, 10L)).thenReturn(java.util.Optional.of(article));
 
         articlePublicationWorkflowService.publishScheduledArticle(10L, 7L);
 
@@ -317,7 +317,7 @@ class ArticlePublicationWorkflowServiceTest {
         article.setStatus(ArticleStatus.SCHEDULED);
         article.setScheduledAt(Instant.now().minusSeconds(60));
         article.setCreatedBy(5L);
-        when(articleService.requireArticle(10L, 7L)).thenReturn(article);
+        when(articleRepository.findByIdAndTenantIdForUpdate(7L, 10L)).thenReturn(java.util.Optional.of(article));
         when(overrideRepository.findByTenantIdAndUserId(10L, 5L)).thenReturn(List.of(
                 override(ContentEntityType.ARTICLE, ContentOperation.PUBLISH, RestrictionScope.DENY)));
 

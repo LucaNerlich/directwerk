@@ -187,23 +187,23 @@ public abstract class PublicationWorkflow<ENTITY extends PublicationEntity<STATU
     }
 
     /**
+     * Re-reads the entity before the scheduled publish. Modules with a lockable row override
+     * this to take a row lock; the default delegates to the plain read.
+     */
+    protected ENTITY requireEntityForUpdate(Long tenantId, Long contentId) {
+        return requireEntity(tenantId, contentId);
+    }
+
+    /**
      * Publishes one entity that the scheduled worker found due.
      */
     protected void publishScheduledContent(Long tenantId, Long contentId) {
-        ENTITY entity = requireEntity(tenantId, contentId);
+        ENTITY entity = requireEntityForUpdate(tenantId, contentId);
         if (!entity.getTenant().isActive()) {
             // Suspension is the billing/abuse kill switch: do not publish or notify while the
             // tenant is suspended (#1394).
             log.info(
                     "Skipping scheduled publish for {} {} (tenant {}): tenant is not active",
-                    singularLabel(), contentId, tenantId);
-            return;
-        }
-        if (entity.getScheduledAt() == null || entity.getScheduledAt().isAfter(Instant.now())) {
-            // The due list was read before this transaction; an admin may have rescheduled the
-            // item in between. Re-check the time, not only the status (#1444).
-            log.info(
-                    "Skipping scheduled publish for {} {} (tenant {}): no longer due",
                     singularLabel(), contentId, tenantId);
             return;
         }
@@ -215,6 +215,14 @@ public abstract class PublicationWorkflow<ENTITY extends PublicationEntity<STATU
                 tenantId,
                 entity.getStatus()
         )) {
+            return;
+        }
+        if (entity.getScheduledAt() != null && entity.getScheduledAt().isAfter(Instant.now())) {
+            // The due list was read before this transaction; an admin may have rescheduled the
+            // item in between. Re-check the time, not only the status (#1444).
+            log.info(
+                    "Skipping scheduled publish for {} {} (tenant {}): no longer due",
+                    singularLabel(), contentId, tenantId);
             return;
         }
         if (permissionService.isDeniedForOwner(
@@ -230,7 +238,7 @@ public abstract class PublicationWorkflow<ENTITY extends PublicationEntity<STATU
     /**
      * Publishes every due scheduled entity through the module's transactional entry point.
      *
-     * @return the number of entities published
+     * @return the number of due entities processed (published or skipped)
      */
     protected int publishDueScheduledContent() {
         List<ScheduledPublishing.DueItem> dueItems = findDueScheduled(Instant.now()).stream()
