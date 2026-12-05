@@ -1,11 +1,11 @@
 package de.pnnit.directwerk.modules.subscription.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.atMost;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -31,6 +31,7 @@ import java.util.EnumSet;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -73,6 +74,13 @@ class SubscriberDirectoryQueryServiceTest {
         assertThat(page.totalElements()).isEqualTo(10);
         assertThat(page.page()).isEqualTo(Integer.MAX_VALUE);
         assertThat(page.size()).isEqualTo(50);
+
+        // The guard may skip the query entirely, but it must never issue a wrapped negative
+        // offset: with the overflow it would capture -50 here.
+        ArgumentCaptor<Integer> offsets = ArgumentCaptor.forClass(Integer.class);
+        verify(subscriberDirectoryRepository, atMost(1)).findSubscriberUserIds(
+                eq(TENANT_ID), eq(false), eq(true), anyString(), offsets.capture(), anyInt());
+        assertThat(offsets.getAllValues()).allMatch(offset -> offset >= 0);
     }
 
     @Test
