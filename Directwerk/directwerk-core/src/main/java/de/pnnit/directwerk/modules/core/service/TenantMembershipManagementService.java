@@ -60,14 +60,6 @@ public class TenantMembershipManagementService {
         if (callerUserId != null && callerUserId.equals(userId)) {
             throw new CannotDeactivateSelfException(userId);
         }
-        if (membership.getStatus() == MembershipStatus.INVITED) {
-            // INVITED -> DISABLED -> ACTIVE would bypass invitation acceptance and activate a
-            // member (possibly an admin) who never accepted (#1407).
-            throw new ConflictException(
-                    ConflictCodes.INVALID_MEMBERSHIP_STATE,
-                    "Invited memberships cannot be deactivated; cancel the invitation instead"
-            );
-        }
         if (wouldRemoveLastActiveAdmin(membership, tenantId, userId)) {
             throw new CannotDeactivateLastAdminException(userId);
         }
@@ -83,9 +75,9 @@ public class TenantMembershipManagementService {
     }
 
     /**
-     * Reactivates a previously deactivated membership in a tenant.
-     * Only {@link MembershipStatus#DISABLED} → {@link MembershipStatus#ACTIVE} transitions;
-     * already-ACTIVE is a no-op (no event); any other status is refused with 409.
+     * Reactivates a previously deactivated membership in a tenant. A row that was never used to
+     * sign in (a cancelled invitation) returns to INVITED, so reactivation cannot bypass
+     * acceptance; an accepted member returns to ACTIVE. Already-ACTIVE is a no-op.
      *
      * @param tenantId the tenant the membership belongs to
      * @param userId   the identifier of the member to reactivate
@@ -105,9 +97,12 @@ public class TenantMembershipManagementService {
                     "Only disabled memberships can be reactivated"
             );
         }
-        membership.setStatus(MembershipStatus.ACTIVE);
+        boolean neverSignedIn = membership.getLastLoginAt() == null;
+        membership.setStatus(neverSignedIn ? MembershipStatus.INVITED : MembershipStatus.ACTIVE);
         TenantMembership saved = tenantMembershipRepository.save(membership);
-        eventPublisher.publishEvent(new TenantMembershipActivatedEvent(tenantId, userId));
+        if (!neverSignedIn) {
+            eventPublisher.publishEvent(new TenantMembershipActivatedEvent(tenantId, userId));
+        }
         platformAuditService.record(
                 PlatformAuditActions.MEMBERSHIP_REACTIVATED,
                 tenantId,
