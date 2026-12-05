@@ -64,7 +64,7 @@ class SearchDocumentRepositoryTest {
         document.setPlainText("text");
         document.setExcerpt("text");
         document.setHrefPath("/" + kind.toLowerCase());
-        document.setAccess("PUBLIC");
+        document.setAccess("FREE");
         Instant now = Instant.parse("2026-01-01T00:00:00Z");
         document.setCreatedAt(now);
         document.setUpdatedAt(now);
