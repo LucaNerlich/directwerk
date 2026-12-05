@@ -49,6 +49,6 @@ docs: |-
   Returns active LEVEL products, derived maxLevelSortOrder, and active PACKAGE products.
   Optional episodeId or articleId (not both) adds a check with allowed, reason, subject
   snapshot, and matching PACKAGE rules (FREE | LEVEL | PACKAGE_RULE | DENIED_LEVEL |
-  DENIED_NO_MATCH | NOT_PUBLISHED | CONTENT_NOT_FOUND).
+  DENIED_NO_MATCH | NOT_PUBLISHED | SERIES_NOT_PUBLISHED | CONTENT_NOT_FOUND).
   404 USER_NOT_FOUND when the user is not a tenant member.
   400 INVALID_CONTENT_CHECK when both episodeId and articleId are set.

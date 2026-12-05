@@ -132,6 +132,7 @@ export default function EntitlementDebuggerDialog({
         DENIED_LEVEL: m.entitlementReasonDeniedLevel,
         DENIED_NO_MATCH: m.entitlementReasonDeniedNoMatch,
         NOT_PUBLISHED: m.entitlementReasonNotPublished,
+        SERIES_NOT_PUBLISHED: m.entitlementReasonSeriesNotPublished,
         CONTENT_NOT_FOUND: m.entitlementReasonNotFound,
     }
 
