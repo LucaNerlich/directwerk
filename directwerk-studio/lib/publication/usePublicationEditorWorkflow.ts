@@ -98,13 +98,6 @@ export function usePublicationEditorWorkflow<T extends {
                 return null
             }
 
-            if (autosaveInFlightRef.current !== null) {
-                // No write may overlap an autosave PUT that is still in flight: the older body
-                // can land last and overwrite newer text, whether the overlap comes from a
-                // workflow action or from the user pressing Save (#1388).
-                await autosaveInFlightRef.current.catch(() => null)
-            }
-
             if (!isEditablePublication()) {
                 if (options?.autosave === true) {
                     setIsDirty(false)
@@ -113,11 +106,19 @@ export function usePublicationEditorWorkflow<T extends {
             }
 
             const userInitiated = !options?.fromWorkflow && options?.autosave !== true
+            // Set the busy flag BEFORE waiting: otherwise the Save button looks idle during the
+            // wait and every extra click queues another write that resumes together (#1388).
             if (userInitiated) {
                 setIsSaving(true)
             }
             if (options?.autosave === true) {
                 setIsAutosaving(true)
+            }
+            if (autosaveInFlightRef.current !== null) {
+                // No write may overlap an autosave PUT that is still in flight: the older body
+                // can land last and overwrite newer text, whether the overlap comes from a
+                // workflow action or from the user pressing Save.
+                await autosaveInFlightRef.current.catch(() => null)
             }
             setErrorMessage(null)
             const revisionAtStart = dirtyRevisionRef.current
