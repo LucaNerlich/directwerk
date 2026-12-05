@@ -350,7 +350,10 @@ export default function GrantsClient(): React.JSX.Element {
                     <SelectControl
                         aria-describedby={productHelpId}
                         id="grant-product"
-                        onChange={(event) => setProductId(event.target.value)}
+                        onChange={(event) => {
+                            setProductId(event.target.value)
+                            setProductNotice(null)
+                        }}
                         required
                         value={productId}
                     >
