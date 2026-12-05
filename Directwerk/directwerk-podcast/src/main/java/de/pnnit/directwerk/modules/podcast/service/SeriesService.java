@@ -46,17 +46,6 @@ public class SeriesService {
     private final MembershipPermissionService permissionService;
     private final SearchIndex searchIndex;
 
-        /** Paged variant (#310) — mirrors EpisodeService.listEpisodes. */
-    @Transactional(readOnly = true)
-    public List<PodcastSeries> listSeries(Long tenantId, boolean publishedOnly, int limit) {
-        PageRequest page = PageRequest.of(0, limit);
-        if (publishedOnly) {
-            return podcastSeriesRepository.findByTenantIdAndStatusOrderByTitleAscIdAsc(
-                    tenantId, SeriesStatus.PUBLISHED, page);
-        }
-        return podcastSeriesRepository.findByTenantIdOrderByTitleAscIdAsc(tenantId, page);
-    }
-
     /** Same page bound with an offset, for the anonymous catalog (#1194): rows, and so
      * descriptions, are limited in SQL instead of after loading the whole table. */
     @Transactional(readOnly = true)

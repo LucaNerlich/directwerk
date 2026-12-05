@@ -74,6 +74,17 @@ class SeriesControllerTest {
 
     @Test
     @WithMockUser(roles = "EDITOR")
+    void listSeriesForwardsANonZeroOffset() throws Exception {
+        when(seriesService.listSeries(10L, false, 100, 50)).thenReturn(List.of());
+
+        mockMvc.perform(get("/api/v1/series?offset=50"))
+                .andExpect(status().isOk());
+
+        verify(seriesService).listSeries(10L, false, 100, 50);
+    }
+
+    @Test
+    @WithMockUser(roles = "EDITOR")
     void listSeriesReturnsTenantSeriesForEditor() throws Exception {
         PodcastSeries series = series(7L);
         when(seriesService.listSeries(10L, false, 100, 0)).thenReturn(List.of(series));

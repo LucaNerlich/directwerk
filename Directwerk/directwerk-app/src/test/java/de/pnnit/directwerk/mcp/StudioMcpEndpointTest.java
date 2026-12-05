@@ -102,7 +102,7 @@ class StudioMcpEndpointTest {
 
         // List schemas must not advertise filters the REST controllers do not bind.
         Map<String, Set<String>> listProps = studioMcpTools.specifications().stream()
-                .filter(spec -> Set.of("list_articles", "list_episodes", "list_media").contains(spec.tool().name()))
+                .filter(spec -> Set.of("list_articles", "list_episodes", "list_media", "list_series").contains(spec.tool().name()))
                 .collect(java.util.stream.Collectors.toMap(
                         spec -> spec.tool().name(),
                         spec -> spec.tool().inputSchema().properties().keySet()
@@ -111,6 +111,7 @@ class StudioMcpEndpointTest {
         assertThat(listProps.get("list_episodes"))
                 .containsExactlyInAnyOrder("limit", "offset", "sort", "seriesId", "q");
         assertThat(listProps.get("list_media")).containsExactlyInAnyOrder("limit", "offset", "folderId");
+        assertThat(listProps.get("list_series")).containsExactlyInAnyOrder("limit", "offset");
     }
 
     @Test

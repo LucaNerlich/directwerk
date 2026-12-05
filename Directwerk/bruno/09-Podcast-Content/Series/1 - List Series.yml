@@ -5,12 +5,16 @@ info:
 
 http:
   method: GET
-  url: "{{baseUrl}}/api/v1/series?limit=100"
+  url: "{{baseUrl}}/api/v1/series?limit=100&offset=0"
   params:
     - name: limit
       value: "100"
       type: query
       description: 1-500, default 100. Bounds the collection so a large tenant does not serialise every row (#310).
+    - name: offset
+      value: "0"
+      type: query
+      description: Row offset for paging (default 0).
   auth: inherit
 
 runtime:
