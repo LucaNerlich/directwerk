@@ -75,9 +75,13 @@ describe('LoginForm', () => {
     it('redirects to the captured deep link after a successful login', async () => {
         const user = userEvent.setup()
         window.history.pushState({}, '', '/login?next=/tenants/7')
-        loginAction.mockResolvedValue({
-            error: null,
-            tokens: {access_token: 'access', expires_in: 900},
+        loginAction.mockImplementation(async () => {
+            // The submit handler must abort the refresh before the action clears cookies.
+            expect(invalidatePendingTenantRefresh).toHaveBeenCalledTimes(1)
+            return {
+                error: null,
+                tokens: {access_token: 'access', expires_in: 900},
+            }
         })
         render(<LoginForm />)
 
@@ -85,10 +89,9 @@ describe('LoginForm', () => {
         await user.type(screen.getByLabelText('Password'), 'secret')
         await user.click(screen.getByRole('button', {name: 'Sign in'}))
 
-        await waitFor(() => expect(loginAction).toHaveBeenCalled())
         await waitFor(() => expect(replaceMock).toHaveBeenCalledWith('/tenants/7'))
-        // #1389: the next platform identity must not inherit the previous tenant session.
-        expect(invalidatePendingTenantRefresh).toHaveBeenCalled()
+        // #1389: submit aborts once, then the success effect aborts again before clearing.
+        expect(invalidatePendingTenantRefresh).toHaveBeenCalledTimes(2)
         expect(clearTenantSessionTokens).toHaveBeenCalled()
         expect(storeTokens).toHaveBeenCalled()
         expect(invalidatePendingRefresh).toHaveBeenCalled()
@@ -129,5 +132,8 @@ describe('LoginForm', () => {
         )
         expect(replaceMock).not.toHaveBeenCalled()
         expect(storeTokens).not.toHaveBeenCalled()
+        // A failed login aborts the refresh but must not clear the existing tenant session.
+        expect(invalidatePendingTenantRefresh).toHaveBeenCalledTimes(1)
+        expect(clearTenantSessionTokens).not.toHaveBeenCalled()
     })
 })
