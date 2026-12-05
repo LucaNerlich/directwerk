@@ -120,10 +120,6 @@ if (gradleCycle) {
     )
 }
 
-if (missingBuildFile) {
-    process.exit(2)
-}
-
 // Report both findings: a mixed run must not hide the part that was never audited.
 if (failed) {
     console.error('\nCircular dependencies detected.')
@@ -131,6 +127,13 @@ if (failed) {
 
 if (toolFailed) {
     console.error('\nCircular-dependency check could not run (tool failure, not a cycle).')
+}
+
+if (missingBuildFile) {
+    console.error('\nCircular-dependency check could not audit every module (missing build file).')
+}
+
+if (toolFailed || missingBuildFile) {
     process.exit(2)
 }
 

@@ -32,8 +32,15 @@ test('Gradle project edges parse every spelling and reject phantom names', () =>
         "implementation project(':directwerk-a')",
         'api project(path: ":directwerk-b")',
         'runtimeOnly project(path: ":directwerk-a", configuration: "runtimeElements")',
+        // Kotlin DSL named-argument spelling.
+        'implementation project(path = ":directwerk-a")',
+        'runtimeOnly project(path = ":directwerk-b", configuration = "runtimeElements")',
         "implementation project(':directwerk-a\")",
         "implementation project(\":${'directwerk-b'}')",
+        "println(\"project(':directwerk-b')\")",
+        "// implementation project(':directwerk-b')",
+        '/* implementation project(path: ":directwerk-b") */',
+        "implementation project(':directwerk-c')",
         "implementation project(':not-a-module')",
     ].join('\n')
 
