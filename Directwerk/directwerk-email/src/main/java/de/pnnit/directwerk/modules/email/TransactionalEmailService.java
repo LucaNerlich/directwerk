@@ -84,9 +84,12 @@ public class TransactionalEmailService {
             String replyTo = renderVariables.get("email");
             // Reply-To is a convenience header; an address the transport would reject must not
             // fail the whole message (#1426).
-            if (org.springframework.util.StringUtils.hasText(replyTo)
-                    && EmailMessageValidator.isValidAddress(replyTo)) {
-                headers.put("Reply-To", replyTo.trim());
+            if (org.springframework.util.StringUtils.hasText(replyTo)) {
+                if (EmailMessageValidator.isValidAddress(replyTo)) {
+                    headers.put("Reply-To", replyTo.trim());
+                } else {
+                    log.warn("Dropping invalid contact-form Reply-To for job={}", jobId);
+                }
             }
         }
         // Issue #396: bulk content/newsletter notifications carry an opt-out link in the body;

@@ -1,5 +1,7 @@
 package de.pnnit.directwerk.modules.email.sender;
 
+import jakarta.mail.internet.AddressException;
+import jakarta.mail.internet.InternetAddress;
 import java.util.Map;
 import org.springframework.util.StringUtils;
 
@@ -28,21 +30,48 @@ public final class EmailMessageValidator {
         }
     }
 
-    /** True when {@code value} is a single plain address with no header-breaking characters. */
+    /**
+     * True when the transport accepts {@code value} as exactly one address. Delegates to the
+     * same Jakarta Mail parser the sender uses, so quoted local parts are accepted and
+     * NBSP/zero-width/BOM spellings that would throw later are rejected here (#1426 review).
+     */
     public static boolean isValidAddress(String value) {
-        if (value == null || containsLineBreak(value)) {
+        if (value == null
+                || containsLineBreak(value)
+                || value.length() > MAX_ADDRESS_LENGTH
+                || containsUnquotedWhitespace(value)) {
             return false;
         }
-        String trimmed = value.trim();
-        return !trimmed.isEmpty()
-                && trimmed.length() <= MAX_ADDRESS_LENGTH
-                && !trimmed.contains(" ")
-                && !trimmed.contains(",")
-                && !trimmed.contains(";")
-                && !trimmed.contains("<")
-                && !trimmed.contains(">")
-                && trimmed.indexOf('@') > 0
-                && trimmed.indexOf('@') == trimmed.lastIndexOf('@');
+        try {
+            InternetAddress[] parsed = InternetAddress.parse(value, true);
+            return parsed.length == 1
+                    && parsed[0].getAddress() != null
+                    && parsed[0].getAddress().indexOf('@') > 0
+                    && parsed[0].getAddress().length() <= MAX_ADDRESS_LENGTH;
+        } catch (AddressException ex) {
+            return false;
+        }
+    }
+
+    /** Whitespace is legal inside a quoted local part, but not elsewhere in an address. */
+    private static boolean containsUnquotedWhitespace(String value) {
+        boolean quoted = false;
+        for (int index = 0; index < value.length(); index++) {
+            char current = value.charAt(index);
+            if (current == '"') {
+                quoted = !quoted;
+                continue;
+            }
+            if (!quoted
+                    && (Character.isWhitespace(current)
+                            || current == '\u00a0'
+                            || current == '\u200b'
+                            || current == '\ufeff'
+                            || Character.isISOControl(current))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public static void requireDisplayName(String value) {
