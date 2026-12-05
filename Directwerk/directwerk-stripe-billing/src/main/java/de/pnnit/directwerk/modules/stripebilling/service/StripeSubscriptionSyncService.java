@@ -259,6 +259,36 @@ public class StripeSubscriptionSyncService {
         return saved;
     }
 
+    /**
+     * Applies a terminal status by (user, product) when the row no longer carries the event's
+     * Stripe id, e.g. a concurrent plan-change merge moved it. Never touches a row bound to a
+     * different subscription, so a late event cannot cancel the new purchase (#1463 review).
+     */
+    @Transactional
+    public void applyStatusByProductIfExternalIdMatches(
+            Long tenantId,
+            Long userId,
+            Long productId,
+            String externalSubscriptionId,
+            SubscriptionStatus status,
+            Instant endsAt
+    ) {
+        if (externalSubscriptionId == null || externalSubscriptionId.isBlank()) {
+            return;
+        }
+        subscriptionRepository.findByTenantIdAndUserIdAndProductIdForUpdate(tenantId, userId, productId)
+                .filter(existing -> externalSubscriptionId.equals(existing.getExternalSubscriptionId()))
+                .filter(existing -> existing.getStatus() != status)
+                .ifPresent(existing -> {
+                    existing.setStatus(status);
+                    if (endsAt != null) {
+                        existing.setEndsAt(endsAt);
+                    }
+                    subscriptionRepository.save(existing);
+                    eventPublisher.publishEvent(new TenantEntitlementsChangedEvent(tenantId));
+                });
+    }
+
     @Transactional
     public void cancelStripeOneTimeByPaymentId(Long tenantId, String externalPaymentId) {
         if (externalPaymentId == null || externalPaymentId.isBlank()) {

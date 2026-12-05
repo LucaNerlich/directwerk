@@ -481,6 +481,35 @@ class StripeSubscriptionSyncServiceTest {
 
 
     @Test
+    void appliesStatusByProductWhenTheExternalIdMoved() {
+        Subscription moved = subscription(SubscriptionSource.STRIPE, SubscriptionStatus.ACTIVE);
+        moved.setExternalSubscriptionId("sub_a");
+        when(subscriptionRepository.findByTenantIdAndUserIdAndProductIdForUpdate(
+                TENANT_ID, USER_ID, PRODUCT_ID)).thenReturn(Optional.of(moved));
+        when(subscriptionRepository.save(any(Subscription.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        service.applyStatusByProductIfExternalIdMatches(
+                TENANT_ID, USER_ID, PRODUCT_ID, "sub_a", SubscriptionStatus.CANCELED, null);
+
+        assertThat(moved.getStatus()).isEqualTo(SubscriptionStatus.CANCELED);
+    }
+
+    @Test
+    void doesNotTouchARowBoundToADifferentSubscription() {
+        Subscription reSubscribed = subscription(SubscriptionSource.STRIPE, SubscriptionStatus.ACTIVE);
+        reSubscribed.setExternalSubscriptionId("sub_new");
+        when(subscriptionRepository.findByTenantIdAndUserIdAndProductIdForUpdate(
+                TENANT_ID, USER_ID, PRODUCT_ID)).thenReturn(Optional.of(reSubscribed));
+
+        service.applyStatusByProductIfExternalIdMatches(
+                TENANT_ID, USER_ID, PRODUCT_ID, "sub_old", SubscriptionStatus.CANCELED, null);
+
+        assertThat(reSubscribed.getStatus()).isEqualTo(SubscriptionStatus.ACTIVE);
+        verify(subscriptionRepository, never()).save(reSubscribed);
+    }
+
+    @Test
     void cancelIfOpenCancelsAnIncompleteRow() {
         Subscription open = subscription(SubscriptionSource.STRIPE, SubscriptionStatus.INCOMPLETE);
         when(subscriptionRepository.findByTenantIdAndExternalSubscriptionIdForUpdate(TENANT_ID, "sub_open"))

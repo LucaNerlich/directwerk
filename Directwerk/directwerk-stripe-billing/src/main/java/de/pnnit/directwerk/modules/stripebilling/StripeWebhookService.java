@@ -357,6 +357,21 @@ public class StripeWebhookService {
                 SubscriptionStatus.CANCELED,
                 event.currentPeriodEnd()
         );
+        applyByProductFallback(tenantId, event, SubscriptionStatus.CANCELED);
+    }
+
+    private void applyByProductFallback(
+            Long tenantId,
+            StripeOperations.StripeWebhookPayload event,
+            SubscriptionStatus status
+    ) {
+        Long userId = parseLong(event.metadata().get("user_id"));
+        Long productId = parseLong(event.metadata().get("product_id"));
+        if (userId == null || productId == null) {
+            return;
+        }
+        stripeSubscriptionSyncService.applyStatusByProductIfExternalIdMatches(
+                tenantId, userId, productId, event.subscriptionId(), status, event.currentPeriodEnd());
     }
 
     private void applyInvoicePaid(Long tenantId, StripeOperations.StripeWebhookPayload event) {
@@ -401,6 +416,7 @@ public class StripeWebhookService {
                 SubscriptionStatus.PAST_DUE,
                 event.currentPeriodEnd()
         );
+        applyByProductFallback(tenantId, event, SubscriptionStatus.PAST_DUE);
     }
 
     private Long findProductIdByStripePrice(Long tenantId, String stripePriceId) {
