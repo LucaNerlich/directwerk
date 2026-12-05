@@ -28,6 +28,15 @@ test('no launcher still references the deleted example app', () => {
     assert.doesNotMatch(script, /example-fe/)
 })
 
+// Issue #1412: a non-recursive update silently skipped workspace packages.
+const updateScript = readFileSync(new URL('../update-nextjs-apps.sh', import.meta.url), 'utf8')
+
+test('dependency updates are recursive and scoped to the selected apps', () => {
+    assert.match(updateScript, /\$PM"? -r /)
+    assert.match(updateScript, /--filter/)
+    assert.doesNotMatch(updateScript, /include-workspace-root/)
+})
+
 // Issue #710: the Docker workspace copy lists are hand-maintained and nothing executes them
 // before a deploy, so a renamed root file surfaced as `cp: can't stat` in an image build.
 const dockerSources = ['scripts/docker-assemble-app.sh', 'directwerk-docs/Dockerfile'].map(

@@ -36,12 +36,15 @@ build_all() {
 
 build_all
 
-echo "==> workspace: $PM update"
-# Update every workspace package (and the root) so all apps + packages/ui stay in lockstep.
-# pnpm's minimumReleaseAge guard may exit non-zero to skip too-new releases; that's not a failure.
-if ! (cd "$DIR" && "$PM" -r --include-workspace-root update); then
-    echo "==> $PM update exited non-zero (e.g. minimumReleaseAge guard); continuing" >&2
-fi
+FILTERS=()
+for app in "${APPS[@]}"; do
+    FILTERS+=(--filter "./$app")
+done
+
+echo "==> workspace: $PM -r ${FILTERS[*]} update"
+# Recursive update scoped to the selected apps. A resolution failure aborts the update and
+# must fail the script; set -e propagates it.
+(cd "$DIR" && "$PM" -r "${FILTERS[@]}" update)
 
 build_all
 
