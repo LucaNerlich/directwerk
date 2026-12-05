@@ -1,5 +1,7 @@
 -- #1493: reactivation must distinguish a cancelled invitation from an accepted member.
-ALTER TABLE tenant_memberships ADD COLUMN accepted_at TIMESTAMPTZ;
+-- Kept at V90 (not V88): V89 had already been deployed before this migration merged, so
+-- Flyway rejected V88 as out of order. IF NOT EXISTS keeps a re-run after a history repair safe.
+ALTER TABLE tenant_memberships ADD COLUMN IF NOT EXISTS accepted_at TIMESTAMPTZ;
 
 -- Rows whose invitation token was consumed were accepted, even if later deactivated.
 UPDATE tenant_memberships m

@@ -534,6 +534,24 @@ docker compose --profile stack up --build
 
 `down -v` deletes the Postgres/Mailpit volumes and all local data (tenants, users, feeds).
 
+### Flyway validate fails with a migration not applied to the database
+
+Startup dies with `Detected resolved migration not applied to database: NN`. This happens when a
+migration with a lower version merges after a higher version has already been deployed (for example
+`V88` merging after `V89` shipped), so Flyway sees it as out of order and refuses to run.
+
+Fix in the repo, not the database: rename the late migration to the next free version above the
+highest deployed one (here `V88` → `V90`) and redeploy. Never edit an already-applied version.
+
+If a local/dev database already applied the old number, its history has a version with no matching
+file. Either wipe it (`docker compose --profile stack down -v`) or delete that row:
+
+```sql
+DELETE FROM flyway_schema_history WHERE version = '88';
+```
+
+The renamed migration uses `IF NOT EXISTS`, so replaying it after the history cleanup is safe.
+
 ### OAuth / JWT errors after container restart (`docker` / `local` without PEMs)
 
 Ephemeral JWT keys rotate on each restart unless `DIRECTWERK_JWT_*` PEM keys are set. Persist keys for stable tokens.
