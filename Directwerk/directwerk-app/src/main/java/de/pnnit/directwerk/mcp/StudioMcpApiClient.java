@@ -173,19 +173,35 @@ public class StudioMcpApiClient {
         return query;
     }
 
+    /**
+     * {@code path} must be an unencoded literal route with numeric ids (no user text); only query
+     * values are form-encoded. Encoding the path here would double-encode a future segment.
+     */
     private URI buildUri(String path, Map<String, ?> query) {
         String base = "http://127.0.0.1:" + localPort();
-        UriComponentsBuilder builder = UriComponentsBuilder
-                .fromUriString(base)
-                .path(path.startsWith("/") ? path : "/" + path);
-        if (query != null) {
+        StringBuilder uri = new StringBuilder(base)
+                .append(path.startsWith("/") ? path : "/" + path);
+        if (query != null && !query.isEmpty()) {
+            uri.append('?');
+            boolean first = true;
             for (Map.Entry<String, ?> entry : query.entrySet()) {
-                if (entry.getValue() != null) {
-                    builder.queryParam(entry.getKey(), entry.getValue());
+                if (entry.getValue() == null) {
+                    continue;
                 }
+                if (!first) {
+                    uri.append('&');
+                }
+                first = false;
+                // Form-encoding replaces a literal + with %2B; Tomcat would otherwise read it as
+                // a space and corrupt searches like C++ (#1424).
+                uri.append(java.net.URLEncoder.encode(entry.getKey(), java.nio.charset.StandardCharsets.UTF_8))
+                        .append('=')
+                        .append(java.net.URLEncoder.encode(
+                                String.valueOf(entry.getValue()),
+                                java.nio.charset.StandardCharsets.UTF_8));
             }
         }
-        return builder.build().encode().toUri();
+        return URI.create(uri.toString());
     }
 
     private String localPort() {
