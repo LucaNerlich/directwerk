@@ -70,8 +70,45 @@ class SubscriberDirectoryQueryServiceTest {
         SubscriberDirectoryPage page = service.listSubscribers(TENANT_ID, Integer.MAX_VALUE, 50, null);
 
         assertThat(page.content()).isEmpty();
-        org.mockito.Mockito.verify(subscriberDirectoryRepository, never()).findSubscriberUserIds(
-                any(), anyBoolean(), anyBoolean(), anyString(), anyInt(), anyInt());
+        assertThat(page.totalElements()).isEqualTo(10);
+        assertThat(page.page()).isEqualTo(Integer.MAX_VALUE);
+        assertThat(page.size()).isEqualTo(50);
+    }
+
+    @Test
+    void theLargestOffsetThatFitsStillQueries() {
+        when(tenantRepository.requireById(TENANT_ID)).thenReturn(new Tenant());
+        when(moduleGateService.isModuleActive(TENANT_ID, SubscriptionModule.MODULE_KEY)).thenReturn(false);
+        when(subscriberDirectoryRepository.countSubscriberUserIds(
+                        eq(TENANT_ID), eq(false), eq(true), anyString()))
+                .thenReturn(10L);
+        when(subscriberDirectoryRepository.findSubscriberUserIds(
+                        eq(TENANT_ID), eq(false), eq(true), anyString(),
+                        eq(Integer.MAX_VALUE), eq(1)))
+                .thenReturn(List.of());
+
+        SubscriberDirectoryPage page = service.listSubscribers(TENANT_ID, Integer.MAX_VALUE, 1, null);
+
+        assertThat(page.content()).isEmpty();
+        verify(subscriberDirectoryRepository).findSubscriberUserIds(
+                TENANT_ID, false, true, "%", Integer.MAX_VALUE, 1);
+    }
+
+    @Test
+    void aNegativePageClampsToOffsetZero() {
+        when(tenantRepository.requireById(TENANT_ID)).thenReturn(new Tenant());
+        when(moduleGateService.isModuleActive(TENANT_ID, SubscriptionModule.MODULE_KEY)).thenReturn(false);
+        when(subscriberDirectoryRepository.countSubscriberUserIds(
+                        eq(TENANT_ID), eq(false), eq(true), anyString()))
+                .thenReturn(1L);
+        when(subscriberDirectoryRepository.findSubscriberUserIds(
+                        eq(TENANT_ID), eq(false), eq(true), anyString(), eq(0), eq(10)))
+                .thenReturn(List.of());
+
+        service.listSubscribers(TENANT_ID, -5, 10, null);
+
+        verify(subscriberDirectoryRepository).findSubscriberUserIds(
+                TENANT_ID, false, true, "%", 0, 10);
     }
 
     @Test
