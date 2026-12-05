@@ -5,6 +5,7 @@ import de.pnnit.directwerk.modules.core.audit.PlatformAuditService;
 import de.pnnit.directwerk.modules.core.entity.MembershipStatus;
 import de.pnnit.directwerk.modules.core.entity.Role;
 import de.pnnit.directwerk.modules.core.entity.TenantMembership;
+import de.pnnit.directwerk.modules.core.entity.UserStatus;
 import de.pnnit.directwerk.modules.core.exception.ConflictCodes;
 import de.pnnit.directwerk.modules.core.exception.ConflictException;
 import de.pnnit.directwerk.modules.content.TenantMembershipActivatedEvent;
@@ -186,12 +187,15 @@ public class TenantMembershipManagementService {
 
     /**
      * Determines whether deactivating {@code target} would leave the tenant with zero active
-     * {@code TENANT_ADMIN} memberships. Only meaningful when the target is currently an active
-     * admin themselves - deactivating a non-admin, or re-disabling an already-disabled admin,
-     * never removes an active admin and so never trips this guard.
+     * {@code TENANT_ADMIN} memberships whose user can log in ({@link UserStatus#ACTIVE}). Only
+     * meaningful when the target is currently an active admin with an active user - deactivating
+     * a non-admin, re-disabling an already-disabled admin, or removing an admin whose user can
+     * never log in cannot reduce the login-capable admin count and so never trips this guard.
      */
     private boolean wouldRemoveLastActiveAdmin(TenantMembership target, Long tenantId, Long userId) {
-        if (target.getStatus() != MembershipStatus.ACTIVE || !target.getRoles().contains(Role.TENANT_ADMIN)) {
+        if (target.getStatus() != MembershipStatus.ACTIVE
+                || !target.getRoles().contains(Role.TENANT_ADMIN)
+                || target.getUser().getStatus() != UserStatus.ACTIVE) {
             return false;
         }
         // One counted query instead of loading every membership under the tenant lock, and it

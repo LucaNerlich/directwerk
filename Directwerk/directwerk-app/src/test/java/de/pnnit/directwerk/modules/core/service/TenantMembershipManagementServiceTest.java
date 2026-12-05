@@ -129,7 +129,7 @@ class TenantMembershipManagementServiceTest {
         TenantUserQueryService.TenantUserView result = service.reactivateMembership(TENANT_ID, 5L);
 
         assertThat(result.status()).isEqualTo("ACTIVE");
-        verify(tenantMembershipRepository, never()).findByTenantId(TENANT_ID);
+        verify(tenantMembershipRepository, never()).countOtherActiveAdmins(TENANT_ID, 5L);
     }
 
     @Test
