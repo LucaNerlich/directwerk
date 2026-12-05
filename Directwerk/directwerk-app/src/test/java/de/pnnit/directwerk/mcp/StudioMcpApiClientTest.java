@@ -61,6 +61,46 @@ class StudioMcpApiClientTest {
     }
 
     @Test
+    void encodesFreeTextQueryParameters() {
+        // #1424: build(true) asserted the raw q value was pre-encoded, so a multi-word search
+        // threw before any request was made.
+        McpTransportContext ctx = McpTransportContext.create(Map.of(
+                StudioMcpApiClient.CTX_AUTHORIZATION, "Bearer dwk_test_secret",
+                StudioMcpApiClient.CTX_TENANT_HOST, "show.example.com"
+        ));
+
+        client.get(ctx, "/api/v1/episodes", Map.of("q", "true crime"));
+
+        assertThat(capturedUri.get()).isNotNull();
+        assertThat(capturedUri.get().getRawQuery()).isEqualTo("q=true+crime");
+    }
+
+    @Test
+    void encodesPlusAmpersandEqualsPercentHashAndNonAscii() {
+        McpTransportContext ctx = McpTransportContext.create(Map.of(
+                StudioMcpApiClient.CTX_AUTHORIZATION, "Bearer dwk_test_secret",
+                StudioMcpApiClient.CTX_TENANT_HOST, "show.example.com"
+        ));
+
+        client.get(ctx, "/api/v1/episodes", Map.of("q", "C++ & a=b % #1 Café"));
+
+        assertThat(capturedUri.get().getRawQuery())
+                .isEqualTo("q=C%2B%2B+%26+a%3Db+%25+%231+Caf%C3%A9");
+    }
+
+    @Test
+    void keepsNumericPathSegmentsUnencoded() {
+        McpTransportContext ctx = McpTransportContext.create(Map.of(
+                StudioMcpApiClient.CTX_AUTHORIZATION, "Bearer dwk_test_secret",
+                StudioMcpApiClient.CTX_TENANT_HOST, "show.example.com"
+        ));
+
+        client.get(ctx, "/api/v1/episodes/123", Map.of());
+
+        assertThat(capturedUri.get().getRawPath()).isEqualTo("/api/v1/episodes/123");
+    }
+
+    @Test
     void loopbackSetsIssuerHostSoTenantHeaderIsHonored() {
         McpTransportContext ctx = McpTransportContext.create(Map.of(
                 StudioMcpApiClient.CTX_AUTHORIZATION, "Bearer dwk_test_secret",
