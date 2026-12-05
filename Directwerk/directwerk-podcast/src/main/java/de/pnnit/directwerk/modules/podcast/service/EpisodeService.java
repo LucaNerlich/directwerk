@@ -246,7 +246,10 @@ public class EpisodeService {
                 "requiredLevelSortOrder"
         ));
         episode.setStatus(EpisodeStatus.DRAFT);
-        if (publishedAt != null) {
+        // A future source pubDate is not a publish instruction; storing it would make the shared
+        // publish guard reject the episode (and an atomic bulk publish roll back), with no API to
+        // clear it. Same guard as ArticleService.createImportedDraft (#1390).
+        if (publishedAt != null && !publishedAt.isAfter(Instant.now())) {
             episode.setPublishedAt(publishedAt);
         }
         episode.getFormats().addAll(resolveFormats(tenantId, formatIds));

@@ -119,6 +119,43 @@ class EpisodeServiceTest {
         authenticate(5L, Role.EDITOR);
     }
 
+    @Test
+    void importedDraftDropsAFuturePubDateButKeepsAPastOne() {
+        de.pnnit.directwerk.modules.podcast.entity.PodcastSeries series =
+                new de.pnnit.directwerk.modules.podcast.entity.PodcastSeries();
+        series.setId(1L);
+        series.setDefaultRequiredLevelSortOrder(null);
+        when(seriesService.requireSeries(TENANT_ID, 1L)).thenReturn(series);
+        when(tenantRepository.getReferenceById(TENANT_ID)).thenReturn(new Tenant());
+        when(htmlSanitizer.sanitize(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        when(categoryService.resolveActiveCategories(eq(TENANT_ID), any(), any())).thenReturn(java.util.Set.of());
+        when(podcastCoverAssetResolver.resolveCoverAsset(TENANT_ID, null)).thenReturn(null);
+        when(episodeRepository.existsByTenantIdAndSlug(eq(TENANT_ID), any())).thenReturn(false);
+        java.util.concurrent.atomic.AtomicReference<Episode> saved =
+                new java.util.concurrent.atomic.AtomicReference<>();
+        when(episodeRepository.save(any(Episode.class))).thenAnswer(invocation -> {
+            Episode episode = invocation.getArgument(0);
+            episode.setId(EPISODE_ID);
+            saved.set(episode);
+            return episode;
+        });
+        when(episodeRepository.findByIdAndTenantId(EPISODE_ID, TENANT_ID))
+                .thenAnswer(invocation -> Optional.ofNullable(saved.get()));
+
+        Episode past = createImported("past-slug", java.time.Instant.now().minusSeconds(3600));
+        Episode future = createImported("future-slug", java.time.Instant.now().plusSeconds(3600));
+
+        assertThat(past.getPublishedAt()).isNotNull();
+        assertThat(future.getPublishedAt()).isNull();
+    }
+
+    private Episode createImported(String slug, java.time.Instant publishedAt) {
+        return episodeService.createImportedDraft(
+                TENANT_ID, 1L, 1, slug, "Episode", null, null, null, 1800,
+                AccessPolicy.FREE, null, java.util.Set.of(), java.util.Set.of(),
+                "a".repeat(64), publishedAt);
+    }
+
     @AfterEach
     void clearAuthentication() {
         SecurityContextHolder.clearContext();
