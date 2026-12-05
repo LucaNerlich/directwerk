@@ -51,6 +51,15 @@ class TenantApiKeyPathAccessTest {
     }
 
     @Test
+    void exposesExactlyOneIsMethodAllowedOverload() {
+        long overloads = java.util.Arrays.stream(TenantApiKeyPathAccess.class.getDeclaredMethods())
+                .filter(method -> method.getName().equals("isMethodAllowed"))
+                .count();
+
+        assertThat(overloads).isEqualTo(1);
+    }
+
+    @Test
     void readScopeAllowsGetOnly() {
         Set<String> read = Set.of(TenantApiKeyScopes.CONTENT_READ);
         assertThat(TenantApiKeyPathAccess.isMethodAllowed("GET", "/api/v1/articles", read)).isTrue();
