@@ -36,7 +36,14 @@ export function proxy(request: NextRequest) {
         const url = request.nextUrl.clone()
         url.pathname =
             pathname === '/' ? `/${locale}` : `/${locale}${pathname.startsWith('/') ? pathname : `/${pathname}`}`
-        return NextResponse.redirect(url)
+        const response = NextResponse.redirect(url)
+        // The target depends on Accept-Language and the NEXT_LOCALE cookie; without Vary a
+        // shared cache can pin one locale's redirect for every visitor (#1404, cf. #441).
+        response.headers.set('Vary', 'Accept-Language, Cookie')
+        // Many CDNs mishandle Vary: Cookie; no-store keeps one locale's redirect out of
+        // shared storage entirely (#1404 review).
+        response.headers.set('Cache-Control', 'private, no-store')
+        return response
     }
 
     // Validate locale segment: unknown `/xx/...` → fall through to app `notFound` via CSP next.

@@ -35,6 +35,8 @@ describe('proxy', () => {
         expect(response.status).toBeGreaterThanOrEqual(300)
         expect(response.status).toBeLessThan(400)
         expect(response.headers.get('location')).toBe('http://tenant.local/de/account')
+        expect(response.headers.get('vary')).toBe('Accept-Language, Cookie')
+        expect(response.headers.get('cache-control')).toBe('private, no-store')
     })
 
     it('redirects `/` using Accept-Language when no locale cookie', () => {
