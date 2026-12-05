@@ -80,6 +80,20 @@ class MailgunHttpEmailSenderTest {
     }
 
     @Test
+    void escapesQuotesBackslashesAnglesAndKeepsNonAsciiNames() {
+        assertThat(MailgunHttpEmailSender.formatFrom("ACME <Team>", "noreply@tenant.example.com"))
+                .isEqualTo("\"ACME <Team>\" <noreply@tenant.example.com>");
+        assertThat(MailgunHttpEmailSender.formatFrom("ACME \"North\"", "noreply@tenant.example.com"))
+                .isEqualTo("\"ACME \\\"North\\\"\" <noreply@tenant.example.com>");
+        assertThat(MailgunHttpEmailSender.formatFrom("ACME\\Inc", "noreply@tenant.example.com"))
+                .isEqualTo("\"ACME\\\\Inc\" <noreply@tenant.example.com>");
+        assertThat(MailgunHttpEmailSender.formatFrom("   ", "noreply@tenant.example.com"))
+                .isEqualTo("noreply@tenant.example.com");
+        assertThat(MailgunHttpEmailSender.formatFrom("Müller", "noreply@tenant.example.com"))
+                .isEqualTo("\"Müller\" <noreply@tenant.example.com>");
+    }
+
+    @Test
     void rejectsMalformedAddresses() {
         assertThatThrownBy(() -> sender.send(CREDENTIALS, email(
                 "not-an-address",
