@@ -16,6 +16,16 @@ describe('proxy', () => {
         expect(response.headers.get('location')).toMatch(/\/(de|en)\/imprint$/)
     })
 
+    it('treats an unknown locale prefix as unprefixed and redirects it', () => {
+        // Invalid locales are rejected by the [lang] layout; the proxy only recognizes the
+        // supported prefixes, so /xx is localized like any other unprefixed path (#1429).
+        const response = proxy(getRequest('/xx/podcast/episodes'))
+
+        expect(response.headers.get('location')).toBe(
+            'http://studio.local/de/xx/podcast/episodes',
+        )
+    })
+
     it('sets matching nonce CSP headers on the request and response', () => {
         const response = proxy(getRequest())
 
