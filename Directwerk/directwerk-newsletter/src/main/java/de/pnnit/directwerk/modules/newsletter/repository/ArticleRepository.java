@@ -1,5 +1,6 @@
 package de.pnnit.directwerk.modules.newsletter.repository;
 
+import de.pnnit.directwerk.modules.core.entity.TenantStatus;
 import de.pnnit.directwerk.modules.newsletter.entity.Article;
 import de.pnnit.directwerk.modules.newsletter.entity.ArticleStatus;
 import java.time.Instant;
@@ -98,9 +99,17 @@ public interface ArticleRepository extends JpaRepository<Article, Long> {
     @EntityGraph(attributePaths = {
             "tenant", "heroAsset", "heroAsset.tenant", "categories", "categories.parent", "newsletterLists"
     })
-    List<Article> findByStatusAndScheduledAtLessThanEqualOrderByScheduledAtAscIdAsc(
-            ArticleStatus status,
-            Instant scheduledAt
+    @Query("""
+            select a from Article a
+            where a.status = :status
+              and a.scheduledAt <= :scheduledAt
+              and a.tenant.status = :tenantStatus
+            order by a.scheduledAt asc, a.id asc
+            """)
+    List<Article> findDueScheduled(
+            @Param("status") ArticleStatus status,
+            @Param("scheduledAt") Instant scheduledAt,
+            @Param("tenantStatus") TenantStatus tenantStatus
     );
 
     @Modifying(clearAutomatically = true, flushAutomatically = true)

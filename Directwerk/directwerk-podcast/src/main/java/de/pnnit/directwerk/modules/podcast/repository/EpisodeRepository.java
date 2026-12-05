@@ -1,6 +1,7 @@
 package de.pnnit.directwerk.modules.podcast.repository;
 
 import de.pnnit.directwerk.modules.podcast.entity.Episode;
+import de.pnnit.directwerk.modules.core.entity.TenantStatus;
 import de.pnnit.directwerk.modules.podcast.entity.EpisodeStatus;
 import de.pnnit.directwerk.modules.podcast.entity.SeriesStatus;
 import java.time.Instant;
@@ -191,9 +192,17 @@ public interface EpisodeRepository extends JpaRepository<Episode, Long> {
             "audioAsset", "audioAsset.tenant", "formats", "formats.coverAsset", "formats.coverAsset.tenant",
             "categories", "categories.parent"
     })
-    List<Episode> findByStatusAndScheduledAtLessThanEqualOrderByScheduledAtAscIdAsc(
-            EpisodeStatus status,
-            Instant scheduledAt
+    @Query("""
+            select e from Episode e
+            where e.status = :status
+              and e.scheduledAt <= :scheduledAt
+              and e.tenant.status = :tenantStatus
+            order by e.scheduledAt asc, e.id asc
+            """)
+    List<Episode> findDueScheduled(
+            @Param("status") EpisodeStatus status,
+            @Param("scheduledAt") Instant scheduledAt,
+            @Param("tenantStatus") TenantStatus tenantStatus
     );
 
     @Modifying(clearAutomatically = true, flushAutomatically = true)

@@ -20,6 +20,7 @@ import de.pnnit.directwerk.modules.content.ContentPublishedEvent;
 import de.pnnit.directwerk.modules.content.ContentPublishedNotifier;
 import de.pnnit.directwerk.modules.content.ContentType;
 import de.pnnit.directwerk.modules.core.entity.Tenant;
+import de.pnnit.directwerk.modules.core.entity.TenantStatus;
 import de.pnnit.directwerk.modules.core.service.ModuleGateService;
 import de.pnnit.directwerk.modules.core.service.ScheduledPublicationExecutor;
 import de.pnnit.directwerk.modules.core.authorization.ContentEntityType;
@@ -415,8 +416,8 @@ class PublicationWorkflowServiceTest {
 
     @Test
     void publishDueScheduledContinuesAfterFailureAndCountsOnlySuccessful() {
-        when(episodeRepository.findByStatusAndScheduledAtLessThanEqualOrderByScheduledAtAscIdAsc(
-                eq(EpisodeStatus.SCHEDULED), any(Instant.class)))
+        when(episodeRepository.findDueScheduled(
+                eq(EpisodeStatus.SCHEDULED), any(Instant.class), eq(TenantStatus.ACTIVE)))
                 .thenReturn(List.of(dueEpisodeStub(10L, 55L), dueEpisodeStub(10L, 56L)));
 
         Episode failingEpisode = draftEpisode();
@@ -438,6 +439,31 @@ class PublicationWorkflowServiceTest {
         assertThat(succeedingEpisode.getStatus()).isEqualTo(EpisodeStatus.PUBLISHED);
         assertThat(failingEpisode.getStatus()).isEqualTo(EpisodeStatus.SCHEDULED);
         verify(episodeMediaApi).attachEpisode(99L, 56L);
+    }
+
+    @Test
+    void publishScheduledEpisodeSkipsASuspendedTenant() {
+        // Direct call so a swallowed validation failure cannot make the skip look real.
+        Episode episode = draftEpisode();
+        episode.setStatus(EpisodeStatus.SCHEDULED);
+        episode.setScheduledAt(Instant.now().minusSeconds(60));
+        episode.setNotifySubscribersOnPublish(true);
+        episode.getFormats().add(activeFormat());
+        episode.getTenant().setStatus(TenantStatus.SUSPENDED);
+        when(episodeService.requireEpisode(10L, 55L)).thenReturn(episode);
+        // Lenient because the guard must stop before any of these; they exist so a removed guard
+        // reaches the notifier instead of failing on an unstubbed collaborator.
+        lenient().when(formatService.hasActiveFormats(10L)).thenReturn(true);
+        lenient().when(episodeMediaApi.requireReadyAudio(99L)).thenReturn(episode.getAudioAsset());
+        lenient().when(episodeMediaApi.promoteToPublic(99L)).thenReturn(episode.getAudioAsset());
+        lenient().when(episodeRepository.claimEmailNotification(eq(10L), eq(55L), any())).thenReturn(1);
+
+        publicationWorkflowService.publishScheduledEpisode(10L, 55L);
+
+        assertThat(episode.getStatus()).isEqualTo(EpisodeStatus.SCHEDULED);
+        verify(episodeRepository, never()).save(any());
+        verify(episodeMediaApi, never()).attachEpisode(any(), any());
+        verify(contentPublishedNotifier, never()).notifyContentPublished(any());
     }
 
     @Test

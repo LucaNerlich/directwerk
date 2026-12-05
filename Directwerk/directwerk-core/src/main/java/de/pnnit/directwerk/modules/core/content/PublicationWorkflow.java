@@ -191,6 +191,14 @@ public abstract class PublicationWorkflow<ENTITY extends PublicationEntity<STATU
      */
     protected void publishScheduledContent(Long tenantId, Long contentId) {
         ENTITY entity = requireEntity(tenantId, contentId);
+        if (!entity.getTenant().isActive()) {
+            // Suspension is the billing/abuse kill switch: do not publish or notify while the
+            // tenant is suspended (#1394).
+            log.info(
+                    "Skipping scheduled publish for {} {} (tenant {}): tenant is not active",
+                    singularLabel(), contentId, tenantId);
+            return;
+        }
         if (PublicationLifecycleSupport.skipScheduledPublishIfStatusChanged(
                 phaseOf(entity.getStatus()) == PublicationPhase.SCHEDULED,
                 log,
