@@ -82,8 +82,9 @@ shows a copy-paste remote config. OpenCode remote entries should set `oauth: fal
 
 **Local stdio:** [`packages/mcp-studio`](packages/mcp-studio/README.md) for monorepo developers
 (and filesystem bulk import). The root [`opencode.json`](opencode.json) registers stdio for every
-session. It contains **no secrets**: `{env:DIRECTWERK_API_KEY}` (export in `~/.bashrc`); the
-`bash -ic` wrapper is required because OpenCode's background service keeps its startup environment.
+session. It contains **no secrets**: `{env:DIRECTWERK_API_KEY}` and the required
+`{env:DIRECTWERK_TENANT_HOST}` (both export in `~/.bashrc`; an unset tenant host resolves empty and
+the server exits); the `bash -ic` wrapper is required because OpenCode's background service keeps its startup environment.
 
 ```sh
 pnpm --filter @directwerk/mcp-studio build   # after changing src/

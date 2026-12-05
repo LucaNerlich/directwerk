@@ -7,7 +7,7 @@
                 "command": [
                     "bash",
                     "-ic",
-                    "root=$(git rev-parse --show-toplevel) && if [ ! -f \"$root/packages/mcp-studio/dist/index.js\" ]; then (cd \"$root\" && pnpm --filter @directwerk/mcp-studio build); fi && exec node \"$root/packages/mcp-studio/dist/index.js\""
+                    "root=$(git rev-parse --show-toplevel) && if [ ! -f \"$root/packages/mcp-studio/dist/index.js\" ]; then (cd \"$root\" && pnpm --filter @directwerk/mcp-studio build) >&2; fi && exec node \"$root/packages/mcp-studio/dist/index.js\""
                 ],
                 "environment": {
                     "DIRECTWERK_API_BASE_URL": "https://api.directwerk.org",

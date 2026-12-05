@@ -75,7 +75,7 @@ Studio → **Settings → API keys** shows a copy-paste remote snippet for the c
       "env": {
         "DIRECTWERK_API_BASE_URL": "https://api.example.com",
         "DIRECTWERK_API_KEY": "dwk_…",
-        "DIRECTWERK_TENANT_HOST": "{env:DIRECTWERK_TENANT_HOST}"
+        "DIRECTWERK_TENANT_HOST": "${env:DIRECTWERK_TENANT_HOST}"
       }
     }
   }
@@ -97,7 +97,7 @@ OpenCode (V2) reads MCP servers from `opencode.json` (or `.opencode/opencode.jso
     "servers": {
       "directwerk-studio": {
         "type": "local",
-        "command": ["bash", "-ic", "root=$(git rev-parse --show-toplevel) && if [ ! -f \"$root/packages/mcp-studio/dist/index.js\" ]; then (cd \"$root\" && pnpm --filter @directwerk/mcp-studio build); fi && exec node \"$root/packages/mcp-studio/dist/index.js\""],
+        "command": ["bash", "-ic", "root=$(git rev-parse --show-toplevel) && if [ ! -f \"$root/packages/mcp-studio/dist/index.js\" ]; then (cd \"$root\" && pnpm --filter @directwerk/mcp-studio build) >&2; fi && exec node \"$root/packages/mcp-studio/dist/index.js\""],
         "environment": {
           "DIRECTWERK_API_BASE_URL": "https://api.directwerk.org",
           "DIRECTWERK_API_KEY": "{env:DIRECTWERK_API_KEY}",
@@ -113,6 +113,7 @@ Notes:
 
 - The command rebuilds `dist/index.js` when it is missing, so a fresh clone or worktree works without a manual build. You can also build first with `pnpm --filter @directwerk/mcp-studio build`.
 - The key stays out of the repo: `{env:DIRECTWERK_API_KEY}` is substituted from the environment. Export it in `~/.bashrc` (or your shell profile).
+- `DIRECTWERK_TENANT_HOST` is also required: the server resolves the tenant from it on startup. An unset variable resolves to an empty string and `loadConfigFromEnv` throws, so the server exits. Export it next to the key.
 - The `bash -ic` wrapper exists because OpenCode's background service keeps the environment it was started with. Interactive bash sources `~/.bashrc` on every (re)connect, so the MCP process always sees the key even after a service restart.
 - Config changes apply without restarting OpenCode: the config watcher reconnects MCP servers on save. Editing `dist/` alone does **not** reload the running server - save/touch the config (or reconnect from `/mcps`) to pick up new code.
 - Verify with `opencode mcp list`; the server must report `connected`.

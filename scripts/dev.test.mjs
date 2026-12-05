@@ -91,7 +91,7 @@ test('the MCP command is repo-root anchored, build-if-missing, and has no absolu
     assert.match(command, /git rev-parse --show-toplevel/)
     assert.match(command, /packages\/mcp-studio\/dist\/index\.js/)
     assert.match(command, /pnpm --filter @directwerk\/mcp-studio build/)
-    assert.doesNotMatch(command, /\/absolute\/path/)
+    assert.doesNotMatch(command, /\/(?:mnt|home|Users)\//)
     assert.equal(
         opencodeConfig.mcp.servers['directwerk-studio'].environment.DIRECTWERK_TENANT_HOST,
         '{env:DIRECTWERK_TENANT_HOST}',
