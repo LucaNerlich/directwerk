@@ -3,6 +3,8 @@ package de.pnnit.directwerk.modules.email.esp;
 import de.pnnit.directwerk.modules.email.sender.EmailDeliveryException;
 import de.pnnit.directwerk.modules.email.sender.EmailMessageValidator;
 import de.pnnit.directwerk.modules.email.sender.OutboundEmail;
+import jakarta.mail.internet.InternetAddress;
+import java.io.UnsupportedEncodingException;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.net.http.HttpClient;
@@ -125,11 +127,23 @@ public class MailgunHttpEmailSender {
         }
     }
 
-    private static String formatFrom(String fromName, String fromEmail) {
+    static String formatFrom(String fromName, String fromEmail) {
         if (!StringUtils.hasText(fromName)) {
             return fromEmail;
         }
-        return fromName.trim() + " <" + fromEmail + ">";
+        InternetAddress address = new InternetAddress();
+        address.setAddress(fromEmail);
+        try {
+            // RFC 5322 requires quoting a display name containing , " < or >; Mailgun parses
+            // the raw concatenation as two addresses or rejects it (#1405).
+            address.setPersonal(fromName.trim(), StandardCharsets.UTF_8.name());
+        } catch (UnsupportedEncodingException ex) {
+            // UTF-8 is always available; this branch exists only for the checked signature.
+            throw new IllegalStateException("UTF-8 encoding is unavailable", ex);
+        }
+        // toUnicodeString keeps a non-ASCII display name as raw UTF-8 (RFC 2047 encoding would
+        // produce =?UTF-8?...?= words). Mailgun expects the raw form and re-encodes for SMTP.
+        return address.toUnicodeString();
     }
 
     private static String encode(String value) {
