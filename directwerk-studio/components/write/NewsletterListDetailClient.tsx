@@ -35,17 +35,22 @@ export default function NewsletterListDetailClient(): React.JSX.Element {
     const config = useSiteConfig()
     const listsQuery = useAuthedQuery(
         () => listNewsletterLists(),
-        {fallbackError: 'Liste konnte nicht geladen werden.'},
+        {
+            fallbackError: 'Liste konnte nicht geladen werden.',
+            mapError: () => null,
+        },
     )
+    const list = listsQuery.data?.find((item) => item.id === listId) ?? null
     const subsQuery = useAuthedQuery(
         () => listNewsletterSubscriptions( listId ?? 0),
         {
             fallbackError: 'Abonnenten konnten nicht geladen werden.',
+            mapError: () => null,
             queryKey: `newsletter-subscriptions:${listId}`,
-            enabled: listId !== null,
+            // A missing or unreadable list must not trigger a second 404 fetch.
+            enabled: listId !== null && list !== null,
         },
     )
-    const list = listsQuery.data?.find((item) => item.id === listId) ?? null
     const [name, setName] = useState<string | null>(null)
     const [busy, setBusy] = useState(false)
     const [error, setError] = useState<string | null>(null)
@@ -77,7 +82,45 @@ export default function NewsletterListDetailClient(): React.JSX.Element {
             <PageStack className="page-container">
                 <Alert variant="destructive">
                     <AlertDescription>Liste nicht gefunden.</AlertDescription>
+                    <Button nativeButton={false} render={<LocaleLink href="/write/lists" />} variant="outline">
+                        {dict.common.back}
+                    </Button>
                 </Alert>
+            </PageStack>
+        )
+    }
+
+    if (listsQuery.error !== null) {
+        // Early return so a failed reload cannot leave a stale editable form behind the
+        // destructive alert (the hook keeps previous data).
+        return (
+            <PageStack className="page-container">
+                <Alert variant="destructive">
+                    <AlertDescription>{listsQuery.error}</AlertDescription>
+                    <Button onClick={() => void listsQuery.reload()} type="button" variant="outline">
+                        Liste erneut laden
+                    </Button>
+                    <Button nativeButton={false} render={<LocaleLink href="/write/lists" />} variant="outline">
+                        {dict.common.back}
+                    </Button>
+                </Alert>
+            </PageStack>
+        )
+    }
+
+    if (list === null) {
+        return (
+            <PageStack className="page-container">
+                {listsQuery.isLoading ? (
+                    <Skeleton className="h-24 w-full" />
+                ) : (
+                    <Alert variant="destructive">
+                        <AlertDescription>Liste nicht gefunden.</AlertDescription>
+                        <Button nativeButton={false} render={<LocaleLink href="/write/lists" />} variant="outline">
+                            {dict.common.back}
+                        </Button>
+                    </Alert>
+                )}
             </PageStack>
         )
     }
@@ -94,7 +137,6 @@ export default function NewsletterListDetailClient(): React.JSX.Element {
                     </Button>
                 }
             />
-            {(listsQuery.isLoading || subsQuery.isLoading) && !list ? <Skeleton className="h-24 w-full" /> : null}
             {list ? (
                 <div className="grid max-w-xl gap-3">
                     <label className="grid gap-1 text-sm font-medium">
@@ -156,6 +198,15 @@ export default function NewsletterListDetailClient(): React.JSX.Element {
             ) : null}
             <section className="grid gap-2">
                 <h2 className="text-lg font-semibold">Abonnenten</h2>
+                {subsQuery.isLoading ? <Skeleton className="h-12 w-full" /> : null}
+                {subsQuery.error !== null ? (
+                    <Alert variant="destructive">
+                        <AlertDescription>{subsQuery.error}</AlertDescription>
+                        <Button onClick={() => void subsQuery.reload()} type="button" variant="outline">
+                            Abonnenten erneut laden
+                        </Button>
+                    </Alert>
+                ) : null}
                 {subsQuery.data?.length === 0 ? (
                     <p className="text-sm text-muted-foreground">Noch keine Anmeldungen.</p>
                 ) : null}
