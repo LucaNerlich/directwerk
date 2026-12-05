@@ -1,10 +1,15 @@
-import {render, screen} from '@testing-library/react'
-import {describe, expect, it, vi} from 'vitest'
+import {cleanup, render, screen} from '@testing-library/react'
+import {afterEach, describe, expect, it, vi} from 'vitest'
 
 import NewsletterListSubscribePage from '@/app/[lang]/newsletter/[slug]/page'
 
 const fetchPublicNewsletterListServer = vi.fn()
 const getTenantHost = vi.fn()
+
+afterEach(() => {
+    cleanup()
+    vi.clearAllMocks()
+})
 
 vi.mock('next/navigation', () => ({
     notFound: () => {
