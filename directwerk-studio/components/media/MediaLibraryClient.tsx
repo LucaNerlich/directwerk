@@ -392,7 +392,13 @@ export default function MediaLibraryClient(): React.JSX.Element {
                 await reload()
             } catch (error) {
                 if (authRedirect(error)) return
-                // The upload itself succeeded; the next load will show it.
+                if (!mountedRef.current) {
+                    return
+                }
+                setStatusMessage(
+                    `Hochgeladen: ${file.name} – Liste konnte nicht aktualisiert werden.`,
+                )
+                return
             }
             if (!mountedRef.current) {
                 return
