@@ -20,7 +20,7 @@ import {useListViewMode} from '@directwerk/ui/hooks/use-list-view-mode'
 import LocaleLink from '@/components/i18n/LocaleLink'
 import {useDictionary} from '@/components/i18n/LocaleProvider'
 import {t} from '@/lib/i18n/dictionary'
-import {useEffect, useId, useState, type FormEvent} from 'react'
+import {useEffect, useId, useRef, useState, type FormEvent} from 'react'
 import {useTwoStepConfirm} from '@/lib/hooks/useTwoStepConfirm'
 import {useRouter} from 'next/navigation'
 
@@ -33,6 +33,32 @@ import type {
 
 import {useAuthRequired} from '@directwerk/api/auth/useAuthRequired'
 import {isValidEmail} from '@directwerk/api/validation/input'
+
+
+/**
+ * Keeps an explicit product choice across reloads; only defaults when nothing valid is
+ * selected. Otherwise the next grant silently targets the first product (#1420). A dropped
+ * choice is surfaced instead of being retargeted silently.
+ */
+export function reconcileProductSelection(
+    activeProducts: SubscriptionProduct[],
+    current: string,
+): {productId: string; notice: string | null} {
+    const stillActive = activeProducts.some(
+        (product) => String(product.id) === current,
+    )
+    return {
+        productId: stillActive
+            ? current
+            : activeProducts[0]
+              ? String(activeProducts[0].id)
+              : '',
+        notice:
+            current !== '' && !stillActive
+                ? 'Das gewählte Produkt ist nicht mehr aktiv. Bitte ein Produkt erneut wählen.'
+                : null,
+    }
+}
 
 const REVOCABLE_GRANT_STATUSES = new Set(['ACTIVE', 'PAST_DUE', 'INCOMPLETE'])
 const GRANT_PAGE_SIZE = 100
@@ -51,6 +77,9 @@ export default function GrantsClient(): React.JSX.Element {
     const [products, setProducts] = useState<SubscriptionProduct[]>([])
     const [email, setEmail] = useState('')
     const [productId, setProductId] = useState('')
+    const [productNotice, setProductNotice] = useState<string | null>(null)
+    const productIdRef = useRef(productId)
+    productIdRef.current = productId
     const [grants, setGrants] = useState<SubscriptionGrant[]>([])
     const [grantPage, setGrantPage] = useState(0)
     const [grantTotal, setGrantTotal] = useState(0)
@@ -81,9 +110,12 @@ export default function GrantsClient(): React.JSX.Element {
                 }
                 const activeProducts = productResult.filter((product) => product.active)
                 setProducts(activeProducts)
-                if (activeProducts[0]) {
-                    setProductId(String(activeProducts[0].id))
-                }
+                const selection = reconcileProductSelection(
+                    activeProducts,
+                    productIdRef.current,
+                )
+                setProductNotice(selection.notice)
+                setProductId(selection.productId)
                 setGrants(revocableGrants(grantPageResult.content))
                 setGrantTotal(grantPageResult.totalElements)
                 setIsLoading(false)
@@ -318,7 +350,10 @@ export default function GrantsClient(): React.JSX.Element {
                     <SelectControl
                         aria-describedby={productHelpId}
                         id="grant-product"
-                        onChange={(event) => setProductId(event.target.value)}
+                        onChange={(event) => {
+                            setProductId(event.target.value)
+                            setProductNotice(null)
+                        }}
                         required
                         value={productId}
                     >
@@ -334,6 +369,11 @@ export default function GrantsClient(): React.JSX.Element {
                     <p className="text-xs text-muted-foreground" id={productHelpId}>
                         Nur aktive Produkte. Stufen schließen alle niedrigeren Stufen ein; Pakete schalten nur ihre Regeln frei.
                     </p>
+                    {productNotice !== null ? (
+                        <p className="text-sm text-destructive" role="alert">
+                            {productNotice}
+                        </p>
+                    ) : null}
                 </div>
                 <div>
                 <Button disabled={isBusy} type="submit">
