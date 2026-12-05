@@ -1,3 +1,6 @@
+import {notFound} from 'next/navigation'
+
+import {parseCanonicalIdParam} from '@/lib/routing/parseIdParam'
 import DigitalPublicationEditor from '@/components/media/DigitalPublicationEditor'
 
 interface BonusPublicationPageProps {
@@ -8,12 +11,9 @@ export default async function BonusPublicationPage({
     params,
 }: BonusPublicationPageProps): Promise<React.JSX.Element> {
     const {publicationId} = await params
-    if (!/^[1-9]\d*$/.test(publicationId)) {
-        return <p>Ungültige Bonusdatei.</p>
-    }
-    const id = Number(publicationId)
-    if (!Number.isSafeInteger(id) || id < 1) {
-        return <p>Ungültige Bonusdatei.</p>
+    const id = parseCanonicalIdParam(publicationId)
+    if (id === null) {
+        notFound()
     }
     return <DigitalPublicationEditor publicationId={id} />
 }

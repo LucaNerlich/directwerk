@@ -1,3 +1,6 @@
+import {notFound} from 'next/navigation'
+
+import {parseCanonicalIdParam} from '@/lib/routing/parseIdParam'
 import {EpisodeEditor} from '@/lib/dynamic/studioHeavy'
 
 export default async function EpisodeDetailPage({
@@ -6,9 +9,9 @@ export default async function EpisodeDetailPage({
     params: Promise<{episodeId: string}>
 }) {
     const {episodeId: episodeIdRaw} = await params
-    const episodeId = /^\d+$/.test(episodeIdRaw) ? Number.parseInt(episodeIdRaw, 10) : Number.NaN
-    if (!Number.isSafeInteger(episodeId) || episodeId < 1) {
-        return <p>Ungültige Folge.</p>
+    const episodeId = parseCanonicalIdParam(episodeIdRaw)
+    if (episodeId === null) {
+        notFound()
     }
 
     return <EpisodeEditor episodeId={episodeId} />
