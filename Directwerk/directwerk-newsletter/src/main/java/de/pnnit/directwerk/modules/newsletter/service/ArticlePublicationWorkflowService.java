@@ -3,6 +3,7 @@ package de.pnnit.directwerk.modules.newsletter.service;
 import de.pnnit.directwerk.modules.content.ContentPublishedNotifier;
 import de.pnnit.directwerk.modules.content.ContentType;
 import de.pnnit.directwerk.modules.content.PublicationPhase;
+import de.pnnit.directwerk.modules.content.PublicSurfacePolicy;
 import de.pnnit.directwerk.modules.content.PublicationTexts;
 import de.pnnit.directwerk.modules.core.RequiresModule;
 import de.pnnit.directwerk.modules.core.authorization.ContentEntityType;
@@ -12,7 +13,6 @@ import de.pnnit.directwerk.modules.core.entity.TenantStatus;
 import de.pnnit.directwerk.modules.core.notification.SubscriberNotificationGate;
 import de.pnnit.directwerk.modules.core.service.MembershipPermissionService;
 import de.pnnit.directwerk.modules.core.service.ScheduledPublicationExecutor;
-import de.pnnit.directwerk.modules.digital.entity.AccessPolicy;
 import de.pnnit.directwerk.modules.digital.service.HtmlSanitizer;
 import de.pnnit.directwerk.modules.newsletter.ArticlesModule;
 import de.pnnit.directwerk.modules.newsletter.entity.Article;
@@ -237,9 +237,9 @@ public class ArticlePublicationWorkflowService extends PublicationWorkflow<Artic
 
     @Override
     protected String notificationExcerpt(Article article) {
-        if (article.getAccessPolicy() == AccessPolicy.PAID) {
-            // Never derive a paid article's preview from its body: a short paid article would
-            // arrive in full to every free subscriber (#1392). Mirror ArticleRssXmlBuilder.
+        if (!PublicSurfacePolicy.exposesFullContent(article.getAccessPolicy().name())) {
+            // Never derive a gated article's preview from its body: a short paid article would
+            // arrive in full to every free subscriber (#1392). Same predicate as the RSS builder.
             return article.getExcerpt() == null ? "" : article.getExcerpt();
         }
         return PublicationTexts.excerptOr(article.getExcerpt(), article.getBody());
