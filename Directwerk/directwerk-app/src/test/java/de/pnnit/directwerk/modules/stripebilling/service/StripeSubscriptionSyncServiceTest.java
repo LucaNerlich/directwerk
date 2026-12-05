@@ -309,6 +309,27 @@ class StripeSubscriptionSyncServiceTest {
     }
 
     @Test
+    void aCheckoutCompletionMayRebindAOneTimeRowToANewSubscription() {
+        User user = user();
+        when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
+        when(subscriptionProductService.requireProduct(TENANT_ID, PRODUCT_ID)).thenReturn(product());
+        Subscription oneTime = subscription(SubscriptionSource.STRIPE, SubscriptionStatus.CANCELED);
+        oneTime.setExternalSubscriptionId(null);
+        oneTime.setExternalPaymentId("pi_old");
+        when(subscriptionRepository.findByTenantIdAndUserIdAndProductIdForUpdate(TENANT_ID, USER_ID, PRODUCT_ID))
+                .thenReturn(Optional.of(oneTime));
+        when(subscriptionRepository.save(any(Subscription.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        Subscription result = service.upsertStripeSubscription(
+                TENANT_ID, USER_ID, PRODUCT_ID, "sub_new", "cus_1",
+                SubscriptionStatus.ACTIVE, null, null, false, false, true);
+
+        assertThat(result.getExternalSubscriptionId()).isEqualTo("sub_new");
+        assertThat(result.getStatus()).isEqualTo(SubscriptionStatus.ACTIVE);
+    }
+
+    @Test
     void cancelStripeOneTimeByPaymentIdRevokesTheOneTimeRow() {
         Subscription oneTime = subscription(SubscriptionSource.STRIPE, SubscriptionStatus.ACTIVE);
         oneTime.setExternalSubscriptionId(null);

@@ -263,7 +263,9 @@ public class StripeWebhookService {
                 status,
                 event.currentPeriodEnd(),
                 event.paymentIntentId(),
-                Boolean.FALSE.equals(shouldSkipReactivation)
+                Boolean.FALSE.equals(shouldSkipReactivation),
+                event.subscriptionId() == null || event.subscriptionId().isBlank(),
+                true
         );
     }
 

@@ -100,6 +100,29 @@ public class StripeSubscriptionSyncService {
             boolean reactivationLiveConfirmed,
             boolean oneTimeCheckout
     ) {
+        return upsertStripeSubscription(
+                tenantId, userId, productId, externalSubscriptionId, stripeCustomerId,
+                status, endsAt, externalPaymentId, reactivationLiveConfirmed, oneTimeCheckout, false);
+    }
+
+    /**
+     * @param checkoutCompleted the event is a checkout completion, so a fresh purchase may
+     *     rebind a one-time row instead of being refused as a late lifecycle event
+     */
+    @Transactional(noRollbackFor = StripeSubscriptionRebindRefusedException.class)
+    public Subscription upsertStripeSubscription(
+            Long tenantId,
+            Long userId,
+            Long productId,
+            String externalSubscriptionId,
+            String stripeCustomerId,
+            SubscriptionStatus status,
+            Instant endsAt,
+            String externalPaymentId,
+            boolean reactivationLiveConfirmed,
+            boolean oneTimeCheckout,
+            boolean checkoutCompleted
+    ) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
         SubscriptionProduct product = subscriptionProductService.requireProduct(tenantId, productId);
@@ -190,6 +213,7 @@ public class StripeSubscriptionSyncService {
                 && subscription.getExternalPaymentId() != null
                 && !subscription.getExternalPaymentId().isBlank();
         if (oneTimeRowOwned
+                && !checkoutCompleted
                 && externalSubscriptionId != null
                 && !externalSubscriptionId.isBlank()) {
             // A row cleared for a one-time purchase is not owned by any recurring subscription.
