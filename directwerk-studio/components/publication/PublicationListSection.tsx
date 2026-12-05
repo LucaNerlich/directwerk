@@ -58,7 +58,10 @@ interface PublicationListSectionProps<T extends PublicationListItem> {
     onCancelSchedule?: (item: T) => void
     onUnarchive?: (item: T) => void
     onDelete?: (item: T) => void
-    /** Non-null disables the row's publish action, shows the reason, and excludes drafts from bulk selection. */
+    /**
+     * Non-null disables the row's publish action and shows the reason. Publish eligibility is
+     * enforced by the bulk action counts and handlers, not by selection.
+     */
     publishBlockedReason?: (item: T) => string | null
     onBulkEdit?: () => void
     /** True while older rows exist beyond the loaded page (#733). */
