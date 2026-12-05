@@ -19,6 +19,7 @@ import de.pnnit.directwerk.modules.email.repository.ContentNotificationMarkerRep
 import de.pnnit.directwerk.modules.email.content.TenantContentBrandingResolver;
 import de.pnnit.directwerk.modules.content.WorkingDraftMaps;
 import de.pnnit.directwerk.modules.newsletter.entity.Article;
+import de.pnnit.directwerk.modules.newsletter.entity.ArticleStatus;
 import de.pnnit.directwerk.modules.newsletter.entity.NewsletterList;
 import de.pnnit.directwerk.modules.newsletter.entity.NewsletterListStatus;
 import de.pnnit.directwerk.modules.newsletter.entity.NewsletterSubscription;
@@ -63,6 +64,8 @@ class NewsletterNotificationServiceTest {
 
     @BeforeEach
     void setUp() {
+        org.mockito.Mockito.lenient().when(articleRepository.existsByIdAndTenantIdAndStatus(
+                ARTICLE_ID, TENANT_ID, ArticleStatus.PUBLISHED)).thenReturn(true);
         service = new NewsletterNotificationService(
                 articleRepository,
                 newsletterListService,
@@ -78,6 +81,7 @@ class NewsletterNotificationServiceTest {
     @Test
     void queriesSubscriptionsOnlyForActiveAttachedLists() {
         Article article = new Article();
+        article.setStatus(ArticleStatus.PUBLISHED);
         article.getNewsletterLists().addAll(List.of(
                 newsletterList(1L, NewsletterListStatus.ACTIVE),
                 newsletterList(2L, NewsletterListStatus.ARCHIVED)
@@ -92,8 +96,36 @@ class NewsletterNotificationServiceTest {
     }
 
     @Test
+    void doesNotFanOutForAWithdrawnArticle() {
+        Article article = new Article();
+        article.setStatus(ArticleStatus.ARCHIVED);
+        article.getNewsletterLists().add(newsletterList(1L, NewsletterListStatus.ACTIVE));
+        when(articleRepository.findByIdAndTenantId(ARTICLE_ID, TENANT_ID)).thenReturn(Optional.of(article));
+
+        service.notifyArticlePublished(event());
+
+        verify(emailJobProducer, never()).enqueueTokenizedContentNotification(any(), any(), any(), any(), any(), any());
+        verify(articleRepository).clearEmailNotification(TENANT_ID, ARTICLE_ID);
+        org.assertj.core.api.Assertions.assertThat(service.countArticleRecipients(TENANT_ID, ARTICLE_ID)).isZero();
+    }
+
+    @Test
+    void draftPreviewStillCountsItsAudience() {
+        Article article = new Article();
+        article.setStatus(ArticleStatus.DRAFT);
+        article.getNewsletterLists().add(newsletterList(1L, NewsletterListStatus.ACTIVE));
+        when(articleRepository.findByIdAndTenantId(ARTICLE_ID, TENANT_ID)).thenReturn(Optional.of(article));
+        when(subscriptionRepository.findActiveByTenantIdAndListIdIn(TENANT_ID, Set.of(1L)))
+                .thenReturn(List.of(subscription("ada@example.com", "enc-ada")));
+
+        org.assertj.core.api.Assertions.assertThat(service.countArticleRecipients(TENANT_ID, ARTICLE_ID))
+                .isEqualTo(1L);
+    }
+
+    @Test
     void enqueuesOneEmailPerUniqueAddressWithUnsubscribeUrl() {
         Article article = new Article();
+        article.setStatus(ArticleStatus.PUBLISHED);
         article.getNewsletterLists().addAll(List.of(
                 newsletterList(1L, NewsletterListStatus.ACTIVE),
                 newsletterList(2L, NewsletterListStatus.ACTIVE)
@@ -144,6 +176,7 @@ class NewsletterNotificationServiceTest {
     @Test
     void aRetriedFanOutSkipsRecipientsAlreadyClaimed() {
         Article article = new Article();
+        article.setStatus(ArticleStatus.PUBLISHED);
         article.getNewsletterLists().add(newsletterList(1L, NewsletterListStatus.ACTIVE));
         when(articleRepository.findByIdAndTenantId(ARTICLE_ID, TENANT_ID)).thenReturn(Optional.of(article));
         when(subscriptionRepository.findActiveByTenantIdAndListIdIn(TENANT_ID, Set.of(1L))).thenReturn(List.of(
@@ -178,6 +211,7 @@ class NewsletterNotificationServiceTest {
     @Test
     void nullEnqueueThrowsAfterClaiming() {
         Article article = new Article();
+        article.setStatus(ArticleStatus.PUBLISHED);
         article.getNewsletterLists().add(newsletterList(1L, NewsletterListStatus.ACTIVE));
         when(articleRepository.findByIdAndTenantId(ARTICLE_ID, TENANT_ID)).thenReturn(Optional.of(article));
         when(subscriptionRepository.findActiveByTenantIdAndListIdIn(TENANT_ID, Set.of(1L))).thenReturn(List.of(
@@ -205,6 +239,7 @@ class NewsletterNotificationServiceTest {
     @Test
     void noActiveListsMeansNoEnqueue() {
         Article article = new Article();
+        article.setStatus(ArticleStatus.PUBLISHED);
         when(articleRepository.findByIdAndTenantId(ARTICLE_ID, TENANT_ID)).thenReturn(Optional.of(article));
 
         service.notifyArticlePublished(event());
@@ -215,6 +250,7 @@ class NewsletterNotificationServiceTest {
     @Test
     void draftOverlayClearingListsYieldsEmptyAudienceDespiteLiveJoins() {
         Article article = new Article();
+        article.setStatus(ArticleStatus.PUBLISHED);
         article.getNewsletterLists().add(newsletterList(1L, NewsletterListStatus.ACTIVE));
         Map<String, Object> draft = new HashMap<>();
         WorkingDraftMaps.putLongList(draft, WorkingDraftMaps.NEWSLETTER_LIST_IDS, List.of());
@@ -233,6 +269,7 @@ class NewsletterNotificationServiceTest {
     @Test
     void draftOverlayAttachedListsAreUsedWithoutRepublish() {
         Article article = new Article();
+        article.setStatus(ArticleStatus.PUBLISHED);
         // Live joins empty; draft attaches list 9.
         Map<String, Object> draft = new HashMap<>();
         WorkingDraftMaps.putLongList(draft, WorkingDraftMaps.NEWSLETTER_LIST_IDS, List.of(9L));

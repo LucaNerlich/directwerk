@@ -10,6 +10,7 @@ import de.pnnit.directwerk.modules.email.repository.ContentNotificationMarkerRep
 import de.pnnit.directwerk.modules.email.EmailTemplate;
 import de.pnnit.directwerk.modules.email.content.TenantContentBrandingResolver;
 import de.pnnit.directwerk.modules.newsletter.entity.Article;
+import de.pnnit.directwerk.modules.newsletter.entity.ArticleStatus;
 import de.pnnit.directwerk.modules.newsletter.entity.NewsletterList;
 import de.pnnit.directwerk.modules.newsletter.entity.NewsletterListStatus;
 import de.pnnit.directwerk.modules.newsletter.entity.NewsletterSubscription;
@@ -59,6 +60,11 @@ public class NewsletterNotificationService implements NewsletterNotificationApi 
         // Preview only needs a deduped count — do not decrypt unsubscribe tokens.
         return articleRepository.findByIdAndTenantId(articleId, tenantId)
                 .map(article -> {
+                    // Archived content is gone; drafts and scheduled articles still show the
+                    // audience they would reach on publish (#1409 review).
+                    if (article.getStatus() == ArticleStatus.ARCHIVED) {
+                        return 0L;
+                    }
                     Set<Long> listIds = activeEffectiveListIds(tenantId, article);
                     if (listIds.isEmpty()) {
                         return 0L;
@@ -83,6 +89,15 @@ public class NewsletterNotificationService implements NewsletterNotificationApi 
     @Transactional
     public void notifyArticlePublished(ContentPublishedEvent event) {
         Long tenantId = event.tenantId();
+        boolean published = articleRepository.findByIdAndTenantId(event.contentId(), tenantId)
+                .map(article -> article.getStatus() == ArticleStatus.PUBLISHED)
+                .orElse(false);
+        if (!published) {
+            // The publish claim was stamped before enqueue; clear it so a later republish or a
+            // Studio retry can still notify (#1409 review).
+            articleRepository.clearEmailNotification(tenantId, event.contentId());
+            return;
+        }
         List<Recipient> recipients = resolveRecipients(tenantId, event.contentId());
         if (recipients.isEmpty()) {
             log.debug("No newsletter recipients for tenant={} article={}", tenantId, event.contentId());
@@ -91,6 +106,16 @@ public class NewsletterNotificationService implements NewsletterNotificationApi 
         TenantContentBrandingResolver.BrandingContext branding = tenantContentBrandingResolver.resolve(tenantId);
         String contentUrl = publicContentUrlResolver.contentPageUrl(tenantId, ContentType.ARTICLE, event.slug());
         for (Recipient recipient : recipients) {
+            // Re-check per recipient: the fan-out can be long, and an unpublish committing
+            // mid-loop must stop the remaining sends (#1409 review).
+            if (!articleRepository.existsByIdAndTenantIdAndStatus(
+                    event.contentId(), tenantId, ArticleStatus.PUBLISHED)) {
+                log.info("Article {} withdrawn during fan-out; stopping", event.contentId());
+                // The claim was stamped before enqueue; clear it so a republish can fan out the
+                // remaining recipients (per-recipient markers skip those already sent).
+                articleRepository.clearEmailNotification(tenantId, event.contentId());
+                return;
+            }
             // Claim first: exists-then-enqueue-then-claim raced with a second fan-out (#1035).
             // The enclosing transaction rolls the claim back if the enqueue throws.
             if (!contentNotificationMarkerRepository.claimNewsletterRecipient(
@@ -123,6 +148,11 @@ public class NewsletterNotificationService implements NewsletterNotificationApi 
     private List<Recipient> resolveRecipients(Long tenantId, Long articleId) {
         return articleRepository.findByIdAndTenantId(articleId, tenantId)
                 .map(article -> {
+                    // The job is async: the article may have been unpublished or archived since
+                    // it was queued. Do not send a "new post" email for withdrawn content (#1409).
+                    if (article.getStatus() != ArticleStatus.PUBLISHED) {
+                        return List.<Recipient>of();
+                    }
                     Set<Long> listIds = activeEffectiveListIds(tenantId, article);
                     if (listIds.isEmpty()) {
                         return List.<Recipient>of();

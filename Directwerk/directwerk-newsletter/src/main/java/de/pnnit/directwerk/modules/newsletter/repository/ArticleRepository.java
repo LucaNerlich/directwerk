@@ -145,6 +145,8 @@ public interface ArticleRepository extends JpaRepository<Article, Long> {
             @Param("articleId") Long articleId
     );
 
+    boolean existsByIdAndTenantIdAndStatus(Long id, Long tenantId, ArticleStatus status);
+
     interface ImportIdentityId {
         String getImportIdentity();
 

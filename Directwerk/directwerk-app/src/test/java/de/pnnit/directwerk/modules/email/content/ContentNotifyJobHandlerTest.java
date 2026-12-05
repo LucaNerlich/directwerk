@@ -65,6 +65,9 @@ class ContentNotifyJobHandlerTest {
     @Mock
     private DirectwerkConfig directwerkConfig;
 
+    @Mock
+    private org.springframework.beans.factory.ObjectProvider<de.pnnit.directwerk.modules.content.EpisodePublishStateApi> episodePublishStateApi;
+
     private final ObjectMapper objectMapper = new ObjectMapper();
     private ContentNotifyJobHandler handler;
 
@@ -77,6 +80,7 @@ class ContentNotifyJobHandlerTest {
                 tenantContentBrandingResolver,
                 emailJobProducer,
                 newsletterNotificationApi,
+                episodePublishStateApi,
                 contentNotificationMarkerRepository,
                 directwerkConfig
         );
@@ -141,6 +145,26 @@ class ContentNotifyJobHandlerTest {
         assertThat(variablesCaptor.getValue().get("contentUrl")).isEqualTo("https://tenant.example/de/episodes/ep-3");
         assertThat(variablesCaptor.getValue().get("preferencesUrl"))
                 .isEqualTo("https://tenant.example/de/account/notifications");
+    }
+
+    @Test
+    void skipsEpisodeFanOutWhenTheEpisodeIsNoLongerPublished() {
+        when(directwerkConfig.isEmailEnabled()).thenReturn(true);
+        de.pnnit.directwerk.modules.content.EpisodePublishStateApi publishState =
+                org.mockito.Mockito.mock(de.pnnit.directwerk.modules.content.EpisodePublishStateApi.class);
+        when(episodePublishStateApi.getIfAvailable()).thenReturn(publishState);
+        when(publishState.isPublished(TENANT_ID, 3L)).thenReturn(false);
+        org.mockito.Mockito.lenient()
+                .when(tenantMembershipRepository.findNotificationOptedInMembers(TENANT_ID, MembershipStatus.ACTIVE))
+                .thenReturn(List.of(membership(2L, "grace@example.com", null)));
+
+        handler.handle(job(ContentNotifyJobPayload.from(
+                ContentType.EPISODE, 3L, "New episode", null, "ep-3", "FREE"
+        )));
+
+        verify(publishState).clearEmailNotificationClaim(TENANT_ID, 3L);
+        verify(emailJobProducer, never()).enqueueContentNotification(any(), any(), any(), any(), any());
+        verify(contentNotificationMarkerRepository, never()).claim(any(), any(), any(), any());
     }
 
     @Test

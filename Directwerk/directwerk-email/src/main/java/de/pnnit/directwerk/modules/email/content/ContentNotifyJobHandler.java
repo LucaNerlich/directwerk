@@ -2,6 +2,7 @@ package de.pnnit.directwerk.modules.email.content;
 
 import de.pnnit.directwerk.config.DirectwerkConfig;
 import de.pnnit.directwerk.modules.content.ContentPublishedEvent;
+import de.pnnit.directwerk.modules.content.EpisodePublishStateApi;
 import de.pnnit.directwerk.modules.content.ContentType;
 import de.pnnit.directwerk.modules.content.NewsletterNotificationApi;
 import de.pnnit.directwerk.modules.core.entity.MembershipStatus;
@@ -33,6 +34,7 @@ public class ContentNotifyJobHandler implements JobHandler {
     private final TenantContentBrandingResolver tenantContentBrandingResolver;
     private final EmailJobProducer emailJobProducer;
     private final ObjectProvider<NewsletterNotificationApi> newsletterNotificationApi;
+    private final ObjectProvider<EpisodePublishStateApi> episodePublishStateApi;
     private final ContentNotificationMarkerRepository contentNotificationMarkerRepository;
     private final DirectwerkConfig directwerkConfig;
 
@@ -43,6 +45,7 @@ public class ContentNotifyJobHandler implements JobHandler {
             TenantContentBrandingResolver tenantContentBrandingResolver,
             @Lazy EmailJobProducer emailJobProducer,
             ObjectProvider<NewsletterNotificationApi> newsletterNotificationApi,
+            ObjectProvider<EpisodePublishStateApi> episodePublishStateApi,
             ContentNotificationMarkerRepository contentNotificationMarkerRepository,
             DirectwerkConfig directwerkConfig
     ) {
@@ -52,6 +55,7 @@ public class ContentNotifyJobHandler implements JobHandler {
         this.tenantContentBrandingResolver = tenantContentBrandingResolver;
         this.emailJobProducer = emailJobProducer;
         this.newsletterNotificationApi = newsletterNotificationApi;
+        this.episodePublishStateApi = episodePublishStateApi;
         this.contentNotificationMarkerRepository = contentNotificationMarkerRepository;
         this.directwerkConfig = directwerkConfig;
     }
@@ -99,6 +103,14 @@ public class ContentNotifyJobHandler implements JobHandler {
             // Fail the content-notify job so Studio can retry once email is re-enabled;
             // do not leave per-recipient markers from a no-op fan-out.
             throw new IllegalStateException("Email delivery is disabled");
+        }
+        EpisodePublishStateApi publishState = episodePublishStateApi.getIfAvailable();
+        if (publishState != null && !publishState.isPublished(tenantId, payload.contentId())) {
+            // The job is async: the episode may have been unpublished or archived since it was
+            // queued. Never email a link to withdrawn content, and clear the pre-enqueue claim so
+            // a later republish or Studio retry can notify (#1409 review).
+            publishState.clearEmailNotificationClaim(tenantId, payload.contentId());
+            return;
         }
         TenantContentBrandingResolver.BrandingContext branding = tenantContentBrandingResolver.resolve(tenantId);
         String contentUrl = publicContentUrlResolver.contentPageUrl(tenantId, ContentType.EPISODE, payload.slug());
