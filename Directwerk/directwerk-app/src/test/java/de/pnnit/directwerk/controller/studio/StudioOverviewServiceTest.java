@@ -3,15 +3,19 @@ package de.pnnit.directwerk.controller.studio;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import de.pnnit.directwerk.api.dto.StudioOverviewView;
 import de.pnnit.directwerk.studio.StudioOverviewService;
+import de.pnnit.directwerk.modules.content.WorkingDraftMaps;
+import de.pnnit.directwerk.modules.core.service.ModuleGateService;
 import de.pnnit.directwerk.modules.digital.entity.AccessPolicy;
 import de.pnnit.directwerk.modules.newsletter.entity.Article;
 import de.pnnit.directwerk.modules.newsletter.entity.ArticleStatus;
 import de.pnnit.directwerk.modules.newsletter.repository.ArticleRepository;
 import de.pnnit.directwerk.modules.podcast.entity.Episode;
+import de.pnnit.directwerk.modules.podcast.PodcastModule;
 import de.pnnit.directwerk.modules.podcast.entity.EpisodeStatus;
 import de.pnnit.directwerk.modules.podcast.entity.PodcastSeries;
 import de.pnnit.directwerk.modules.podcast.entity.SeriesStatus;
@@ -19,6 +23,7 @@ import de.pnnit.directwerk.modules.podcast.repository.EpisodeRepository;
 import de.pnnit.directwerk.modules.podcast.repository.PodcastSeriesRepository;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -39,11 +44,15 @@ class StudioOverviewServiceTest {
     @Mock
     private PodcastSeriesRepository seriesRepository;
 
+    @Mock
+    private ModuleGateService moduleGateService;
+
     @InjectMocks
     private StudioOverviewService service;
 
     @Test
     void countsStatusesAndBuildsTheBoundedQueue() {
+        when(moduleGateService.isModuleActive(TENANT_ID, PodcastModule.KEY)).thenReturn(true);
         when(articleRepository.countByStatus(TENANT_ID)).thenReturn(List.<Object[]>of(
                 new Object[]{ArticleStatus.DRAFT, 2L},
                 new Object[]{ArticleStatus.SCHEDULED, 1L},
@@ -84,6 +93,7 @@ class StudioOverviewServiceTest {
 
     @Test
     void noPublishedContentWhenOnlyDraftsExist() {
+        when(moduleGateService.isModuleActive(TENANT_ID, PodcastModule.KEY)).thenReturn(true);
         when(articleRepository.countByStatus(TENANT_ID)).thenReturn(List.<Object[]>of(
                 new Object[]{ArticleStatus.DRAFT, 1L}
         ));
@@ -100,6 +110,41 @@ class StudioOverviewServiceTest {
 
         assertThat(view.hasPublishedContent()).isFalse();
         assertThat(view.articleQueue()).isEmpty();
+    }
+
+    @Test
+    void podcastSectionsAreEmptyWhenTheModuleIsInactive() {
+        when(moduleGateService.isModuleActive(TENANT_ID, PodcastModule.KEY)).thenReturn(false);
+        when(articleRepository.countByStatus(TENANT_ID)).thenReturn(List.<Object[]>of(
+                new Object[]{ArticleStatus.DRAFT, 1L}
+        ));
+        when(articleRepository.findSummariesByTenantIdAndStatusIn(eq(TENANT_ID), any(), any()))
+                .thenReturn(List.of());
+
+        StudioOverviewView view = service.overview(TENANT_ID);
+
+        assertThat(view.episodes()).isEqualTo(new StudioOverviewView.Counts(0, 0, 0, 0));
+        assertThat(view.series()).isEqualTo(new StudioOverviewView.Counts(0, 0, 0, 0));
+        assertThat(view.episodeQueue()).isEmpty();
+        assertThat(view.seriesQueue()).isEmpty();
+        verifyNoInteractions(episodeRepository, seriesRepository);
+    }
+
+    @Test
+    void usesTheWorkingDraftTitleInTheQueue() {
+        when(moduleGateService.isModuleActive(TENANT_ID, PodcastModule.KEY)).thenReturn(false);
+        when(articleRepository.countByStatus(TENANT_ID)).thenReturn(List.<Object[]>of(
+                new Object[]{ArticleStatus.DRAFT, 1L}
+        ));
+        Article article = article(11L, "Base title", ArticleStatus.DRAFT, null);
+        article.setWorkingDraft(Map.of(WorkingDraftMaps.TITLE, "Draft title"));
+        when(articleRepository.findSummariesByTenantIdAndStatusIn(eq(TENANT_ID), any(), any()))
+                .thenReturn(List.of(article));
+
+        StudioOverviewView view = service.overview(TENANT_ID);
+
+        assertThat(view.articleQueue()).containsExactly(
+                new StudioOverviewView.Summary(11L, "Draft title", "DRAFT", "FREE", null));
     }
 
     private static Article article(Long id, String title, ArticleStatus status, Instant publishedAt) {

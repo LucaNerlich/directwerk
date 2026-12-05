@@ -37,12 +37,16 @@ class StudioOverviewControllerTest {
     @BeforeEach
     void setUp() {
         TenantContext.setTenantId(10L);
+        authenticate("EDITOR");
+    }
+
+    private void authenticate(String role) {
         DirectwerkUserPrincipal principal = new DirectwerkUserPrincipal(
                 5L,
-                "editor@example.com",
+                "user@example.com",
                 "hash",
                 10L,
-                List.of(new SimpleGrantedAuthority("ROLE_EDITOR")));
+                List.of(new SimpleGrantedAuthority("ROLE_" + role)));
         SecurityContextHolder.getContext().setAuthentication(
                 new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities()));
     }
@@ -51,6 +55,14 @@ class StudioOverviewControllerTest {
     void tearDown() {
         TenantContext.clear();
         SecurityContextHolder.clearContext();
+    }
+
+    @Test
+    void rejectsSubscribers() throws Exception {
+        authenticate("SUBSCRIBER");
+
+        mockMvc.perform(get("/api/v1/studio/overview"))
+                .andExpect(status().isForbidden());
     }
 
     @Test

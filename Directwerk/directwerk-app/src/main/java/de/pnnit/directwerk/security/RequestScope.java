@@ -68,7 +68,8 @@ public enum RequestScope {
             // fell through to the fail-closed MEMBER scope and got only authenticated() in the
             // JWT matcher table — a deactivated/demoted editor's still-valid token was stopped
             // only by @PreAuthorize, unlike every other editor content route.
-            "/api/v1/digital-publications", "/api/v1/newsletter-lists"
+            "/api/v1/digital-publications", "/api/v1/newsletter-lists",
+            "/api/v1/studio"
     };
     /**
      * Taxonomy path roots. Reads are used by every editor screen, so GET/HEAD/OPTIONS allow
