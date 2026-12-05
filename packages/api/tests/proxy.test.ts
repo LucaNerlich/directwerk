@@ -589,6 +589,21 @@ describe('buildSafeSubscriberAccessQueryString', () => {
 })
 
 describe('buildSafePublicationListQueryString', () => {
+    it('allows the series list pagination query', () => {
+        expect(
+            buildSafePublicationListQueryString(
+                '/api/v1/series',
+                new URLSearchParams('limit=100&offset=0'),
+            ),
+        ).toBe('?limit=100&offset=0')
+        expect(
+            buildSafePublicationListQueryString(
+                '/api/v1/series',
+                new URLSearchParams('limit=501&offset=0'),
+            ),
+        ).toBeNull()
+    })
+
     it('builds episode and article list pagination canonically', () => {
         expect(
             buildSafePublicationListQueryString(
@@ -874,6 +889,26 @@ describe('createTenantProxyRouteHandler query handling', () => {
             path: '/api/v1/media/folders/12',
             query: '?mode=delete_contents',
         })
+    })
+
+    it('forwards the series pagination query through the proxy', async () => {
+        const fetchUpstream = vi.fn(async (request: {path: string; query?: string}) => {
+            expect(request.path).toBe('/api/v1/series')
+            expect(request.query).toBe('?limit=100&offset=0')
+            return Response.json({statusCode: 200, statusMessage: 'OK', data: [], errors: [], metadata: {}})
+        })
+        const handlers = createTenantProxyRouteHandler({
+            fetchUpstream,
+            jsonBodyLimit: 16_384,
+        })
+
+        const response = await handlers.GET(
+            previewRequest('http://local/api/proxy/series?limit=100&offset=0'),
+            {params: Promise.resolve({path: ['series']})},
+        )
+
+        expect(response.status).toBe(200)
+        expect(fetchUpstream).toHaveBeenCalledTimes(1)
     })
 
     it('still rejects query strings on non-preview paths', async () => {

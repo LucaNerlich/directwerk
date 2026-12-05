@@ -190,14 +190,14 @@ export function buildSafeMediaFolderDeleteQueryString(
  * 500). Same strict allowlist pattern as the media library: known keys
  * only, no duplicates, rebuilt canonically.
  */
-const PUBLICATION_LIST_PATHS = new Set(['/api/v1/episodes', '/api/v1/articles'])
+const PUBLICATION_LIST_PATHS = new Set(['/api/v1/episodes', '/api/v1/articles', '/api/v1/series'])
 const MAX_PUBLICATION_LIST_LIMIT = 500
 const ALLOWED_PUBLICATION_SORTS = new Set<string>(PUBLICATION_SORTS)
 
 /**
- * Builds a canonical `?limit=&offset=&sort=` query for episode/article lists.
- * Returns `null` for any other path, unknown key, duplicate key, or
- * invalid value.
+ * Builds a canonical `?limit=&offset=&sort=` query for episode/article lists (and the
+ * series list, which binds limit/offset). Returns `null` for any other path, unknown key,
+ * duplicate key, or invalid value.
  */
 export function buildSafePublicationListQueryString(
     apiPath: string,

@@ -37,6 +37,7 @@ const AWAITING_STATUSES = new Set(['DRAFT', 'SCHEDULED'])
  * Cap the landing-page walk so a huge catalog cannot trigger an unbounded fetch (#1437).
  */
 const OVERVIEW_MAX_PAGES = 20
+const OVERVIEW_PAGE_SIZE = 100
 
 interface OverviewQueueProps {
     desks: StudioDesk[]
@@ -166,6 +167,10 @@ export default function OverviewQueue({desks}: OverviewQueueProps): React.JSX.El
     const awaitingArticles = articles.filter((item) => AWAITING_STATUSES.has(item.status))
     const awaitingEpisodes = episodes.filter((item) => AWAITING_STATUSES.has(item.status))
     const draftSeries = series.filter((item) => item.status === 'DRAFT')
+    const overviewCapped =
+        (showWrite && articles.length >= OVERVIEW_MAX_PAGES * OVERVIEW_PAGE_SIZE) ||
+        (showPodcast && episodes.length >= OVERVIEW_MAX_PAGES * OVERVIEW_PAGE_SIZE) ||
+        (showPodcast && series.length >= OVERVIEW_MAX_PAGES * OVERVIEW_PAGE_SIZE)
     const hasQueuedItems =
         draftSeries.length + awaitingEpisodes.length + awaitingArticles.length > 0
     const showSeriesGuidance = showPodcast && series.length === 0
@@ -194,6 +199,15 @@ export default function OverviewQueue({desks}: OverviewQueueProps): React.JSX.El
                     >
                         {dict.common.retry}
                     </Button>
+                </Alert>
+            ) : null}
+
+            {overviewCapped ? (
+                <Alert>
+                    <AlertDescription>
+                        Die Übersicht zählt höchstens {OVERVIEW_MAX_PAGES * OVERVIEW_PAGE_SIZE}{' '}
+                        Einträge pro Bereich; die Zahlen können unvollständig sein.
+                    </AlertDescription>
                 </Alert>
             ) : null}
 
