@@ -10,12 +10,12 @@ import type {
     ArticleFeedView,
     FeedPreview,
     Me,
-    PublicArticle,
     PublicEpisode,
     SubscriberDownload,
     SubscriberFeedView,
 } from '@directwerk/api/types'
 import {createWebCatalogParsers} from '@/lib/publicContent/catalogParsers'
+import {projectArticleListRow, type PublicArticleListItem} from '@/lib/publicContent/articleListProjection'
 import {authedFetch, envelopeResult, jsonInit} from './transport'
 
 const publicParsers = createWebCatalogParsers()
@@ -48,12 +48,12 @@ export async function listMyEpisodes(
 }
 
 export async function listMyArticles(
-): Promise<PublicArticle[]> {
+): Promise<PublicArticleListItem[]> {
     return envelopeResult(
         publicParsers.parsePublicArticleListEnvelope,
         await authedFetch('/api/proxy/me/articles'),
         'The server returned an invalid article list.',
-    ).data
+    ).data.map(projectArticleListRow)
 }
 
 /** Private subscriber RSS feeds the signed-in user can use in a podcast app. */

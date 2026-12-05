@@ -22,7 +22,8 @@ import {
     listPublicEpisodes,
     listPublicProducts,
 } from '@/lib/api/client'
-import type {PublicArticle, PublicEpisode, PublicProduct} from '@directwerk/api/types'
+import type {PublicEpisode, PublicProduct} from '@directwerk/api/types'
+import type {PublicArticleListItem} from '@/lib/publicContent/articleListProjection'
 import {formatDuration} from '@/lib/format/content'
 import {formatPublishedAt} from '@/lib/format/dateTime'
 import {formatMoney} from '@/lib/format/money'
@@ -35,7 +36,7 @@ import {useSubscriberAuth} from '@/lib/auth/useSubscriberAuth'
 export interface HomeInitialData {
     /** Server-rendered public catalog; `null` when the upstream call failed. */
     episodes: PublicEpisode[] | null
-    articles: PublicArticle[] | null
+    articles: PublicArticleListItem[] | null
     products: PublicProduct[] | null
 }
 
@@ -64,7 +65,7 @@ export default function HomeClient({
     const [latestEpisode, setLatestEpisode] = useState<PublicEpisode | null>(
         initialData.episodes?.[0] ?? null,
     )
-    const [latestArticle, setLatestArticle] = useState<PublicArticle | null>(
+    const [latestArticle, setLatestArticle] = useState<PublicArticleListItem | null>(
         initialData.articles?.[0] ?? null,
     )
     const [products, setProducts] = useState<PublicProduct[]>(
@@ -350,7 +351,7 @@ export default function HomeClient({
                                                 policy={latestArticle.accessPolicy}
                                                 isEntitled={
                                                     latestArticle.accessPolicy === 'PAID'
-                                                        ? latestArticle.body !== null
+                                                        ? latestArticle.bodyUnlocked
                                                         : undefined
                                                 }
                                             />
