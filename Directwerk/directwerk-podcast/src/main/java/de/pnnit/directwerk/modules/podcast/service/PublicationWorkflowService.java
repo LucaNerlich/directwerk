@@ -8,6 +8,7 @@ import de.pnnit.directwerk.modules.core.RequiresModule;
 import de.pnnit.directwerk.modules.core.authorization.ContentEntityType;
 import de.pnnit.directwerk.modules.core.authorization.ContentOperation;
 import de.pnnit.directwerk.modules.core.content.PublicationWorkflow;
+import de.pnnit.directwerk.modules.core.entity.TenantStatus;
 import de.pnnit.directwerk.modules.core.notification.SubscriberNotificationGate;
 import de.pnnit.directwerk.modules.core.service.MembershipPermissionService;
 import de.pnnit.directwerk.modules.core.service.ScheduledPublicationExecutor;
@@ -225,9 +226,10 @@ public class PublicationWorkflowService extends PublicationWorkflow<Episode, Epi
 
     @Override
     protected List<Episode> findDueScheduled(Instant now) {
-        return episodeRepository.findByStatusAndScheduledAtLessThanEqualOrderByScheduledAtAscIdAsc(
+        return episodeRepository.findDueScheduled(
                 EpisodeStatus.SCHEDULED,
-                now
+                now,
+                TenantStatus.ACTIVE
         );
     }
 

@@ -416,8 +416,8 @@ class PublicationWorkflowServiceTest {
 
     @Test
     void publishDueScheduledContinuesAfterFailureAndCountsOnlySuccessful() {
-        when(episodeRepository.findByStatusAndScheduledAtLessThanEqualOrderByScheduledAtAscIdAsc(
-                eq(EpisodeStatus.SCHEDULED), any(Instant.class)))
+        when(episodeRepository.findDueScheduled(
+                eq(EpisodeStatus.SCHEDULED), any(Instant.class), eq(TenantStatus.ACTIVE)))
                 .thenReturn(List.of(dueEpisodeStub(10L, 55L), dueEpisodeStub(10L, 56L)));
 
         Episode failingEpisode = draftEpisode();
@@ -447,8 +447,16 @@ class PublicationWorkflowServiceTest {
         Episode episode = draftEpisode();
         episode.setStatus(EpisodeStatus.SCHEDULED);
         episode.setScheduledAt(Instant.now().minusSeconds(60));
+        episode.setNotifySubscribersOnPublish(true);
+        episode.getFormats().add(activeFormat());
         episode.getTenant().setStatus(TenantStatus.SUSPENDED);
         when(episodeService.requireEpisode(10L, 55L)).thenReturn(episode);
+        // Lenient because the guard must stop before any of these; they exist so a removed guard
+        // reaches the notifier instead of failing on an unstubbed collaborator.
+        lenient().when(formatService.hasActiveFormats(10L)).thenReturn(true);
+        lenient().when(episodeMediaApi.requireReadyAudio(99L)).thenReturn(episode.getAudioAsset());
+        lenient().when(episodeMediaApi.promoteToPublic(99L)).thenReturn(episode.getAudioAsset());
+        lenient().when(episodeRepository.claimEmailNotification(eq(10L), eq(55L), any())).thenReturn(1);
 
         publicationWorkflowService.publishScheduledEpisode(10L, 55L);
 
