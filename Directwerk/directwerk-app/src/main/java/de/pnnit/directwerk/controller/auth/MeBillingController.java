@@ -48,7 +48,8 @@ public class MeBillingController {
                 user.userId(),
                 request.productSlug(),
                 request.successUrl(),
-                request.cancelUrl()
+                request.cancelUrl(),
+                request.idempotencyKey()
         );
         return ResponseEntity.status(HttpStatus.CREATED).body(Response.created(new CheckoutSessionView(url)));
     }
@@ -71,7 +72,8 @@ public class MeBillingController {
     public record CheckoutSessionRequest(
             @NotBlank @Size(max = 128) String productSlug,
             @Size(max = 2048) String successUrl,
-            @Size(max = 2048) String cancelUrl
+            @Size(max = 2048) String cancelUrl,
+            @Size(max = 100) String idempotencyKey
     ) {
     }
 

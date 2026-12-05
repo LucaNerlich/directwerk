@@ -4834,6 +4834,7 @@ export interface components {
             productSlug: string;
             successUrl?: string;
             cancelUrl?: string;
+            idempotencyKey?: string;
         };
         CreateFormatRequest: {
             slug: string;

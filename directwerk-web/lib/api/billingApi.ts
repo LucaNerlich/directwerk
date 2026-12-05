@@ -13,6 +13,7 @@ import {
 export async function createCheckoutSession(
     tenantHost: string,
     productSlug: string,
+    idempotencyKey?: string,
 ): Promise<string | null> {
     const value = await authenticatedRequest(
         '/api/proxy/me/billing/checkout-sessions',
@@ -20,7 +21,7 @@ export async function createCheckoutSession(
         {
             method: 'POST',
             headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify({productSlug}),
+            body: JSON.stringify({productSlug, idempotencyKey}),
         },
     )
     return parseCheckoutSessionEnvelope(value)

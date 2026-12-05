@@ -199,20 +199,53 @@ class StripeCheckoutServiceTest {
         String url = service.createCheckoutSession(TENANT_ID, USER_ID, "premium", null, null);
 
         assertThat(url).isEqualTo("https://checkout.stripe.test/cs_123");
-        verify(stripeOperations).createCheckoutSession(new StripeOperations.CheckoutSessionCommand(
-                "acct_123",
-                "cus_existing",
-                "price_123",
-                BillingInterval.MONTH,
-                "https://podcast.example.com/checkout/success?session_id={CHECKOUT_SESSION_ID}",
-                "https://podcast.example.com/checkout/cancel",
-                Map.of(
-                        "tenant_id", TENANT_ID.toString(),
-                        "user_id", USER_ID.toString(),
-                        "product_id", product.getId().toString(),
-                        "product_slug", "premium"
-                )
-        ));
+        org.mockito.ArgumentCaptor<StripeOperations.CheckoutSessionCommand> command =
+                org.mockito.ArgumentCaptor.forClass(StripeOperations.CheckoutSessionCommand.class);
+        verify(stripeOperations).createCheckoutSession(command.capture());
+        assertThat(command.getValue().accountId()).isEqualTo("acct_123");
+        assertThat(command.getValue().customerId()).isEqualTo("cus_existing");
+        assertThat(command.getValue().priceId()).isEqualTo("price_123");
+        assertThat(command.getValue().interval()).isEqualTo(BillingInterval.MONTH);
+        assertThat(command.getValue().successUrl())
+                .isEqualTo("https://podcast.example.com/checkout/success?session_id={CHECKOUT_SESSION_ID}");
+        assertThat(command.getValue().cancelUrl())
+                .isEqualTo("https://podcast.example.com/checkout/cancel");
+        assertThat(command.getValue().metadata()).containsEntry("product_slug", "premium");
+        // #1397: a deterministic key so concurrent/retried checkouts collapse to one session.
+        assertThat(command.getValue().idempotencyKey())
+                .startsWith("checkout-" + TENANT_ID + "-" + USER_ID + "-" + product.getId() + "-");
+    }
+
+    @Test
+    void checkoutIdempotencyKeyFollowsTheIntentNotTheClock() {
+        when(stripeOperations.isConfigured()).thenReturn(true);
+        SubscriptionProduct product = pricedProduct(true, 500, "price_123");
+        when(subscriptionProductService.requireProductBySlug(TENANT_ID, "premium")).thenReturn(product);
+        when(stripeConnectService.requireChargeableAccount(TENANT_ID)).thenReturn(stripeAccount());
+        StripeCustomer customer = org.mockito.Mockito.mock(StripeCustomer.class);
+        when(customer.getStripeCustomerId()).thenReturn("cus_existing");
+        when(stripeCustomerRepository.findByTenantIdAndUserId(TENANT_ID, USER_ID))
+                .thenReturn(java.util.Optional.of(customer));
+        when(redirectUrlValidator.defaultPublicUrl(TENANT_ID, "/checkout/success"))
+                .thenReturn("https://podcast.example.com/checkout/success");
+        when(redirectUrlValidator.defaultPublicUrl(TENANT_ID, "/checkout/cancel"))
+                .thenReturn("https://podcast.example.com/checkout/cancel");
+        when(stripeOperations.createCheckoutSession(any())).thenReturn(
+                new StripeOperations.CheckoutSessionResult("cs_123", "https://checkout.stripe.test/cs_123"));
+
+        service.createCheckoutSession(TENANT_ID, USER_ID, "premium", null, null, "intent-a");
+        service.createCheckoutSession(TENANT_ID, USER_ID, "premium", null, null, "intent-a");
+        service.createCheckoutSession(TENANT_ID, USER_ID, "premium", null, null, "intent-b");
+
+        org.mockito.ArgumentCaptor<StripeOperations.CheckoutSessionCommand> commands =
+                org.mockito.ArgumentCaptor.forClass(StripeOperations.CheckoutSessionCommand.class);
+        verify(stripeOperations, org.mockito.Mockito.times(3)).createCheckoutSession(commands.capture());
+        java.util.List<String> keys = commands.getAllValues().stream()
+                .map(StripeOperations.CheckoutSessionCommand::idempotencyKey)
+                .toList();
+        assertThat(keys.get(0)).isEqualTo(keys.get(1));
+        assertThat(keys.get(2)).isNotEqualTo(keys.get(0));
+        assertThat(keys.get(0)).contains("intent-a");
     }
 
     @Test

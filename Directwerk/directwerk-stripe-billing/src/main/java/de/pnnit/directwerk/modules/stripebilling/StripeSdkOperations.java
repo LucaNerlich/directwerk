@@ -240,10 +240,39 @@ public class StripeSdkOperations implements StripeOperations {
                 command.metadata().forEach(subscriptionData::putMetadata);
                 builder.setSubscriptionData(subscriptionData.build());
             }
-            Session session = Session.create(builder.build(), connectedOptions(command.accountId()));
+            Session session = createSessionWithIdempotencyRetry(
+                    builder.build(), command.accountId(), command.idempotencyKey());
             return new CheckoutSessionResult(session.getId(), session.getUrl());
         } catch (StripeException ex) {
             throw wrap(ex);
+        }
+    }
+
+    /**
+     * A concurrent request with the same idempotency key can win while this one gets
+     * `idempotency_key_in_use`. Retry once with the same key: Stripe then returns the stored
+     * session instead of a second payable one (#1397 review).
+     */
+    private Session createSessionWithIdempotencyRetry(
+            SessionCreateParams params,
+            String accountId,
+            String idempotencyKey
+    ) throws StripeException {
+        try {
+            return Session.create(params, connectedOptions(accountId, idempotencyKey));
+        } catch (StripeException ex) {
+            if (!"idempotency_key_in_use".equals(ex.getCode())) {
+                throw ex;
+            }
+            // The first request is still executing when Stripe returns this code; retry after a
+            // short backoff so it can finish and return the stored session (#1397 review).
+            try {
+                Thread.sleep(250);
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+                throw ex;
+            }
+            return Session.create(params, connectedOptions(accountId, idempotencyKey));
         }
     }
 
@@ -433,10 +462,17 @@ public class StripeSdkOperations implements StripeOperations {
     }
 
     private RequestOptions connectedOptions(String accountId) {
-        return RequestOptions.builder()
+        return connectedOptions(accountId, null);
+    }
+
+    private RequestOptions connectedOptions(String accountId, String idempotencyKey) {
+        var builder = RequestOptions.builder()
                 .setApiKey(properties.secretKey())
-                .setStripeAccount(accountId)
-                .build();
+                .setStripeAccount(accountId);
+        if (idempotencyKey != null && !idempotencyKey.isBlank()) {
+            builder.setIdempotencyKey(idempotencyKey);
+        }
+        return builder.build();
     }
 
     private static ConnectedAccount toConnectedAccount(Account account) {
