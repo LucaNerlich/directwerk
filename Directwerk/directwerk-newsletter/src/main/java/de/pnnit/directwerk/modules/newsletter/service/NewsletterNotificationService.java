@@ -106,6 +106,13 @@ public class NewsletterNotificationService implements NewsletterNotificationApi 
         TenantContentBrandingResolver.BrandingContext branding = tenantContentBrandingResolver.resolve(tenantId);
         String contentUrl = publicContentUrlResolver.contentPageUrl(tenantId, ContentType.ARTICLE, event.slug());
         for (Recipient recipient : recipients) {
+            // Re-check per recipient: the fan-out can be long, and an unpublish committing
+            // mid-loop must stop the remaining sends (#1409 review).
+            if (!articleRepository.existsByIdAndTenantIdAndStatus(
+                    event.contentId(), tenantId, ArticleStatus.PUBLISHED)) {
+                log.info("Article {} withdrawn during fan-out; stopping", event.contentId());
+                return;
+            }
             // Claim first: exists-then-enqueue-then-claim raced with a second fan-out (#1035).
             // The enclosing transaction rolls the claim back if the enqueue throws.
             if (!contentNotificationMarkerRepository.claimNewsletterRecipient(

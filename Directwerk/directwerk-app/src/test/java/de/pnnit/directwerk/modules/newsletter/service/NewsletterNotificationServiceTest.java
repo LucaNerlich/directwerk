@@ -64,6 +64,8 @@ class NewsletterNotificationServiceTest {
 
     @BeforeEach
     void setUp() {
+        org.mockito.Mockito.lenient().when(articleRepository.existsByIdAndTenantIdAndStatus(
+                ARTICLE_ID, TENANT_ID, ArticleStatus.PUBLISHED)).thenReturn(true);
         service = new NewsletterNotificationService(
                 articleRepository,
                 newsletterListService,
