@@ -139,9 +139,15 @@ export async function attachEpisodeAudio(
     )
 }
 
-export async function listSeries(): Promise<SeriesSummary[]> {
+export async function listSeries(
+    page?: {limit?: number; offset?: number},
+): Promise<SeriesSummary[]> {
+    const params = new URLSearchParams()
+    if (page?.limit !== undefined) params.set('limit', String(page.limit))
+    if (page?.offset !== undefined) params.set('offset', String(page.offset))
+    const query = params.size > 0 ? `?${params.toString()}` : ''
     return studioGet(
-        '/api/proxy/series',
+        `/api/proxy/series${query}`,
         
         parseSeriesListEnvelope,
         'Der Server hat eine ungültige Sendungsliste gesendet.',

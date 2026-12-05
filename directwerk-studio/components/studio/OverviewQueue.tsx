@@ -19,8 +19,9 @@ import {useListViewMode} from '@directwerk/ui/hooks/use-list-view-mode'
 import LocaleLink from '@/components/i18n/LocaleLink'
 import {useDictionary} from '@/components/i18n/LocaleProvider'
 import PublicationStatusBadge from '@/components/publication/PublicationStatusBadge'
-import {listEpisodes, listSeries} from '@/lib/api/podcastApi'
-import {listArticles} from '@/lib/api/writeApi'
+import {listAllArticles} from '@/lib/api/listAllArticles'
+import {listAllEpisodes} from '@/lib/api/listAllEpisodes'
+import {listAllSeries} from '@/lib/api/listAllSeries'
 import type {
     ArticleSummary,
     EpisodeSummary,
@@ -31,6 +32,12 @@ import type {
 import {useAuthRequired} from '@directwerk/api/auth/useAuthRequired'
 
 const AWAITING_STATUSES = new Set(['DRAFT', 'SCHEDULED'])
+/**
+ * The overview counts drafts and only needs enough rows to catch later-page items.
+ * Cap the landing-page walk so a huge catalog cannot trigger an unbounded fetch (#1437).
+ */
+const OVERVIEW_MAX_PAGES = 20
+const OVERVIEW_PAGE_SIZE = 100
 
 interface OverviewQueueProps {
     desks: StudioDesk[]
@@ -89,27 +96,44 @@ export default function OverviewQueue({desks}: OverviewQueueProps): React.JSX.El
             setErrorMessage(null)
             setIsLoading(true)
             try {
-                const [loadedArticles, loadedEpisodes, loadedSeries] = await Promise.all([
-                    showWrite ? listArticles() : Promise.resolve([]),
-                    showPodcast ? listEpisodes() : Promise.resolve([]),
-                    showPodcast ? listSeries() : Promise.resolve([]),
-                ])
+                const [articlesResult, episodesResult, seriesResult] =
+                    await Promise.allSettled([
+                        showWrite
+                            ? listAllArticles(OVERVIEW_MAX_PAGES)
+                            : Promise.resolve([]),
+                        showPodcast
+                            ? listAllEpisodes(OVERVIEW_MAX_PAGES)
+                            : Promise.resolve([]),
+                        showPodcast
+                            ? listAllSeries(OVERVIEW_MAX_PAGES)
+                            : Promise.resolve([]),
+                    ])
                 if (!active) {
                     return
                 }
-                setArticles(loadedArticles)
-                setEpisodes(loadedEpisodes)
-                setSeries(loadedSeries)
-            } catch (error) {
-                if (!active) {
-                    return
+                // Keep the sections that loaded: one failing page must not blank the whole
+                // overview, and retry refetches everything (#1437 review).
+                if (articlesResult.status === 'fulfilled') {
+                    setArticles(articlesResult.value)
                 }
-                if (authRedirect(error)) return
-                setErrorMessage(
-                    error instanceof Error
-                        ? error.message
-                        : home.overviewLoadFailed,
+                if (episodesResult.status === 'fulfilled') {
+                    setEpisodes(episodesResult.value)
+                }
+                if (seriesResult.status === 'fulfilled') {
+                    setSeries(seriesResult.value)
+                }
+                const failure = [articlesResult, episodesResult, seriesResult].find(
+                    (result) => result.status === 'rejected',
                 )
+                if (failure?.status === 'rejected') {
+                    const reason: unknown = failure.reason
+                    if (authRedirect(reason)) return
+                    setErrorMessage(
+                        reason instanceof Error
+                            ? reason.message
+                            : home.overviewLoadFailed,
+                    )
+                }
             } finally {
                 if (active) {
                     setIsLoading(false)
@@ -143,6 +167,10 @@ export default function OverviewQueue({desks}: OverviewQueueProps): React.JSX.El
     const awaitingArticles = articles.filter((item) => AWAITING_STATUSES.has(item.status))
     const awaitingEpisodes = episodes.filter((item) => AWAITING_STATUSES.has(item.status))
     const draftSeries = series.filter((item) => item.status === 'DRAFT')
+    const overviewCapped =
+        (showWrite && articles.length >= OVERVIEW_MAX_PAGES * OVERVIEW_PAGE_SIZE) ||
+        (showPodcast && episodes.length >= OVERVIEW_MAX_PAGES * OVERVIEW_PAGE_SIZE) ||
+        (showPodcast && series.length >= OVERVIEW_MAX_PAGES * OVERVIEW_PAGE_SIZE)
     const hasQueuedItems =
         draftSeries.length + awaitingEpisodes.length + awaitingArticles.length > 0
     const showSeriesGuidance = showPodcast && series.length === 0
@@ -171,6 +199,15 @@ export default function OverviewQueue({desks}: OverviewQueueProps): React.JSX.El
                     >
                         {dict.common.retry}
                     </Button>
+                </Alert>
+            ) : null}
+
+            {overviewCapped ? (
+                <Alert>
+                    <AlertDescription>
+                        Die Übersicht zählt höchstens {OVERVIEW_MAX_PAGES * OVERVIEW_PAGE_SIZE}{' '}
+                        Einträge pro Bereich; die Zahlen können unvollständig sein.
+                    </AlertDescription>
                 </Alert>
             ) : null}
 
