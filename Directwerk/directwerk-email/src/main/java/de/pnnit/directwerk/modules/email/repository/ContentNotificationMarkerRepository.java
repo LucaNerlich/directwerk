@@ -28,7 +28,6 @@ public class ContentNotificationMarkerRepository {
                 """, tenantId, contentType, contentId, userId) > 0;
     }
 
-
     /**
      * Claims one article-newsletter recipient address (issue #539).
      *
