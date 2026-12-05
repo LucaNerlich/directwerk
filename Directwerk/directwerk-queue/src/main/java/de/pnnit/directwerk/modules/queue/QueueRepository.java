@@ -159,7 +159,11 @@ public class QueueRepository {
                 metadata == null ? null : metadata.toString()).stream().findFirst();
     }
 
-    /** {@code exhausted} fails leases that expired after their last allowed attempt; {@code candidates} then claims from what's left, skipping rows locked by a concurrent claim. */
+    /**
+     * {@code exhausted} fails leases that expired for a full lease after their last allowed
+     * attempt, giving a live owner time to renew; {@code candidates} then claims from what's
+     * left, skipping rows locked by a concurrent claim.
+     */
     public List<QueueJob> claim(String queue, String worker, int limit, Duration lease) {
         return jdbcTemplate.query("""
                 WITH exhausted AS (

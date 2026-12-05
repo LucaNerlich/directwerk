@@ -122,13 +122,16 @@ modelled. UI deletes are only offered off `PENDING_DELETE`/`ARCHIVED`.
 **Enforcement:** `QueueRepository` SQL, not Java:
 
 - claim: `QUEUED` (or expired lease) → `PROCESSING`, increments `attempts`
-- complete: `PROCESSING` + owning worker + valid lease → `COMPLETED`
+- complete: `PROCESSING` + owning worker → `COMPLETED` (a lapsed but unclaimed lease is still owned)
 - fail: retryable → `QUEUED`; exhausted → `FAILED`
-- expired lease with `attempts >= max_attempts` → `FAILED`
+- lease expired for one full lease with `attempts >= max_attempts` → `FAILED`
 
-Legal transitions are encoded in the `WHERE` clauses, so a stale worker cannot
-complete or fail a re-claimed job. Correlated `QUEUED` jobs coalesce through a
-partial unique index.
+Legal transitions are encoded in the `WHERE` clauses. `locked_by` is the
+ownership check; a different worker can only take a job after its lease expires,
+and that re-claim is what revokes the old owner's right to complete or fail it.
+The exhausted transition waits one extra lease so a live owner can renew a
+briefly lapsed final attempt. Correlated `QUEUED` jobs coalesce through a partial
+unique index.
 
 ---
 
