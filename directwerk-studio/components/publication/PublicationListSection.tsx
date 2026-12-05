@@ -295,7 +295,6 @@ export default function PublicationListSection<T extends PublicationListItem>(
         onBulkUnpublish,
         onToggleSelection,
         onViewModeChange,
-        publishBlockedReason,
         publishableCount,
         selectedIds,
         unpublishableCount,
@@ -327,13 +326,11 @@ export default function PublicationListSection<T extends PublicationListItem>(
     )
     // Select-all is scoped to the rows the search actually shows; the parent owns the
     // selection over the full list (#1416).
-    // Only rows the UI actually allows selecting: SCHEDULED/ARCHIVED rows are disabled, so
-    // including them in "all selected" made the header checkbox unable to deselect (#1416).
+    // Selection is status-only, matching the row checkbox: a publish-blocked DRAFT stays
+    // selectable for delete/edit, while SCHEDULED/ARCHIVED rows are disabled (#1396, #1416).
     const isSelectionDisabled = useCallback(
-        (item: T) =>
-            !isBulkPublicationStatus(item.status) ||
-            (item.status === 'DRAFT' && (publishBlockedReason?.(item) ?? null) !== null),
-        [publishBlockedReason],
+        (item: T) => !isBulkPublicationStatus(item.status),
+        [],
     )
     const visibleIds = useMemo(
         () =>

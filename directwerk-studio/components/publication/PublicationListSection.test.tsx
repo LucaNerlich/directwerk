@@ -122,13 +122,15 @@ describe('PublicationListSection select-all', () => {
         return onToggleSelection
     }
 
-    it('selects only rows the UI allows selecting', async () => {
+    it('selects status-eligible rows, including publish-blocked drafts', async () => {
         const onToggleSelection = renderSelection([])
 
         await userEvent.click(screen.getByRole('checkbox', {name: 'Alle Folgen auswählen'}))
 
-        expect(onToggleSelection).toHaveBeenCalledTimes(1)
+        expect(onToggleSelection).toHaveBeenCalledTimes(2)
         expect(onToggleSelection).toHaveBeenCalledWith(published.id)
+        expect(onToggleSelection).toHaveBeenCalledWith(blockedDraft.id)
+        expect(onToggleSelection).not.toHaveBeenCalledWith(scheduled.id)
     })
 
     it('deselects rows hidden by a new query', async () => {
