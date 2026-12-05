@@ -60,10 +60,12 @@ test('homepage public URLs are build args, not runtime-only env', () => {
     const text = homepage.lines.join('\n')
 
     assert.match(text, /args:/)
+    assert.match(text, /NEXT_PUBLIC_API_URL:/)
     assert.match(text, /NEXT_PUBLIC_DOCS_URL:/)
     assert.match(text, /NEXT_PUBLIC_SWAGGER_URL:/)
 
     const dockerfile = readDockerfile('homepage/Dockerfile')
-    assert.match(dockerfile, /^ARG NEXT_PUBLIC_DOCS_URL$/m)
+    assert.match(dockerfile, /^ARG NEXT_PUBLIC_API_URL$/m)
+    assert.match(dockerfile, /^ARG NEXT_PUBLIC_DOCS_URL=/m)
     assert.match(dockerfile, /^ARG NEXT_PUBLIC_SWAGGER_URL$/m)
 })
