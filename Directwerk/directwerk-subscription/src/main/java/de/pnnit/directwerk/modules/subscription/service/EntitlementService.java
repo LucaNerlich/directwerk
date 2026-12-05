@@ -311,8 +311,7 @@ public class EntitlementService {
     }
 
     private boolean isCurrentlyActive(Subscription subscription) {
-        Instant endsAt = subscription.getEndsAt();
-        return endsAt == null || endsAt.isAfter(Instant.now());
+        return subscription.isActiveAt(Instant.now());
     }
 
     /**

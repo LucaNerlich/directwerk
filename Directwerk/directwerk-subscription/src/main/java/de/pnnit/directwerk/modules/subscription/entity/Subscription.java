@@ -66,4 +66,13 @@ public class Subscription extends BaseEntity implements TenantOwned {
 
     @Column(name = "external_payment_id", length = 64)
     private String externalPaymentId;
+
+    /**
+     * True while this row grants access at {@code at}: ACTIVE and not past its end. Shared by the
+     * entitlement gate and the checkout blocking rule (#578, #1425).
+     */
+    public boolean isActiveAt(java.time.Instant at) {
+        return status == SubscriptionStatus.ACTIVE
+                && (endsAt == null || endsAt.isAfter(at));
+    }
 }

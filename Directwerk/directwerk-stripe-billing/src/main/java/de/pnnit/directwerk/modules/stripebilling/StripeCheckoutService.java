@@ -246,7 +246,7 @@ public class StripeCheckoutService {
         if (existing.getStatus() == SubscriptionStatus.ACTIVE) {
             // Match the entitlement gate: an ACTIVE row past endsAt grants nothing, so it must
             // not block a new purchase (#1425).
-            return existing.getEndsAt() == null || existing.getEndsAt().isAfter(java.time.Instant.now());
+            return existing.isActiveAt(Instant.now());
         }
         return existing.getSource() == SubscriptionSource.STRIPE
                 && existing.getStatus() != SubscriptionStatus.CANCELED
