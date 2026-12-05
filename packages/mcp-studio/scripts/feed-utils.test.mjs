@@ -201,14 +201,16 @@ test('fetchFeed rejects a 200 response that is not a feed', async () => {
             fetchImpl: async () => ({ok: true, status: 200, text: async () => '<html>parked</html>'}),
             attempts: 1,
         }),
-        /not an RSS\/Atom feed/,
+        /not an RSS feed/,
     )
 })
 
-test('fetchFeed accepts an Atom feed', async () => {
-    const body = await fetchFeed('https://feed.test/atom', {
-        fetchImpl: async () => ({ok: true, status: 200, text: async () => '<feed xmlns="http://www.w3.org/2005/Atom"></feed>'}),
-    })
-
-    assert.match(body, /<feed/)
+test('fetchFeed rejects an Atom feed the importer cannot read', async () => {
+    await assert.rejects(
+        () => fetchFeed('https://feed.test/atom', {
+            fetchImpl: async () => ({ok: true, status: 200, text: async () => '<feed xmlns="http://www.w3.org/2005/Atom"></feed>'}),
+            attempts: 1,
+        }),
+        /not an RSS feed/,
+    )
 })

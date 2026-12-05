@@ -200,9 +200,10 @@ export function allocateSlug(usedSlugs, title) {
 }
 
 /**
- * Fetches an RSS/Atom feed with a small retry for transient 429/5xx responses.
- * A non-ok status or a 200 that is not a feed (parked domain, HTML error page) throws so the
- * sync cannot report success while importing nothing (#1418).
+ * Fetches an RSS feed with a small retry for transient 429/5xx responses.
+ * A non-ok status or a 200 that is not an RSS feed (parked domain, HTML error page, or an Atom
+ * document the importer cannot read) throws so the sync cannot report success while importing
+ * nothing (#1418).
  */
 export async function fetchFeed(
     url,
@@ -220,8 +221,8 @@ export async function fetchFeed(
             }
             throw lastError
         }
-        if (!/<rss[\s>]|<feed[\s>]/i.test(body)) {
-            throw new Error(`feed ${url} -> not an RSS/Atom feed: ${body.slice(0, 120)}`)
+        if (!/<rss[\s>]/i.test(body)) {
+            throw new Error(`feed ${url} -> not an RSS feed: ${body.slice(0, 120)}`)
         }
         return body
     }
