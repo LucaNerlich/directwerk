@@ -8,4 +8,7 @@ public interface EpisodePublishStateApi {
 
     /** True when the episode and its series are both published for the tenant. */
     boolean isPublished(Long tenantId, Long episodeId);
+
+    /** Clears a pre-enqueue notification claim so a republish can notify again. */
+    void clearEmailNotificationClaim(Long tenantId, Long episodeId);
 }

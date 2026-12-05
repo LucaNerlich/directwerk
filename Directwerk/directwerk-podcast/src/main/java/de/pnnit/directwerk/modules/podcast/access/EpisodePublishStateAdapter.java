@@ -16,6 +16,12 @@ public class EpisodePublishStateAdapter implements EpisodePublishStateApi {
     private final EpisodeRepository episodeRepository;
 
     @Override
+    @Transactional
+    public void clearEmailNotificationClaim(Long tenantId, Long episodeId) {
+        episodeRepository.clearEmailNotification(tenantId, episodeId);
+    }
+
+    @Override
     @Transactional(readOnly = true)
     public boolean isPublished(Long tenantId, Long episodeId) {
         return episodeRepository.findByIdAndTenantId(episodeId, tenantId)

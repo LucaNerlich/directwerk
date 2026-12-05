@@ -110,6 +110,19 @@ class NewsletterNotificationServiceTest {
     }
 
     @Test
+    void draftPreviewStillCountsItsAudience() {
+        Article article = new Article();
+        article.setStatus(ArticleStatus.DRAFT);
+        article.getNewsletterLists().add(newsletterList(1L, NewsletterListStatus.ACTIVE));
+        when(articleRepository.findByIdAndTenantId(ARTICLE_ID, TENANT_ID)).thenReturn(Optional.of(article));
+        when(subscriptionRepository.findActiveByTenantIdAndListIdIn(TENANT_ID, Set.of(1L)))
+                .thenReturn(List.of(subscription("ada@example.com", "enc-ada")));
+
+        org.assertj.core.api.Assertions.assertThat(service.countArticleRecipients(TENANT_ID, ARTICLE_ID))
+                .isEqualTo(1L);
+    }
+
+    @Test
     void enqueuesOneEmailPerUniqueAddressWithUnsubscribeUrl() {
         Article article = new Article();
         article.setStatus(ArticleStatus.PUBLISHED);

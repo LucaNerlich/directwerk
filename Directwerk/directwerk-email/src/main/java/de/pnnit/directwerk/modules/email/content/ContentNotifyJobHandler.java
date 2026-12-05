@@ -107,7 +107,9 @@ public class ContentNotifyJobHandler implements JobHandler {
         EpisodePublishStateApi publishState = episodePublishStateApi.getIfAvailable();
         if (publishState != null && !publishState.isPublished(tenantId, payload.contentId())) {
             // The job is async: the episode may have been unpublished or archived since it was
-            // queued. Never email a link to withdrawn content (#1409).
+            // queued. Never email a link to withdrawn content, and clear the pre-enqueue claim so
+            // a later republish or Studio retry can notify (#1409 review).
+            publishState.clearEmailNotificationClaim(tenantId, payload.contentId());
             return;
         }
         TenantContentBrandingResolver.BrandingContext branding = tenantContentBrandingResolver.resolve(tenantId);

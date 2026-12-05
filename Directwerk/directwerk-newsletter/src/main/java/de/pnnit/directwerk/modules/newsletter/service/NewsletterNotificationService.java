@@ -60,9 +60,9 @@ public class NewsletterNotificationService implements NewsletterNotificationApi 
         // Preview only needs a deduped count — do not decrypt unsubscribe tokens.
         return articleRepository.findByIdAndTenantId(articleId, tenantId)
                 .map(article -> {
-                    // The job is async: the article may have been unpublished or archived since
-                    // it was queued. Do not send a "new post" email for withdrawn content (#1409).
-                    if (article.getStatus() != ArticleStatus.PUBLISHED) {
+                    // Archived content is gone; drafts and scheduled articles still show the
+                    // audience they would reach on publish (#1409 review).
+                    if (article.getStatus() == ArticleStatus.ARCHIVED) {
                         return 0L;
                     }
                     Set<Long> listIds = activeEffectiveListIds(tenantId, article);
@@ -111,6 +111,9 @@ public class NewsletterNotificationService implements NewsletterNotificationApi 
             if (!articleRepository.existsByIdAndTenantIdAndStatus(
                     event.contentId(), tenantId, ArticleStatus.PUBLISHED)) {
                 log.info("Article {} withdrawn during fan-out; stopping", event.contentId());
+                // The claim was stamped before enqueue; clear it so a republish can fan out the
+                // remaining recipients (per-recipient markers skip those already sent).
+                articleRepository.clearEmailNotification(tenantId, event.contentId());
                 return;
             }
             // Claim first: exists-then-enqueue-then-claim raced with a second fan-out (#1035).
