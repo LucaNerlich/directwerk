@@ -337,6 +337,21 @@ describe('buildSafePublicCatalogQueryString', () => {
 })
 
 describe('buildSafeDirectoryListQueryString', () => {
+    it('form-encodes spaces and non-ASCII search values for the gate', () => {
+        expect(
+            buildSafeDirectoryListQueryString(
+                '/api/v1/tenant/users',
+                new URLSearchParams('page=0&size=50&q=Max Mustermann'),
+            ),
+        ).toBe('?page=0&size=50&q=Max+Mustermann')
+        expect(
+            buildSafeDirectoryListQueryString(
+                '/api/v1/tenant/users',
+                new URLSearchParams('page=0&size=50&q=Müller'),
+            ),
+        ).toBe('?page=0&size=50&q=M%C3%BCller')
+    })
+
     it('builds tenant directory pagination and search canonically', () => {
         expect(
             buildSafeDirectoryListQueryString(
