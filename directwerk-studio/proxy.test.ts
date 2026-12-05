@@ -54,6 +54,7 @@ describe('proxy', () => {
         const response = proxy(getRequest('/de/login'))
 
         expect(response.headers.get('vary')).toBeNull()
+        expect(response.headers.get('cache-control')).toBeNull()
     })
 
     it('defaults unprefixed redirects to de', () => {

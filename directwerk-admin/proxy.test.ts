@@ -28,6 +28,8 @@ describe('proxy', () => {
         expect(response.headers.get('location')).toBe(
             'http://admin.local/login?next=%2Ftenants',
         )
+        expect(response.headers.get('vary')).toBe('Cookie')
+        expect(response.headers.get('cache-control')).toBe('private, no-store')
     })
 
     it('keeps the page-only matcher', () => {
