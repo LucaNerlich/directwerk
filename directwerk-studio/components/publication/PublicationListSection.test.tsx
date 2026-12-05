@@ -1,4 +1,5 @@
-import {screen} from '@testing-library/react'
+import {screen, waitFor} from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import {renderWithLocale} from '@/lib/i18n/testUtils'
 import {describe, expect, it, vi} from 'vitest'
 
@@ -25,7 +26,6 @@ const baseItem: Omit<CoverTestItem, 'id' | 'coverImageUrl'> = {
 function renderSection(viewMode: 'grid' | 'list', items: CoverTestItem[]) {
     return renderWithLocale(
         <PublicationListSection
-            allSelected={false}
             busyItemId={null}
             contentLabelPlural="Folgen"
             editorBasePath="/podcast/episodes"
@@ -38,7 +38,6 @@ function renderSection(viewMode: 'grid' | 'list', items: CoverTestItem[]) {
             onBulkPublish={vi.fn()}
             onBulkUnpublish={vi.fn()}
             onPublish={vi.fn()}
-            onToggleSelectAll={vi.fn()}
             onToggleSelection={vi.fn()}
             onUnpublish={vi.fn()}
             onViewModeChange={vi.fn()}
@@ -70,6 +69,80 @@ describe('PublicationListSection covers', () => {
         renderSection('grid', [{...baseItem, id: 1}])
 
         expect(screen.queryByRole('img')).not.toBeInTheDocument()
+    })
+})
+
+describe('PublicationListSection select-all', () => {
+    const published = {
+        id: 1,
+        slug: 'folge-1',
+        title: 'Alpha Folge',
+        status: 'PUBLISHED' as const,
+        availableActions: ['UNPUBLISH' as const],
+        publishedAt: null,
+    }
+    const scheduled = {
+        ...published,
+        id: 2,
+        slug: 'folge-2',
+        title: 'Beta Folge',
+        status: 'SCHEDULED' as const,
+    }
+    const blockedDraft = {
+        ...published,
+        id: 3,
+        slug: 'folge-3',
+        title: 'Gamma Folge',
+        status: 'DRAFT' as const,
+    }
+
+    function renderSelection(selectedIds: number[], onToggleSelection = vi.fn()) {
+        renderWithLocale(
+            <PublicationListSection
+                busyItemId={null}
+                contentLabelPlural="Folgen"
+                editorBasePath="/podcast/episodes"
+                isBulkBusy={false}
+                items={[published, scheduled, blockedDraft]}
+                publishBlockedReason={(item) =>
+                    item.id === blockedDraft.id ? 'Audio fehlt' : null
+                }
+                publishableCount={0}
+                selectedIds={new Set(selectedIds)}
+                unpublishableCount={0}
+                viewMode="list"
+                onBulkPublish={vi.fn()}
+                onBulkUnpublish={vi.fn()}
+                onPublish={vi.fn()}
+                onToggleSelection={onToggleSelection}
+                onUnpublish={vi.fn()}
+                onViewModeChange={vi.fn()}
+            />,
+        )
+        return onToggleSelection
+    }
+
+    it('selects only rows the UI allows selecting', async () => {
+        const onToggleSelection = renderSelection([])
+
+        await userEvent.click(screen.getByRole('checkbox', {name: 'Alle Folgen auswählen'}))
+
+        expect(onToggleSelection).toHaveBeenCalledTimes(1)
+        expect(onToggleSelection).toHaveBeenCalledWith(published.id)
+    })
+
+    it('deselects rows hidden by a new query', async () => {
+        const onToggleSelection = renderSelection([published.id, scheduled.id])
+
+        await userEvent.type(
+            screen.getByRole('searchbox', {name: 'Folgen durchsuchen'}),
+            'Alpha',
+        )
+
+        await waitFor(() =>
+            expect(onToggleSelection).toHaveBeenCalledWith(scheduled.id),
+        )
+        expect(onToggleSelection).not.toHaveBeenCalledWith(published.id)
     })
 })
 

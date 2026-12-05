@@ -2,7 +2,7 @@
 
 import type {ReactNode} from 'react'
 import LocaleLink from '@/components/i18n/LocaleLink'
-import {useCallback, useId, useMemo, useState} from 'react'
+import {useCallback, useEffect, useId, useMemo, useRef, useState} from 'react'
 
 import {Button} from '@directwerk/ui/components/button'
 import EmptyState from '@directwerk/ui/components/empty-state'
@@ -41,13 +41,11 @@ interface PublicationListSectionProps<T extends PublicationListItem> {
     editorBasePath: string
     contentLabelPlural: string
     selectedIds: ReadonlySet<number>
-    allSelected: boolean
     viewMode: ViewMode
     publishableCount: number
     unpublishableCount: number
     isBulkBusy: boolean
     busyItemId: number | null
-    onToggleSelectAll: () => void
     onViewModeChange: (mode: ViewMode) => void
     onBulkPublish: () => void
     onBulkUnpublish: () => void
@@ -297,6 +295,7 @@ export default function PublicationListSection<T extends PublicationListItem>(
         onBulkUnpublish,
         onToggleSelection,
         onViewModeChange,
+        publishBlockedReason,
         publishableCount,
         selectedIds,
         unpublishableCount,
@@ -330,13 +329,34 @@ export default function PublicationListSection<T extends PublicationListItem>(
     // selection over the full list (#1416).
     // Only rows the UI actually allows selecting: SCHEDULED/ARCHIVED rows are disabled, so
     // including them in "all selected" made the header checkbox unable to deselect (#1416).
+    const isSelectionDisabled = useCallback(
+        (item: T) =>
+            !isBulkPublicationStatus(item.status) ||
+            (item.status === 'DRAFT' && (publishBlockedReason?.(item) ?? null) !== null),
+        [publishBlockedReason],
+    )
     const visibleIds = useMemo(
         () =>
             visibleItems
-                .filter((item) => isBulkPublicationStatus(item.status))
+                .filter((item) => !isSelectionDisabled(item))
                 .map((item) => item.id),
-        [visibleItems],
+        [isSelectionDisabled, visibleItems],
     )
+    // A query that hides a selected row must not leave it in the bulk targets: deselect
+    // rows the new result no longer shows (#1416).
+    const previousQuery = useRef(query)
+    useEffect(() => {
+        if (previousQuery.current === query) {
+            return
+        }
+        previousQuery.current = query
+        const visible = new Set(visibleItems.map((item) => item.id))
+        for (const id of selectedIds) {
+            if (!visible.has(id)) {
+                onToggleSelection(id)
+            }
+        }
+    }, [onToggleSelection, query, selectedIds, visibleItems])
     const allVisibleSelected =
         visibleIds.length > 0 && visibleIds.every((id) => selectedIds.has(id))
     const toggleVisibleSelection = useCallback(() => {
