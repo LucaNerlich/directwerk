@@ -102,6 +102,7 @@ class TenantMembershipManagementServiceTest {
     @Test
     void reactivatesMembership() {
         TenantMembership membership = membership(5L, MembershipStatus.DISABLED, Role.SUBSCRIBER);
+        membership.setAcceptedAt(java.time.Instant.now());
         when(tenantMembershipRepository.findByUserIdAndTenantId(5L, TENANT_ID)).thenReturn(Optional.of(membership));
         when(tenantMembershipRepository.save(membership)).thenReturn(membership);
 
@@ -123,6 +124,7 @@ class TenantMembershipManagementServiceTest {
         // the self/last-admin guards are deactivate-only.
         authenticateAs(5L);
         TenantMembership membership = membership(5L, MembershipStatus.DISABLED, Role.TENANT_ADMIN);
+        membership.setAcceptedAt(java.time.Instant.now());
         when(tenantMembershipRepository.findByUserIdAndTenantId(5L, TENANT_ID)).thenReturn(Optional.of(membership));
         when(tenantMembershipRepository.save(membership)).thenReturn(membership);
 
@@ -147,6 +149,20 @@ class TenantMembershipManagementServiceTest {
                 eq(TENANT_ID),
                 eq(Map.of("userId", 5L))
         );
+    }
+
+    @Test
+    void reactivateNeverAcceptedInviteRequiresAReinvite() {
+        TenantMembership membership = membership(5L, MembershipStatus.DISABLED, Role.EDITOR);
+        when(tenantMembershipRepository.findByUserIdAndTenantId(5L, TENANT_ID)).thenReturn(Optional.of(membership));
+
+        assertThatThrownBy(() -> service.reactivateMembership(TENANT_ID, 5L))
+                .isInstanceOf(ConflictException.class)
+                .extracting("code")
+                .isEqualTo(ConflictCodes.INVALID_MEMBERSHIP_STATE);
+
+        verify(tenantMembershipRepository, never()).save(membership);
+        verify(eventPublisher, never()).publishEvent(org.mockito.ArgumentMatchers.any());
     }
 
     @Test
@@ -200,6 +216,18 @@ class TenantMembershipManagementServiceTest {
         inOrder.verify(lockQuery).getSingleResult();
         inOrder.verify(tenantMembershipRepository).findByUserIdAndTenantId(5L, TENANT_ID);
         inOrder.verify(tenantMembershipRepository).countOtherActiveAdmins(TENANT_ID, 5L);
+    }
+
+    @Test
+    void deactivatingAnInvitedMembershipCancelsTheInvite() {
+        authenticateAs(99L);
+        TenantMembership invited = membership(5L, MembershipStatus.INVITED, Role.EDITOR);
+        when(tenantMembershipRepository.findByUserIdAndTenantId(5L, TENANT_ID)).thenReturn(Optional.of(invited));
+        when(tenantMembershipRepository.save(invited)).thenReturn(invited);
+
+        TenantUserQueryService.TenantUserView result = service.deactivateMembership(TENANT_ID, 5L);
+
+        assertThat(result.status()).isEqualTo("DISABLED");
     }
 
     @Test

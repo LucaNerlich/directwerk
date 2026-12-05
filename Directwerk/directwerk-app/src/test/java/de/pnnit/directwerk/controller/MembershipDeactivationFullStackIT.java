@@ -320,6 +320,9 @@ class MembershipDeactivationFullStackIT {
                 membership.setTenant(tenant);
                 membership.setRoles(EnumSet.of(role));
                 membership.setStatus(status);
+                if (status != MembershipStatus.INVITED) {
+                    membership.setAcceptedAt(java.time.Instant.now());
+                }
                 tenantMembershipRepository.saveAndFlush(membership);
             } finally {
                 TenantContext.clear();

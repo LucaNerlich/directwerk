@@ -75,6 +75,7 @@ public class InvitationAcceptanceService {
                 throw new IllegalArgumentException(INVALID_TOKEN_MESSAGE);
             }
             membership.setStatus(MembershipStatus.ACTIVE);
+            membership.setAcceptedAt(clock.instant());
             tenantMembershipRepository.save(membership);
             eventPublisher.publishEvent(new TenantMembershipActivatedEvent(
                     membership.getTenant().getId(),

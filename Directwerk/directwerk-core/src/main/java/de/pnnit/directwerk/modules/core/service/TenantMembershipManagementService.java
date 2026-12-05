@@ -75,9 +75,9 @@ public class TenantMembershipManagementService {
     }
 
     /**
-     * Reactivates a previously deactivated membership in a tenant.
-     * Only {@link MembershipStatus#DISABLED} → {@link MembershipStatus#ACTIVE} transitions;
-     * already-ACTIVE is a no-op (no event); any other status is refused with 409.
+     * Reactivates a previously deactivated membership in a tenant. A row that was never used to
+     * sign in (a cancelled invitation) returns to INVITED, so reactivation cannot bypass
+     * acceptance; an accepted member returns to ACTIVE. Already-ACTIVE is a no-op.
      *
      * @param tenantId the tenant the membership belongs to
      * @param userId   the identifier of the member to reactivate
@@ -95,6 +95,14 @@ public class TenantMembershipManagementService {
             throw new ConflictException(
                     ConflictCodes.INVALID_MEMBERSHIP_STATE,
                     "Only disabled memberships can be reactivated"
+            );
+        }
+        if (membership.getAcceptedAt() == null) {
+            // A cancelled invitation has no accepted credential state; restoring INVITED here
+            // would produce an unusable row with no valid token. Require an explicit re-invite.
+            throw new ConflictException(
+                    ConflictCodes.INVALID_MEMBERSHIP_STATE,
+                    "Invitation was never accepted; re-invite the address instead"
             );
         }
         membership.setStatus(MembershipStatus.ACTIVE);

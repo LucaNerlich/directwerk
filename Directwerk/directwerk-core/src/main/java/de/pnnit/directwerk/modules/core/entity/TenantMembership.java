@@ -58,6 +58,10 @@ public class TenantMembership extends BaseEntity implements TenantOwned {
     @Column(name = "invited_at")
     private Instant invitedAt;
 
+    /** When the invitation was accepted; null for a cancelled/never-accepted invite. */
+    @Column(name = "accepted_at")
+    private Instant acceptedAt;
+
     @Column(name = "last_login_at")
     private Instant lastLoginAt;
 

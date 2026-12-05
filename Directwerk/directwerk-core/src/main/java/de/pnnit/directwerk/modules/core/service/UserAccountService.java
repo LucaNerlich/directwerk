@@ -185,6 +185,7 @@ public class UserAccountService {
     ) {
         applyRegistrationCredentials(user, password, name);
         membership.setStatus(MembershipStatus.ACTIVE);
+        membership.setAcceptedAt(java.time.Instant.now());
         tenantMembershipRepository.save(membership);
         publishMembershipActivated(membership.getTenant().getId(), user.getId());
     }

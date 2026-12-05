@@ -66,6 +66,7 @@ public class EmailVerificationService {
         TenantMembership membership = token.getTenantMembership();
         if (membership != null && membership.getStatus() == MembershipStatus.INVITED) {
             membership.setStatus(MembershipStatus.ACTIVE);
+            membership.setAcceptedAt(clock.instant());
             tenantMembershipRepository.save(membership);
             eventPublisher.publishEvent(new TenantMembershipActivatedEvent(
                     membership.getTenant().getId(),
