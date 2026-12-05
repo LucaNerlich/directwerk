@@ -131,7 +131,7 @@ class TenantInvitationServiceTest {
     }
 
     @Test
-    void reinvitingWithTheSameRoleKeepsExistingRestrictions() {
+    void reinvitingWithTheSameRoleClearsExistingRestrictions() {
         Tenant tenant = tenant(1L);
         User user = new User();
         user.setId(10L);
@@ -155,7 +155,7 @@ class TenantInvitationServiceTest {
 
         tenantInvitationService.invite(1L, "editor@example.com", "Editor", "EDITOR");
 
-        verify(membershipPermissionService, never()).clearForMembership(any(), any());
+        verify(membershipPermissionService).clearForMembership(1L, 50L);
     }
 
     @Test

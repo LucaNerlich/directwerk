@@ -79,9 +79,10 @@ public class TenantInvitationService {
             throw new ConflictException(ConflictCodes.USER_ALREADY_MEMBER, "User is already an active member of this tenant");
         }
 
-        boolean roleChanged = existingMembership
-                .map(existing -> !existing.getRoles().equals(EnumSet.of(role)))
-                .orElse(false);
+        // A re-invite of an existing (necessarily non-ACTIVE) membership is a fresh grant: any
+        // DENY/OTHERS_ONLY rows from the old membership would silently reactivate on acceptance
+        // (#1414), even when the role itself did not change.
+        boolean clearStaleRestrictions = existingMembership.isPresent();
         TenantMembership membership = existingMembership.orElseGet(() -> {
             TenantMembership created = new TenantMembership();
             created.setUser(user);
@@ -93,9 +94,7 @@ public class TenantInvitationService {
         membership.setStatus(MembershipStatus.INVITED);
         membership.setInvitedAt(Instant.now());
         membership = tenantMembershipRepository.save(membership);
-        if (roleChanged) {
-            // A re-invite with a different role is a role change: stale DENY/OTHERS_ONLY rows
-            // from the previous membership would silently reactivate (#1414).
+        if (clearStaleRestrictions) {
             membershipPermissionService.clearForMembership(tenant.getId(), membership.getId());
         }
 
