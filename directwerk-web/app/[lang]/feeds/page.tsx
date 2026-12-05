@@ -726,6 +726,7 @@ export default function FeedsPage() {
                 <HowToSubscribe
                     podcast={showPodcastFeeds}
                     articles={showArticleFeeds}
+                    showPrivate={showPrivateFeeds}
                 />
             ) : null}
 

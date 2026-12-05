@@ -12,6 +12,8 @@ interface HowToSubscribeProps {
     podcast?: boolean
     /** Show feed-reader setup steps. */
     articles?: boolean
+    /** False hides the private-feed promise on RSS-only tenants (#1408). */
+    showPrivate?: boolean
     /**
      * When false, render steps without the bordered card wrapper (for nesting
      * inside PrivateFeedOnboarding).
@@ -19,7 +21,7 @@ interface HowToSubscribeProps {
     framed?: boolean
 }
 
-function PodcastBlock(): React.JSX.Element {
+function PodcastBlock({showPrivate}: {showPrivate: boolean}): React.JSX.Element {
     const {feeds} = useDictionary()
     return (
         <div className="space-y-4">
@@ -33,7 +35,9 @@ function PodcastBlock(): React.JSX.Element {
                 <li>
                     {feeds.howToPodcastStep3Before}
                     <strong>{feeds.howToPodcastStep3Strong}</strong>
-                    {feeds.howToPodcastStep3After}
+                    {showPrivate
+                        ? feeds.howToPodcastStep3After
+                        : feeds.howToPodcastStep3AfterPublic}
                 </li>
             </ol>
         </div>
@@ -70,13 +74,14 @@ export default function HowToSubscribe({
     podcast = false,
     articles = false,
     framed = true,
+    showPrivate = true,
 }: HowToSubscribeProps): React.JSX.Element | null {
     if (!podcast && !articles) {
         return null
     }
     const body = (
         <>
-            {podcast ? <PodcastBlock /> : null}
+            {podcast ? <PodcastBlock showPrivate={showPrivate} /> : null}
             {podcast && articles ? <div aria-hidden="true" className="border-t" /> : null}
             {articles ? <ArticlesBlock /> : null}
         </>

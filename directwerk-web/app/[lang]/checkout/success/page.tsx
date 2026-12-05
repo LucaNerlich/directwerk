@@ -50,6 +50,7 @@ function CheckoutSuccessContent(): React.JSX.Element {
     const [round, setRound] = useState(0)
     const showPrivateFeedOnboarding =
         phase === 'ready' &&
+        (siteConfig?.enabledModules.includes('SUBSCRIPTION') ?? false) &&
         ((siteConfig?.enabledModules.includes('PODCAST_RSS') ?? false) ||
             (siteConfig?.enabledModules.includes('ARTICLE_RSS') ?? false))
 

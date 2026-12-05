@@ -473,6 +473,7 @@
     "howToPodcastStep1": "Copy the feed URL (public or private).",
     "howToPodcastStep2": "In your podcast app, choose “Add feed by URL” or “Subscribe by URL”.",
     "howToPodcastStep3After": " episodes. Paid episodes appear in your private feed after you unlock them.",
+    "howToPodcastStep3AfterPublic": " episodes. Every episode is public once it is published.",
     "howToPodcastStep3Before": "Public feeds only include ",
     "howToPodcastStep3Strong": "free",
     "howToPodcastTitle": "How to listen in your podcast app",
