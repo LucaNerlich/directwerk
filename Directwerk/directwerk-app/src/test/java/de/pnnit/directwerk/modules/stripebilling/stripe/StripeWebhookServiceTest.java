@@ -120,7 +120,9 @@ class StripeWebhookServiceTest {
                 SubscriptionStatus.ACTIVE,
                 Instant.parse("2026-09-01T00:00:00Z"),
                 "pi_1",
-                false
+                false,
+                false,
+                true
         );
     }
 
@@ -697,7 +699,9 @@ class StripeWebhookServiceTest {
                 eq(SubscriptionStatus.INCOMPLETE),
                 eq(Instant.parse("2026-09-01T00:00:00Z")),
                 eq("pi_1"),
-                eq(false)
+                eq(false),
+                eq(false),
+                eq(true)
         );
     }
 
@@ -881,7 +885,9 @@ class StripeWebhookServiceTest {
                 SubscriptionStatus.ACTIVE,
                 Instant.parse("2026-09-01T00:00:00Z"),
                 "pi_1",
-                false
+                false,
+                false,
+                true
         )).thenThrow(new StripeSubscriptionRebindRefusedException(7L, 99L, "sub_old", "sub_orphan"));
         when(stripeOperations.isConfigured()).thenReturn(true);
 
@@ -932,7 +938,9 @@ class StripeWebhookServiceTest {
                 SubscriptionStatus.ACTIVE,
                 Instant.parse("2026-09-01T00:00:00Z"),
                 "pi_1",
-                false
+                false,
+                false,
+                true
         )).thenThrow(new StripeSubscriptionRebindRefusedException(7L, 99L, "sub_old", "sub_orphan"));
         when(stripeOperations.isConfigured()).thenReturn(true);
         doThrow(new IllegalStateException("stripe down"))

@@ -59,7 +59,7 @@ public class StripeSubscriptionSyncService {
     ) {
         return upsertStripeSubscription(
                 tenantId, userId, productId, externalSubscriptionId, stripeCustomerId,
-                status, endsAt, externalPaymentId, false);
+                status, endsAt, externalPaymentId, false, false);
     }
 
     /**
@@ -77,6 +77,51 @@ public class StripeSubscriptionSyncService {
             Instant endsAt,
             String externalPaymentId,
             boolean reactivationLiveConfirmed
+    ) {
+        return upsertStripeSubscription(
+                tenantId, userId, productId, externalSubscriptionId, stripeCustomerId,
+                status, endsAt, externalPaymentId, reactivationLiveConfirmed, false);
+    }
+
+    /**
+     * @param oneTimeCheckout the event is a one-time checkout with no subscription id, so a reused
+     *     row must drop its stale recurring id
+     */
+    @Transactional(noRollbackFor = StripeSubscriptionRebindRefusedException.class)
+    public Subscription upsertStripeSubscription(
+            Long tenantId,
+            Long userId,
+            Long productId,
+            String externalSubscriptionId,
+            String stripeCustomerId,
+            SubscriptionStatus status,
+            Instant endsAt,
+            String externalPaymentId,
+            boolean reactivationLiveConfirmed,
+            boolean oneTimeCheckout
+    ) {
+        return upsertStripeSubscription(
+                tenantId, userId, productId, externalSubscriptionId, stripeCustomerId,
+                status, endsAt, externalPaymentId, reactivationLiveConfirmed, oneTimeCheckout, false);
+    }
+
+    /**
+     * @param checkoutCompleted the event is a checkout completion, so a fresh purchase may
+     *     rebind a one-time row instead of being refused as a late lifecycle event
+     */
+    @Transactional(noRollbackFor = StripeSubscriptionRebindRefusedException.class)
+    public Subscription upsertStripeSubscription(
+            Long tenantId,
+            Long userId,
+            Long productId,
+            String externalSubscriptionId,
+            String stripeCustomerId,
+            SubscriptionStatus status,
+            Instant endsAt,
+            String externalPaymentId,
+            boolean reactivationLiveConfirmed,
+            boolean oneTimeCheckout,
+            boolean checkoutCompleted
     ) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
@@ -163,6 +208,23 @@ public class StripeSubscriptionSyncService {
                 return subscription;
             }
         }
+        boolean oneTimeRowOwned = (subscription.getExternalSubscriptionId() == null
+                        || subscription.getExternalSubscriptionId().isBlank())
+                && subscription.getExternalPaymentId() != null
+                && !subscription.getExternalPaymentId().isBlank();
+        if (oneTimeRowOwned
+                && !checkoutCompleted
+                && externalSubscriptionId != null
+                && !externalSubscriptionId.isBlank()) {
+            // A row cleared for a one-time purchase is not owned by any recurring subscription.
+            // A late/retried event for an old subscription must not rebind it and inherit the
+            // dead period, which would also defeat refund revocation (#1410 review).
+            log.warn(
+                    "Refusing to bind one-time row {} to subscription {}",
+                    subscription.getId(),
+                    externalSubscriptionId);
+            return subscription;
+        }
         if (externalSubscriptionId != null && !externalSubscriptionId.isBlank()) {
             // #534: row identity is (tenant, user, product) while Stripe's is the subscription id,
             // so a second checkout used to rebind this row to the new subscription and orphan the
@@ -196,6 +258,10 @@ public class StripeSubscriptionSyncService {
         subscription.setEndsAt(endsAt);
         if (externalSubscriptionId != null && !externalSubscriptionId.isBlank()) {
             subscription.setExternalSubscriptionId(externalSubscriptionId);
+        } else if (oneTimeCheckout) {
+            // Explicit one-time signal, not payment-id presence: a late recurring event that
+            // happens to carry a payment id must not clear a live subscription id (#1410).
+            subscription.setExternalSubscriptionId(null);
         }
         if (stripeCustomerId != null && !stripeCustomerId.isBlank()) {
             subscription.setStripeCustomerId(stripeCustomerId);
