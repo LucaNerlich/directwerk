@@ -89,6 +89,15 @@ public class NewsletterNotificationService implements NewsletterNotificationApi 
     @Transactional
     public void notifyArticlePublished(ContentPublishedEvent event) {
         Long tenantId = event.tenantId();
+        boolean published = articleRepository.findByIdAndTenantId(event.contentId(), tenantId)
+                .map(article -> article.getStatus() == ArticleStatus.PUBLISHED)
+                .orElse(false);
+        if (!published) {
+            // The publish claim was stamped before enqueue; clear it so a later republish or a
+            // Studio retry can still notify (#1409 review).
+            articleRepository.clearEmailNotification(tenantId, event.contentId());
+            return;
+        }
         List<Recipient> recipients = resolveRecipients(tenantId, event.contentId());
         if (recipients.isEmpty()) {
             log.debug("No newsletter recipients for tenant={} article={}", tenantId, event.contentId());

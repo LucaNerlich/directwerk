@@ -103,6 +103,7 @@ class NewsletterNotificationServiceTest {
         service.notifyArticlePublished(event());
 
         verify(emailJobProducer, never()).enqueueTokenizedContentNotification(any(), any(), any(), any(), any(), any());
+        verify(articleRepository).clearEmailNotification(TENANT_ID, ARTICLE_ID);
         org.assertj.core.api.Assertions.assertThat(service.countArticleRecipients(TENANT_ID, ARTICLE_ID)).isZero();
     }
 
