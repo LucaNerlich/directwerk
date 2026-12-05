@@ -116,11 +116,21 @@ export function usePublicationEditorWorkflow<T extends {
             if (options?.autosave === true) {
                 setIsAutosaving(true)
             }
-            if (writeInFlightRef.current !== null) {
+            // Capture the baseline before waiting: the queued request was built from the
+            // invocation-time closure, so edits committed during the wait are not in the body
+            // and must keep the dirty flag (#1388 review).
+            const revisionAtStart = dirtyRevisionRef.current
+            let inflight = writeInFlightRef.current
+            while (inflight !== null) {
                 // No write may overlap one that is still in flight: the older body can land last
                 // and overwrite newer text, whether the overlap comes from two manual saves, a
                 // workflow action, or the autosave (#1388 review).
-                await writeInFlightRef.current.catch(() => null)
+                await inflight.catch(() => null)
+                if (writeInFlightRef.current === inflight) {
+                    // The owner may not have run its finally yet; release so the next waiter
+                    // does not all resume against the same settled promise.
+                    writeInFlightRef.current = null
+                }
                 if (writeAuthFailedRef.current) {
                     // The write we waited for already hit an auth failure; do not send a second
                     // doomed request (#1388).
@@ -132,16 +142,17 @@ export function usePublicationEditorWorkflow<T extends {
                     }
                     return null
                 }
-                // The waiter may have outlived the previous request's busy cleanup.
-                if (userInitiated) {
-                    setIsSaving(true)
-                }
-                if (options?.autosave === true) {
-                    setIsAutosaving(true)
-                }
+                // Another write queued while we waited: drain it before starting ours.
+                inflight = writeInFlightRef.current
+            }
+            // The waiter may have outlived the previous request's busy cleanup.
+            if (userInitiated) {
+                setIsSaving(true)
+            }
+            if (options?.autosave === true) {
+                setIsAutosaving(true)
             }
             setErrorMessage(null)
-            const revisionAtStart = dirtyRevisionRef.current
 
             let pending: Promise<T | null> | null = null
             try {
