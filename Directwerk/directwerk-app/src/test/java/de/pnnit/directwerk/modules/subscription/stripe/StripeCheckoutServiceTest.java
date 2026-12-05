@@ -136,6 +136,7 @@ class StripeCheckoutServiceTest {
         active.setStatus(SubscriptionStatus.ACTIVE);
         when(subscriptionRepository.findByTenantIdAndUserIdAndProductIdForUpdate(
                 TENANT_ID, USER_ID, product.getId())).thenReturn(java.util.Optional.of(active));
+        when(stripeConnectService.requireChargeableAccount(TENANT_ID)).thenReturn(stripeAccount());
 
         assertThatThrownBy(() -> service.createCheckoutSession(TENANT_ID, USER_ID, "premium", null, null))
                 .isInstanceOf(IllegalArgumentException.class)
@@ -154,6 +155,8 @@ class StripeCheckoutServiceTest {
         Subscription expired = new Subscription();
         expired.setStatus(SubscriptionStatus.ACTIVE);
         expired.setEndsAt(java.time.Instant.now().minusSeconds(60));
+        when(subscriptionRepository.findByTenantIdAndUserIdAndProductId(
+                TENANT_ID, USER_ID, product.getId())).thenReturn(java.util.Optional.of(expired));
         when(subscriptionRepository.findByTenantIdAndUserIdAndProductIdForUpdate(
                 TENANT_ID, USER_ID, product.getId())).thenReturn(java.util.Optional.of(expired));
 
@@ -212,6 +215,67 @@ class StripeCheckoutServiceTest {
     }
 
     @Test
+    void refusesWhenARowExpiresBetweenTheSnapshotAndTheLock() {
+        // #1425 review: the unlocked read sees a still-active row, so the expired path is not
+        // taken; the locked read must not then return silently with an expired ACTIVE row open.
+        when(stripeOperations.isConfigured()).thenReturn(true);
+        SubscriptionProduct product = pricedProduct(true, 500, "price_123");
+        when(subscriptionProductService.requireProductBySlug(TENANT_ID, "premium")).thenReturn(product);
+        Subscription snapshot = new Subscription();
+        snapshot.setStatus(SubscriptionStatus.ACTIVE);
+        snapshot.setExternalSubscriptionId("sub_old");
+        snapshot.setEndsAt(java.time.Instant.now().plusSeconds(600));
+        Subscription locked = new Subscription();
+        locked.setStatus(SubscriptionStatus.ACTIVE);
+        locked.setExternalSubscriptionId("sub_old");
+        locked.setEndsAt(java.time.Instant.now().minusSeconds(60));
+        when(subscriptionRepository.findByTenantIdAndUserIdAndProductId(
+                TENANT_ID, USER_ID, product.getId())).thenReturn(java.util.Optional.of(snapshot));
+        when(subscriptionRepository.findByTenantIdAndUserIdAndProductIdForUpdate(
+                TENANT_ID, USER_ID, product.getId())).thenReturn(java.util.Optional.of(locked));
+        when(stripeConnectService.requireChargeableAccount(TENANT_ID)).thenReturn(stripeAccount());
+
+        assertThatThrownBy(() -> service.createCheckoutSession(TENANT_ID, USER_ID, "premium", null, null))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("active subscription");
+
+        verify(stripeOperations, never()).createCheckoutSession(any());
+    }
+
+    @Test
+    void treatsAMissingStripeSubscriptionAsDead() {
+        // #1425 review: an orphaned id that Stripe no longer knows must not lock checkout forever.
+        when(stripeOperations.isConfigured()).thenReturn(true);
+        SubscriptionProduct product = pricedProduct(true, 500, "price_123");
+        when(subscriptionProductService.requireProductBySlug(TENANT_ID, "premium")).thenReturn(product);
+        Subscription expired = new Subscription();
+        expired.setStatus(SubscriptionStatus.ACTIVE);
+        expired.setExternalSubscriptionId("sub_gone");
+        expired.setEndsAt(java.time.Instant.now().minusSeconds(60));
+        when(subscriptionRepository.findByTenantIdAndUserIdAndProductId(
+                TENANT_ID, USER_ID, product.getId())).thenReturn(java.util.Optional.of(expired));
+        when(subscriptionRepository.findByTenantIdAndUserIdAndProductIdForUpdate(
+                TENANT_ID, USER_ID, product.getId())).thenReturn(java.util.Optional.of(expired));
+        when(stripeConnectService.requireChargeableAccount(TENANT_ID)).thenReturn(stripeAccount());
+        when(stripeOperations.retrieveSubscriptionStatus("acct_123", "sub_gone"))
+                .thenThrow(new RuntimeException("resource_missing: No such subscription"));
+        StripeCustomer existingCustomer = new StripeCustomer();
+        existingCustomer.setStripeCustomerId("cus_existing");
+        when(stripeCustomerRepository.findByTenantIdAndUserId(TENANT_ID, USER_ID))
+                .thenReturn(java.util.Optional.of(existingCustomer));
+        when(redirectUrlValidator.defaultPublicUrl(TENANT_ID, "/checkout/success"))
+                .thenReturn("https://podcast.example.com/checkout/success");
+        when(redirectUrlValidator.defaultPublicUrl(TENANT_ID, "/checkout/cancel"))
+                .thenReturn("https://podcast.example.com/checkout/cancel");
+        when(stripeOperations.createCheckoutSession(any())).thenReturn(
+                new StripeOperations.CheckoutSessionResult("cs_123", "https://checkout.stripe.test/cs_123"));
+
+        assertThat(service.createCheckoutSession(TENANT_ID, USER_ID, "premium", null, null))
+                .isEqualTo("https://checkout.stripe.test/cs_123");
+        assertThat(expired.getStatus()).isEqualTo(SubscriptionStatus.CANCELED);
+    }
+
+    @Test
     void keepsBlockingCheckoutWhenTheExpiredStripeSubscriptionIsStillLive() {
         when(stripeOperations.isConfigured()).thenReturn(true);
         SubscriptionProduct product = pricedProduct(true, 500, "price_123");
@@ -251,6 +315,7 @@ class StripeCheckoutServiceTest {
         pastDue.setExternalSubscriptionId("sub_old");
         when(subscriptionRepository.findByTenantIdAndUserIdAndProductIdForUpdate(
                 TENANT_ID, USER_ID, product.getId())).thenReturn(java.util.Optional.of(pastDue));
+        when(stripeConnectService.requireChargeableAccount(TENANT_ID)).thenReturn(stripeAccount());
 
         assertThatThrownBy(() -> service.createCheckoutSession(TENANT_ID, USER_ID, "premium", null, null))
                 .isInstanceOf(IllegalArgumentException.class)
