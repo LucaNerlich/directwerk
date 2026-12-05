@@ -31,6 +31,14 @@ export const POST = createPlatformTokenRoute({
         if (!response.ok) {
             return response
         }
+        // Key on the refresh cookie actually being issued: a 2xx upstream without a sealed
+        // refresh token must not leave a host cookie behind (#1417 review).
+        const refreshIssued = response.headers
+            .getSetCookie()
+            .some((cookie) => cookie.startsWith(`${TENANT_REFRESH_COOKIE}=`))
+        if (!refreshIssued) {
+            return response
+        }
         const tenantHost = requireTenantHost(request)
         const headers = new Headers(response.headers)
         // Bind the tenant refresh cookie to the login host so a stolen
