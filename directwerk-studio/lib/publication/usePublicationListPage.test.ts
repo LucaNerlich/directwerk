@@ -72,11 +72,84 @@ describe('usePublicationListPage', () => {
 
         await waitFor(() => expect(result.current.isLoading).toBe(false))
 
+        expect(result.current.publishableCount).toBe(0)
+
         rerender({seriesStatus: 'PUBLISHED'})
         act(() => result.current.toggleSelectAll())
 
         await waitFor(() => expect(result.current.selectedIds).toContain(episode.id))
+        expect(result.current.publishableCount).toBe(1)
+        await act(async () => {
+            await result.current.handleBulkPublish()
+        })
+        expect(result.current.selectedIds).not.toContain(episode.id)
         expect(load).toHaveBeenCalledTimes(1)
+    })
+
+    it('keeps an ineligible draft selectable but out of the publish action', async () => {
+        type TestEpisode = {
+            id: number
+            title: string
+            status: PublicationStatus
+            seriesId: number
+        }
+        const episode: TestEpisode = {
+            id: 1,
+            title: 'Episode',
+            status: 'DRAFT' as const,
+            seriesId: 10,
+        }
+        const load = vi.fn().mockResolvedValue([episode])
+        const mutate = vi.fn().mockResolvedValue(episode)
+        const publishMany = vi.fn().mockResolvedValue({updated: [episode], failures: []})
+        const labels = {
+            loadError: 'load failed',
+            publishSuccess: () => 'published',
+            unpublishSuccess: () => 'unpublished',
+            cancelScheduleSuccess: () => 'schedule cancelled',
+            unarchiveSuccess: () => 'unarchived',
+            publishError: 'publish failed',
+            unpublishError: 'unpublish failed',
+            cancelScheduleError: 'cancel failed',
+            unarchiveError: 'unarchive failed',
+            bulk: {
+                publishSuccess: () => 'published',
+                publishPartial: () => 'partially published',
+                unpublishSuccess: () => 'unpublished',
+                unpublishPartial: () => 'partially unpublished',
+                deleteSuccess: () => 'deleted',
+                publishError: 'publish failed',
+                unpublishError: 'unpublish failed',
+                deleteError: 'delete failed',
+                noPublishable: 'none to publish',
+                noUnpublishable: 'none to unpublish',
+            },
+        }
+
+        const {result} = renderHook(() =>
+            usePublicationListPage<TestEpisode>({
+                load,
+                publish: mutate,
+                unpublish: mutate,
+                cancelSchedule: mutate,
+                unarchive: mutate,
+                publishMany,
+                unpublishMany: (ids) => Promise.resolve({updated: ids.map(() => episode), failures: []}),
+                isBulkPublishEligible: () => false,
+                labels,
+            }),
+        )
+
+        await waitFor(() => expect(result.current.isLoading).toBe(false))
+        act(() => result.current.toggleSelectAll())
+
+        expect(result.current.selectedIds).toContain(episode.id)
+        expect(result.current.publishableCount).toBe(0)
+        await act(async () => {
+            await result.current.handleBulkPublish()
+        })
+        expect(publishMany).not.toHaveBeenCalled()
+        expect(result.current.selectedIds).toContain(episode.id)
     })
 
     it('retries a failed load and clears the error on success', async () => {
