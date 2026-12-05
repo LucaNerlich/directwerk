@@ -220,6 +220,12 @@ public class PublicationWorkflowService extends PublicationWorkflow<Episode, Epi
     }
 
     @Override
+    protected Episode requireEntityForUpdate(Long tenantId, Long contentId) {
+        return episodeRepository.findByIdAndTenantIdForUpdate(contentId, tenantId)
+                .orElseThrow(() -> new de.pnnit.directwerk.modules.podcast.exception.EpisodeNotFoundException(contentId));
+    }
+
+    @Override
     protected Episode save(Episode entity) {
         return episodeRepository.save(entity);
     }
