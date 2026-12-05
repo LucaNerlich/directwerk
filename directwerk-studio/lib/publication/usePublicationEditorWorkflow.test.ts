@@ -84,6 +84,152 @@ describe('usePublicationEditorWorkflow autosave (#557)', () => {
         expect(result.current.saveHint).not.toBe('Automatisch gespeichert')
     })
 
+    it('serializes a manual save behind an in-flight autosave', async () => {
+        const autosaveGate = deferred<Draft>()
+        const manualGate = deferred<Draft>()
+        const saveImpl = vi
+            .fn()
+            .mockReturnValueOnce(autosaveGate.promise)
+            .mockReturnValueOnce(manualGate.promise)
+
+        const {result} = renderHook(() =>
+            usePublicationEditorWorkflow<Draft>({
+                publicationId: 1,
+                publication: draft,
+                saveImpl,
+                authRedirect: () => false,
+            }),
+        )
+
+        act(() => {
+            result.current.markDirty()
+        })
+
+        let autosave: Promise<Draft | null> | undefined
+        let manual: Promise<Draft | null> | undefined
+        act(() => {
+            autosave = result.current.save({autosave: true})
+        })
+        act(() => {
+            manual = result.current.save()
+        })
+
+        expect(saveImpl).toHaveBeenCalledTimes(1)
+        expect(result.current.isSaving).toBe(true)
+
+        await act(async () => {
+            autosaveGate.resolve(draft)
+            await autosave
+        })
+        expect(saveImpl).toHaveBeenCalledTimes(2)
+
+        await act(async () => {
+            manualGate.resolve(draft)
+            await manual
+        })
+        await waitFor(() => expect(result.current.isSaving).toBe(false))
+    })
+
+    it('keeps an edit typed while a manual save waits for the autosave', async () => {
+        const autosaveGate = deferred<Draft>()
+        const manualGate = deferred<Draft>()
+        const saveImpl = vi
+            .fn()
+            .mockReturnValueOnce(autosaveGate.promise)
+            .mockReturnValueOnce(manualGate.promise)
+
+        const {result} = renderHook(() =>
+            usePublicationEditorWorkflow<Draft>({
+                publicationId: 1,
+                publication: draft,
+                saveImpl,
+                authRedirect: () => false,
+            }),
+        )
+        act(() => {
+            result.current.markDirty()
+        })
+
+        let autosave: Promise<Draft | null> | undefined
+        let manual: Promise<Draft | null> | undefined
+        act(() => {
+            autosave = result.current.save({autosave: true})
+        })
+        act(() => {
+            manual = result.current.save()
+        })
+        act(() => {
+            result.current.markDirty()
+        })
+
+        await act(async () => {
+            autosaveGate.resolve(draft)
+            await autosave
+        })
+        await act(async () => {
+            manualGate.resolve(draft)
+            await manual
+        })
+
+        expect(result.current.isDirty).toBe(true)
+        expect(result.current.saveHint).not.toBe('Gespeichert')
+    })
+
+    it('drains every queued writer before starting the next one', async () => {
+        const gates = [deferred<Draft>(), deferred<Draft>(), deferred<Draft>()]
+        let active = 0
+        let maxActive = 0
+        let call = 0
+        const saveImpl = vi.fn().mockImplementation(() => {
+            active += 1
+            maxActive = Math.max(maxActive, active)
+            const gate = gates[call]
+            call += 1
+            return gate.promise.finally(() => {
+                active -= 1
+            })
+        })
+
+        const {result} = renderHook(() =>
+            usePublicationEditorWorkflow<Draft>({
+                publicationId: 1,
+                publication: draft,
+                saveImpl,
+                authRedirect: () => false,
+            }),
+        )
+        act(() => {
+            result.current.markDirty()
+        })
+
+        let first: Promise<Draft | null> | undefined
+        let second: Promise<Draft | null> | undefined
+        let third: Promise<Draft | null> | undefined
+        act(() => {
+            first = result.current.save()
+            second = result.current.save()
+            third = result.current.save()
+        })
+
+        expect(saveImpl).toHaveBeenCalledTimes(1)
+        await act(async () => {
+            gates[0].resolve(draft)
+            await first
+        })
+        expect(saveImpl).toHaveBeenCalledTimes(2)
+        await act(async () => {
+            gates[1].resolve(draft)
+            await second
+        })
+        expect(saveImpl).toHaveBeenCalledTimes(3)
+        await act(async () => {
+            gates[2].resolve(draft)
+            await third
+        })
+
+        expect(maxActive).toBe(1)
+    })
+
     it('clears the dirty flag when nothing changed during the save', async () => {
         const saveImpl = vi.fn().mockResolvedValue(draft)
 
