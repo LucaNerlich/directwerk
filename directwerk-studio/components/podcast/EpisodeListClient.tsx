@@ -241,7 +241,9 @@ export default function EpisodeListClient() {
                         return updateEpisode(id, {
                             accessPolicy: operation.accessPolicy,
                             requiredLevelSortOrder:
-                                operation.requiredLevelSortOrder ?? 0,
+                                operation.accessPolicy === 'PAID'
+                                    ? operation.requiredLevelSortOrder
+                                    : 0,
                         })
                     }
                     await runBulkEdit(
