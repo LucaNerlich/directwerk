@@ -2,6 +2,8 @@ package de.pnnit.directwerk.modules.newsletter.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -62,7 +64,7 @@ class ArticleRssFeedSnapshotServiceTest {
 
         assertThat(delivery.ready()).isFalse();
         assertThat(delivery.redirectUrl()).isNull();
-        verify(fixture.stateStore, never()).markWritten(any(), any(), any(long.class));
+        verify(fixture.stateStore, never()).markWrittenIfUnchanged(any(), any(), anyLong(), anyLong());
     }
 
     @Test
@@ -81,7 +83,7 @@ class ArticleRssFeedSnapshotServiceTest {
         verify(fixture.s3Client).putObject(request.capture(), any(software.amazon.awssdk.core.sync.RequestBody.class));
         assertThat(request.getValue().key()).isEqualTo("alpha/public/rss/articles.xml");
         verify(fixture.s3Client, never()).deleteObject(any(DeleteObjectRequest.class));
-        verify(fixture.stateStore).markWritten(10L, ArticleFeedSnapshotKind.ARTICLE_TENANT.name(), 0L);
+        verify(fixture.stateStore).markWrittenIfUnchanged(eq(10L), eq(ArticleFeedSnapshotKind.ARTICLE_TENANT.name()), eq(0L), eq(0L));
     }
 
     @Test

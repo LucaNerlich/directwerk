@@ -37,6 +37,44 @@ public class FeedSnapshotStateStore {
         return count != null && count > 0;
     }
 
+    /** Current invalidation generation; 0 when no presence row exists. */
+    public long generation(Long tenantId, String kind, long subjectId) {
+        requireTenantId(tenantId);
+        Long value = jdbcTemplate.queryForObject(
+                """
+                SELECT generation FROM rss_snapshot_presence
+                WHERE tenant_id = ? AND kind = ? AND subject_id = ?
+                """,
+                Long.class,
+                tenantId,
+                kind,
+                subjectId
+        );
+        return value == null ? 0L : value;
+    }
+
+    /**
+     * Marks written only when the snapshot was built from the current generation. Returns false
+     * when an invalidation landed mid-build, leaving the row stale so the queued rebuild wins.
+     */
+    public boolean markWrittenIfUnchanged(Long tenantId, String kind, long subjectId, long expectedGeneration) {
+        requireTenantId(tenantId);
+        int rows = jdbcTemplate.update(
+                """
+                INSERT INTO rss_snapshot_presence (tenant_id, kind, subject_id, written_at, stale, generation)
+                VALUES (?, ?, ?, clock_timestamp(), false, ?)
+                ON CONFLICT (tenant_id, kind, subject_id)
+                DO UPDATE SET written_at = EXCLUDED.written_at, stale = false
+                WHERE rss_snapshot_presence.generation = EXCLUDED.generation
+                """,
+                tenantId,
+                kind,
+                subjectId,
+                expectedGeneration
+        );
+        return rows > 0;
+    }
+
     public void markWritten(Long tenantId, String kind, long subjectId) {
         requireTenantId(tenantId);
         jdbcTemplate.update(
@@ -76,7 +114,9 @@ public class FeedSnapshotStateStore {
      */
     public void markStale(Long tenantId) {
         requireTenantId(tenantId);
-        jdbcTemplate.update("UPDATE rss_snapshot_presence SET stale = true WHERE tenant_id = ?", tenantId);
+        jdbcTemplate.update(
+                "UPDATE rss_snapshot_presence SET stale = true, generation = generation + 1 WHERE tenant_id = ?",
+                tenantId);
     }
 
     /** Marks one snapshot stale, creating the row when it is missing. */
@@ -84,10 +124,10 @@ public class FeedSnapshotStateStore {
         requireTenantId(tenantId);
         jdbcTemplate.update(
                 """
-                INSERT INTO rss_snapshot_presence (tenant_id, kind, subject_id, written_at, stale)
-                VALUES (?, ?, ?, clock_timestamp(), true)
+                INSERT INTO rss_snapshot_presence (tenant_id, kind, subject_id, written_at, stale, generation)
+                VALUES (?, ?, ?, clock_timestamp(), true, 1)
                 ON CONFLICT (tenant_id, kind, subject_id)
-                DO UPDATE SET stale = true
+                DO UPDATE SET stale = true, generation = rss_snapshot_presence.generation + 1
                 """,
                 tenantId,
                 kind,

@@ -2,6 +2,7 @@ package de.pnnit.directwerk.modules.podcast.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -68,7 +69,7 @@ class RssFeedSnapshotServiceTest {
 
         assertThat(delivery.ready()).isFalse();
         assertThat(delivery.redirectUrl()).isNull();
-        verify(fixture.stateStore, never()).markWritten(any(), any(), any(long.class));
+        verify(fixture.stateStore, never()).markWrittenIfUnchanged(any(), any(), anyLong(), anyLong());
     }
 
     @Test
@@ -114,7 +115,7 @@ class RssFeedSnapshotServiceTest {
         verify(fixture.s3Client).putObject(request.capture(), any(software.amazon.awssdk.core.sync.RequestBody.class));
         assertThat(request.getValue().key()).isEqualTo("alpha/public/rss/podcast.xml");
         verify(fixture.s3Client, never()).deleteObject(any(DeleteObjectRequest.class));
-        verify(fixture.stateStore).markWritten(10L, RssSnapshotKind.TENANT.name(), 0L);
+        verify(fixture.stateStore).markWrittenIfUnchanged(eq(10L), eq(RssSnapshotKind.TENANT.name()), eq(0L), eq(0L));
     }
 
     @Test
@@ -296,8 +297,8 @@ class RssFeedSnapshotServiceTest {
         assertThat(uploaded.getAllValues())
                 .extracting(PutObjectRequest::key)
                 .containsExactlyInAnyOrder("alpha/public/rss/podcast.xml", "alpha/private/rss/feed-42.xml");
-        verify(fixture.stateStore).markWritten(10L, RssSnapshotKind.PRIVATE_FEED.name(), 42L);
-        verify(fixture.stateStore, never()).markWritten(10L, RssSnapshotKind.SERIES.name(), 20L);
+        verify(fixture.stateStore).markWrittenIfUnchanged(eq(10L), eq(RssSnapshotKind.PRIVATE_FEED.name()), eq(42L), eq(0L));
+        verify(fixture.stateStore, never()).markWrittenIfUnchanged(eq(10L), eq(RssSnapshotKind.SERIES.name()), eq(20L), anyLong());
     }
 
     @Test

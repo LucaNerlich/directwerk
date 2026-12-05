@@ -76,4 +76,8 @@ public class ArticleRssFeedSnapshotService {
     public void withdrawPrivateFeed(Tenant tenant, Long feedId) {
         coordinator.withdrawPrivateFeed(tenant, feedId);
     }
+
+    public void invalidatePrivateFeed(Tenant tenant, Long feedId) {
+        coordinator.invalidatePrivateFeed(tenant, feedId);
+    }
 }

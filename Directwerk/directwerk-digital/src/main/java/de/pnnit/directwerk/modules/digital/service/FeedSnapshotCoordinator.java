@@ -43,6 +43,7 @@ public class FeedSnapshotCoordinator {
     private final DirectwerkConfig directwerkConfig;
     private final FeedSnapshotKind kind;
 
+
     public FeedDelivery deliverTenant(Tenant tenant) {
         return snapshotStore.deliver(tenantRef(tenant.getId(), tenant.getSlug()));
     }
@@ -136,6 +137,17 @@ public class FeedSnapshotCoordinator {
         snapshotStore.withdraw(privateRef(tenant.getId(), tenant.getSlug(), feedId));
     }
 
+    /**
+     * Marks the private snapshot stale without deleting the object. Used for token rotation:
+     * a failed rotation rolls the mark back, whereas a pre-commit delete is irreversible.
+     */
+    public void invalidatePrivateFeed(Tenant tenant, Long feedId) {
+        if (tenant == null || feedId == null) {
+            return;
+        }
+        snapshotStateStore.markStale(tenant.getId(), kind.layout().privateKind(), feedId);
+    }
+
     private void withdrawStalePrefixes(Tenant tenant) {
         for (String staleSlug : snapshotStateStore.stalePrefixes(tenant.getId())) {
             if (!staleSlug.equals(tenant.getSlug())) {
@@ -164,7 +176,9 @@ public class FeedSnapshotCoordinator {
 
     private void refreshQuietly(List<String> failures, FeedSnapshotRef ref, Supplier<String> xmlSupplier) {
         try {
-            snapshotStore.upload(ref, xmlSupplier.get(), RSS_CONTENT_TYPE);
+            long generation = snapshotStateStore.generation(
+                    ref.tenantId(), ref.kind(), ref.subjectId());
+            snapshotStore.upload(ref, xmlSupplier.get(), RSS_CONTENT_TYPE, generation);
         } catch (RuntimeException ex) {
             log.warn("{} snapshot refresh failed for {}: {}", kind.label(), ref.objectKey(), ex.getMessage());
             failures.add(ref.objectKey() + ": " + ex.getMessage());

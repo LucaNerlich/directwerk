@@ -226,6 +226,35 @@ class SubscriberFeedServiceTest {
         verify(rssFeedRefreshScheduler).requestRefreshAfterCommit(10L);
     }
 
+    @Test
+    void rotatingAFeedTokenInvalidatesItsSnapshotAndRequestsARefresh() {
+        SubscriberFeed custom = feed(10L, 12L);
+        custom.setDefaultFeed(false);
+        when(subscriberFeedRepository.findByIdAndTenantIdAndUserId(12L, 10L, 99L))
+                .thenReturn(Optional.of(custom));
+        when(subscriberFeedRepository.save(custom)).thenReturn(custom);
+
+        subscriberFeedService.rotateOwnedFeedToken(10L, 99L, 12L);
+
+        verify(rssFeedSnapshotService).invalidatePrivateFeed(custom.getTenant(), 12L);
+        verify(rssFeedRefreshScheduler).requestRefreshAfterCommit(10L);
+    }
+
+    @Test
+    void aFailedRotationLeavesNoRefreshQueued() {
+        SubscriberFeed custom = feed(10L, 12L);
+        custom.setDefaultFeed(false);
+        when(subscriberFeedRepository.findByIdAndTenantIdAndUserId(12L, 10L, 99L))
+                .thenReturn(Optional.of(custom));
+        org.mockito.Mockito.doThrow(new IllegalStateException("token generation failed"))
+                .when(feedTokenGenerator).generate();
+
+        assertThatThrownBy(() -> subscriberFeedService.rotateOwnedFeedToken(10L, 99L, 12L))
+                .isInstanceOf(IllegalStateException.class);
+
+        verify(rssFeedRefreshScheduler, never()).requestRefreshAfterCommit(any());
+    }
+
     private static Format format(Long id, boolean active) {
         Format format = new Format();
         format.setId(id);
