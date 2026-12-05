@@ -280,11 +280,60 @@ class StripeSubscriptionSyncServiceTest {
 
         Subscription result = service.upsertStripeSubscription(
                 TENANT_ID, USER_ID, PRODUCT_ID, null, "cus_1",
-                SubscriptionStatus.ACTIVE, null, "pi_new");
+                SubscriptionStatus.ACTIVE, null, "pi_new", false, true);
 
         assertThat(result.getExternalSubscriptionId()).isNull();
         assertThat(result.getExternalPaymentId()).isEqualTo("pi_new");
         assertThat(result.getStatus()).isEqualTo(SubscriptionStatus.ACTIVE);
+    }
+
+    @Test
+    void aRecurringEventDoesNotRebindAOneTimeRow() {
+        User user = user();
+        when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
+        when(subscriptionProductService.requireProduct(TENANT_ID, PRODUCT_ID)).thenReturn(product());
+        Subscription oneTime = subscription(SubscriptionSource.STRIPE, SubscriptionStatus.CANCELED);
+        oneTime.setExternalSubscriptionId(null);
+        oneTime.setExternalPaymentId("pi_old");
+        when(subscriptionRepository.findByTenantIdAndUserIdAndProductIdForUpdate(TENANT_ID, USER_ID, PRODUCT_ID))
+                .thenReturn(Optional.of(oneTime));
+
+        Subscription result = service.upsertStripeSubscription(
+                TENANT_ID, USER_ID, PRODUCT_ID, "sub_old", "cus_1",
+                SubscriptionStatus.ACTIVE, null, null);
+
+        assertThat(result.getExternalSubscriptionId()).isNull();
+        assertThat(result.getExternalPaymentId()).isEqualTo("pi_old");
+        assertThat(result.getStatus()).isEqualTo(SubscriptionStatus.CANCELED);
+        verify(subscriptionRepository, never()).save(oneTime);
+    }
+
+    @Test
+    void cancelStripeOneTimeByPaymentIdRevokesTheOneTimeRow() {
+        Subscription oneTime = subscription(SubscriptionSource.STRIPE, SubscriptionStatus.ACTIVE);
+        oneTime.setExternalSubscriptionId(null);
+        oneTime.setExternalPaymentId("pi_new");
+        when(subscriptionRepository.findByTenantIdAndExternalPaymentId(TENANT_ID, "pi_new"))
+                .thenReturn(Optional.of(oneTime));
+
+        service.cancelStripeOneTimeByPaymentId(TENANT_ID, "pi_new");
+
+        assertThat(oneTime.getStatus()).isEqualTo(SubscriptionStatus.CANCELED);
+        verify(subscriptionRepository).save(oneTime);
+    }
+
+    @Test
+    void cancelStripeOneTimeByPaymentIdLeavesARecurringRowAlone() {
+        Subscription recurring = subscription(SubscriptionSource.STRIPE, SubscriptionStatus.ACTIVE);
+        recurring.setExternalSubscriptionId("sub_live");
+        recurring.setExternalPaymentId("pi_old");
+        when(subscriptionRepository.findByTenantIdAndExternalPaymentId(TENANT_ID, "pi_old"))
+                .thenReturn(Optional.of(recurring));
+
+        service.cancelStripeOneTimeByPaymentId(TENANT_ID, "pi_old");
+
+        assertThat(recurring.getStatus()).isEqualTo(SubscriptionStatus.ACTIVE);
+        verify(subscriptionRepository, never()).save(recurring);
     }
 
     @Test
