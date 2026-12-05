@@ -15,6 +15,7 @@ vi.mock('@/lib/api/apiKeysApi', () => ({
 }))
 
 import ApiKeysClient from './ApiKeysClient'
+import {listApiKeys, revokeApiKey} from '@/lib/api/apiKeysApi'
 
 describe('ApiKeysClient one-time secret', () => {
     it('keeps the secret dialog open on Escape until the user is done', async () => {
@@ -47,5 +48,32 @@ describe('ApiKeysClient one-time secret', () => {
             expect(screen.getByDisplayValue('dwk_secret_123')).toBeInTheDocument(),
         )
         expect(screen.getByRole('button', {name: 'Fertig'})).toBeInTheDocument()
+    })
+
+    it('closes the revoke dialog and shows the failure alert', async () => {
+        vi.mocked(listApiKeys).mockResolvedValue([
+            {
+                id: 7,
+                name: 'Cursor',
+                prefix: 'dwk_',
+                scopes: ['content:read'],
+                createdAt: '2026-01-01T00:00:00Z',
+                lastUsedAt: null,
+                expiresAt: null,
+                revokedAt: null,
+            },
+        ])
+        vi.mocked(revokeApiKey).mockRejectedValue(new Error('Widerruf fehlgeschlagen.'))
+
+        renderWithLocale(<ApiKeysClient mcpUrl="https://api.example.test/mcp" />)
+
+        fireEvent.click(await screen.findByRole('button', {name: 'Widerrufen'}))
+        const dialog = await screen.findByRole('dialog')
+        fireEvent.click(
+            within(dialog).getByRole('button', {name: 'Schlüssel widerrufen'}),
+        )
+
+        expect(await screen.findByText('Cursor: Widerruf fehlgeschlagen.')).toBeInTheDocument()
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     })
 })

@@ -126,20 +126,22 @@ export default function ApiKeysClient({mcpUrl}: {mcpUrl: string}): React.JSX.Ele
 
     async function handleRevoke(): Promise<void> {
         if (revokeTarget === null) return
+        const targetName = revokeTarget.name
         setRevoking(true)
         setErrorMessage(null)
         try {
-            const revokedName = revokeTarget.name
             await revokeApiKey(revokeTarget.id)
             setRevokeTarget(null)
-            setStatusMessage(t(s.apiKeysRevokeDescription, {name: revokedName}))
+            setStatusMessage(t(s.apiKeysRevokeDescription, {name: targetName}))
             await reload()
         } catch (error: unknown) {
             if (authRedirect(error)) return
             // Close the modal: the page-level alert sits behind it, so leaving it open hid the
-            // failure and looked like a successful revoke (#1399).
+            // failure and looked like a successful revoke (#1399). Name the key so the alert
+            // says which credential is still live.
             setRevokeTarget(null)
-            setErrorMessage(error instanceof Error ? error.message : s.apiKeysRevokeError)
+            const reason = error instanceof Error ? error.message : s.apiKeysRevokeError
+            setErrorMessage(`${targetName}: ${reason}`)
         } finally {
             setRevoking(false)
         }
