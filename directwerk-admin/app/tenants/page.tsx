@@ -26,7 +26,8 @@ export default function TenantsPage(): React.JSX.Element {
         reload: reloadTenants,
     } = usePlatformQuery(() => getPlatformTenantsPage(page, PAGE_SIZE, searchQuery), {
         fallbackError: 'Could not load tenants.',
-        queryKey: `${page}:${searchQuery}`,
+        // The API trims, so the key must too; otherwise "alpha" and "alpha " refetch needlessly.
+        queryKey: `${page}:${searchQuery.trim()}`,
     })
 
     function applySearch(nextQuery: string): void {
