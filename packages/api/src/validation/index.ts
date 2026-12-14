@@ -33,6 +33,8 @@ export {
     parseArticleBulkImportQueuedEnvelope,
     parseSeriesEnvelope,
     parseSeriesListEnvelope,
+    parseSeriesPurgePreviewEnvelope,
+    parseSeriesPurgeResultEnvelope,
     parseMediaAsset,
     parseMediaAssetEnvelope,
     parseMediaAssetReference,

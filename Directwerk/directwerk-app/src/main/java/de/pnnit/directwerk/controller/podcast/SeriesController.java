@@ -12,6 +12,10 @@ import de.pnnit.directwerk.modules.podcast.PodcastRssModule;
 import de.pnnit.directwerk.modules.podcast.entity.PodcastSeries;
 import de.pnnit.directwerk.modules.podcast.entity.SeriesStatus;
 import de.pnnit.directwerk.modules.podcast.service.RssFeedSnapshotService;
+import de.pnnit.directwerk.modules.podcast.service.SeriesPurgeService;
+import de.pnnit.directwerk.modules.podcast.service.SeriesPurgeService.PurgedAsset;
+import de.pnnit.directwerk.modules.podcast.service.SeriesPurgeService.SeriesPurgePreview;
+import de.pnnit.directwerk.modules.podcast.service.SeriesPurgeService.SeriesPurgeResult;
 import de.pnnit.directwerk.modules.podcast.service.SeriesService;
 import de.pnnit.directwerk.multitenancy.TenantContext;
 import jakarta.servlet.http.HttpServletRequest;
@@ -28,13 +32,15 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 
 @RestController
 @RequiresModule(PodcastModule.KEY)
@@ -43,13 +49,16 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 public class SeriesController {
 
     private final SeriesService seriesService;
+    private final SeriesPurgeService seriesPurgeService;
     private final RssFeedSnapshotService rssFeedSnapshotService;
 
     public SeriesController(
             SeriesService seriesService,
+            SeriesPurgeService seriesPurgeService,
             RssFeedSnapshotService rssFeedSnapshotService
     ) {
         this.seriesService = seriesService;
+        this.seriesPurgeService = seriesPurgeService;
         this.rssFeedSnapshotService = rssFeedSnapshotService;
     }
 
@@ -121,6 +130,44 @@ public class SeriesController {
                 .body(Response.created(toView(series, rssOrigin, tenantSlug)));
     }
 
+    @Operation(
+            summary = "Preview a series purge",
+            description = "Counts episodes, series-scoped access rules, and media that a purge would "
+                    + "wipe versus keep because other content still references it."
+    )
+    @GetMapping("/{seriesId}/purge")
+    ResponseEntity<Response<SeriesPurgePreviewView>> previewPurge(@PathVariable Long seriesId) {
+        Long tenantId = TenantContext.requireTenantId();
+        return ResponseEntity.ok(Response.ok(toPreviewView(seriesPurgeService.preview(tenantId, seriesId))));
+    }
+
+    @Operation(
+            summary = "Purge a series",
+            description = "Hard-deletes the series, its episodes, series-scoped access rules, and "
+                    + "media that become unreferenced. Shared media is kept. Requires confirmSlug "
+                    + "to match the series slug. Soft unpublish stays available separately."
+    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Series purged"),
+            @ApiResponse(responseCode = "400", description = "confirmSlug missing or does not match (SERIES_PURGE_CONFIRM_MISMATCH)"),
+            @ApiResponse(responseCode = "404", description = "Unknown id, or id belongs to another tenant (SERIES_NOT_FOUND)")
+    })
+    @PostMapping("/{seriesId}/purge")
+    ResponseEntity<Response<SeriesPurgeResultView>> purgeSeries(
+            @PathVariable Long seriesId,
+            @Valid @RequestBody PurgeSeriesRequest request
+    ) {
+        Long tenantId = TenantContext.requireTenantId();
+        SeriesPurgeResult result = seriesPurgeService.purge(tenantId, seriesId, request.confirmSlug());
+        return ResponseEntity.ok(Response.ok(new SeriesPurgeResultView(
+                result.seriesId(),
+                result.deletedEpisodeCount(),
+                result.deletedAccessRuleCount(),
+                result.deletedAssetIds(),
+                result.retainedAssetIds()
+        )));
+    }
+
     @PutMapping("/{seriesId}")
     ResponseEntity<Response<SeriesView>> updateSeries(
             @PathVariable Long seriesId,
@@ -176,6 +223,50 @@ public class SeriesController {
                 series.getUpdatedAt(),
                 PublicationActions.forSeries(series.getStatus().phase())
         );
+    }
+
+    public record PurgeSeriesRequest(@NotBlank @Size(max = 64) String confirmSlug) {
+    }
+
+    public record SeriesPurgeAssetView(Long id, String filename) {
+    }
+
+    public record SeriesPurgePreviewView(
+            Long seriesId,
+            String slug,
+            String title,
+            String status,
+            int episodeCount,
+            int accessRuleCount,
+            List<SeriesPurgeAssetView> assetsToDelete,
+            List<SeriesPurgeAssetView> assetsRetained
+    ) {
+    }
+
+    public record SeriesPurgeResultView(
+            Long seriesId,
+            int deletedEpisodeCount,
+            int deletedAccessRuleCount,
+            List<Long> deletedAssetIds,
+            List<Long> retainedAssetIds
+    ) {
+    }
+
+    private static SeriesPurgePreviewView toPreviewView(SeriesPurgePreview preview) {
+        return new SeriesPurgePreviewView(
+                preview.seriesId(),
+                preview.slug(),
+                preview.title(),
+                preview.status(),
+                preview.episodeCount(),
+                preview.accessRuleCount(),
+                preview.assetsToDelete().stream().map(SeriesController::toAssetView).toList(),
+                preview.assetsRetained().stream().map(SeriesController::toAssetView).toList()
+        );
+    }
+
+    private static SeriesPurgeAssetView toAssetView(PurgedAsset asset) {
+        return new SeriesPurgeAssetView(asset.id(), asset.filename());
     }
 
     public record CreateSeriesRequest(

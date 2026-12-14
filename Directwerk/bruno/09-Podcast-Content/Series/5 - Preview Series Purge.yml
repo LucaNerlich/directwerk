@@ -1,0 +1,29 @@
+info:
+  name: 5 - Preview Series Purge
+  type: http
+  seq: 5
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/v1/series/{{podcastSeriesId}}/purge"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("returns expected status", function() {
+          expect(res.getStatus() === 200 || res.getStatus() === 404).to.equal(true);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  Preview counts for a destructive series purge: episodes, series-scoped access
+  rules, media that would be wiped, and media kept because other content still
+  references it. 404 SERIES_NOT_FOUND for unknown or cross-tenant ids.

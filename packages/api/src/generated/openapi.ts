@@ -708,6 +708,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/series/{seriesId}/purge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Preview a series purge
+         * @description Counts episodes, series-scoped access rules, and media that a purge would wipe versus keep because other content still references it.
+         */
+        get: operations["previewPurge"];
+        put?: never;
+        /**
+         * Purge a series
+         * @description Hard-deletes the series, its episodes, series-scoped access rules, and media that become unreferenced. Shared media is kept. Requires confirmSlug to match the series slug. Soft unpublish stays available separately.
+         */
+        post: operations["purgeSeries"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/public/newsletter/unsubscribe": {
         parameters: {
             query?: never;
@@ -4426,6 +4450,29 @@ export interface components {
             /** Format: int32 */
             defaultRequiredLevelSortOrder?: number;
         };
+        PurgeSeriesRequest: {
+            confirmSlug: string;
+        };
+        ResponseSeriesPurgeResultView: {
+            /** Format: int32 */
+            statusCode?: number;
+            statusMessage?: string;
+            data?: components["schemas"]["SeriesPurgeResultView"];
+            errors?: components["schemas"]["ErrorDetail"][];
+            metadata?: {
+                [key: string]: unknown;
+            };
+        };
+        SeriesPurgeResultView: {
+            /** Format: int64 */
+            seriesId?: number;
+            /** Format: int32 */
+            deletedEpisodeCount?: number;
+            /** Format: int32 */
+            deletedAccessRuleCount?: number;
+            deletedAssetIds?: number[];
+            retainedAssetIds?: number[];
+        };
         TokenRequest: {
             token: string;
         };
@@ -5552,6 +5599,34 @@ export interface components {
             metadata?: {
                 [key: string]: unknown;
             };
+        };
+        ResponseSeriesPurgePreviewView: {
+            /** Format: int32 */
+            statusCode?: number;
+            statusMessage?: string;
+            data?: components["schemas"]["SeriesPurgePreviewView"];
+            errors?: components["schemas"]["ErrorDetail"][];
+            metadata?: {
+                [key: string]: unknown;
+            };
+        };
+        SeriesPurgeAssetView: {
+            /** Format: int64 */
+            id?: number;
+            filename?: string;
+        };
+        SeriesPurgePreviewView: {
+            /** Format: int64 */
+            seriesId?: number;
+            slug?: string;
+            title?: string;
+            status?: string;
+            /** Format: int32 */
+            episodeCount?: number;
+            /** Format: int32 */
+            accessRuleCount?: number;
+            assetsToDelete?: components["schemas"]["SeriesPurgeAssetView"][];
+            assetsRetained?: components["schemas"]["SeriesPurgeAssetView"][];
         };
         ResponseRoleProbeResponse: {
             /** Format: int32 */
@@ -8040,6 +8115,72 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ResponseSeriesView"];
+                };
+            };
+        };
+    };
+    previewPurge: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                seriesId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResponseSeriesPurgePreviewView"];
+                };
+            };
+        };
+    };
+    purgeSeries: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                seriesId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PurgeSeriesRequest"];
+            };
+        };
+        responses: {
+            /** @description Series purged */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResponseSeriesPurgeResultView"];
+                };
+            };
+            /** @description confirmSlug missing or does not match (SERIES_PURGE_CONFIRM_MISMATCH) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResponseSeriesPurgeResultView"];
+                };
+            };
+            /** @description Unknown id, or id belongs to another tenant (SERIES_NOT_FOUND) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResponseSeriesPurgeResultView"];
                 };
             };
         };

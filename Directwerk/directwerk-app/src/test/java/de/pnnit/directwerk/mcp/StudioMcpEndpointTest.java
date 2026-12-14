@@ -67,6 +67,8 @@ class StudioMcpEndpointTest {
                 "list_articles",
                 "create_episode",
                 "list_series",
+                "preview_series_purge",
+                "purge_series",
                 "list_categories",
                 "list_formats",
                 "list_media",

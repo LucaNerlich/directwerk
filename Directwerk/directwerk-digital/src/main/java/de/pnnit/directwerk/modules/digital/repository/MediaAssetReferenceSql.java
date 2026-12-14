@@ -70,6 +70,42 @@ final class MediaAssetReferenceSql {
             ORDER BY kind, entity_id
             """;
 
+    /**
+     * Working-draft JSON is not a foreign key, so the attachment predicate above does not see it.
+     * Series purge must still keep an asset another episode or article draft names.
+     * {@code ->>} matches both numeric and string ids.
+     */
+    static final String HAS_WORKING_DRAFT_REFERENCE_OUTSIDE_SERIES = """
+            SELECT EXISTS (
+                SELECT 1 FROM episodes e
+                WHERE e.tenant_id = :tenantId
+                  AND e.series_id <> :seriesId
+                  AND (
+                        e.working_draft ->> 'audioAssetId' = CAST(:assetId AS VARCHAR)
+                        OR e.working_draft ->> 'coverAssetId' = CAST(:assetId AS VARCHAR)
+                      )
+                UNION ALL
+                SELECT 1 FROM articles a
+                WHERE a.tenant_id = :tenantId
+                  AND a.working_draft ->> 'heroAssetId' = CAST(:assetId AS VARCHAR)
+            )
+            """;
+
+    static final String HAS_WORKING_DRAFT_REFERENCE = """
+            SELECT EXISTS (
+                SELECT 1 FROM episodes e
+                WHERE e.tenant_id = :tenantId
+                  AND (
+                        e.working_draft ->> 'audioAssetId' = CAST(:assetId AS VARCHAR)
+                        OR e.working_draft ->> 'coverAssetId' = CAST(:assetId AS VARCHAR)
+                      )
+                UNION ALL
+                SELECT 1 FROM articles a
+                WHERE a.tenant_id = :tenantId
+                  AND a.working_draft ->> 'heroAssetId' = CAST(:assetId AS VARCHAR)
+            )
+            """;
+
     private static final String TYPE_STATUS_FOLDER_ROOT = """
             SELECT m.id FROM media_assets m
             WHERE m.tenant_id = :tenantId

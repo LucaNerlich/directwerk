@@ -286,6 +286,30 @@ export interface SeriesDetail {
     availableActions: PublicationAction[]
 }
 
+export interface SeriesPurgeAsset {
+    id: number
+    filename: string | null
+}
+
+export interface SeriesPurgePreview {
+    seriesId: number
+    slug: string
+    title: string
+    status: string
+    episodeCount: number
+    accessRuleCount: number
+    assetsToDelete: SeriesPurgeAsset[]
+    assetsRetained: SeriesPurgeAsset[]
+}
+
+export interface SeriesPurgeResult {
+    seriesId: number
+    deletedEpisodeCount: number
+    deletedAccessRuleCount: number
+    deletedAssetIds: number[]
+    retainedAssetIds: number[]
+}
+
 export interface CreateArticleInput {
     slug: string
     title: string

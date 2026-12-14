@@ -21,6 +21,7 @@ import {useCallback, useEffect, useLayoutEffect, useRef, useState} from 'react'
 
 import MediaLibraryPicker from '@/components/media/MediaLibraryPicker'
 import UploadProgress from '@/components/media/UploadProgress'
+import SeriesPurgeDangerZone from '@/components/podcast/SeriesPurgeDangerZone'
 import PublicationStatusBadge from '@/components/publication/PublicationStatusBadge'
 import PublishedLinksPanel from '@/components/publication/PublishedLinksPanel'
 import {getMediaPreviewUrl} from '@/lib/api/mediaApi'
@@ -535,6 +536,14 @@ export default function SeriesEditor({seriesId}: SeriesEditorProps): React.JSX.E
                     </div>
                 </section>
             </form>
+            {!isNew && effectiveId !== undefined ? (
+                <SeriesPurgeDangerZone
+                    onPurged={() => router.push(localize('/podcast/series'))}
+                    seriesId={effectiveId}
+                    slug={values.slug}
+                    title={values.title}
+                />
+            ) : null}
         </PageStack>
     )
 }

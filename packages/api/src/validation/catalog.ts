@@ -52,6 +52,8 @@ import type {
     RbacOperation,
     RbacRestrictionScope,
     SeriesDetail,
+    SeriesPurgePreview,
+    SeriesPurgeResult,
     SeriesStatus,
     SeriesSummary,
     SiteConfig,
@@ -848,6 +850,86 @@ export function parseSeriesEnvelope(
     value: unknown,
 ): ApiEnvelope<SeriesDetail> | null {
     return parseEnvelope(value, parseSeriesDetail)
+}
+
+function parseSeriesPurgeAsset(value: unknown): SeriesPurgePreview['assetsToDelete'][number] | null {
+    if (!isRecord(value) || !isPositiveSafeInteger(value.id) || !isNullableString(value.filename, 512)) {
+        return null
+    }
+    return {id: value.id, filename: value.filename}
+}
+
+function parseSeriesPurgePreview(value: unknown): SeriesPurgePreview | null {
+    if (
+        !isRecord(value) ||
+        !isPositiveSafeInteger(value.seriesId) ||
+        !isBoundedString(value.slug, 64) ||
+        !isBoundedString(value.title, 255) ||
+        !isBoundedString(value.status, 16) ||
+        !isNonNegativeSafeInteger(value.episodeCount) ||
+        !isNonNegativeSafeInteger(value.accessRuleCount) ||
+        !Array.isArray(value.assetsToDelete) ||
+        !Array.isArray(value.assetsRetained)
+    ) {
+        return null
+    }
+    const assetsToDelete = value.assetsToDelete.map(parseSeriesPurgeAsset)
+    const assetsRetained = value.assetsRetained.map(parseSeriesPurgeAsset)
+    if (assetsToDelete.some((asset) => asset === null) || assetsRetained.some((asset) => asset === null)) {
+        return null
+    }
+    return {
+        seriesId: value.seriesId,
+        slug: value.slug,
+        title: value.title,
+        status: value.status,
+        episodeCount: value.episodeCount,
+        accessRuleCount: value.accessRuleCount,
+        assetsToDelete: assetsToDelete as SeriesPurgePreview['assetsToDelete'],
+        assetsRetained: assetsRetained as SeriesPurgePreview['assetsRetained'],
+    }
+}
+
+function parseIdList(value: unknown): number[] | null {
+    if (!Array.isArray(value) || !value.every((id) => isPositiveSafeInteger(id))) {
+        return null
+    }
+    return [...value]
+}
+
+function parseSeriesPurgeResult(value: unknown): SeriesPurgeResult | null {
+    if (
+        !isRecord(value) ||
+        !isPositiveSafeInteger(value.seriesId) ||
+        !isNonNegativeSafeInteger(value.deletedEpisodeCount) ||
+        !isNonNegativeSafeInteger(value.deletedAccessRuleCount)
+    ) {
+        return null
+    }
+    const deletedAssetIds = parseIdList(value.deletedAssetIds)
+    const retainedAssetIds = parseIdList(value.retainedAssetIds)
+    if (deletedAssetIds === null || retainedAssetIds === null) {
+        return null
+    }
+    return {
+        seriesId: value.seriesId,
+        deletedEpisodeCount: value.deletedEpisodeCount,
+        deletedAccessRuleCount: value.deletedAccessRuleCount,
+        deletedAssetIds,
+        retainedAssetIds,
+    }
+}
+
+export function parseSeriesPurgePreviewEnvelope(
+    value: unknown,
+): ApiEnvelope<SeriesPurgePreview> | null {
+    return parseEnvelope(value, parseSeriesPurgePreview)
+}
+
+export function parseSeriesPurgeResultEnvelope(
+    value: unknown,
+): ApiEnvelope<SeriesPurgeResult> | null {
+    return parseEnvelope(value, parseSeriesPurgeResult)
 }
 
 // ---------------------------------------------------------------------------

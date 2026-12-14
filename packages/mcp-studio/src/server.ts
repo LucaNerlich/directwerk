@@ -637,6 +637,27 @@ export function createMcpServer(
         }
     })
 
+    server.tool('preview_series_purge', 'Preview hard-deleting a series and the media a purge would wipe', {
+        seriesId: idSchema,
+    }, async ({seriesId}) => {
+        try {
+            return toolResult(await api('GET', `api/v1/series/${seriesId}/purge`))
+        } catch (error) {
+            return toolError(error)
+        }
+    })
+
+    server.tool('purge_series', 'Hard-delete a series, its episodes, and unreferenced media. confirmSlug must match the series slug.', {
+        seriesId: idSchema,
+        confirmSlug: slugSchema,
+    }, async ({seriesId, confirmSlug}) => {
+        try {
+            return toolResult(await api('POST', `api/v1/series/${seriesId}/purge`, {confirmSlug}))
+        } catch (error) {
+            return toolError(error)
+        }
+    })
+
     server.tool('update_series', 'Update a podcast series', {
         seriesId: idSchema,
         slug: slugSchema.optional(),

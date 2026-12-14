@@ -158,6 +158,7 @@ public interface EpisodeRepository extends JpaRepository<Episode, Long> {
     Optional<Episode> findBySeriesIdAndSlugAndTenantId(Long seriesId, String slug, Long tenantId);
 
     /** Used when a series is published or withdrawn to refresh the search index. */
+    @EntityGraph(attributePaths = {"audioAsset", "coverAsset", "tenant"})
     List<Episode> findByTenantIdAndSeriesId(Long tenantId, Long seriesId);
 
     @EntityGraph(attributePaths = {

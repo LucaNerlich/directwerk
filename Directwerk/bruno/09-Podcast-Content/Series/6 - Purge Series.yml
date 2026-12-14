@@ -1,0 +1,39 @@
+info:
+  name: 6 - Purge Series
+  type: http
+  seq: 6
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/v1/series/{{podcastSeriesId}}/purge"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "confirmSlug": "{{podcastSeriesSlug}}"
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("returns expected status", function() {
+          expect([200, 400, 404].includes(res.getStatus())).to.equal(true);
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  Hard-deletes the series, its episodes, PODCAST_SERIES access rules, and media
+  that become unreferenced (S3 delete jobs). Shared media is kept.
+  confirmSlug must match the series slug (400 SERIES_PURGE_CONFIRM_MISMATCH).
+  Destructive — run last. Unpublish remains the reversible path.
