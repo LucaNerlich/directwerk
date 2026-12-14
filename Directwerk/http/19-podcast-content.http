@@ -249,6 +249,25 @@ Accept: application/json
 
 ###
 
+### @name previewPodcastSeriesPurge
+GET {{baseUrl}}/api/v1/series/{{podcastSeriesId}}/purge
+Host: {{tenantAHost}}
+Authorization: Bearer {{tenantAAccessToken}}
+Accept: application/json
+
+> {%
+    client.test("Preview podcast series purge", function() {
+        client.assert(response.status === 200 || response.status === 404, "Expected 200 or 404");
+        if (response.status === 200) {
+            client.assert(typeof response.body.data.episodeCount === "number", "Expected episodeCount");
+            client.assert(Array.isArray(response.body.data.assetsToDelete), "Expected assetsToDelete");
+            client.assert(Array.isArray(response.body.data.assetsRetained), "Expected assetsRetained");
+        }
+    });
+%}
+
+###
+
 ### @name createPodcastEpisodeDraft
 < {%
   client.global.set("podcastEpisodeSlug", "episode-" + Date.now().toString(36));
@@ -847,3 +866,32 @@ Accept: application/json
         }
     });
 %}
+
+###
+
+### @name purgePodcastSeries
+# Destructive: hard-deletes the series, its episodes, series-scoped access rules,
+# and media that become unreferenced. confirmSlug must match the series slug.
+# Run last — later series/episode calls will 404.
+POST {{baseUrl}}/api/v1/series/{{podcastSeriesId}}/purge
+Host: {{tenantAHost}}
+Authorization: Bearer {{tenantAAccessToken}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "confirmSlug": "{{podcastSeriesSlug}}"
+}
+
+> {%
+    client.test("Purge podcast series", function() {
+        client.assert(
+            response.status === 200 || response.status === 400 || response.status === 404,
+            "Expected purge response"
+        );
+        if (response.status === 200) {
+            client.assert(typeof response.body.data.deletedEpisodeCount === "number", "Expected deletedEpisodeCount");
+        }
+    });
+%}
+

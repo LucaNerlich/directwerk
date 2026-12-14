@@ -6,6 +6,8 @@ import {
     parseEpisodeListEnvelope,
     parseSeriesEnvelope,
     parseSeriesListEnvelope,
+    parseSeriesPurgePreviewEnvelope,
+    parseSeriesPurgeResultEnvelope,
 } from '@directwerk/api/validation/catalog'
 
 import type {
@@ -15,6 +17,8 @@ import type {
     CreateSeriesInput,
     EpisodeDetail,
     SeriesDetail,
+    SeriesPurgePreview,
+    SeriesPurgeResult,
     SeriesSummary,
     UpdateEpisodeInput,
     UpdateSeriesInput,
@@ -174,6 +178,26 @@ export async function createSeries(
         jsonInit('POST', input),
         parseSeriesEnvelope,
         'Der Server hat eine ungültige Sendung gesendet.',
+    )
+}
+
+export async function previewSeriesPurge(seriesId: number): Promise<SeriesPurgePreview> {
+    return studioGet(
+        `/api/proxy/series/${seriesId}/purge`,
+        parseSeriesPurgePreviewEnvelope,
+        'Der Server hat eine ungültige Löschvorschau gesendet.',
+    )
+}
+
+export async function purgeSeries(
+    seriesId: number,
+    confirmSlug: string,
+): Promise<SeriesPurgeResult> {
+    return studioMutate(
+        `/api/proxy/series/${seriesId}/purge`,
+        jsonInit('POST', {confirmSlug}),
+        parseSeriesPurgeResultEnvelope,
+        'Die Sendung konnte nicht endgültig gelöscht werden.',
     )
 }
 

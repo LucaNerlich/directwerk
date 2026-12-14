@@ -209,6 +209,8 @@ DRAFT ⇄ SCHEDULED → PUBLISHED → ARCHIVED
        DRAFT         DRAFT
 ```
 
+A series can be unpublished back to draft. `POST /api/v1/series/{id}/purge` is the separate hard delete: episodes, series-scoped access rules, and media that nothing else references (S3 via the media lifecycle). Shared media is kept. `confirmSlug` must match the series slug. Categories are shared tags; their DELETE still only deactivates.
+
 On publish:
 
 1. Validate slug, title, show notes, READY audio (same tenant), format rules  

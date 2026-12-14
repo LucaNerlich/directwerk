@@ -272,6 +272,16 @@ public class StudioMcpTools {
             Map<String, Object> a = args(req);
             return api.put(ctx, "/api/v1/series/" + longArg(a, "seriesId"), withoutKeys(a, "seriesId"));
         }));
+        tools.add(tool("preview_series_purge", "Preview hard-deleting a series and the media a purge would wipe", """
+                {"type":"object","properties":{"seriesId":{"type":"integer","minimum":1}},"required":["seriesId"],"additionalProperties":false}
+                """, (ctx, req) -> api.get(ctx, "/api/v1/series/" + longArg(args(req), "seriesId") + "/purge", null)));
+        tools.add(tool("purge_series", "Hard-delete a series, its episodes, and unreferenced media. confirmSlug must match the series slug.", """
+                {"type":"object","properties":{"seriesId":{"type":"integer","minimum":1},"confirmSlug":{"type":"string","minLength":1,"maxLength":64}},"required":["seriesId","confirmSlug"],"additionalProperties":false}
+                """, (ctx, req) -> {
+            Map<String, Object> a = args(req);
+            return api.post(ctx, "/api/v1/series/" + longArg(a, "seriesId") + "/purge",
+                    Map.of("confirmSlug", a.get("confirmSlug")));
+        }));
 
         // Categories
         tools.add(tool("list_categories", "List tenant categories", """

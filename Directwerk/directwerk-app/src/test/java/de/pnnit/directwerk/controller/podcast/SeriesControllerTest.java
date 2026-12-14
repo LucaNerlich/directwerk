@@ -15,6 +15,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import de.pnnit.directwerk.modules.podcast.service.RssFeedSnapshotService;
 import de.pnnit.directwerk.modules.podcast.entity.PodcastSeries;
 import de.pnnit.directwerk.modules.podcast.entity.SeriesStatus;
+import de.pnnit.directwerk.modules.podcast.service.SeriesPurgeService;
 import de.pnnit.directwerk.modules.podcast.service.SeriesService;
 import de.pnnit.directwerk.multitenancy.TenantContext;
 import java.time.Instant;
@@ -42,6 +43,9 @@ class SeriesControllerTest {
 
     @MockitoBean
     private SeriesService seriesService;
+
+    @MockitoBean
+    private SeriesPurgeService seriesPurgeService;
 
     @MockitoBean
     private ModuleGateService moduleGateService;
@@ -300,6 +304,59 @@ class SeriesControllerTest {
                                 """))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.errors[0].code").value("SERIES_SLUG_EXISTS"));
+    }
+
+    @Test
+    @WithMockUser(roles = "EDITOR")
+    void previewPurgeReturnsCounts() throws Exception {
+        when(seriesPurgeService.preview(10L, 9L)).thenReturn(new SeriesPurgeService.SeriesPurgePreview(
+                9L,
+                "main-show",
+                "Main Show",
+                "PUBLISHED",
+                3,
+                1,
+                List.of(new SeriesPurgeService.PurgedAsset(21L, "episode.mp3")),
+                List.of(new SeriesPurgeService.PurgedAsset(20L, "shared.jpg")),
+                List.of(21L, 20L)
+        ));
+
+        mockMvc.perform(get("/api/v1/series/{seriesId}/purge", 9L))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.episodeCount").value(3))
+                .andExpect(jsonPath("$.data.assetsToDelete[0].id").value(21))
+                .andExpect(jsonPath("$.data.assetsRetained[0].id").value(20))
+                .andExpect(jsonPath("$.data.candidateAssetIds").doesNotExist());
+    }
+
+    @Test
+    @WithMockUser(roles = "EDITOR")
+    void purgeSeriesReturnsDeletedCounts() throws Exception {
+        when(seriesPurgeService.purge(10L, 9L, "main-show")).thenReturn(new SeriesPurgeService.SeriesPurgeResult(
+                9L, 3, 1, List.of(21L), List.of(20L)
+        ));
+
+        mockMvc.perform(post("/api/v1/series/{seriesId}/purge", 9L)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"confirmSlug":"main-show"}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.deletedEpisodeCount").value(3))
+                .andExpect(jsonPath("$.data.deletedAssetIds[0]").value(21));
+
+        verify(seriesPurgeService).purge(10L, 9L, "main-show");
+    }
+
+    @Test
+    @WithMockUser(roles = "SUBSCRIBER")
+    void purgeSeriesRejectsSubscriberRole() throws Exception {
+        mockMvc.perform(post("/api/v1/series/{seriesId}/purge", 9L)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"confirmSlug":"main-show"}
+                                """))
+                .andExpect(status().isForbidden());
     }
 
     @Test

@@ -8,7 +8,7 @@ const {directwerkFetch, longRunningDirectwerkFetch} = vi.hoisted(() => ({
 }))
 vi.mock('@/lib/server/api', () => ({directwerkFetch, longRunningDirectwerkFetch}))
 
-import {GET} from './route'
+import {GET, POST} from './route'
 
 function request(): Request {
     return new Request('http://localhost/api/proxy/x', {
@@ -21,6 +21,21 @@ function request(): Request {
 
 async function call(path: string[]): Promise<void> {
     await GET(request(), {params: Promise.resolve({path})})
+}
+
+async function post(path: string[]): Promise<void> {
+    await POST(
+        new Request('http://localhost/api/proxy/x', {
+            method: 'POST',
+            headers: {
+                authorization: 'Bearer token',
+                'content-type': 'application/json',
+                'x-tenant-host': 'acme.example.test',
+            },
+            body: JSON.stringify({confirmSlug: 'show'}),
+        }),
+        {params: Promise.resolve({path})},
+    )
 }
 
 describe('studio proxy client selection', () => {
@@ -39,10 +54,18 @@ describe('studio proxy client selection', () => {
         expect(directwerkFetch).not.toHaveBeenCalled()
     })
 
+    it('uses the long-running client for series purge', async () => {
+        await post(['series', '4', 'purge'])
+
+        expect(longRunningDirectwerkFetch).toHaveBeenCalledTimes(1)
+        expect(directwerkFetch).not.toHaveBeenCalled()
+    })
+
     it('keeps the default deadline for ordinary tenant paths', async () => {
         await call(['episodes'])
+        await call(['series', '4', 'purge'])
 
-        expect(directwerkFetch).toHaveBeenCalledTimes(1)
+        expect(directwerkFetch).toHaveBeenCalledTimes(2)
         expect(longRunningDirectwerkFetch).not.toHaveBeenCalled()
     })
 })

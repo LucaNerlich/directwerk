@@ -47,6 +47,21 @@ public interface MediaAssetRepository extends JpaRepository<MediaAsset, Long> {
     List<Object[]> findAttachedReferences(@Param("id") Long id);
 
     /**
+     * True when another series' episode draft, or any article draft, still names this asset.
+     * Live foreign keys are covered by {@link #hasAttachedReferences}.
+     */
+    @Query(value = MediaAssetReferenceSql.HAS_WORKING_DRAFT_REFERENCE_OUTSIDE_SERIES, nativeQuery = true)
+    boolean hasWorkingDraftReferenceOutsideSeries(
+            @Param("tenantId") Long tenantId,
+            @Param("seriesId") Long seriesId,
+            @Param("assetId") Long assetId
+    );
+
+    /** True when any remaining episode or article draft names this asset. */
+    @Query(value = MediaAssetReferenceSql.HAS_WORKING_DRAFT_REFERENCE, nativeQuery = true)
+    boolean hasWorkingDraftReference(@Param("tenantId") Long tenantId, @Param("assetId") Long assetId);
+
+    /**
      * Ids of assets with no content attachments (mirrors {@link #hasAttachedReferences}).
      * Pass enum names as strings; {@code null} means no type/status filter.
      */
@@ -184,6 +199,9 @@ public interface MediaAssetRepository extends JpaRepository<MediaAsset, Long> {
               and m.status = de.pnnit.directwerk.modules.digital.entity.AssetStatus.PENDING
             """)
     int archivePendingByS3Key(@Param("tenantId") Long tenantId, @Param("s3Key") String s3Key);
+
+    @Query("select m.id from MediaAsset m where m.episodeId in :episodeIds")
+    List<Long> findIdsByEpisodeIdIn(@Param("episodeIds") Collection<Long> episodeIds);
 
     /** Clears stale episode back-references when an episode's audio/cover is replaced (#1029). */
     @Modifying(clearAutomatically = true, flushAutomatically = true)

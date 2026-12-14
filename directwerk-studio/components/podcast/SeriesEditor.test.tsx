@@ -32,6 +32,8 @@ vi.mock('@/lib/api/podcastApi', () => ({
     }),
     createSeries: vi.fn(),
     updateSeries: vi.fn(),
+    previewSeriesPurge: vi.fn(),
+    purgeSeries: vi.fn(),
 }))
 vi.mock('@/lib/api/subscriptionApi', () => ({
     listPublicLevels: vi.fn().mockResolvedValue([

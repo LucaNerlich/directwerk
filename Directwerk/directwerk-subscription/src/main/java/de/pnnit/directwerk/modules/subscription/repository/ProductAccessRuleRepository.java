@@ -1,6 +1,7 @@
 package de.pnnit.directwerk.modules.subscription.repository;
 
 import de.pnnit.directwerk.modules.subscription.entity.ProductAccessRule;
+import de.pnnit.directwerk.modules.subscription.entity.ProductAccessScopeType;
 import java.util.Collection;
 import java.util.List;
 import org.springframework.data.jpa.repository.EntityGraph;
@@ -37,6 +38,12 @@ public interface ProductAccessRuleRepository extends JpaRepository<ProductAccess
     List<ProductAccessRule> findByTenantIdAndProductIdInOrderByProductIdAscIdAsc(
             @Param("tenantId") Long tenantId,
             @Param("productIds") Collection<Long> productIds
+    );
+
+    List<ProductAccessRule> findByTenantIdAndScopeTypeAndScopeId(
+            Long tenantId,
+            ProductAccessScopeType scopeType,
+            Long scopeId
     );
 
     @Modifying
