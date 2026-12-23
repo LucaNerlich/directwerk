@@ -63,9 +63,7 @@ public record StripeWebhookJobPayload(
                 && (paymentStatus == null || paymentStatus.isBlank())
                 ? "paid"
                 : paymentStatus;
-        boolean effectiveDataObjectDeserialized = legacy && "account.updated".equals(type)
-                ? true
-                : Boolean.TRUE.equals(dataObjectDeserialized);
+        boolean effectiveDataObjectDeserialized = legacy || Boolean.TRUE.equals(dataObjectDeserialized);
         return new StripeOperations.StripeWebhookPayload(
                 eventId,
                 type,

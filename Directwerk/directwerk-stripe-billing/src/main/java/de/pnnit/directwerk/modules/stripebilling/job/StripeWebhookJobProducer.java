@@ -35,6 +35,7 @@ public class StripeWebhookJobProducer {
             stripeWebhookService.applyParsedEvent(event);
             return;
         }
+        stripeWebhookService.rejectUndeserializedHandledEvent(event);
         queueService.getObject().enqueue(
                 StripeWebhookQueueNames.STRIPE_WEBHOOK,
                 objectMapper.valueToTree(StripeWebhookJobPayload.from(event)),

@@ -1,7 +1,9 @@
 package de.pnnit.directwerk.modules.stripebilling.stripe.job;
 
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -81,7 +83,26 @@ class StripeWebhookJobProducerTest {
         verify(stripeWebhookService, never()).applyParsedEvent(any());
     }
 
+    @Test
+    void rejectsUndeserializedHandledEventBeforeEnqueueing() {
+        StripeOperations.StripeWebhookPayload event = event(false);
+        when(directwerkConfig.isQueueEnabled()).thenReturn(true);
+        doThrow(new IllegalStateException("un-deserializable data object"))
+                .when(stripeWebhookService).rejectUndeserializedHandledEvent(event);
+
+        assertThatThrownBy(() -> producer.accept(event))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("un-deserializable data object");
+
+        verify(queueServiceProvider, never()).getObject();
+        verify(stripeWebhookService, never()).applyParsedEvent(any());
+    }
+
     private static StripeOperations.StripeWebhookPayload event() {
+        return event(true);
+    }
+
+    private static StripeOperations.StripeWebhookPayload event(boolean dataObjectDeserialized) {
         return new StripeOperations.StripeWebhookPayload(
                 "evt_1",
                 "checkout.session.completed",
@@ -98,7 +119,7 @@ class StripeWebhookJobProducerTest {
                 "pi_1",
                 false,
                 "paid",
-                true
+                dataObjectDeserialized
         );
     }
 }

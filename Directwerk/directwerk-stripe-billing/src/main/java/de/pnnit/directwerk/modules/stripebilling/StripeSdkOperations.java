@@ -351,7 +351,7 @@ public class StripeSdkOperations implements StripeOperations {
             } catch (EventDataObjectDeserializationException | RuntimeException ex) {
                 log.warn(
                         "Stripe event id={} type={} data object could not be deserialized; "
-                                + "treating the event as no change",
+                                + "returning payload undeserialized",
                         event.getId(), event.getType(), ex);
             }
         }

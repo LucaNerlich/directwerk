@@ -829,6 +829,77 @@ class StripeWebhookServiceTest {
     }
 
     @Test
+    void undeserializedHandledEventFailsAndRollsBackProcessedMarker() {
+        StripeOperations.StripeWebhookPayload payload = new StripeOperations.StripeWebhookPayload(
+                "evt_deleted_bad",
+                "customer.subscription.deleted",
+                "acct_1",
+                "cus_1",
+                "sub_1",
+                null,
+                null,
+                null,
+                false,
+                false,
+                false,
+                Map.of(),
+                null,
+                false,
+                null,
+                false
+        );
+        when(stripeOperations.parseWebhook("{}", "sig")).thenReturn(payload);
+        when(processedWebhookEventRepository.insertIfAbsent(
+                "evt_deleted_bad", "customer.subscription.deleted", "acct_1")).thenReturn(1);
+        when(stripeConnectService.findByStripeAccountId("acct_1")).thenReturn(account(7L, "acct_1"));
+
+        assertThatThrownBy(() -> service.rejectUndeserializedHandledEvent(payload))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("evt_deleted_bad");
+        assertThatThrownBy(() -> service.applyParsedEvent(service.parseAndValidate("{}", "sig")))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("evt_deleted_bad");
+
+        verify(transactionManager).rollback(any());
+        verify(transactionManager, never()).commit(any());
+        verify(stripeSubscriptionSyncService, never()).syncStripeSubscriptionByExternalId(
+                any(), any(), any(), any(), anyBoolean());
+    }
+
+    @Test
+    void undeserializedHandledEventWithoutMappedAccountIsIgnored() {
+        StripeOperations.StripeWebhookPayload payload = new StripeOperations.StripeWebhookPayload(
+                "evt_deleted_unmapped",
+                "customer.subscription.deleted",
+                "acct_unmapped",
+                "cus_1",
+                "sub_1",
+                null,
+                null,
+                null,
+                false,
+                false,
+                false,
+                Map.of(),
+                null,
+                false,
+                null,
+                false
+        );
+        when(stripeOperations.parseWebhook("{}", "sig")).thenReturn(payload);
+        when(processedWebhookEventRepository.insertIfAbsent(
+                "evt_deleted_unmapped", "customer.subscription.deleted", "acct_unmapped")).thenReturn(1);
+
+        service.rejectUndeserializedHandledEvent(payload);
+        service.applyParsedEvent(service.parseAndValidate("{}", "sig"));
+
+        verify(transactionManager).commit(any());
+        verify(transactionManager, never()).rollback(any());
+        verify(stripeSubscriptionSyncService, never()).syncStripeSubscriptionByExternalId(
+                any(), any(), any(), any(), anyBoolean());
+    }
+
+    @Test
     void accountUpdatedWithUndeserializedDataObjectIsIgnored() {
         StripeOperations.StripeWebhookPayload payload = new StripeOperations.StripeWebhookPayload(
                 "evt_acct_bad",
