@@ -246,12 +246,13 @@ public class StripeWebhookService {
         // redelivery whose first attempt failed must not re-grant a locally CANCELED subscriber —
         // `customer.subscription.deleted` was already consumed and is idempotency-suppressed, so
         // nothing later would take the access away again.
-        if (status == SubscriptionStatus.ACTIVE
-                && applyReactivationGuard(
-                        tenantId,
-                        event,
-                        shouldSkipReactivation,
-                        "Skipping checkout-completed for canceled local row")) {
+        // #1540: run the guard for every mapped status, not only ACTIVE — a stale unpaid
+        // checkout must not downgrade a settled ACTIVE row the prefetch decided to skip.
+        if (applyReactivationGuard(
+                tenantId,
+                event,
+                shouldSkipReactivation,
+                "Skipping checkout-completed for guarded local row")) {
             return;
         }
         stripeSubscriptionSyncService.upsertStripeSubscription(
@@ -263,7 +264,7 @@ public class StripeWebhookService {
                 status,
                 event.currentPeriodEnd(),
                 event.paymentIntentId(),
-                Boolean.FALSE.equals(shouldSkipReactivation),
+                status == SubscriptionStatus.ACTIVE && Boolean.FALSE.equals(shouldSkipReactivation),
                 event.subscriptionId() == null || event.subscriptionId().isBlank(),
                 true
         );
@@ -516,7 +517,7 @@ public class StripeWebhookService {
      * here so a concurrent {@code customer.subscription.deleted} cannot commit between the check
      * and the upsert (issue #547).</p>
      *
-     * @return {@code true} when the ACTIVE-mapped event must be ignored
+     * @return {@code true} when the event must be ignored
      */
     private boolean applyReactivationGuard(
             Long tenantId,
