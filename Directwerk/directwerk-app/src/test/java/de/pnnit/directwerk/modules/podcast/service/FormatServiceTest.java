@@ -95,6 +95,33 @@ class FormatServiceTest {
     }
 
     @Test
+    void createFormatRejectedWhenScheduledEpisodesHaveNoFormat() {
+        when(formatRepository.existsByTenantIdAndSlug(10L, "bonus")).thenReturn(false);
+        when(episodeRepository.existsByTenantIdAndStatusAndFormatsEmpty(10L, EpisodeStatus.SCHEDULED))
+                .thenReturn(true);
+
+        assertThatThrownBy(() -> formatService.createFormat(10L, "bonus", "Bonus", null, null, null, null))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("scheduled");
+        verify(formatRepository, never()).save(any(Format.class));
+    }
+
+    @Test
+    void reactivatingFormatIsRejectedWhenScheduledEpisodesHaveNoFormat() {
+        Format format = format(1L, false);
+        when(formatRepository.findByIdAndTenantId(1L, 10L)).thenReturn(Optional.of(format));
+        when(episodeRepository.existsByTenantIdAndStatusAndFormatsEmpty(10L, EpisodeStatus.SCHEDULED))
+                .thenReturn(true);
+
+        assertThatThrownBy(() -> formatService.updateFormat(10L, 1L, null, null, null, null, null, true, null))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("scheduled");
+        assertThat(format.isActive()).isFalse();
+        verify(formatRepository, never()).save(any(Format.class));
+        verify(rssFeedRefreshScheduler, never()).requestRefreshAfterCommit(10L);
+    }
+
+    @Test
     void listFormatsCanFilterToActiveOnly() {
         Format active = format(1L, true);
         when(formatRepository.findByTenantIdAndActiveTrueOrderBySortOrderAscIdAsc(10L))

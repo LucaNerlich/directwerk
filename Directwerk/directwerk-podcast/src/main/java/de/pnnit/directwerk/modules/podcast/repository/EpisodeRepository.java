@@ -187,6 +187,9 @@ public interface EpisodeRepository extends JpaRepository<Episode, Long> {
     /** Whether any episode with the given status depends on this format. */
     boolean existsByTenantIdAndFormatsIdAndStatus(Long tenantId, Long formatId, EpisodeStatus status);
 
+    /** Whether any episode with the given status is waiting without a format assigned. */
+    boolean existsByTenantIdAndStatusAndFormatsEmpty(Long tenantId, EpisodeStatus status);
+
     @EntityGraph(attributePaths = {
             "tenant", "series", "series.coverAsset", "series.coverAsset.tenant", "coverAsset", "coverAsset.tenant",
             "audioAsset", "audioAsset.tenant", "formats", "formats.coverAsset", "formats.coverAsset.tenant",

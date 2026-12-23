@@ -85,6 +85,7 @@ public class FormatService {
         if (formatRepository.existsByTenantIdAndSlug(tenantId, slug)) {
             throw new ConflictException(ConflictCodes.FORMAT_SLUG_EXISTS, "Format slug already exists: " + slug);
         }
+        requireNoScheduledEpisodesWithoutFormat(tenantId);
 
         Format format = new Format();
         format.setTenant(tenantRepository.getReferenceById(tenantId));
@@ -143,6 +144,9 @@ public class FormatService {
             format.setSortOrder(FieldConstraints.requireNonNegative(sortOrder, "sortOrder"));
         }
         if (active != null) {
+            if (active && !format.isActive()) {
+                requireNoScheduledEpisodesWithoutFormat(tenantId);
+            }
             format.setActive(active);
         }
         if (coverAssetId != null) {
@@ -162,6 +166,17 @@ public class FormatService {
     @RequiresModule(PodcastModule.KEY)
     public Format deactivateFormat(Long tenantId, Long formatId) {
         return updateFormat(tenantId, formatId, null, null, null, null, null, false, null);
+    }
+
+    /**
+     * Activating a format makes a format mandatory at publish time, so a scheduled episode with
+     * no format would fail due-time validation and be retried forever (#1563).
+     */
+    private void requireNoScheduledEpisodesWithoutFormat(Long tenantId) {
+        if (episodeRepository.existsByTenantIdAndStatusAndFormatsEmpty(tenantId, EpisodeStatus.SCHEDULED)) {
+            throw new IllegalArgumentException(
+                    "Cannot activate a format while scheduled episodes have no format assigned");
+        }
     }
 
     private static String normalizeName(String name) {
