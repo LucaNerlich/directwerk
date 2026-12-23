@@ -8,6 +8,7 @@ import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.hamcrest.Matchers.nullValue;
@@ -154,6 +155,18 @@ class ArticleControllerTest {
                 .andExpect(jsonPath("$.errors[0].code").value("VALIDATION_ERROR"));
 
         verifyNoInteractions(articlePublicationWorkflowService, articleService);
+    }
+
+    @Test
+    @WithMockUser(roles = "EDITOR")
+    void replaceNewsletterListsRejectsNullEntry() throws Exception {
+        mockMvc.perform(put("/api/v1/articles/{articleId}/newsletter-lists", 7L)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"newsletterListIds\":[null]}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors[0].code").value("VALIDATION_ERROR"));
+
+        verifyNoInteractions(articleService);
     }
 
     @Test

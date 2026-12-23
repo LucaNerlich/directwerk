@@ -18,6 +18,7 @@ import de.pnnit.directwerk.security.SecurityUtils;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.time.Instant;
 import java.util.Comparator;
@@ -245,12 +246,12 @@ public class MeFeedController {
 
     public record CreateCustomFeedRequest(
             String title,
-            @Size(max = BulkIdsRequest.MAX_IDS) List<@Min(1) Long> formatIds) {
+            @Size(max = BulkIdsRequest.MAX_IDS) List<@NotNull @Min(1) Long> formatIds) {
     }
 
     public record UpdateCustomFeedRequest(
             String title,
-            @Size(max = BulkIdsRequest.MAX_IDS) List<@Min(1) Long> formatIds) {
+            @Size(max = BulkIdsRequest.MAX_IDS) List<@NotNull @Min(1) Long> formatIds) {
     }
 
     public record FeedPreviewView(int episodeCount, List<String> sampleTitles) {

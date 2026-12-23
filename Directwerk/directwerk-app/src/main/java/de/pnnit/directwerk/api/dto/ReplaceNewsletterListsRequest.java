@@ -7,6 +7,6 @@ import java.util.Set;
 
 /** Issue #318: bounded like {@link BulkIdsRequest}. */
 public record ReplaceNewsletterListsRequest(
-        @NotNull @Size(max = BulkIdsRequest.MAX_IDS) Set<@Min(1) Long> newsletterListIds
+        @NotNull @Size(max = BulkIdsRequest.MAX_IDS) Set<@NotNull @Min(1) Long> newsletterListIds
 ) {
 }
