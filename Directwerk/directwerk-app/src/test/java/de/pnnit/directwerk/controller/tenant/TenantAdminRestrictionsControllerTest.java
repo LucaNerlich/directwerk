@@ -5,6 +5,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -98,6 +99,19 @@ class TenantAdminRestrictionsControllerTest {
                                   {"entityType": "EPISODE", "operation": "FLY", "scope": "DENY"}
                                 ]}"""))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @WithMockUser(roles = "TENANT_ADMIN")
+    void replaceRestrictionsRejectsNullEntry() throws Exception {
+        mockMvc.perform(put("/api/v1/tenant/users/5/restrictions")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"restrictions": [null]}"""))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors[0].code").value("VALIDATION_ERROR"));
+
+        verifyNoInteractions(membershipPermissionService);
     }
 
     @Test

@@ -215,7 +215,7 @@ public class TenantSubscriptionProductController {
     public record ReplaceRulesRequest(
             @jakarta.validation.constraints.NotNull
             @jakarta.validation.constraints.Size(max = de.pnnit.directwerk.api.dto.BulkIdsRequest.MAX_IDS)
-            List<@Valid ProductAccessRuleRequest> rules
+            List<@NotNull @Valid ProductAccessRuleRequest> rules
     ) {
     }
 

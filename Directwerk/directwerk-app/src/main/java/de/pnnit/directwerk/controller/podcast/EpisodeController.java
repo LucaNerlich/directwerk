@@ -402,8 +402,8 @@ public class EpisodeController {
             @Min(1) Integer durationSeconds,
             AccessPolicy accessPolicy,
             @Min(0) Integer requiredLevelSortOrder,
-            @Size(max = BulkIdsRequest.MAX_IDS) Set<@Min(1) Long> formatIds,
-            @Size(max = BulkIdsRequest.MAX_IDS) Set<@Min(1) Long> categoryIds
+            @Size(max = BulkIdsRequest.MAX_IDS) Set<@NotNull @Min(1) Long> formatIds,
+            @Size(max = BulkIdsRequest.MAX_IDS) Set<@NotNull @Min(1) Long> categoryIds
     ) {
     }
 
@@ -423,7 +423,7 @@ public class EpisodeController {
     ) {
     }
 
-    public record ReplaceFormatsRequest(@NotNull @Size(max = BulkIdsRequest.MAX_IDS) Set<@Min(1) Long> formatIds) {
+    public record ReplaceFormatsRequest(@NotNull @Size(max = BulkIdsRequest.MAX_IDS) Set<@NotNull @Min(1) Long> formatIds) {
     }
 
     public record AttachAudioRequest(@NotNull @Min(1) Long audioAssetId) {

@@ -352,7 +352,7 @@ public class ArticleController {
             @Min(1) Long heroAssetId,
             AccessPolicy accessPolicy,
             @Min(0) Integer requiredLevelSortOrder,
-            @Size(max = BulkIdsRequest.MAX_IDS) Set<@Min(1) Long> categoryIds
+            @Size(max = BulkIdsRequest.MAX_IDS) Set<@NotNull @Min(1) Long> categoryIds
     ) {
     }
 
