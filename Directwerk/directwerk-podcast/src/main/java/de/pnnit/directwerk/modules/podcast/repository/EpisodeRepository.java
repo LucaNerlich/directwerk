@@ -190,6 +190,32 @@ public interface EpisodeRepository extends JpaRepository<Episode, Long> {
     /** Whether any episode with the given status is waiting without a format assigned. */
     boolean existsByTenantIdAndStatusAndFormatsEmpty(Long tenantId, EpisodeStatus status);
 
+    /**
+     * Parent series id read before taking the row locks that serialize scheduling with series
+     * withdrawal (#1563).
+     */
+    @Query("""
+            select e.series.id from Episode e
+            where e.id = :episodeId and e.tenant.id = :tenantId
+            """)
+    Optional<Long> findSeriesIdByIdAndTenantId(
+            @Param("episodeId") Long episodeId,
+            @Param("tenantId") Long tenantId
+    );
+
+    /**
+     * Assigned format ids read before taking the row locks that serialize scheduling with format
+     * deactivation (#1563).
+     */
+    @Query("""
+            select f.id from Episode e join e.formats f
+            where e.id = :episodeId and e.tenant.id = :tenantId
+            """)
+    List<Long> findFormatIdsByIdAndTenantId(
+            @Param("episodeId") Long episodeId,
+            @Param("tenantId") Long tenantId
+    );
+
     @EntityGraph(attributePaths = {
             "tenant", "series", "series.coverAsset", "series.coverAsset.tenant", "coverAsset", "coverAsset.tenant",
             "audioAsset", "audioAsset.tenant", "formats", "formats.coverAsset", "formats.coverAsset.tenant",

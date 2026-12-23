@@ -120,7 +120,8 @@ public class SeriesService {
             Integer defaultRequiredLevelSortOrder,
             SeriesStatus status
     ) {
-        PodcastSeries series = requireSeries(tenantId, seriesId);
+        PodcastSeries series = podcastSeriesRepository.findByIdAndTenantIdForUpdate(seriesId, tenantId)
+                .orElseThrow(() -> new SeriesNotFoundException(seriesId));
         permissionService.requireSeriesAccess(ContentOperation.UPDATE, series.getCreatedBy());
         if (rawSlug != null) {
             String slug = SlugNormalizer.normalize(rawSlug);

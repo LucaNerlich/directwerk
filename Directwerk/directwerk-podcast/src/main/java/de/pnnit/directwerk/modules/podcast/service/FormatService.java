@@ -112,7 +112,8 @@ public class FormatService {
             Boolean active,
             Long coverAssetId
     ) {
-        Format format = requireFormat(tenantId, formatId);
+        Format format = formatRepository.findByIdAndTenantIdForUpdate(formatId, tenantId)
+                .orElseThrow(() -> new FormatNotFoundException(formatId));
         Integer previousRequiredLevel = format.getRequiredLevelSortOrder();
         boolean previousActive = format.isActive();
         MediaAsset previousCover = format.getCoverAsset();

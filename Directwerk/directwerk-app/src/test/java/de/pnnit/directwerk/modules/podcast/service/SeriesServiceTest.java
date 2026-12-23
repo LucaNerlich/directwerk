@@ -125,7 +125,7 @@ class SeriesServiceTest {
     void updateDeniedForStrangerWithOwnOnlyRestriction() {
         PodcastSeries series = series();
         series.setCreatedBy(99L);
-        when(podcastSeriesRepository.findByIdAndTenantId(SERIES_ID, TENANT_ID))
+        when(podcastSeriesRepository.findByIdAndTenantIdForUpdate(SERIES_ID, TENANT_ID))
                 .thenReturn(Optional.of(series));
         when(overrideRepository.findByTenantIdAndUserId(TENANT_ID, 5L)).thenReturn(List.of(
                 override(ContentEntityType.SERIES, ContentOperation.UPDATE, RestrictionScope.OTHERS_ONLY)));
@@ -143,7 +143,7 @@ class SeriesServiceTest {
     void withdrawSeriesIsRejectedWhileScheduledEpisodesExist() {
         PodcastSeries series = series();
         series.setStatus(SeriesStatus.PUBLISHED);
-        when(podcastSeriesRepository.findByIdAndTenantId(SERIES_ID, TENANT_ID))
+        when(podcastSeriesRepository.findByIdAndTenantIdForUpdate(SERIES_ID, TENANT_ID))
                 .thenReturn(Optional.of(series));
         when(episodeRepository.existsByTenantIdAndSeriesIdAndStatus(
                 TENANT_ID, SERIES_ID, EpisodeStatus.SCHEDULED)).thenReturn(true);

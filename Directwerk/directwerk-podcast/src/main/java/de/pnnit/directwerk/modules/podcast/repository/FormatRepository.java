@@ -1,11 +1,15 @@
 package de.pnnit.directwerk.modules.podcast.repository;
 
 import de.pnnit.directwerk.modules.podcast.entity.Format;
+import jakarta.persistence.LockModeType;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 @Repository
@@ -26,6 +30,18 @@ public interface FormatRepository extends JpaRepository<Format, Long> {
      */
     @EntityGraph(attributePaths = {"coverAsset", "coverAsset.tenant"})
     Optional<Format> findByIdAndTenantId(Long id, Long tenantId);
+
+    /**
+     * Re-selects the format with a pessimistic write lock so scheduling and deactivation serialize
+     * on the format row (#1563).
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @EntityGraph(attributePaths = {"coverAsset", "coverAsset.tenant"})
+    @Query("select f from Format f where f.id = :id and f.tenant.id = :tenantId")
+    Optional<Format> findByIdAndTenantIdForUpdate(
+            @Param("id") Long id,
+            @Param("tenantId") Long tenantId
+    );
 
     boolean existsByTenantIdAndSlug(Long tenantId, String slug);
 

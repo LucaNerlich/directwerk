@@ -49,6 +49,8 @@ import de.pnnit.directwerk.modules.podcast.job.RssFeedRefreshJobProducer;
 import de.pnnit.directwerk.modules.content.InvalidPublicationTransitionException;
 import de.pnnit.directwerk.modules.digital.service.HtmlSanitizer;
 import de.pnnit.directwerk.modules.podcast.repository.EpisodeRepository;
+import de.pnnit.directwerk.modules.podcast.repository.FormatRepository;
+import de.pnnit.directwerk.modules.podcast.repository.PodcastSeriesRepository;
 import de.pnnit.directwerk.modules.search.SearchIndex;
 import java.time.Instant;
 import java.util.Arrays;
@@ -57,6 +59,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -69,6 +72,12 @@ class PublicationWorkflowServiceTest {
 
     @Mock
     private EpisodeRepository episodeRepository;
+
+    @Mock
+    private PodcastSeriesRepository podcastSeriesRepository;
+
+    @Mock
+    private FormatRepository formatRepository;
 
     @Mock
     private EpisodeService episodeService;
@@ -116,6 +125,8 @@ class PublicationWorkflowServiceTest {
         scheduledPublicationExecutor = new ScheduledPublicationExecutor(moduleGateService);
         publicationWorkflowService = new PublicationWorkflowService(
                 episodeRepository,
+                podcastSeriesRepository,
+                formatRepository,
                 episodeService,
                 formatService,
                 episodeMediaApi,
@@ -384,6 +395,30 @@ class PublicationWorkflowServiceTest {
         assertThat(unpublished.getTitle()).isEqualTo("Staged title");
         assertThat(unpublished.getWorkingDraft()).isNull();
         verify(episodeService).applyWorkingDraftForUnpublish(10L, episode);
+    }
+
+    @Test
+    void scheduleLocksSeriesAndFormatsBeforeValidating() {
+        Episode episode = draftEpisode();
+        Instant future = Instant.now().plusSeconds(3600);
+        when(episodeService.requireEpisode(10L, 55L)).thenReturn(episode);
+        when(episodeRepository.findSeriesIdByIdAndTenantId(55L, 10L))
+                .thenReturn(java.util.Optional.of(20L));
+        when(episodeRepository.findFormatIdsByIdAndTenantId(55L, 10L)).thenReturn(List.of(2L, 1L));
+        when(podcastSeriesRepository.findByIdAndTenantIdForUpdate(20L, 10L))
+                .thenReturn(java.util.Optional.of(episode.getSeries()));
+        when(formatRepository.findByIdAndTenantIdForUpdate(anyLong(), eq(10L)))
+                .thenReturn(java.util.Optional.of(activeFormat()));
+
+        Episode scheduled = publicationWorkflowService.schedule(10L, 55L, future);
+
+        assertThat(scheduled.getStatus()).isEqualTo(EpisodeStatus.SCHEDULED);
+        InOrder locks = org.mockito.Mockito.inOrder(episodeRepository, podcastSeriesRepository, formatRepository, episodeService);
+        locks.verify(episodeRepository).findSeriesIdByIdAndTenantId(55L, 10L);
+        locks.verify(podcastSeriesRepository).findByIdAndTenantIdForUpdate(20L, 10L);
+        locks.verify(formatRepository).findByIdAndTenantIdForUpdate(1L, 10L);
+        locks.verify(formatRepository).findByIdAndTenantIdForUpdate(2L, 10L);
+        locks.verify(episodeService).requireEpisode(10L, 55L);
     }
 
     @Test

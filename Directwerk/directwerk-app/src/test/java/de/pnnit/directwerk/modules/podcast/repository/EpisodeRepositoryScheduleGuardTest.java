@@ -29,6 +29,9 @@ class EpisodeRepositoryScheduleGuardTest {
     private PodcastSeriesRepository podcastSeriesRepository;
 
     @Autowired
+    private FormatRepository formatRepository;
+
+    @Autowired
     private TenantRepository tenantRepository;
 
     @Autowired
@@ -60,6 +63,25 @@ class EpisodeRepositoryScheduleGuardTest {
 
         assertThat(episodeRepository.existsByTenantIdAndStatusAndFormatsEmpty(
                 tenant.getId(), EpisodeStatus.SCHEDULED)).isFalse();
+    }
+
+    @Test
+    void resolvesAndLocksScheduleParents() {
+        Tenant tenant = persistTenant("gamma");
+        PodcastSeries series = persistSeries(tenant);
+        Format format = persistFormat(tenant);
+        Episode saved = persistEpisode(tenant, series, "scheduled-formatted", EpisodeStatus.SCHEDULED, format);
+        entityManager.flush();
+        entityManager.clear();
+
+        assertThat(episodeRepository.findSeriesIdByIdAndTenantId(saved.getId(), tenant.getId()))
+                .contains(series.getId());
+        assertThat(episodeRepository.findFormatIdsByIdAndTenantId(saved.getId(), tenant.getId()))
+                .containsExactly(format.getId());
+        assertThat(podcastSeriesRepository.findByIdAndTenantIdForUpdate(series.getId(), tenant.getId()))
+                .isPresent();
+        assertThat(formatRepository.findByIdAndTenantIdForUpdate(format.getId(), tenant.getId()))
+                .isPresent();
     }
 
     private Tenant persistTenant(String slug) {
@@ -94,7 +116,7 @@ class EpisodeRepositoryScheduleGuardTest {
         return entityManager.persist(format);
     }
 
-    private void persistEpisode(Tenant tenant, PodcastSeries series, String slug, EpisodeStatus status, Format format) {
+    private Episode persistEpisode(Tenant tenant, PodcastSeries series, String slug, EpisodeStatus status, Format format) {
         Episode episode = new Episode();
         episode.setTenant(tenant);
         episode.setSeries(series);
@@ -106,6 +128,6 @@ class EpisodeRepositoryScheduleGuardTest {
         }
         episode.setCreatedAt(NOW);
         episode.setUpdatedAt(NOW);
-        episodeRepository.save(episode);
+        return episodeRepository.save(episode);
     }
 }

@@ -109,7 +109,7 @@ class FormatServiceTest {
     @Test
     void reactivatingFormatIsRejectedWhenScheduledEpisodesHaveNoFormat() {
         Format format = format(1L, false);
-        when(formatRepository.findByIdAndTenantId(1L, 10L)).thenReturn(Optional.of(format));
+        when(formatRepository.findByIdAndTenantIdForUpdate(1L, 10L)).thenReturn(Optional.of(format));
         when(episodeRepository.existsByTenantIdAndStatusAndFormatsEmpty(10L, EpisodeStatus.SCHEDULED))
                 .thenReturn(true);
 
@@ -148,7 +148,7 @@ class FormatServiceTest {
     @Test
     void deactivateFormatIsRejectedWhenScheduledEpisodesUseIt() {
         Format format = format(1L, true);
-        when(formatRepository.findByIdAndTenantId(1L, 10L)).thenReturn(Optional.of(format));
+        when(formatRepository.findByIdAndTenantIdForUpdate(1L, 10L)).thenReturn(Optional.of(format));
         when(episodeRepository.existsByTenantIdAndFormatsIdAndStatus(10L, 1L, EpisodeStatus.SCHEDULED))
                 .thenReturn(true);
 
@@ -163,7 +163,7 @@ class FormatServiceTest {
     @Test
     void deactivateFormatMarksInactive() {
         Format format = format(1L, true);
-        when(formatRepository.findByIdAndTenantId(1L, 10L)).thenReturn(Optional.of(format));
+        when(formatRepository.findByIdAndTenantIdForUpdate(1L, 10L)).thenReturn(Optional.of(format));
         when(formatRepository.save(any(Format.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         Format deactivated = formatService.deactivateFormat(10L, 1L);
@@ -176,7 +176,7 @@ class FormatServiceTest {
     void updateFormatRequiredLevelRequestsRssRefresh() {
         Format format = format(1L, true);
         format.setRequiredLevelSortOrder(1);
-        when(formatRepository.findByIdAndTenantId(1L, 10L)).thenReturn(Optional.of(format));
+        when(formatRepository.findByIdAndTenantIdForUpdate(1L, 10L)).thenReturn(Optional.of(format));
         when(formatRepository.save(any(Format.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         formatService.updateFormat(10L, 1L, null, null, null, 3, null, null, null);
@@ -187,7 +187,7 @@ class FormatServiceTest {
     @Test
     void updateFormatNameDoesNotRequestRssRefresh() {
         Format format = format(1L, true);
-        when(formatRepository.findByIdAndTenantId(1L, 10L)).thenReturn(Optional.of(format));
+        when(formatRepository.findByIdAndTenantIdForUpdate(1L, 10L)).thenReturn(Optional.of(format));
         when(formatRepository.save(any(Format.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         formatService.updateFormat(10L, 1L, null, "Renamed", null, null, null, null, null);
