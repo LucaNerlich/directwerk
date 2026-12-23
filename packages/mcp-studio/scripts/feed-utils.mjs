@@ -331,6 +331,33 @@ export async function publishThenVerify(api, episodeId, body, warn = () => {}) {
     }
 }
 
+/**
+ * Schedules an episode and tolerates an API that commits before answering an error.
+ *
+ * <p>Mirrors `publishThenVerify`: a failed schedule may still have committed, so
+ * check the stored status and only delete the fresh draft when it did not.</p>
+ *
+ * @returns 'scheduled' when the call succeeded, 'recovered' when it committed despite the error
+ */
+export async function scheduleThenVerify(api, episodeId, body, warn = () => {}) {
+    try {
+        await api('POST', `/api/v1/episodes/${episodeId}/schedule`, body)
+        return 'scheduled'
+    } catch (error) {
+        const stored = (await api('GET', `/api/v1/episodes/${episodeId}`)).data
+        if (stored.status !== 'SCHEDULED') {
+            try {
+                await api('DELETE', `/api/v1/episodes/${episodeId}`, {})
+            } catch (cleanupError) {
+                warn(`could not remove draft ${episodeId}: ${cleanupError.message}`)
+            }
+            throw error
+        }
+        warn(`schedule answered with an error, episode is SCHEDULED: ${error.message}`)
+        return 'recovered'
+    }
+}
+
 /** ASCII slug used for episode URLs (mirrors the server's rule). */
 export function slugify(text) {
     const ascii = text.normalize('NFKD').replace(/[\u0300-\u036f]/g, '')

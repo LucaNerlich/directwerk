@@ -18,7 +18,7 @@ import {join, resolve} from 'node:path'
 import {realpathSync} from 'node:fs'
 import {pathToFileURL} from 'node:url'
 
-import {allocateSlug, audioVisibility, createApiClient, createEpisode, downloadToFile, fetchFeed, day, draftTitlesOf, mediaFile, parseFeedDate, publishThenVerify, publicAudioEpisodes, storedDay, storedTitle, titleKey} from './feed-utils.mjs'
+import {allocateSlug, audioVisibility, createApiClient, createEpisode, downloadToFile, fetchFeed, day, draftTitlesOf, mediaFile, parseFeedDate, publishThenVerify, publicAudioEpisodes, scheduleThenVerify, storedDay, storedTitle, titleKey} from './feed-utils.mjs'
 
 let skippedItems = 0
 const MAX_DESCRIPTION = 90000
@@ -324,10 +324,10 @@ async function syncShow(show, options, tenantSlugs) {
                 message => console.warn(`    ${message}`))
             const publishedAt = item.publishedAt
             if (new Date(publishedAt).getTime() > Date.now()) {
-                await api('POST', `/api/v1/episodes/${created.id}/schedule`, {
+                await scheduleThenVerify(api, created.id, {
                     scheduledAt: publishedAt,
                     notifySubscribers: false,
-                })
+                }, message => console.warn(`    ${message}`))
             } else {
                 await publishThenVerify(api, created.id, {
                     notifySubscribers: false,

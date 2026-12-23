@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import {EventEmitter} from 'node:events'
 import {test} from 'node:test'
 
-import {allocateSlug, audioVisibility, createApiClient, createEpisode, curlDownloadArgs, day, downloadToFile, draftTitlesOf, fetchFeed, MAX_TITLE_LENGTH, mediaFile, parseFeedDate, publishThenVerify, publicAudioEpisodes, requirePublicHttpUrl, requireResolvedPublicHttpUrl, storedDay, storedTitle, titleKey, urlExtension} from './feed-utils.mjs'
+import {allocateSlug, audioVisibility, createApiClient, createEpisode, curlDownloadArgs, day, downloadToFile, draftTitlesOf, fetchFeed, MAX_TITLE_LENGTH, mediaFile, parseFeedDate, publishThenVerify, publicAudioEpisodes, requirePublicHttpUrl, requireResolvedPublicHttpUrl, scheduleThenVerify, storedDay, storedTitle, titleKey, urlExtension} from './feed-utils.mjs'
 
 test('media URLs allow only public http(s) and curl gets protocol guards and --', () => {
     const url = 'https://cdn.example/ep.mp3'
@@ -365,6 +365,40 @@ test('createEpisode rethrows the create error when no committed episode exists',
         () => createEpisode(api, 7, {slug: 'my-episode'}, async () => [{id: 1, slug: 'other'}]),
         /504: gateway timeout/,
     )
+})
+
+test('scheduleThenVerify treats a committed schedule error as success', async () => {
+    const calls = []
+    const warnings = []
+    const api = async (...args) => {
+        calls.push(args)
+        if (args[0] === 'POST') {
+            throw new Error('POST /schedule -> 500')
+        }
+        return {data: {status: 'SCHEDULED'}}
+    }
+
+    assert.equal(await scheduleThenVerify(api, 7, {scheduledAt: '2030-01-01T00:00:00.000Z'},
+        message => warnings.push(message)), 'recovered')
+    assert.deepEqual(calls.map(call => call[0]), ['POST', 'GET'])
+    assert.match(warnings[0], /episode is SCHEDULED/)
+})
+
+test('scheduleThenVerify removes the draft and rethrows a real failure', async () => {
+    const calls = []
+    const api = async method => {
+        calls.push(method)
+        if (method === 'POST') {
+            throw new Error('schedule failed')
+        }
+        if (method === 'GET') {
+            return {data: {status: 'DRAFT'}}
+        }
+        return {}
+    }
+
+    await assert.rejects(() => scheduleThenVerify(api, 8, {}), /schedule failed/)
+    assert.deepEqual(calls, ['POST', 'GET', 'DELETE'])
 })
 
 test('fetchFeed rejects a non-ok status with a body snippet', async () => {
