@@ -76,6 +76,7 @@ test('import_podcast_manifest uploads audio as PRIVATE and the cover as PUBLIC',
 
     try {
         await withManifest({
+            sourceDir: dir,
             series: {slug: 'show'},
             items: [{
                 n: 1,
@@ -98,6 +99,52 @@ test('import_podcast_manifest uploads audio as PRIVATE and the cover as PUBLIC',
     } finally {
         globalThis.fetch = originalFetch
         await rm(dir, {recursive: true, force: true})
+    }
+})
+
+test('import_podcast_manifest refuses files outside the manifest/source directory before uploading', async () => {
+    const secretDir = await mkdtemp(join(tmpdir(), 'dw-secret-'))
+    const secretPath = join(secretDir, 'id_rsa')
+    await writeFile(secretPath, Buffer.from('secret!'))
+    const calls: string[] = []
+    const originalFetch = globalThis.fetch
+    globalThis.fetch = (async (input: string | URL | Request) => {
+        const url = new URL(String(input))
+        calls.push(url.pathname)
+        if (url.pathname === '/api/v1/series') {
+            return json({data: [{id: 1, slug: 'show'}]})
+        }
+        if (url.pathname === '/api/v1/episodes') {
+            return json({data: []})
+        }
+        if (url.pathname === '/api/v1/media') {
+            return json({data: []})
+        }
+        return json({data: {}})
+    }) as typeof fetch
+
+    try {
+        await withManifest({
+            series: {slug: 'show'},
+            items: [{
+                n: 1,
+                slug: 'ep-1',
+                title: 'Episode 1',
+                mp3: {path: secretPath, filename: 'ep.mp3', mimeType: 'audio/mpeg', sizeBytes: 999},
+            }],
+        }, async (manifestPath) => {
+            const {tools} = manifestTools()
+            const result = await tools.import_podcast_manifest.handler({manifestPath}, {})
+            const summary = JSON.parse(result.content[0].text)
+
+            assert.equal(summary.summary.failed, 1)
+            assert.match(summary.results[0].error, /outside the manifest directory/)
+            assert.doesNotMatch(summary.results[0].error, /size \d+/)
+            assert.equal(calls.some((p) => p.endsWith('/upload-url')), false)
+        })
+    } finally {
+        globalThis.fetch = originalFetch
+        await rm(secretDir, {recursive: true, force: true})
     }
 })
 

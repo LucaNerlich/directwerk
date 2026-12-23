@@ -1,4 +1,5 @@
 import * as fs from 'node:fs/promises'
+import * as path from 'node:path'
 import {McpServer} from '@modelcontextprotocol/sdk/server/mcp.js'
 import {z} from 'zod'
 import {DirectwerkApiError, DirectwerkClient} from './client.js'
@@ -967,9 +968,32 @@ export function createMcpServer(
         sizeBytes?: number
     }
 
-    async function uploadAsset(file: ManifestFile, assetType: 'AUDIO' | 'IMAGE'): Promise<number> {
+    async function resolveManifestFile(baseReal: string, filePath: string): Promise<string> {
+        const candidate = path.resolve(baseReal, filePath)
+        let real: string
+        try {
+            real = await fs.realpath(candidate)
+        } catch {
+            throw new Error(`${filePath}: file not found`)
+        }
+        if (real !== baseReal && !real.startsWith(baseReal + path.sep)) {
+            throw new Error(`${filePath}: path resolves outside the manifest directory/sourceDir`)
+        }
+        return real
+    }
+
+    async function uploadAsset(
+        file: ManifestFile,
+        assetType: 'AUDIO' | 'IMAGE',
+        baseReal: string,
+    ): Promise<number> {
         if (!file?.path || !file?.filename || !file?.mimeType || !file?.sizeBytes) {
             throw new Error(`manifest item missing file descriptor: ${JSON.stringify(file)}`)
+        }
+        // Read and size-check before upload-url so an outside/mismatched file never creates a staged asset.
+        const buffer = await fs.readFile(await resolveManifestFile(baseReal, file.path))
+        if (buffer.length !== file.sizeBytes) {
+            throw new Error(`${file.filename}: size ${buffer.length} != manifest ${file.sizeBytes}`)
         }
         const upload = unwrap(await api('POST', 'api/v1/media/upload-url', {
             filename: file.filename,
@@ -980,10 +1004,6 @@ export function createMcpServer(
             // public CDN key is guessable. Publish promotes FREE audio (#1048).
             intendedVisibility: assetType === 'AUDIO' ? 'PRIVATE' : 'PUBLIC',
         })) as {assetId: number, uploadUrl: string, headers?: Record<string, string>}
-        const buffer = await fs.readFile(file.path)
-        if (buffer.length !== file.sizeBytes) {
-            throw new Error(`${file.filename}: size ${buffer.length} != manifest ${file.sizeBytes}`)
-        }
         const put = await fetch(upload.uploadUrl, {
             method: 'PUT',
             headers: {'Content-Type': upload.headers?.['Content-Type'] ?? file.mimeType},
@@ -1004,7 +1024,9 @@ export function createMcpServer(
         formatIds: z.array(idSchema).optional(),
     }, async (args) => {
         try {
+            const manifestDir = path.dirname(path.resolve(args.manifestPath))
             const manifest = JSON.parse(await fs.readFile(args.manifestPath, 'utf8')) as {
+                sourceDir?: string,
                 series: {slug: string},
                 items: Array<{
                     n: number
@@ -1022,6 +1044,10 @@ export function createMcpServer(
             if (!manifest?.series?.slug || !Array.isArray(manifest.items)) {
                 throw new Error('manifest must contain series.slug and items[]')
             }
+            const sourceBase = typeof manifest.sourceDir === 'string' && manifest.sourceDir
+                ? path.resolve(manifestDir, manifest.sourceDir)
+                : manifestDir
+            const baseReal = await fs.realpath(sourceBase)
             const seriesList = unwrap(await api('GET', 'api/v1/series')) as any[]
             const series = (seriesList ?? []).find(s => s.slug === manifest.series.slug)
             if (!series) {
@@ -1086,7 +1112,7 @@ export function createMcpServer(
                         }
                         audioAssetId = reusedAudio.id
                     } else if (item.mp3) {
-                        audioAssetId = await uploadAsset(item.mp3, 'AUDIO')
+                        audioAssetId = await uploadAsset(item.mp3, 'AUDIO', baseReal)
                         mediaByFilename.set(item.mp3.filename, {id: audioAssetId, status: 'READY'})
                     }
 
@@ -1094,7 +1120,7 @@ export function createMcpServer(
                     if (item.cover?.filename && mediaByFilename.get(item.cover.filename)?.status === 'READY') {
                         coverAssetId = mediaByFilename.get(item.cover.filename).id
                     } else if (item.cover) {
-                        coverAssetId = await uploadAsset(item.cover, 'IMAGE')
+                        coverAssetId = await uploadAsset(item.cover, 'IMAGE', baseReal)
                         mediaByFilename.set(item.cover.filename, {id: coverAssetId, status: 'READY'})
                     }
 
