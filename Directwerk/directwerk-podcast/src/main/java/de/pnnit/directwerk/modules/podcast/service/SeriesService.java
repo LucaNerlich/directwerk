@@ -16,6 +16,7 @@ import de.pnnit.directwerk.modules.digital.service.HtmlSanitizer;
 import de.pnnit.directwerk.modules.podcast.PodcastModule;
 import de.pnnit.directwerk.modules.podcast.job.RssFeedRefreshJobProducer;
 import de.pnnit.directwerk.modules.podcast.entity.Episode;
+import de.pnnit.directwerk.modules.podcast.entity.EpisodeStatus;
 import de.pnnit.directwerk.modules.podcast.entity.PodcastSeries;
 import de.pnnit.directwerk.modules.podcast.entity.SeriesStatus;
 import de.pnnit.directwerk.modules.podcast.exception.SeriesNotFoundException;
@@ -159,6 +160,14 @@ public class SeriesService {
             // (publishing a feed the module itself documents as directory-invalid) and
             // PUBLISHED -> DRAFT, silently dropping the whole series from every feed.
             requireValidStatusTransition(series, status);
+            if (status == SeriesStatus.DRAFT
+                    && episodeRepository.existsByTenantIdAndSeriesIdAndStatus(
+                            tenantId, seriesId, EpisodeStatus.SCHEDULED)) {
+                // Issue #1563: the due-time publish requires a PUBLISHED series; withdrawing it
+                // would leave scheduled episodes retrying in the worker forever.
+                throw new IllegalArgumentException(
+                        "Cannot withdraw a series while it has scheduled episodes");
+            }
             series.setStatus(status);
         }
         PodcastSeries saved = podcastSeriesRepository.save(series);

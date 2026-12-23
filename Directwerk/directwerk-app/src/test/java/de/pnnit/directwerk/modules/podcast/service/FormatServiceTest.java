@@ -10,9 +10,11 @@ import static org.mockito.Mockito.when;
 
 import de.pnnit.directwerk.modules.core.entity.Tenant;
 import de.pnnit.directwerk.modules.core.repository.TenantRepository;
+import de.pnnit.directwerk.modules.podcast.entity.EpisodeStatus;
 import de.pnnit.directwerk.modules.podcast.entity.Format;
 import de.pnnit.directwerk.modules.podcast.exception.FormatNotFoundException;
 import de.pnnit.directwerk.modules.podcast.job.RssFeedRefreshJobProducer;
+import de.pnnit.directwerk.modules.podcast.repository.EpisodeRepository;
 import de.pnnit.directwerk.modules.podcast.repository.FormatRepository;
 import java.util.List;
 import java.util.Optional;
@@ -31,6 +33,9 @@ class FormatServiceTest {
     private FormatRepository formatRepository;
 
     @Mock
+    private EpisodeRepository episodeRepository;
+
+    @Mock
     private TenantRepository tenantRepository;
 
     @Mock
@@ -46,6 +51,7 @@ class FormatServiceTest {
     void setUp() {
         formatService = new FormatService(
                 formatRepository,
+                episodeRepository,
                 tenantRepository,
                 podcastCoverAssetResolver,
                 rssFeedRefreshScheduler
@@ -110,6 +116,21 @@ class FormatServiceTest {
                 eq(10L), page.capture());
         assertThat(page.getValue().getPageSize()).isEqualTo(25);
         assertThat(page.getValue().getOffset()).isEqualTo(30);
+    }
+
+    @Test
+    void deactivateFormatIsRejectedWhenScheduledEpisodesUseIt() {
+        Format format = format(1L, true);
+        when(formatRepository.findByIdAndTenantId(1L, 10L)).thenReturn(Optional.of(format));
+        when(episodeRepository.existsByTenantIdAndFormatsIdAndStatus(10L, 1L, EpisodeStatus.SCHEDULED))
+                .thenReturn(true);
+
+        assertThatThrownBy(() -> formatService.deactivateFormat(10L, 1L))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("scheduled");
+        assertThat(format.isActive()).isTrue();
+        verify(formatRepository, never()).save(any(Format.class));
+        verify(rssFeedRefreshScheduler, never()).requestRefreshAfterCommit(10L);
     }
 
     @Test

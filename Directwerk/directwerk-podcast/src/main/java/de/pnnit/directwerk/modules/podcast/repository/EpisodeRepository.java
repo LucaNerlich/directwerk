@@ -181,6 +181,12 @@ public interface EpisodeRepository extends JpaRepository<Episode, Long> {
 
     boolean existsByTenantIdAndSlugAndIdNot(Long tenantId, String slug, Long id);
 
+    /** Whether any episode of the series is still waiting for its scheduled publish. */
+    boolean existsByTenantIdAndSeriesIdAndStatus(Long tenantId, Long seriesId, EpisodeStatus status);
+
+    /** Whether any episode with the given status depends on this format. */
+    boolean existsByTenantIdAndFormatsIdAndStatus(Long tenantId, Long formatId, EpisodeStatus status);
+
     @EntityGraph(attributePaths = {
             "tenant", "series", "series.coverAsset", "series.coverAsset.tenant", "coverAsset", "coverAsset.tenant",
             "audioAsset", "audioAsset.tenant", "formats", "formats.coverAsset", "formats.coverAsset.tenant",
