@@ -638,6 +638,22 @@ describe('MediaLibraryClient', () => {
         expect(within(detailDialog).queryByText('Nicht verknüpft')).not.toBeInTheDocument()
     })
 
+    it('redirects to login instead of showing AUTH_REQUIRED when detail references hit auth expiry', async () => {
+        mockRouter.replace.mockClear()
+        vi.mocked(listMedia).mockResolvedValue([coverAsset])
+        vi.mocked(getMediaReferences).mockRejectedValue(new Error('AUTH_REQUIRED'))
+
+        renderWithLocale(<MediaLibraryClient />)
+
+        expect(await screen.findByText('cover.png')).toBeInTheDocument()
+        fireEvent.click(screen.getByRole('button', {name: 'Details'}))
+
+        const detailDialog = await screen.findByRole('dialog')
+        await waitFor(() => expect(mockRouter.replace).toHaveBeenCalledWith('/login'))
+        expect(within(detailDialog).queryByRole('alert')).not.toBeInTheDocument()
+        expect(within(detailDialog).queryByText('AUTH_REQUIRED')).not.toBeInTheDocument()
+    })
+
     it('applies rename-from-reference inside the rename dialog for any differing name', async () => {
         const episodeAudio = {
             ...coverAsset,

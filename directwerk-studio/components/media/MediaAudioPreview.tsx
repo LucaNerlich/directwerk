@@ -4,6 +4,7 @@ import {useEffect, useRef, useState} from 'react'
 
 import {Button} from '@directwerk/ui/components/button'
 
+import {useAuthRequired} from '@directwerk/api/auth/useAuthRequired'
 import {getMediaPreviewUrl} from '@/lib/api/mediaApi'
 import {safeImageSrc} from '@/lib/url/safeUrl'
 
@@ -94,6 +95,7 @@ export default function MediaAudioPreview({
     status,
     onPreviewUrl,
 }: MediaAudioPreviewProps): React.JSX.Element {
+    const authRedirect = useAuthRequired()
     const rootRef = useRef<HTMLDivElement>(null)
     const [src, setSrc] = useState<string | null>(
         () => safeImageSrc(cdnUrl) ?? safeImageSrc(cachedPreviewUrl),
@@ -130,6 +132,9 @@ export default function MediaAudioPreview({
             onPreviewUrl?.(assetId, safe)
         } catch (error) {
             fetchStartedRef.current = false
+            if (authRedirect(error)) {
+                return
+            }
             setErrorMessage(
                 error instanceof Error
                     ? error.message
