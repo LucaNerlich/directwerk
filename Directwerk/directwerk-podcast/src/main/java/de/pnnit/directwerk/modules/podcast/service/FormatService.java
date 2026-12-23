@@ -114,6 +114,7 @@ public class FormatService {
         Format format = formatRepository.findByIdAndTenantIdForUpdate(formatId, tenantId)
                 .orElseThrow(() -> new FormatNotFoundException(formatId));
         Integer previousRequiredLevel = format.getRequiredLevelSortOrder();
+        int previousSortOrder = format.getSortOrder();
         boolean previousActive = format.isActive();
         MediaAsset previousCover = format.getCoverAsset();
         if (active != null && !active && format.isActive()
@@ -156,7 +157,8 @@ public class FormatService {
         boolean levelChanged = !Objects.equals(previousRequiredLevel, saved.getRequiredLevelSortOrder());
         boolean activeChanged = previousActive != saved.isActive();
         boolean coverChanged = !Objects.equals(previousCover, saved.getCoverAsset());
-        if (levelChanged || activeChanged || coverChanged) {
+        boolean sortOrderChanged = previousSortOrder != saved.getSortOrder();
+        if (levelChanged || activeChanged || coverChanged || sortOrderChanged) {
             rssFeedRefreshScheduler.requestRefreshAfterCommit(tenantId);
         }
         return saved;
