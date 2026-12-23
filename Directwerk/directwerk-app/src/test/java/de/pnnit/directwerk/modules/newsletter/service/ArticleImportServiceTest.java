@@ -354,6 +354,59 @@ class ArticleImportServiceTest {
                 .hasMessage("discard down");
     }
 
+    @Test
+    void capsInlineImageIngestAttemptsWhenAllIngestsFail() {
+        String feedUrl = "https://example.com/feed.xml";
+        String identity = ArticleImportService.importIdentity(feedUrl, "guid-many-failures");
+        when(articleRepository.findByTenantIdAndImportIdentity(10L, identity)).thenReturn(Optional.empty());
+        when(articleRepository.existsByTenantIdAndSlug(10L, "title")).thenReturn(false);
+        when(remoteAssetIngestApi.ingestFromUrl(any())).thenThrow(new IllegalStateException("ingest down"));
+        Article created = new Article();
+        created.setId(4L);
+        when(articleService.createImportedDraft(
+                any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any()
+        )).thenReturn(created);
+
+        StringBuilder body = new StringBuilder();
+        for (int i = 0; i < 50; i++) {
+            body.append("<img src=\"https://origin.example.com/pic-").append(i).append(".jpg\"/>");
+        }
+        service.importArticle(new ArticleImportService.ImportArticleCommand(
+                feedUrl, "guid-many-failures", "title", "Title", body.toString(), null,
+                AccessPolicy.FREE, null, Set.of(), null, null, false, true, null
+        ));
+
+        verify(remoteAssetIngestApi, org.mockito.Mockito.times(25)).ingestFromUrl(any());
+    }
+
+    @Test
+    void skippedInlineSourcesDoNotConsumeTheIngestCap() {
+        String feedUrl = "https://example.com/feed.xml";
+        String identity = ArticleImportService.importIdentity(feedUrl, "guid-skipped-sources");
+        when(articleRepository.findByTenantIdAndImportIdentity(10L, identity)).thenReturn(Optional.empty());
+        when(articleRepository.existsByTenantIdAndSlug(10L, "title")).thenReturn(false);
+        when(remoteAssetIngestApi.ingestFromUrl(any())).thenThrow(new IllegalStateException("ingest down"));
+        Article created = new Article();
+        created.setId(4L);
+        when(articleService.createImportedDraft(
+                any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any()
+        )).thenReturn(created);
+
+        StringBuilder body = new StringBuilder();
+        for (int i = 0; i < 30; i++) {
+            body.append("<img src=\"data:image/png;base64,AAAA").append(i).append("\"/>");
+            body.append("<img src=\"images/relative-").append(i).append(".jpg\"/>");
+        }
+        body.append("<img src=\"https://origin.example.com/real.jpg\"/>");
+        service.importArticle(new ArticleImportService.ImportArticleCommand(
+                feedUrl, "guid-skipped-sources", "title", "Title", body.toString(), null,
+                AccessPolicy.FREE, null, Set.of(), null, null, false, true, null
+        ));
+
+        verify(remoteAssetIngestApi).ingestFromUrl(org.mockito.ArgumentMatchers.argThat(
+                command -> "https://origin.example.com/real.jpg".equals(command.sourceUrl())));
+    }
+
     private static RemoteAssetIngestApi.IngestResult ingestResult(MediaAsset asset, boolean reused) {
         return new RemoteAssetIngestApi.IngestResult(
                 asset,
