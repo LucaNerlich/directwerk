@@ -430,21 +430,27 @@ export function createApiClient({
  * gateway can time out after commit), look up the episode by slug and return
  * the committed draft so the caller publishes it instead of failing forever.
  */
-export async function createEpisode(api, seriesId, body, listEpisodes, warn = () => {}) {
+export async function createEpisode(api, seriesId, body, listEpisodes, warn = () => {},
+    {attempts = 3, sleepImpl = ms => new Promise(resolve => setTimeout(resolve, ms))} = {}) {
     try {
         return (await api('POST', '/api/v1/episodes', body)).data
     } catch (error) {
-        let existing
-        try {
-            existing = (await listEpisodes(seriesId)).find(episode => episode.slug === body.slug)
-        } catch {
-            throw error
+        for (let attempt = 0; attempt < attempts; attempt++) {
+            if (attempt > 0) {
+                await sleepImpl(1000 * attempt)
+            }
+            let existing
+            try {
+                existing = (await listEpisodes(seriesId)).find(episode => episode.slug === body.slug)
+            } catch {
+                continue
+            }
+            if (existing) {
+                warn(`create answered with an error, episode ${body.slug} exists: ${error.message}`)
+                return existing
+            }
         }
-        if (!existing) {
-            throw error
-        }
-        warn(`create answered with an error, episode ${body.slug} exists: ${error.message}`)
-        return existing
+        throw error
     }
 }
 

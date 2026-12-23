@@ -360,11 +360,31 @@ test('createEpisode rethrows the create error when no committed episode exists',
     const api = async () => {
         throw new Error('POST /api/v1/episodes -> 504: gateway timeout')
     }
+    let listCalls = 0
 
     await assert.rejects(
-        () => createEpisode(api, 7, {slug: 'my-episode'}, async () => [{id: 1, slug: 'other'}]),
+        () => createEpisode(api, 7, {slug: 'my-episode'}, async () => {
+            listCalls++
+            return [{id: 1, slug: 'other'}]
+        }, () => {}, {sleepImpl: async () => {}}),
         /504: gateway timeout/,
     )
+    assert.equal(listCalls, 3)
+})
+
+test('createEpisode polls for a draft committed after the first lookup', async () => {
+    const api = async () => {
+        throw new Error('POST /api/v1/episodes -> 504: gateway timeout')
+    }
+    let listCalls = 0
+
+    const created = await createEpisode(api, 7, {slug: 'my-episode'}, async () => {
+        listCalls++
+        return listCalls < 3 ? [{id: 1, slug: 'other'}] : [{id: 42, slug: 'my-episode'}]
+    }, () => {}, {sleepImpl: async () => {}})
+
+    assert.equal(created.id, 42)
+    assert.equal(listCalls, 3)
 })
 
 test('scheduleThenVerify treats a committed schedule error as success', async () => {
