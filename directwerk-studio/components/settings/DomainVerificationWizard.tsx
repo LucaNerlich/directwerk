@@ -64,6 +64,7 @@ export default function DomainVerificationWizard({
     const [addPending, startAddTransition] = useTransition()
     const pollInFlight = useRef(false)
     const activeRef = useRef(true)
+    const generationRef = useRef(0)
 
     useEffect(() => {
         activeRef.current = true
@@ -72,18 +73,28 @@ export default function DomainVerificationWizard({
         }
     }, [])
 
+    const invalidatePendingRequests = useCallback(() => {
+        generationRef.current += 1
+        pollInFlight.current = false
+    }, [])
+
     const loadChallenge = useCallback(
         async (targetHost: string): Promise<boolean> => {
             setDnsError(null)
+            const requestGeneration = generationRef.current
             try {
                 const result = await getDomainVerification(targetHost)
-                if (!activeRef.current) return false
+                if (!activeRef.current || requestGeneration !== generationRef.current) {
+                    return false
+                }
                 setChallenge(result)
                 setHost(result.host)
                 return true
             } catch (error: unknown) {
                 if (onAuthError(error)) return false
-                if (!activeRef.current) return false
+                if (!activeRef.current || requestGeneration !== generationRef.current) {
+                    return false
+                }
                 setDnsError(
                     error instanceof Error ? error.message : s.verifizierungKonnteGeladen,
                 )
@@ -105,18 +116,19 @@ export default function DomainVerificationWizard({
             return
         }
         pollInFlight.current = true
+        const requestGeneration = generationRef.current
         setCheckStatus('checking')
         setCheckMessage(s.wizardCheckingDns)
         try {
             await verifyDomain(host)
-            if (!activeRef.current) return
+            if (!activeRef.current || requestGeneration !== generationRef.current) return
             setCheckStatus('success')
             setCheckMessage(t(s.wizardVerified, {host}))
             setAutoPoll(false)
             setStep('done')
         } catch (error: unknown) {
             if (onAuthError(error)) return
-            if (!activeRef.current) return
+            if (!activeRef.current || requestGeneration !== generationRef.current) return
             const code = apiErrorCode(error)
             if (code === 'DOMAIN_VERIFICATION_FAILED') {
                 setCheckStatus('waiting')
@@ -129,7 +141,9 @@ export default function DomainVerificationWizard({
                 setAutoPoll(false)
             }
         } finally {
-            pollInFlight.current = false
+            if (requestGeneration === generationRef.current) {
+                pollInFlight.current = false
+            }
         }
     }, [host, onAuthError, s.wizardCheckingDns, s.wizardDnsNotVisibleYet, s.wizardVerified, s.verifizierungFehlgeschlagen])
 
@@ -177,6 +191,7 @@ export default function DomainVerificationWizard({
             try {
                 const created = await addDomain({host: nextHost, isPrimary})
                 if (!activeRef.current) return
+                invalidatePendingRequests()
                 setHost(created.host)
                 setChallenge(null)
                 setStep('dns')
@@ -205,6 +220,7 @@ export default function DomainVerificationWizard({
     }
 
     function startChecking(withPoll: boolean): void {
+        invalidatePendingRequests()
         setCheckStatus('idle')
         setCheckMessage(null)
         setAutoPoll(withPoll)
@@ -401,6 +417,7 @@ export default function DomainVerificationWizard({
                             {!initialHost ? (
                                 <Button
                                     onClick={() => {
+                                        invalidatePendingRequests()
                                         setStep('add')
                                         setChallenge(null)
                                     }}
@@ -480,6 +497,7 @@ export default function DomainVerificationWizard({
                             ) : null}
                             <Button
                                 onClick={() => {
+                                    invalidatePendingRequests()
                                     setAutoPoll(false)
                                     setStep('dns')
                                 }}
