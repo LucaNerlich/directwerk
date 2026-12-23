@@ -261,6 +261,12 @@ public class StripeWebhookService {
             log.warn("Ignoring checkout.session.completed for unknown product");
             return;
         }
+        boolean hasSubscription = event.subscriptionId() != null && !event.subscriptionId().isBlank();
+        // #1604: an unpaid one-time checkout has no subscription id, so no failure/expiry event
+        // could close the open row. Wait for checkout.session.async_payment_succeeded instead.
+        if (!isCheckoutPaid(event.paymentStatus()) && !hasSubscription) {
+            return;
+        }
         // Only grant ACTIVE once the session is actually settled. Delayed payment methods
         // (SEPA/debit) and incomplete subscriptions emit checkout.session.completed with
         // payment_status=unpaid and settle later via async_payment_succeeded / invoice.paid;
@@ -274,7 +280,7 @@ public class StripeWebhookService {
             status = event.stripeSubscriptionStatus() == null || event.stripeSubscriptionStatus().isBlank()
                     ? SubscriptionStatus.ACTIVE
                     : mapStripeStatus(event.stripeSubscriptionStatus());
-            if (event.subscriptionId() == null || event.subscriptionId().isBlank()) {
+            if (!hasSubscription) {
                 status = SubscriptionStatus.ACTIVE;
             }
         }
@@ -302,7 +308,7 @@ public class StripeWebhookService {
                 event.currentPeriodEnd(),
                 event.paymentIntentId(),
                 status == SubscriptionStatus.ACTIVE && Boolean.FALSE.equals(shouldSkipReactivation),
-                event.subscriptionId() == null || event.subscriptionId().isBlank(),
+                !hasSubscription,
                 true
         );
     }
