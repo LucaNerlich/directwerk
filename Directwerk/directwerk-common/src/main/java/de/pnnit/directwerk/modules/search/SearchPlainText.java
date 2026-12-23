@@ -21,7 +21,19 @@ public final class SearchPlainText {
         if (collapsed.length() <= MAX_CHARS) {
             return collapsed;
         }
-        return collapsed.substring(0, MAX_CHARS).trim();
+        return truncateAtCodePointBoundary(collapsed, MAX_CHARS).trim();
+    }
+
+    /** Substrings without leaving an unpaired high surrogate when the cut splits a pair. */
+    public static String truncateAtCodePointBoundary(String text, int maxChars) {
+        if (text.length() <= maxChars) {
+            return text;
+        }
+        int end = maxChars;
+        if (end > 0 && Character.isHighSurrogate(text.charAt(end - 1))) {
+            end--;
+        }
+        return text.substring(0, end);
     }
 
     /** Tags stripped, entities decoded, NBSP normalised, whitespace collapsed — no length cap. */
@@ -57,7 +69,7 @@ public final class SearchPlainText {
         if (source.length() <= EXCERPT_CHARS) {
             return source;
         }
-        return source.substring(0, EXCERPT_CHARS).trim();
+        return truncateAtCodePointBoundary(source, EXCERPT_CHARS).trim();
     }
 
     private static String nullToEmpty(String value) {
