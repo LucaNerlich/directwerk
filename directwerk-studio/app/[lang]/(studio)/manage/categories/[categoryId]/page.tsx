@@ -1,4 +1,7 @@
+import {notFound} from 'next/navigation'
+
 import CategoryEditor from '@/components/manage/CategoryEditor'
+import {parseCanonicalIdParam} from '@/lib/routing/parseIdParam'
 
 interface CategoryPageProps {
     params: Promise<{categoryId: string}>
@@ -7,17 +10,11 @@ interface CategoryPageProps {
 export default async function CategoryPage({
     params,
 }: CategoryPageProps): Promise<React.JSX.Element> {
-    const {categoryId} = await params
-
-    if (!/^\d+$/.test(categoryId)) {
-        return <p>Ungültige Kategorie-ID.</p>
+    const {categoryId: categoryIdRaw} = await params
+    const categoryId = parseCanonicalIdParam(categoryIdRaw)
+    if (categoryId === null) {
+        notFound()
     }
 
-    const parsed = Number.parseInt(categoryId, 10)
-
-    if (!Number.isSafeInteger(parsed) || parsed < 1) {
-        return <p>Ungültige Kategorie-ID.</p>
-    }
-
-    return <CategoryEditor categoryId={parsed} />
+    return <CategoryEditor categoryId={categoryId} />
 }

@@ -1,6 +1,9 @@
+import {notFound} from 'next/navigation'
+
 import ProductEditor from '@/components/manage/ProductEditor'
 import SubscriptionModuleGate from '@/components/studio/SubscriptionModuleGate'
 import TenantAdminGuard from '@/components/studio/TenantAdminGuard'
+import {parseCanonicalIdParam} from '@/lib/routing/parseIdParam'
 
 interface ProductPageProps {
     params: Promise<{productId: string}>
@@ -9,20 +12,16 @@ interface ProductPageProps {
 export default async function ProductPage({
     params,
 }: ProductPageProps): Promise<React.JSX.Element> {
-    const {productId} = await params
-    if (!/^\d+$/.test(productId)) {
-        return <p>Ungültige Produkt-ID.</p>
-    }
-    const parsed = Number.parseInt(productId, 10)
-
-    if (!Number.isSafeInteger(parsed) || parsed < 1) {
-        return <p>Ungültige Produkt-ID.</p>
+    const {productId: productIdRaw} = await params
+    const productId = parseCanonicalIdParam(productIdRaw)
+    if (productId === null) {
+        notFound()
     }
 
     return (
         <SubscriptionModuleGate>
             <TenantAdminGuard>
-                <ProductEditor productId={parsed} />
+                <ProductEditor productId={productId} />
             </TenantAdminGuard>
         </SubscriptionModuleGate>
     )
