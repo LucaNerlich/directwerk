@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -20,6 +21,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.DuplicateKeyException;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.node.ObjectNode;
 
@@ -192,6 +194,28 @@ class QueueServiceTest {
         queueService.fail(id, "worker", "err", 30L);
 
         verify(repository).fail(id, "worker", "err", Duration.ofSeconds(604800));
+    }
+
+    @Test
+    void failRetriesOnceWhenAConcurrentEnqueueWinsTheUniqueIndex() {
+        Instant now = Instant.parse("2026-07-18T10:00:00Z");
+        UUID id = UUID.randomUUID();
+        ObjectNode payload = objectMapper.createObjectNode();
+        QueueJob processing = new QueueJob(
+                id, "email", payload, 0, JobStatus.PROCESSING, now,
+                1, 5, "worker", now.plusSeconds(60), null, 10L, "corr", null, now, now);
+        QueueJob failed = new QueueJob(
+                id, "email", payload, 0, JobStatus.FAILED, now,
+                1, 5, null, null, "err", 10L, "corr", null, now, now);
+        when(repository.find(id)).thenReturn(Optional.of(processing));
+        when(repository.fail(eq(id), eq("worker"), eq("err"), eq(Duration.ofSeconds(30))))
+                .thenThrow(new DuplicateKeyException("jobs_queued_correlation_uidx"))
+                .thenReturn(Optional.of(failed));
+
+        QueueJob result = queueService.fail(id, "worker", "err", 30L);
+
+        assertThat(result.status()).isEqualTo(JobStatus.FAILED);
+        verify(repository, times(2)).fail(id, "worker", "err", Duration.ofSeconds(30));
     }
 
     @Test

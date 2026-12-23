@@ -13,6 +13,8 @@ import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
@@ -242,8 +244,10 @@ public class QueueRepository {
      * Fails a claimed job. A coalesced follow-up may already own the single QUEUED slot for this
      * correlation (jobs_queued_correlation_uidx), so the transition is decided in the same
      * statement: raising 23505 here would abort the caller's transaction and the retry could not
-     * run (#1009).
+     * run (#1009). Runs in its own transaction so a READ COMMITTED race retry (#1568) cannot be
+     * poisoned by the aborted statement.
      */
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
     public Optional<QueueJob> fail(UUID id, String worker, String error, Duration retryDelay) {
         return jdbcTemplate.query("""
                 UPDATE jobs j

@@ -233,6 +233,45 @@ class QueueWorkerTest {
         verify(queueService, never()).fail(any(QueueJob.class), anyString(), anyString(), anyLong());
     }
 
+    @Test
+    void pollContinuesWithRemainingJobsWhenRecordingAFailureThrows() {
+        QueueService queueService = mock(QueueService.class);
+        JobHandlerRegistry registry = mock(JobHandlerRegistry.class);
+        DirectwerkConfig config = configWithQueueEnabled(true);
+        JobHandler handler = new JobHandler() {
+            @Override
+            public String queueName() {
+                return "email";
+            }
+
+            @Override
+            public void handle(QueueJob job) {
+                throw new IllegalStateException("handler boom");
+            }
+        };
+        when(registry.handlerFor("email")).thenReturn(handler);
+        when(queueService.resolveLeaseSeconds(eq("email"), anyLong())).thenReturn(60L);
+        when(queueService.resolveRetryDelaySeconds(eq("email"), anyLong())).thenReturn(30L);
+        Instant now = Instant.now();
+        QueueJob first = new QueueJob(
+                UUID.randomUUID(), "email", null, 0, JobStatus.PROCESSING, now, 1, 5,
+                "worker", now.plusSeconds(60), null, 1L, null, null, now, now);
+        QueueJob second = new QueueJob(
+                UUID.randomUUID(), "email", null, 0, JobStatus.PROCESSING, now, 1, 5,
+                "worker", now.plusSeconds(60), null, 1L, null, null, now, now);
+        when(queueService.claim(eq("email"), anyString(), anyInt(), anyLong()))
+                .thenReturn(List.of(first, second));
+        when(queueService.renew(any(), anyString(), anyLong())).thenReturn(Optional.of(first));
+        when(queueService.fail(eq(first), anyString(), anyString(), anyLong()))
+                .thenThrow(new IllegalStateException("still racing"));
+        when(queueService.fail(eq(second), anyString(), anyString(), anyLong())).thenReturn(second);
+
+        new QueueWorker(queueService, config, registry).poll("email");
+
+        verify(queueService).fail(eq(first), anyString(), anyString(), anyLong());
+        verify(queueService).fail(eq(second), anyString(), anyString(), anyLong());
+    }
+
     private static DirectwerkConfig configWithQueueEnabled(boolean enabled) {
         DirectwerkProperties.Queue queueProps = new DirectwerkProperties.Queue(
                 enabled, 1000, 10, 100, 60, 3600, 5, 30, 3600, 10000, "test-worker", 7, 3600000, 100

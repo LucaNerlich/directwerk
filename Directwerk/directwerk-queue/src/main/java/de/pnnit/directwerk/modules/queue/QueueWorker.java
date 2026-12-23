@@ -161,8 +161,8 @@ public class QueueWorker {
                             result.status(),
                             result.attempts()
                     );
-                } catch (JobConflictException conflict) {
-                    log.warn("Could not fail job id={} (lease lost): {}", job.id(), conflict.getMessage());
+                } catch (RuntimeException failFailure) {
+                    log.warn("Could not fail job id={} queue={}", job.id(), job.queue(), failFailure);
                 }
             } finally {
                 if (leaseHeartbeatTask != null) {
