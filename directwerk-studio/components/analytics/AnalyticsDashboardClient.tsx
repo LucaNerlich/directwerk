@@ -208,6 +208,7 @@ export default function AnalyticsDashboardClient({
     const [billing, setBilling] = useState<BillingDashboard | null>(null)
     const [billingFailure, setBillingFailure] = useState<'forbidden' | 'failed' | null>(null)
     const [umami, setUmami] = useState<UmamiStats | null>(null)
+    const [umamiStatus, setUmamiStatus] = useState<'loading' | 'ready' | 'error'>('loading')
     const [umamiRange, setUmamiRange] = useState<UmamiRange>('30d')
     const [umamiKeyMissing, setUmamiKeyMissing] = useState(false)
     const [errorMessage, setErrorMessage] = useState<string | null>(null)
@@ -304,6 +305,7 @@ export default function AnalyticsDashboardClient({
         }
         let active = true
         setUmami(null)
+        setUmamiStatus('loading')
         setUmamiKeyMissing(false)
 
         async function loadUmami(): Promise<void> {
@@ -311,6 +313,7 @@ export default function AnalyticsDashboardClient({
                 const stats = await getUmamiStats( umamiRange)
                 if (active) {
                     setUmami(stats)
+                    setUmamiStatus('ready')
                 }
             } catch (error: unknown) {
                 if (!active) {
@@ -321,6 +324,7 @@ export default function AnalyticsDashboardClient({
                     setUmamiKeyMissing(true)
                 }
                 setUmami(null)
+                setUmamiStatus('error')
             }
         }
 
@@ -557,7 +561,13 @@ export default function AnalyticsDashboardClient({
                     }
                 />
                 {umamiActive && analytics !== null ? (
-                    umami !== null ? (
+                    umamiStatus === 'loading' ? (
+                        <Card aria-busy="true">
+                            <CardContent className="pt-6 text-sm text-muted-foreground" role="status">
+                                Live-Kennzahlen werden geladen…
+                            </CardContent>
+                        </Card>
+                    ) : umamiStatus === 'ready' && umami !== null ? (
                         <UmamiLiveStats stats={umami} umamiHostUrl={analytics.umamiHostUrl} websiteId={analytics.umamiWebsiteId} />
                     ) : (
                         <Card>
