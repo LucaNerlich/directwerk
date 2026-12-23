@@ -68,9 +68,12 @@ describe('getTenantPage', () => {
 
     it('returns validated page content or rejects an invalid page', async () => {
         tenantFetch.mockResolvedValue({data: [{id: 1}], metadata: {page: 0, size: 100, totalElements: 1}})
-        await expect(getTenantPage('tenant/subscriptions', parser, 'Invalid page.')).resolves.toEqual([
-            {id: 1},
-        ])
+        await expect(getTenantPage('tenant/subscriptions', parser, 'Invalid page.')).resolves.toEqual({
+            content: [{id: 1}],
+            page: 0,
+            size: 100,
+            totalElements: 1,
+        })
 
         tenantFetch.mockResolvedValue({unexpected: true})
         await expect(getTenantPage('tenant/subscriptions', parser, 'Invalid page.')).rejects.toThrow(

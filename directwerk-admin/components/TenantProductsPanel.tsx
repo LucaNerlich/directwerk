@@ -54,6 +54,28 @@ function normalizeHost(host: string): string {
     return host.trim().toLowerCase().split(':')[0] ?? ''
 }
 
+const GRANT_PAGE_SIZE = 100
+
+/** Loads every manual grant page so grants beyond the first page stay reachable. */
+async function loadAllGrants(): Promise<SubscriptionGrant[]> {
+    const first = await getTenantPage(
+        `tenant/subscriptions?page=0&size=${GRANT_PAGE_SIZE}`,
+        parseSubscriptionGrantPage,
+        'Could not load grants.',
+    )
+    const grants = [...first.content]
+    const pageCount = Math.ceil(first.totalElements / first.size)
+    for (let page = 1; page < pageCount; page += 1) {
+        const next = await getTenantPage(
+            `tenant/subscriptions?page=${page}&size=${GRANT_PAGE_SIZE}`,
+            parseSubscriptionGrantPage,
+            'Could not load grants.',
+        )
+        grants.push(...next.content)
+    }
+    return grants
+}
+
 /**
  * Manages tenant subscription products, access rules, and manual subscription grants.
  *
@@ -211,11 +233,7 @@ export default function TenantProductsPanel({
                 setIsLoading(false)
             })
 
-        getTenantPage(
-            'tenant/subscriptions',
-            parseSubscriptionGrantPage,
-            'Could not load grants.',
-        )
+        loadAllGrants()
             .then((loadedGrants) => {
                 if (latestRequestId.current !== requestId) {
                     return

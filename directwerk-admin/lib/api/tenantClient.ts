@@ -63,12 +63,12 @@ export async function getTenantPage<T>(
     path: string,
     parser: (value: unknown) => DirectoryListPage<T> | null,
     invalidMessage: string,
-): Promise<T[]> {
+): Promise<DirectoryListPage<T>> {
     const page = parser(await tenantFetchRaw(path, {method: 'GET'}))
     if (page === null) {
         throw new Error(invalidMessage)
     }
-    return page.content
+    return page
 }
 
 export async function getTenantData<T>(path: string): Promise<T> {

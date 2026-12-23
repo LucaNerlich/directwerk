@@ -65,7 +65,12 @@ beforeEach(() => {
         'alpha-a.localhost'
     )
     listTenantProducts.mockResolvedValue([packageProduct()])
-    listTenantGrants.mockResolvedValue([])
+    listTenantGrants.mockResolvedValue({
+        content: [],
+        totalElements: 0,
+        page: 0,
+        size: 100,
+    })
     getTenantData.mockResolvedValue([])
     putTenantData.mockImplementation(async (_path: unknown, body: unknown) => {
         const payload = body as {rules: unknown[]}
@@ -160,19 +165,24 @@ describe('TenantProductsPanel', () => {
     })
 
     it('renders pre-existing manual grants on load', async () => {
-        listTenantGrants.mockResolvedValue([
-            {
-                id: 12,
-                userId: 5,
-                email: 'existing@example.com',
-                productId: 1,
-                productSlug: 'pro',
-                productTitle: 'Pro',
-                status: 'ACTIVE',
-                source: 'MANUAL',
-                externalSubscriptionId: null,
-            },
-        ])
+        listTenantGrants.mockResolvedValue({
+            content: [
+                {
+                    id: 12,
+                    userId: 5,
+                    email: 'existing@example.com',
+                    productId: 1,
+                    productSlug: 'pro',
+                    productTitle: 'Pro',
+                    status: 'ACTIVE',
+                    source: 'MANUAL',
+                    externalSubscriptionId: null,
+                },
+            ],
+            totalElements: 1,
+            page: 0,
+            size: 100,
+        })
         render(<TenantProductsPanel sessionKey={0} tenant={viewedTenant()} />)
 
         expect(
@@ -182,6 +192,51 @@ describe('TenantProductsPanel', () => {
         ).toBeInTheDocument()
         expect(screen.getByText('existing@example.com')).toBeInTheDocument()
         expect(screen.getByRole('button', {name: 'Revoke'})).toBeInTheDocument()
+    })
+
+    it('loads grants beyond the first page', async () => {
+        const makeGrant = (id: number, email: string) => ({
+            id,
+            userId: 5,
+            email,
+            productId: 1,
+            productSlug: 'pro',
+            productTitle: 'Pro',
+            status: 'ACTIVE',
+            source: 'MANUAL',
+            externalSubscriptionId: null,
+        })
+        listTenantGrants.mockImplementation(async (path: unknown) => {
+            if (String(path).includes('page=1')) {
+                return {
+                    content: [makeGrant(101, 'oldest@example.com')],
+                    totalElements: 101,
+                    page: 1,
+                    size: 100,
+                }
+            }
+            return {
+                content: Array.from({length: 100}, (_, index) =>
+                    makeGrant(index + 1, `reader${index}@example.com`)
+                ),
+                totalElements: 101,
+                page: 0,
+                size: 100,
+            }
+        })
+        render(<TenantProductsPanel sessionKey={0} tenant={viewedTenant()} />)
+
+        expect(await screen.findByText('oldest@example.com')).toBeInTheDocument()
+        expect(listTenantGrants).toHaveBeenCalledWith(
+            'tenant/subscriptions?page=0&size=100',
+            expect.any(Function),
+            'Could not load grants.'
+        )
+        expect(listTenantGrants).toHaveBeenCalledWith(
+            'tenant/subscriptions?page=1&size=100',
+            expect.any(Function),
+            'Could not load grants.'
+        )
     })
 
     it('preserves grants when products are refreshed after creation', async () => {
@@ -197,7 +252,19 @@ describe('TenantProductsPanel', () => {
             source: 'MANUAL',
             externalSubscriptionId: null,
         }
-        listTenantGrants.mockResolvedValueOnce([]).mockResolvedValue([grant])
+        listTenantGrants
+            .mockResolvedValueOnce({
+                content: [],
+                totalElements: 0,
+                page: 0,
+                size: 100,
+            })
+            .mockResolvedValue({
+                content: [grant],
+                totalElements: 1,
+                page: 0,
+                size: 100,
+            })
         postTenantData.mockImplementation(async (path: string) => {
             if (path === 'tenant/subscriptions') {
                 return grant
