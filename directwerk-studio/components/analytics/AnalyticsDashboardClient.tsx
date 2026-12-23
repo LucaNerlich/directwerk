@@ -548,6 +548,7 @@ export default function AnalyticsDashboardClient({
                                 {UMAMI_RANGES.map((option) => (
                                     <Button
                                         key={option.value}
+                                        aria-pressed={umamiRange === option.value}
                                         onClick={() => setUmamiRange(option.value)}
                                         size="sm"
                                         type="button"
