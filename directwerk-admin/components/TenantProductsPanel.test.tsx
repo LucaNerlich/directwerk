@@ -154,6 +154,15 @@ describe('TenantProductsPanel', () => {
         expect(within(productSelect).queryAllByRole('option')).toHaveLength(0)
     })
 
+    it('does not show the empty state while products are loading', async () => {
+        listTenantProducts.mockReturnValueOnce(new Promise(() => {}))
+
+        render(<TenantProductsPanel sessionKey={0} tenant={viewedTenant()} />)
+
+        expect(screen.getByText('Loading products…')).toBeInTheDocument()
+        expect(screen.queryByText('No products')).not.toBeInTheDocument()
+    })
+
     it('retries loading products after a failure', async () => {
         listTenantProducts.mockRejectedValueOnce(new Error('unavailable'))
         const user = userEvent.setup()
@@ -162,6 +171,7 @@ describe('TenantProductsPanel', () => {
         expect(
             await screen.findByText('Could not load products (is SUBSCRIPTION enabled?).')
         ).toBeInTheDocument()
+        expect(screen.queryByText('No products')).not.toBeInTheDocument()
 
         await user.click(screen.getByRole('button', {name: 'Retry'}))
 

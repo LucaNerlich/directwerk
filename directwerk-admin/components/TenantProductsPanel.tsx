@@ -657,10 +657,12 @@ export default function TenantProductsPanel({
                 title="Products"
             />
             {products.length === 0 ? (
-                <EmptyState
-                    description="Create the first product to sell or grant access."
-                    title="No products"
-                />
+                !isLoading && error === null ? (
+                    <EmptyState
+                        description="Create the first product to sell or grant access."
+                        title="No products"
+                    />
+                ) : null
             ) : (
                 <ResponsiveTable label="Subscription products">
                 <Table>

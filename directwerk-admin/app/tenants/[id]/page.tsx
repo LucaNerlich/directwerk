@@ -422,12 +422,12 @@ export default function TenantPage({params}: TenantPageProps) {
                                 showViewToggle={false}
                                 viewMode="list"
                             />
-                        ) : (
+                        ) : !membersLoading && membersError === null && membersPage !== null ? (
                             <EmptyState
                                 description="Invite the first member below."
                                 title="No users"
                             />
-                        )}
+                        ) : null}
                         <div className="flex flex-wrap items-center gap-2">
                             <Button
                                 aria-label="Previous member page"
