@@ -469,7 +469,13 @@ export function useArticleContentEditor(
     /** Saving and hero uploads share one busy flag so a manual save cannot
      * persist the article while the hero image is still uploading. */
     const busy = isSaving || heroUpload.isUploading
-    const readOnly = !desk.canEdit
+    // The layout locks fields for statuses without EDIT (SCHEDULED, ARCHIVED); the sidebar must
+    // follow the same signal or it accepts edits markDirty can never persist.
+    const statusLocked =
+        article !== null
+        && Array.isArray(article.availableActions)
+        && !article.availableActions.includes('EDIT')
+    const readOnly = !desk.canEdit || statusLocked
 
     const publishBlockedReason = articlePublishBlockReason({title, body})
     const publishedUrl = useMemo(() => {

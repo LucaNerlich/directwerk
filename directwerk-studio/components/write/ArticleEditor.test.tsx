@@ -136,6 +136,21 @@ describe('ArticleEditor tagging', () => {
         )
     })
 
+    it('locks sidebar hero and classification controls when status excludes EDIT', async () => {
+        getArticle.mockResolvedValueOnce({
+            id: 1, slug: 'beitrag', title: 'Beitrag', status: 'SCHEDULED', accessPolicy: 'FREE', publishedAt: null,
+            body: null, excerpt: null, seoDescription: null, heroAssetId: null,
+        heroImageUrl: null,
+            requiredLevelSortOrder: null, scheduledAt: null, emailNotifiedAt: null, categories: [], newsletterLists: [],
+            availableActions: ['UNPUBLISH', 'DELETE'],
+        })
+        renderWithLocale(<ArticleEditor articleId={1} />)
+
+        await waitFor(() => expect(screen.getByLabelText('News')).toBeInTheDocument())
+        expect(screen.getByLabelText('News')).toBeDisabled()
+        expect(screen.getByLabelText(/Bild hochladen/)).toBeDisabled()
+    })
+
     it('creates a new article and persists its tags', async () => {
         const user = userEvent.setup()
         createArticle.mockClear()
