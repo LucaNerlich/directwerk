@@ -319,8 +319,9 @@ public class ArticleService {
     }
 
     /**
-     * Unpublish must not be blocked by taxonomy/list/slug drift that happened after the draft
-     * was seeded: inactive references are dropped and a claimed draft slug keeps the live slug.
+     * Unpublish must not be blocked by taxonomy/list/slug/hero drift that happened after the
+     * draft was seeded: inactive references are dropped and a claimed draft slug keeps the live
+     * slug.
      */
     @Transactional
     @RequiresModule(ArticlesModule.KEY)
@@ -360,8 +361,14 @@ public class ArticleService {
         if (WorkingDraftMaps.getBoolean(draft, WorkingDraftMaps.CLEAR_HERO_ASSET, false)) {
             article.setHeroAsset(null);
         } else if (WorkingDraftMaps.containsKey(draft, WorkingDraftMaps.HERO_ASSET_ID)) {
-            article.setHeroAsset(resolveHeroAsset(
-                    tenantId, WorkingDraftMaps.getLong(draft, WorkingDraftMaps.HERO_ASSET_ID)));
+            try {
+                article.setHeroAsset(resolveHeroAsset(
+                        tenantId, WorkingDraftMaps.getLong(draft, WorkingDraftMaps.HERO_ASSET_ID)));
+            } catch (MediaAssetNotFoundException | ArticleValidationException ex) {
+                if (strict) {
+                    throw ex;
+                }
+            }
         }
         if (WorkingDraftMaps.containsKey(draft, WorkingDraftMaps.ACCESS_POLICY)) {
             article.setAccessPolicy(AccessPolicy.valueOf(

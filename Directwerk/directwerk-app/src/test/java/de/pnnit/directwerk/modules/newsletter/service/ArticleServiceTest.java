@@ -380,6 +380,37 @@ class ArticleServiceTest {
     }
 
     @Test
+    void applyWorkingDraftForUnpublishKeepsLiveHeroWhenDraftHeroIsMissing() {
+        Article published = draftArticle();
+        published.setStatus(ArticleStatus.PUBLISHED);
+        MediaAsset liveHero = mediaAsset(TENANT_ID, AssetType.IMAGE, AssetStatus.READY);
+        published.setHeroAsset(liveHero);
+        published.setWorkingDraft(java.util.Map.of("heroAssetId", 56L));
+        when(mediaAssetQueryApi.findById(56L)).thenReturn(Optional.empty());
+
+        articleService.applyWorkingDraftForUnpublish(TENANT_ID, published);
+
+        assertThat(published.getHeroAsset()).isSameAs(liveHero);
+        assertThat(published.getWorkingDraft()).isNull();
+    }
+
+    @Test
+    void applyWorkingDraftForUnpublishKeepsLiveHeroWhenDraftHeroIsNotReady() {
+        Article published = draftArticle();
+        published.setStatus(ArticleStatus.PUBLISHED);
+        MediaAsset liveHero = mediaAsset(TENANT_ID, AssetType.IMAGE, AssetStatus.READY);
+        published.setHeroAsset(liveHero);
+        published.setWorkingDraft(java.util.Map.of("heroAssetId", 56L));
+        when(mediaAssetQueryApi.findById(56L))
+                .thenReturn(Optional.of(mediaAsset(TENANT_ID, AssetType.IMAGE, AssetStatus.ARCHIVED)));
+
+        articleService.applyWorkingDraftForUnpublish(TENANT_ID, published);
+
+        assertThat(published.getHeroAsset()).isSameAs(liveHero);
+        assertThat(published.getWorkingDraft()).isNull();
+    }
+
+    @Test
     void updateDraftRejectsScheduledArticle() {
         Article scheduled = draftArticle();
         scheduled.setStatus(ArticleStatus.SCHEDULED);
