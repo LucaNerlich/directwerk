@@ -263,11 +263,17 @@ export function buildSafePublicationListQueryString(
 }
 
 /**
- * Public catalog lists (#1194): `GET /api/v1/public/series?limit=&offset=` and
- * `/api/v1/public/formats`. The reference web client pages them after the
- * endpoints gained a 50-row default, so the web BFF needs this allowlist.
+ * Public catalog lists (#1194, #1592): `GET /api/v1/public/series?limit=&offset=`,
+ * `/api/v1/public/formats`, `/api/v1/public/articles`, and `/api/v1/public/episodes`.
+ * The reference web client pages them after the endpoints gained a 50-row default,
+ * so the web BFF needs this allowlist.
  */
-const PUBLIC_CATALOG_PATHS = new Set(['/api/v1/public/series', '/api/v1/public/formats'])
+const PUBLIC_CATALOG_PATHS = new Set([
+    '/api/v1/public/series',
+    '/api/v1/public/formats',
+    '/api/v1/public/articles',
+    '/api/v1/public/episodes',
+])
 const MAX_PUBLIC_CATALOG_LIMIT = 200
 
 /**

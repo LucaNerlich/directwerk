@@ -300,8 +300,13 @@ describe('buildSafeMediaListQueryString', () => {
 })
 
 describe('buildSafePublicCatalogQueryString', () => {
-    it('builds the public catalog page for series and formats', () => {
-        for (const path of ['/api/v1/public/series', '/api/v1/public/formats']) {
+    it('builds the public catalog page for series, formats, articles and episodes', () => {
+        for (const path of [
+            '/api/v1/public/series',
+            '/api/v1/public/formats',
+            '/api/v1/public/articles',
+            '/api/v1/public/episodes',
+        ]) {
             expect(
                 buildSafePublicCatalogQueryString(path, new URLSearchParams('limit=200&offset=0')),
             ).toBe('?limit=200&offset=0')
@@ -311,7 +316,7 @@ describe('buildSafePublicCatalogQueryString', () => {
     it('rejects other paths, unknown keys, and out-of-range values', () => {
         expect(
             buildSafePublicCatalogQueryString(
-                '/api/v1/public/articles',
+                '/api/v1/public/products',
                 new URLSearchParams('limit=200'),
             ),
         ).toBeNull()
