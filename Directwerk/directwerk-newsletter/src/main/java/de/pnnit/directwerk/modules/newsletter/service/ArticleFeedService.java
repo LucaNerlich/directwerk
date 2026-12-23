@@ -130,7 +130,12 @@ public class ArticleFeedService {
     @Transactional
     public ArticleFeed ensureDefaultFeed(Long tenantId, Long userId) {
         return articleFeedRepository.findByTenantIdAndUserIdAndDefaultFeedTrue(tenantId, userId)
-                .orElseGet(() -> createDefaultFeed(tenantId, userId));
+                .orElseGet(() -> {
+                    createDefaultFeed(tenantId, userId);
+                    // Reload here so callers get the managed entity with tenant/user/categories initialized.
+                    return articleFeedRepository.findByTenantIdAndUserIdAndDefaultFeedTrue(tenantId, userId)
+                            .orElseThrow(() -> new IllegalStateException("Default feed missing after creation"));
+                });
     }
 
     @Transactional

@@ -153,6 +153,24 @@ class ArticleFeedServiceTest {
     }
 
     @Test
+    void ensureDefaultFeedReloadsTheNewlyCreatedFeedInTheOuterTransaction() {
+        ArticleFeed created = feed(10L, 1L);
+        ArticleFeed reloaded = feed(10L, 1L);
+        when(articleFeedRepository.findByTenantIdAndUserIdAndDefaultFeedTrue(10L, 99L))
+                .thenReturn(Optional.empty())
+                .thenReturn(Optional.of(reloaded));
+        when(tenantRepository.getReferenceById(10L)).thenReturn(created.getTenant());
+        when(userRepository.getReferenceById(99L)).thenReturn(created.getUser());
+        when(articleFeedRepository.saveAndFlush(any(ArticleFeed.class))).thenReturn(created);
+
+        ArticleFeed result = articleFeedService.ensureDefaultFeed(10L, 99L);
+
+        assertThat(result).isSameAs(reloaded);
+        verify(articleFeedRepository).saveAndFlush(any(ArticleFeed.class));
+        verify(articleRssFeedRefreshScheduler).requestRefreshAfterCommit(10L);
+    }
+
+    @Test
     void ensureDefaultFeedRecoversWhenAConcurrentCallAlreadyInsertedTheDefaultFeed() {
         ArticleFeed winner = feed(10L, 1L);
         when(articleFeedRepository.findByTenantIdAndUserIdAndDefaultFeedTrue(10L, 99L))
