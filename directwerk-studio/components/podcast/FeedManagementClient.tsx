@@ -209,7 +209,11 @@ export default function FeedManagementClient(): React.JSX.Element {
         ],
         actions: (
             <Button
-                aria-label={`${feed.enabled ? 'Deaktivieren' : 'Aktivieren'}: ${feed.userEmail}`}
+                aria-label={
+                    busyFeedId === feed.id
+                        ? `Arbeiten…: ${feed.title} (${feed.userEmail})`
+                        : `${feed.enabled ? 'Deaktivieren' : 'Aktivieren'}: ${feed.title} (${feed.userEmail})`
+                }
                 disabled={busyFeedId === feed.id}
                 onClick={() => {
                     void handleToggleFeed(feed)

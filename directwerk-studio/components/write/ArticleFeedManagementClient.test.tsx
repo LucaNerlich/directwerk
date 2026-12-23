@@ -113,7 +113,9 @@ describe('ArticleFeedManagementClient', () => {
         expect(screen.getByText('Abonnenten-Feeds')).toBeInTheDocument()
         expect(screen.getAllByText('sub@example.test')).toHaveLength(1)
         expect(
-            screen.getByRole('button', {name: 'Deaktivieren: sub@example.test'}),
+            screen.getByRole('button', {
+                name: 'Deaktivieren: Demo Private Feed (sub@example.test)',
+            }),
         ).toBeInTheDocument()
         expect(listArticleFeedsMock).toHaveBeenCalledWith(0, 100)
     })
@@ -163,20 +165,38 @@ describe('ArticleFeedManagementClient', () => {
         await waitFor(() =>
             expect(screen.getAllByText('sub@example.test')).toHaveLength(2),
         )
-        const buttons = screen.getAllByRole('button', {name: /^Deaktivieren: /})
-        await userEvent.click(buttons[0])
+        const firstButton = screen.getByRole('button', {
+            name: 'Deaktivieren: Feed 41 (sub@example.test)',
+        })
+        const secondButton = screen.getByRole('button', {
+            name: 'Deaktivieren: Feed 43 (sub@example.test)',
+        })
+        await userEvent.click(firstButton)
         await waitFor(() =>
             expect(setArticleFeedEnabledMock).toHaveBeenCalledWith(41, false),
         )
-        await userEvent.click(buttons[1])
+        expect(
+            screen.getByRole('button', {
+                name: 'Arbeiten…: Feed 41 (sub@example.test)',
+            }),
+        ).toBeDisabled()
+        await userEvent.click(secondButton)
 
         expect(setArticleFeedEnabledMock).toHaveBeenCalledTimes(1)
 
         resolveFirst({...first, enabled: false})
         await waitFor(() =>
-            expect(screen.getByRole('button', {name: /^Aktivieren: /})).toBeInTheDocument(),
+            expect(
+                screen.getByRole('button', {
+                    name: 'Aktivieren: Feed 41 (sub@example.test)',
+                }),
+            ).toBeInTheDocument(),
         )
-        await userEvent.click(screen.getByRole('button', {name: /^Deaktivieren: /}))
+        await userEvent.click(
+            screen.getByRole('button', {
+                name: 'Deaktivieren: Feed 43 (sub@example.test)',
+            }),
+        )
 
         await waitFor(() =>
             expect(setArticleFeedEnabledMock).toHaveBeenLastCalledWith(43, false),

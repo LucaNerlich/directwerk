@@ -108,8 +108,8 @@ describe('FeedManagementClient', () => {
             },
             {
                 id: 43,
-                userId: 8,
-                userEmail: 'second@example.test',
+                userId: 7,
+                userEmail: 'sub@example.test',
                 title: 'Nur Interviews',
                 isDefault: false,
                 enabled: true,
@@ -136,13 +136,16 @@ describe('FeedManagementClient', () => {
         expect(
             screen.getByRole('link', {name: 'Sendung veröffentlichen'}),
         ).toHaveAttribute('href', '/de/podcast/series/2')
-        expect(screen.getAllByText('sub@example.test')).toHaveLength(1)
-        expect(screen.getByText('second@example.test')).toBeInTheDocument()
+        expect(screen.getAllByText('sub@example.test')).toHaveLength(2)
         expect(
-            screen.getByRole('button', {name: 'Deaktivieren: sub@example.test'}),
+            screen.getByRole('button', {
+                name: 'Deaktivieren: Demo Private Feed (sub@example.test)',
+            }),
         ).toBeInTheDocument()
         expect(
-            screen.getByRole('button', {name: 'Deaktivieren: second@example.test'}),
+            screen.getByRole('button', {
+                name: 'Deaktivieren: Nur Interviews (sub@example.test)',
+            }),
         ).toBeInTheDocument()
         expect(screen.getByText(/Eigener Feed/)).toBeInTheDocument()
         expect(screen.getByText(/· Interview/)).toBeInTheDocument()
@@ -211,7 +214,9 @@ describe('FeedManagementClient', () => {
             expect(screen.getByText('sub@example.test')).toBeInTheDocument(),
         )
         await userEvent.click(
-            screen.getByRole('button', {name: 'Deaktivieren: sub@example.test'}),
+            screen.getByRole('button', {
+                name: 'Deaktivieren: Demo Private Feed (sub@example.test)',
+            }),
         )
 
         await waitFor(() =>
@@ -224,7 +229,9 @@ describe('FeedManagementClient', () => {
             expect(screen.getByText('Deaktiviert')).toBeInTheDocument(),
         )
         expect(
-            screen.getByRole('button', {name: 'Aktivieren: sub@example.test'}),
+            screen.getByRole('button', {
+                name: 'Aktivieren: Demo Private Feed (sub@example.test)',
+            }),
         ).toBeInTheDocument()
     })
 
