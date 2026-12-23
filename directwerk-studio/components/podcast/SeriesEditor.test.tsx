@@ -1,10 +1,12 @@
-import {screen, waitFor} from '@testing-library/react'
+import {fireEvent, screen, waitFor} from '@testing-library/react'
 import {renderWithLocale} from '@/lib/i18n/testUtils'
 import userEvent from '@testing-library/user-event'
 import {beforeEach, describe, expect, it, vi} from 'vitest'
 
 import SeriesEditor from '@/components/podcast/SeriesEditor'
 import {createSeries, updateSeries} from '@/lib/api/podcastApi'
+import {getMediaPreviewUrl} from '@/lib/api/mediaApi'
+import {uploadMediaFile} from '@/lib/media/upload'
 import {clearCachedTenantData} from '@directwerk/api/client/useCachedTenantQuery'
 import type {SeriesDetail} from '@directwerk/api/types'
 
@@ -127,5 +129,45 @@ describe('SeriesEditor RSS URL', () => {
 
         await waitFor(() => expect(updateSeries).toHaveBeenCalledTimes(2))
         expect(createSeries).toHaveBeenCalledTimes(1)
+    })
+
+    it('blocks publishing while a new cover image is uploading', async () => {
+        vi.mocked(updateSeries).mockClear()
+        vi.mocked(getMediaPreviewUrl).mockResolvedValueOnce(null)
+        let finishUpload: (asset: {id: number}) => void = () => undefined
+        vi.mocked(uploadMediaFile).mockReturnValueOnce(
+            new Promise((resolve) => {
+                finishUpload = resolve
+            }) as ReturnType<typeof uploadMediaFile>,
+        )
+        const published = {
+            id: 1, slug: 'show', title: 'Show', description: null, coverAssetId: 42,
+            language: 'de', itunesCategory: null, itunesExplicit: false,
+            defaultRequiredLevelSortOrder: null, rssUrl: 'http://localhost:8080/feeds/tenant/show.xml',
+            status: 'PUBLISHED' as const, createdBy: null, availableActions: ['EDIT'],
+        }
+        vi.mocked(updateSeries).mockResolvedValueOnce(published)
+
+        const user = userEvent.setup()
+        renderWithLocale(<SeriesEditor seriesId={1} />)
+
+        const publishButton = await screen.findByRole('button', {name: 'Sendung veröffentlichen'})
+        fireEvent.change(screen.getByLabelText('Titelbild hochladen'), {
+            target: {files: [new File(['cover'], 'cover.png', {type: 'image/png'})]},
+        })
+
+        await waitFor(() => expect(publishButton).toBeDisabled())
+        expect(updateSeries).not.toHaveBeenCalled()
+
+        finishUpload({id: 42})
+        await waitFor(() => expect(publishButton).toBeEnabled())
+        await user.click(publishButton)
+
+        await waitFor(() =>
+            expect(updateSeries).toHaveBeenCalledWith(
+                1,
+                expect.objectContaining({status: 'PUBLISHED', coverAssetId: 42}),
+            ),
+        )
     })
 })

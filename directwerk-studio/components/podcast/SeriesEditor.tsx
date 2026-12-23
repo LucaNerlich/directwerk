@@ -247,7 +247,7 @@ export default function SeriesEditor({seriesId}: SeriesEditorProps): React.JSX.E
     }
 
     async function handlePublishSeries(): Promise<void> {
-        if (effectiveId === undefined) {
+        if (effectiveId === undefined || coverUpload.isUploading) {
             return
         }
         await runAction(
@@ -507,7 +507,7 @@ export default function SeriesEditor({seriesId}: SeriesEditorProps): React.JSX.E
                             {values.status === 'DRAFT' ? (
                                 <div>
                                     <Button
-                                        disabled={isSaving}
+                                        disabled={isSaving || coverUpload.isUploading}
                                         onClick={() => void handlePublishSeries()}
                                         type="button"
                                     >
