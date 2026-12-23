@@ -4,6 +4,7 @@ import de.pnnit.directwerk.api.response.Response;
 import de.pnnit.directwerk.modules.content.LifecycleAction;
 import de.pnnit.directwerk.modules.content.PublicationActions;
 import de.pnnit.directwerk.modules.core.RequiresModule;
+import de.pnnit.directwerk.modules.core.util.SlugNormalizer;
 import de.pnnit.directwerk.modules.digital.BonusContentModule;
 import de.pnnit.directwerk.modules.digital.entity.AccessPolicy;
 import de.pnnit.directwerk.modules.digital.entity.DigitalPublication;
@@ -144,7 +145,7 @@ public class DigitalPublicationController {
     }
 
     public record CreateDigitalPublicationRequest(
-            @NotBlank @Size(max = 64) @Pattern(regexp = "^[a-z0-9]+(?:-[a-z0-9]+)*$") String slug,
+            @NotBlank @Size(max = 64) @Pattern(regexp = SlugNormalizer.SLUG_REGEX) String slug,
             @NotBlank @Size(max = 255) String title,
             @Size(max = 10_000) String description,
             @NotNull Long assetId,
@@ -154,7 +155,7 @@ public class DigitalPublicationController {
     }
 
     public record UpdateDigitalPublicationRequest(
-            @Size(max = 64) @Pattern(regexp = "^[a-z0-9]+(?:-[a-z0-9]+)*$") String slug,
+            @Size(max = 64) @Pattern(regexp = SlugNormalizer.SLUG_REGEX) String slug,
             @Size(max = 255) String title,
             @Size(max = 10_000) String description,
             Long assetId,

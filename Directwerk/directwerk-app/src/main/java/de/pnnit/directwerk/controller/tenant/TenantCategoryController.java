@@ -2,6 +2,7 @@ package de.pnnit.directwerk.controller.tenant;
 
 import de.pnnit.directwerk.api.response.Response;
 import de.pnnit.directwerk.modules.core.RequiresModule;
+import de.pnnit.directwerk.modules.core.util.SlugNormalizer;
 import de.pnnit.directwerk.modules.digital.DigitalContentModule;
 import de.pnnit.directwerk.modules.digital.entity.Category;
 import de.pnnit.directwerk.modules.digital.service.CategoryService;
@@ -102,7 +103,7 @@ public class TenantCategoryController {
 
     public record CreateCategoryRequest(
             @NotBlank
-            @Pattern(regexp = "^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,62}[a-zA-Z0-9])?$")
+            @Pattern(regexp = SlugNormalizer.SLUG_REGEX)
             String slug,
             @NotBlank @Size(max = 255) String name,
             @Min(1) Long parentId
@@ -110,7 +111,7 @@ public class TenantCategoryController {
     }
 
     public record UpdateCategoryRequest(
-            @Pattern(regexp = "^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,62}[a-zA-Z0-9])?$")
+            @Pattern(regexp = SlugNormalizer.SLUG_REGEX)
             String slug,
             @Size(max = 255) String name,
             @Min(1) Long parentId,

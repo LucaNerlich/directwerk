@@ -11,6 +11,7 @@ import de.pnnit.directwerk.controller.support.ImportControllerSupport;
 import de.pnnit.directwerk.job.ArticleRssBulkImportPayload;
 import de.pnnit.directwerk.modules.core.RequiresModule;
 import de.pnnit.directwerk.modules.core.service.UserAccountService;
+import de.pnnit.directwerk.modules.core.util.SlugNormalizer;
 import de.pnnit.directwerk.modules.digital.api.MediaAssetQueryApi;
 import de.pnnit.directwerk.modules.digital.entity.AccessPolicy;
 import de.pnnit.directwerk.modules.digital.entity.AssetType;
@@ -272,7 +273,7 @@ public class ArticleImportController {
     public record ImportArticleRequest(
             @NotBlank @Size(max = 2048) String feedUrl,
             @NotBlank @Size(max = 512) String guid,
-            @Pattern(regexp = "^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,62}[a-zA-Z0-9])?$")
+            @Pattern(regexp = SlugNormalizer.SLUG_REGEX)
             String slug,
             @NotBlank @Size(max = 255) String title,
             @Size(max = ContentTextLimits.BODY_MAX) String body,

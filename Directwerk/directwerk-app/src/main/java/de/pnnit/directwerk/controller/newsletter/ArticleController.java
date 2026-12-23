@@ -14,6 +14,7 @@ import de.pnnit.directwerk.api.response.Response;
 import de.pnnit.directwerk.controller.support.ContentEndpointSupport;
 import de.pnnit.directwerk.modules.core.RequiresModule;
 import de.pnnit.directwerk.modules.core.content.PublicationSort;
+import de.pnnit.directwerk.modules.core.util.SlugNormalizer;
 import de.pnnit.directwerk.modules.digital.DigitalContentModule;
 import de.pnnit.directwerk.modules.digital.entity.AccessPolicy;
 import de.pnnit.directwerk.modules.email.content.ContentNotifyStudioService;
@@ -343,7 +344,7 @@ public class ArticleController {
 
     public record CreateArticleRequest(
             @NotBlank
-            @Pattern(regexp = "^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,62}[a-zA-Z0-9])?$")
+            @Pattern(regexp = SlugNormalizer.SLUG_REGEX)
             String slug,
             @NotBlank @Size(max = 255) String title,
             @Size(max = ContentTextLimits.BODY_MAX) String body,
@@ -357,7 +358,7 @@ public class ArticleController {
     }
 
     public record UpdateArticleRequest(
-            @Pattern(regexp = "^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,62}[a-zA-Z0-9])?$")
+            @Pattern(regexp = SlugNormalizer.SLUG_REGEX)
             String slug,
             @Size(max = 255) String title,
             @Size(max = ContentTextLimits.BODY_MAX) String body,
