@@ -1,6 +1,6 @@
 'use client'
 
-import {createContext, useContext, type ReactNode} from 'react'
+import {createContext, useContext, useEffect, type ReactNode} from 'react'
 
 import type {Dictionary} from './dictionary'
 import type {Locale} from './config'
@@ -21,6 +21,12 @@ export function LocaleProvider({
     dictionary: Dictionary
     children: ReactNode
 }): React.JSX.Element {
+    // Root layout sits above [lang], so it does not re-render on client-side locale switches;
+    // keep <html lang> in sync with the active locale (#1638).
+    useEffect(() => {
+        document.documentElement.lang = lang
+    }, [lang])
+
     return (
         <LocaleContext.Provider value={{lang, dictionary}}>
             {children}
