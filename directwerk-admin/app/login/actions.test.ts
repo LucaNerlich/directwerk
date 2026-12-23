@@ -125,7 +125,7 @@ describe('loginAction identity-switch cleanup', () => {
     it('does not revoke or clear tenant cookies when the login fails', async () => {
         sealRefreshToken.mockResolvedValue({
             ok: false,
-            status: 401,
+            status: 400,
             headers: {get: () => null},
             json: async () => ({}),
         })
@@ -136,8 +136,58 @@ describe('loginAction identity-switch cleanup', () => {
         )
 
         expect(state.tokens).toBeNull()
+        expect(state.error).toBe('Login failed. Check your credentials.')
         expect(revokeTenantRefreshToken).not.toHaveBeenCalled()
         expect(cookiesStore.get('dw_admin_tenant_refresh')).toBe('tenant-rt')
         expect(cookiesStore.get('dw_admin_tenant_host')).toBe('tenant.example')
+    })
+})
+
+describe('loginAction upstream error statuses', () => {
+    beforeEach(() => {
+        vi.clearAllMocks()
+        cookiesStore.clear()
+        vi.stubGlobal('fetch', fetchMock)
+        storeSealedRefreshCookie.mockResolvedValue(undefined)
+    })
+
+    function failedSeal(status: number) {
+        sealRefreshToken.mockResolvedValue({
+            ok: false,
+            status,
+            headers: {get: () => null},
+            json: async () => ({}),
+        })
+    }
+
+    it.each([
+        [400, 'Login failed. Check your credentials.'],
+        [401, 'Login is unavailable. Try again later.'],
+        [429, 'Too many login attempts. Try again later.'],
+        [500, 'Login is unavailable. Try again later.'],
+        [502, 'Login is unavailable. Try again later.'],
+        [503, 'Login is unavailable. Try again later.'],
+    ])('maps upstream %i to a distinct message', async (status, expected) => {
+        failedSeal(status)
+
+        const state = await loginAction(
+            {error: null, tokens: null},
+            formData()
+        )
+
+        expect(state.error).toBe(expected)
+        expect(state.tokens).toBeNull()
+    })
+
+    it('reports unavailable when the upstream fetch fails at the network level', async () => {
+        fetchMock.mockRejectedValue(new TypeError('fetch failed'))
+
+        const state = await loginAction(
+            {error: null, tokens: null},
+            formData()
+        )
+
+        expect(state.error).toBe('Login is unavailable. Try again later.')
+        expect(state.tokens).toBeNull()
     })
 })

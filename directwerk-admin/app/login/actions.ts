@@ -68,7 +68,7 @@ export async function loginAction(
         )
 
         if (!sealed.ok) {
-            return {error: 'Login failed. Check your credentials.', tokens: null}
+            return {error: loginErrorMessage(sealed.status), tokens: null}
         }
 
         const tokens = parseTokenResponse(await sealed.json())
@@ -86,6 +86,18 @@ export async function loginAction(
     } catch {
         return {error: 'Login is unavailable. Try again later.', tokens: null}
     }
+}
+
+function loginErrorMessage(status: number): string {
+    // The token endpoint reports bad credentials as 400 invalid_grant; 401 means
+    // the BFF's own OAuth client was rejected (misconfigured/revoked client).
+    if (status === 400) {
+        return 'Login failed. Check your credentials.'
+    }
+    if (status === 429) {
+        return 'Too many login attempts. Try again later.'
+    }
+    return 'Login is unavailable. Try again later.'
 }
 
 /**
