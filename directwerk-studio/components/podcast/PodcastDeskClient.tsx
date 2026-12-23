@@ -125,7 +125,7 @@ export default function PodcastDeskClient(): React.JSX.Element {
     const setupComplete = hasSeries
     const nextStep = steps.find((step) => !step.done) ?? steps[steps.length - 1]
 
-    const draftEpisodeItems: EntityListViewItem[] = draftEpisodes.slice(0, 5).map((episode) => ({
+    const draftEpisodeItems: EntityListViewItem[] = draftEpisodes.map((episode) => ({
         id: episode.id,
         title: episode.title,
         href: `/podcast/episodes/${episode.id}`,

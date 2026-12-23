@@ -4,6 +4,8 @@ import {describe, expect, it, vi} from 'vitest'
 
 import WriteDeskClient from '@/components/write/WriteDeskClient'
 import type {Me} from '@directwerk/api/types'
+import {listCategories} from '@/lib/api/catalogApi'
+import {listArticles} from '@/lib/api/writeApi'
 import {MeProvider} from '@/lib/auth/MeProvider'
 
 vi.mock('next/link', () => ({
@@ -16,6 +18,8 @@ vi.mock('next/navigation', () => ({useRouter: () => ({replace: vi.fn()})}))
 vi.mock('@directwerk/api/tenant', () => ({getClientTenantHost: () => 'tenant.test'}))
 vi.mock('@/lib/api/writeApi', () => ({
     listArticles: vi.fn().mockResolvedValue([]),
+}))
+vi.mock('@/lib/api/catalogApi', () => ({
     listCategories: vi.fn().mockResolvedValue([]),
 }))
 
@@ -67,5 +71,26 @@ describe('WriteDeskClient', () => {
         )
         expect(await screen.findByRole('heading', {name: 'Inhalte erstellen'})).toBeInTheDocument()
         expect(screen.queryByRole('button', {name: 'Kategorie anlegen'})).not.toBeInTheDocument()
+    })
+
+    it('links to all articles when more than five drafts exist', async () => {
+        vi.mocked(listCategories).mockResolvedValueOnce([])
+        vi.mocked(listArticles).mockResolvedValueOnce(
+            Array.from({length: 6}, (_, index) => ({
+                id: index + 1,
+                slug: `article-${index + 1}`,
+                title: `Article ${index + 1}`,
+                status: 'DRAFT' as const,
+                accessPolicy: 'FREE' as const,
+                publishedAt: null,
+            })),
+        )
+
+        renderWithLocale(<WriteDeskClient />)
+        await waitFor(() =>
+            expect(screen.getByRole('link', {name: 'Alle Beiträge anzeigen'})).toHaveAttribute(
+                'href', '/de/write/articles',
+            ),
+        )
     })
 })

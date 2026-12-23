@@ -112,7 +112,7 @@ export default function DeskLanding({
                 <section className="flex flex-col gap-3">
                     <SectionHeader title={drafts.title} />
                     <EntityListSection
-                        items={drafts.items}
+                        items={drafts.items.slice(0, 5)}
                         linkComponent={LocaleLink}
                         onViewModeChange={drafts.onViewModeChange}
                         showSelection={false}

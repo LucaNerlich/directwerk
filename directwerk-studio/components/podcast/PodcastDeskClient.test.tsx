@@ -51,6 +51,37 @@ describe('PodcastDeskClient', () => {
         expect(screen.getByText('So entsteht eine Folge')).toBeInTheDocument()
     })
 
+    it('links to all episodes when more than five drafts exist', async () => {
+        vi.mocked(listSeries).mockResolvedValueOnce([
+            {
+                id: 1,
+                slug: 'show',
+                title: 'Show',
+                status: 'PUBLISHED',
+                rssUrl: null,
+                availableActions: ['EDIT', 'UNPUBLISH'],
+            },
+        ])
+        vi.mocked(listFormats).mockResolvedValueOnce([])
+        vi.mocked(listEpisodes).mockResolvedValueOnce(
+            Array.from({length: 6}, (_, index) => ({
+                id: index + 1,
+                slug: `episode-${index + 1}`,
+                title: `Episode ${index + 1}`,
+                status: 'DRAFT' as const,
+                accessPolicy: 'FREE' as const,
+                publishedAt: null,
+            })),
+        )
+
+        renderWithLocale(<PodcastDeskClient />)
+        await waitFor(() =>
+            expect(screen.getByRole('link', {name: 'Alle Folgen anzeigen'})).toHaveAttribute(
+                'href', '/de/podcast/episodes',
+            ),
+        )
+    })
+
     it('offers RSS import once a sendung exists', async () => {
         vi.mocked(listSeries).mockResolvedValueOnce([
             {
