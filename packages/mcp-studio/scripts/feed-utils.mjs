@@ -2,6 +2,60 @@
  * Pure helpers for the hosted-archive feed sync, kept in their own module so
  * the CLI can be tested without its environment and network dependencies.
  */
+import {isIP} from 'node:net'
+
+function isBlockedHost(hostname) {
+    const host = hostname.toLowerCase().replace(/^\[|\]$/g, '')
+    if (host === 'localhost' || host === 'metadata.google.internal'
+        || host.endsWith('.localhost') || host.endsWith('.local')
+        || host.endsWith('.internal') || host.endsWith('.intranet')) {
+        return true
+    }
+    if (isIP(host) === 4) {
+        const [a, b] = host.split('.').map(Number)
+        return a === 0 || a === 10 || a === 127 || a >= 224
+            || (a === 169 && b === 254)
+            || (a === 172 && b >= 16 && b <= 31)
+            || (a === 192 && b === 168)
+            || (a === 100 && b >= 64 && b <= 127)
+            || (a === 198 && (b === 18 || b === 19))
+    }
+    if (isIP(host) === 6) {
+        return host === '::' || host === '::1' || host.startsWith('fe80:')
+            || host.startsWith('fc') || host.startsWith('fd') || host.startsWith('ff')
+            || host.startsWith('::ffff:')
+    }
+    return false
+}
+
+/**
+ * Validates an untrusted feed media URL before curl sees it. Feeds can point at
+ * file://, option-looking strings, or internal/link-local hosts.
+ */
+export function requirePublicHttpUrl(url) {
+    const raw = String(url ?? '')
+    let parsed
+    try {
+        parsed = new URL(raw)
+    } catch {
+        throw new Error(`refusing media URL: ${raw.slice(0, 120)}`)
+    }
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+        throw new Error(`refusing media URL scheme ${parsed.protocol}: ${raw.slice(0, 120)}`)
+    }
+    if (!parsed.hostname || isBlockedHost(parsed.hostname)) {
+        throw new Error(`refusing media URL host ${parsed.hostname}: ${raw.slice(0, 120)}`)
+    }
+    return url
+}
+
+/** curl arguments for a media download: HTTP(S) only, with `--` ending options. */
+export function curlDownloadArgs(url, path) {
+    requirePublicHttpUrl(url)
+    return ['-fsSL', '--retry', '3', '--retry-delay', '2',
+        '--proto', '=http,https', '--proto-redir', '=http,https',
+        '-A', 'directwerk-feed-sync/1.0', '-o', path, '--', url]
+}
 
 /** PAID shows keep their audio private; the publish workflow promotes only FREE audio. */
 export function audioVisibility(show) {

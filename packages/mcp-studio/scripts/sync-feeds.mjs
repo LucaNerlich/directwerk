@@ -19,7 +19,7 @@ import {join, resolve} from 'node:path'
 import {realpathSync} from 'node:fs'
 import {pathToFileURL} from 'node:url'
 
-import {allocateSlug, audioVisibility, fetchFeed, day, draftTitlesOf, mediaFile, parseFeedDate, publishThenVerify, publicAudioEpisodes, storedDay} from './feed-utils.mjs'
+import {allocateSlug, audioVisibility, curlDownloadArgs, fetchFeed, day, draftTitlesOf, mediaFile, parseFeedDate, publishThenVerify, publicAudioEpisodes, storedDay} from './feed-utils.mjs'
 
 let skippedItems = 0
 const MAX_DESCRIPTION = 90000
@@ -235,8 +235,14 @@ async function upload(buffer, filename, mimeType, assetType, folderId, existing,
  */
 function downloadToFile(url, path) {
     return new Promise((resolve, reject) => {
-        const child = spawn('curl', ['-fsSL', '--retry', '3', '--retry-delay', '2',
-            '-A', 'directwerk-feed-sync/1.0', '-o', path, url])
+        let args
+        try {
+            args = curlDownloadArgs(url, path)
+        } catch (error) {
+            reject(error)
+            return
+        }
+        const child = spawn('curl', args)
         let stderr = ''
         child.stderr.on('data', chunk => {
             stderr += chunk

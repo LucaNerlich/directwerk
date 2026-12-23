@@ -1,7 +1,23 @@
 import assert from 'node:assert/strict'
 import {test} from 'node:test'
 
-import {allocateSlug, audioVisibility, day, draftTitlesOf, fetchFeed, mediaFile, parseFeedDate, publishThenVerify, publicAudioEpisodes, storedDay, urlExtension} from './feed-utils.mjs'
+import {allocateSlug, audioVisibility, curlDownloadArgs, day, draftTitlesOf, fetchFeed, mediaFile, parseFeedDate, publishThenVerify, publicAudioEpisodes, requirePublicHttpUrl, storedDay, urlExtension} from './feed-utils.mjs'
+
+test('media URLs allow only public http(s) and curl gets protocol guards and --', () => {
+    const url = 'https://cdn.example/ep.mp3'
+    assert.equal(requirePublicHttpUrl(url), url)
+
+    assert.throws(() => requirePublicHttpUrl('file:///etc/passwd'), /scheme file:/)
+    assert.throws(() => requirePublicHttpUrl('--url=file:///etc/passwd'), /refusing media URL/)
+    assert.throws(() => requirePublicHttpUrl('http://169.254.169.254/latest/meta-data/'), /host/)
+    assert.throws(() => requirePublicHttpUrl('http://127.0.0.1/secret'), /host/)
+    assert.throws(() => requirePublicHttpUrl('http://localhost/secret'), /host/)
+
+    const args = curlDownloadArgs(url, '/tmp/ep.mp3')
+    assert.deepEqual(args.slice(args.indexOf('--proto'), args.indexOf('--proto') + 4),
+        ['--proto', '=http,https', '--proto-redir', '=http,https'])
+    assert.deepEqual(args.slice(-2), ['--', url])
+})
 
 test('audio for a PAID show is uploaded private', () => {
     assert.equal(audioVisibility({accessPolicy: 'PAID'}), 'PRIVATE')
