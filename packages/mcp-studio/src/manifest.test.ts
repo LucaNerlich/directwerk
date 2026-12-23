@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {mkdir, mkdtemp, rm, writeFile} from 'node:fs/promises'
+import {mkdir, mkdtemp, rm, symlink, writeFile} from 'node:fs/promises'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {test} from 'node:test'
@@ -196,6 +196,66 @@ test('import_podcast_manifest refuses a manifest sourceDir that escapes the mani
             assert.equal(result.isError, true)
             assert.match(result.content[0].text, /sourceDir not found or outside the manifest directory/)
             assert.doesNotMatch(result.content[0].text, /size \d+/)
+        }
+        assert.equal(calls.some((p) => p.endsWith('/upload-url')), false)
+    } finally {
+        globalThis.fetch = originalFetch
+        await rm(root, {recursive: true, force: true})
+    }
+})
+
+test('import_podcast_manifest refuses relative and symlink escapes before uploading', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'dw-escape-'))
+    const manifestDir = join(root, 'manifest')
+    const secretDir = join(root, 'secret')
+    await mkdir(manifestDir)
+    await mkdir(secretDir)
+    const secretPath = join(secretDir, 'id_rsa')
+    await writeFile(secretPath, Buffer.from('secret!'))
+    await symlink(secretPath, join(manifestDir, 'link.mp3'))
+    const calls: string[] = []
+    const originalFetch = globalThis.fetch
+    globalThis.fetch = (async (input: string | URL | Request) => {
+        const url = new URL(String(input))
+        calls.push(url.pathname)
+        if (url.pathname === '/api/v1/series') {
+            return json({data: [{id: 1, slug: 'show'}]})
+        }
+        if (url.pathname === '/api/v1/episodes') {
+            return json({data: []})
+        }
+        if (url.pathname === '/api/v1/media') {
+            return json({data: []})
+        }
+        return json({data: {}})
+    }) as typeof fetch
+
+    try {
+        const manifestPath = join(manifestDir, 'manifest.json')
+        await writeFile(manifestPath, JSON.stringify({
+            series: {slug: 'show'},
+            items: [
+                {
+                    n: 1,
+                    slug: 'ep-1',
+                    title: 'Relative escape',
+                    mp3: {path: '../secret/id_rsa', filename: 'ep.mp3', mimeType: 'audio/mpeg', sizeBytes: 7},
+                },
+                {
+                    n: 2,
+                    slug: 'ep-2',
+                    title: 'Symlink escape',
+                    mp3: {path: 'link.mp3', filename: 'ep2.mp3', mimeType: 'audio/mpeg', sizeBytes: 7},
+                },
+            ],
+        }))
+        const {tools} = manifestTools()
+        const result = await tools.import_podcast_manifest.handler({manifestPath}, {})
+        const summary = JSON.parse(result.content[0].text)
+
+        assert.equal(summary.summary.failed, 2)
+        for (const item of summary.results) {
+            assert.match(item.error, /: file not found or outside the manifest directory$/)
         }
         assert.equal(calls.some((p) => p.endsWith('/upload-url')), false)
     } finally {
