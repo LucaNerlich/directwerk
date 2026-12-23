@@ -204,6 +204,7 @@ export function useEpisodeContentEditor(
         async (options?: {
             autosave?: boolean
             deferCreateRedirect?: boolean
+            navigate?: (href: string) => void
         }): Promise<EpisodeDetail | null> => {
             if (seriesId === null) {
                 throw new Error('Bitte zuerst eine Sendung anlegen.')
@@ -234,7 +235,12 @@ export function useEpisodeContentEditor(
                 ])
                 // #731: audio upload/library attach navigates after attachEpisodeAudio.
                 if (options?.deferCreateRedirect !== true) {
-                    router.replace(localize(descriptor.paths.editor(created.id)))
+                    const href = localize(descriptor.paths.editor(created.id))
+                    if (options?.navigate !== undefined) {
+                        options.navigate(href)
+                    } else {
+                        router.replace(href)
+                    }
                 }
                 return created
             }
@@ -308,6 +314,7 @@ export function useEpisodeContentEditor(
         },
         autosaveBlocked: isUploading,
         authRedirect,
+        replaceLocation: (href) => router.replace(href),
     })
 
     const handleAuthError = useCallback(

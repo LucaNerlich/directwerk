@@ -154,6 +154,35 @@ describe('ArticleEditor tagging', () => {
         )
     })
 
+    it('removes the new-article entry when a dirty create redirects to the editor', async () => {
+        const user = userEvent.setup()
+        createArticle.mockClear()
+        replaceArticleCategories.mockClear()
+        mockRouter.replace.mockClear()
+        mockRouter.replace.mockImplementation((href: string) =>
+            window.history.replaceState(null, '', href),
+        )
+        window.history.replaceState(null, '', '/previous')
+        window.history.pushState({page: 'editor'}, '', '/write/articles/new')
+        const {unmount} = renderWithLocale(<ArticleEditor />)
+
+        await user.type(await screen.findByPlaceholderText('Titel eingeben…'), 'Neu')
+        await waitFor(() =>
+            expect(window.history.state).toMatchObject({__directwerkDirtyGuard: true}),
+        )
+        await user.click(screen.getByRole('button', {name: 'Speichern'}))
+
+        await waitFor(() =>
+            expect(mockRouter.replace).toHaveBeenCalledWith('/de/write/articles/2'),
+        )
+        await waitFor(() => expect(window.location.pathname).toBe('/de/write/articles/2'))
+
+        unmount()
+        window.history.back()
+        await waitFor(() => expect(window.location.pathname).toBe('/previous'))
+        mockRouter.replace.mockReset()
+    })
+
     it('disables Mindest-Stufe for free articles', async () => {
         renderWithLocale(<ArticleEditor articleId={1} />)
 

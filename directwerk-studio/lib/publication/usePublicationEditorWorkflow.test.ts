@@ -3,6 +3,8 @@ import {describe, expect, it, vi} from 'vitest'
 
 import {usePublicationEditorWorkflow} from '@/lib/publication/usePublicationEditorWorkflow'
 
+const mockReplace = vi.fn((href: string) => window.history.replaceState(null, '', href))
+
 type Draft = {id: number; status: 'DRAFT'}
 
 const draft: Draft = {id: 1, status: 'DRAFT'}
@@ -251,5 +253,222 @@ describe('usePublicationEditorWorkflow autosave (#557)', () => {
 
         expect(result.current.isDirty).toBe(false)
         expect(result.current.saveHint).toBe('Automatisch gespeichert')
+    })
+})
+
+describe('usePublicationEditorWorkflow history navigation guard (#1547)', () => {
+    it('confirms before leaving a dirty new editor via history.back()', async () => {
+        window.history.replaceState(null, '', '/previous')
+        window.history.pushState({page: 'editor'}, '', '/write/articles/new')
+        const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false)
+        const {result, unmount} = renderHook(() =>
+            usePublicationEditorWorkflow<Draft>({
+                publicationId: undefined,
+                publication: null,
+                saveImpl: vi.fn().mockResolvedValue(null),
+                authRedirect: () => false,
+            }),
+        )
+
+        act(() => {
+            result.current.markDirty()
+        })
+        await waitFor(() =>
+            expect(window.history.state).toMatchObject({__directwerkDirtyGuard: true}),
+        )
+
+        window.history.back()
+        await waitFor(() =>
+            expect(confirmSpy).toHaveBeenCalledWith('Ungespeicherte Änderungen verwerfen?'),
+        )
+        expect(window.location.pathname).toBe('/write/articles/new')
+
+        unmount()
+        confirmSpy.mockRestore()
+    })
+
+    it('reuses an existing sentinel entry after a dirty reload', async () => {
+        window.history.replaceState(null, '', '/previous')
+        window.history.pushState({page: 'editor'}, '', '/write/articles/new')
+        window.history.pushState(
+            {__directwerkDirtyGuard: true},
+            '',
+            '/write/articles/new',
+        )
+        const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false)
+        const {result, unmount} = renderHook(() =>
+            usePublicationEditorWorkflow<Draft>({
+                publicationId: undefined,
+                publication: null,
+                saveImpl: vi.fn().mockResolvedValue(null),
+                authRedirect: () => false,
+            }),
+        )
+
+        act(() => {
+            result.current.markDirty()
+        })
+        await waitFor(() =>
+            expect(window.history.state).toMatchObject({__directwerkDirtyGuard: true}),
+        )
+
+        window.history.back()
+        await waitFor(() =>
+            expect(confirmSpy).toHaveBeenCalledWith('Ungespeicherte Änderungen verwerfen?'),
+        )
+        expect(window.location.pathname).toBe('/write/articles/new')
+
+        unmount()
+        confirmSpy.mockRestore()
+    })
+
+    it('replaces the editor entry with the destination when confirming an in-app link', async () => {
+        mockReplace.mockClear()
+        window.history.replaceState(null, '', '/previous')
+        window.history.pushState({page: 'editor'}, '', '/write/articles/new')
+        const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true)
+        const link = document.createElement('a')
+        link.href = '/list'
+        link.textContent = 'Liste'
+        document.body.appendChild(link)
+        const {result, unmount} = renderHook(() =>
+            usePublicationEditorWorkflow<Draft>({
+                publicationId: undefined,
+                publication: null,
+                saveImpl: vi.fn().mockResolvedValue(null),
+                authRedirect: () => false,
+                replaceLocation: mockReplace,
+            }),
+        )
+
+        act(() => {
+            result.current.markDirty()
+        })
+        await waitFor(() =>
+            expect(window.history.state).toMatchObject({__directwerkDirtyGuard: true}),
+        )
+
+        const click = new MouseEvent('click', {bubbles: true, cancelable: true, button: 0})
+        act(() => {
+            link.dispatchEvent(click)
+        })
+        expect(click.defaultPrevented).toBe(true)
+        await waitFor(() => expect(window.location.pathname).toBe('/list'))
+        expect(mockReplace).toHaveBeenCalledWith('/list')
+
+        unmount()
+        window.history.back()
+        await waitFor(() => expect(window.location.pathname).toBe('/previous'))
+
+        link.remove()
+        confirmSpy.mockRestore()
+    })
+
+    it('replaces the new-item entry after a create redirect clears the guard', async () => {
+        mockReplace.mockClear()
+        window.history.replaceState(null, '', '/previous')
+        window.history.pushState({page: 'editor'}, '', '/write/articles/new')
+        const created: Draft = {id: 2, status: 'DRAFT'}
+        const saveImpl = vi.fn().mockImplementation(async (options?: {
+            navigate?: (href: string) => void
+        }) => {
+            options?.navigate?.('/write/articles/2')
+            return created
+        })
+        const {result, unmount} = renderHook(() =>
+            usePublicationEditorWorkflow<Draft>({
+                publicationId: undefined,
+                publication: null,
+                saveImpl,
+                authRedirect: () => false,
+                replaceLocation: mockReplace,
+            }),
+        )
+
+        act(() => {
+            result.current.markDirty()
+        })
+        await waitFor(() =>
+            expect(window.history.state).toMatchObject({__directwerkDirtyGuard: true}),
+        )
+
+        await act(async () => {
+            await result.current.save()
+        })
+        await waitFor(() => expect(window.location.pathname).toBe('/write/articles/2'))
+        expect(mockReplace).toHaveBeenCalledWith('/write/articles/2')
+
+        unmount()
+        window.history.back()
+        await waitFor(() => expect(window.location.pathname).toBe('/previous'))
+    })
+
+    it('does not prompt beforeunload after the user confirmed leaving', async () => {
+        mockReplace.mockClear()
+        window.history.replaceState(null, '', '/previous')
+        window.history.pushState({page: 'editor'}, '', '/write/articles/new')
+        const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true)
+        const link = document.createElement('a')
+        link.href = '/list'
+        link.textContent = 'Liste'
+        document.body.appendChild(link)
+        const {result, unmount} = renderHook(() =>
+            usePublicationEditorWorkflow<Draft>({
+                publicationId: undefined,
+                publication: null,
+                saveImpl: vi.fn().mockResolvedValue(null),
+                authRedirect: () => false,
+                replaceLocation: mockReplace,
+            }),
+        )
+
+        act(() => {
+            result.current.markDirty()
+        })
+        await waitFor(() =>
+            expect(window.history.state).toMatchObject({__directwerkDirtyGuard: true}),
+        )
+        act(() => {
+            link.dispatchEvent(
+                new MouseEvent('click', {bubbles: true, cancelable: true, button: 0}),
+            )
+        })
+        await waitFor(() => expect(window.location.pathname).toBe('/list'))
+
+        const beforeUnload = new Event('beforeunload', {cancelable: true})
+        window.dispatchEvent(beforeUnload)
+        expect(beforeUnload.defaultPrevented).toBe(false)
+
+        link.remove()
+        unmount()
+        confirmSpy.mockRestore()
+    })
+
+    it('leaves once the user confirms the history prompt', async () => {
+        window.history.replaceState(null, '', '/previous')
+        window.history.pushState({page: 'editor'}, '', '/podcast/episodes/new')
+        const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true)
+        const {result, unmount} = renderHook(() =>
+            usePublicationEditorWorkflow<Draft>({
+                publicationId: undefined,
+                publication: null,
+                saveImpl: vi.fn().mockResolvedValue(null),
+                authRedirect: () => false,
+            }),
+        )
+
+        act(() => {
+            result.current.markDirty()
+        })
+        await waitFor(() =>
+            expect(window.history.state).toMatchObject({__directwerkDirtyGuard: true}),
+        )
+
+        window.history.back()
+        await waitFor(() => expect(window.location.pathname).toBe('/previous'))
+        expect(confirmSpy).toHaveBeenCalledWith('Ungespeicherte Änderungen verwerfen?')
+
+        unmount()
+        confirmSpy.mockRestore()
     })
 })

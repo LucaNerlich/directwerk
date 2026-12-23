@@ -34,6 +34,7 @@ export function usePublicationEditorWorkflow<T extends {
     onWorkflowComplete,
     autosaveBlocked = false,
     authRedirect,
+    replaceLocation,
 }: {
     publicationId?: number
     publication: T | null
@@ -42,10 +43,12 @@ export function usePublicationEditorWorkflow<T extends {
     saveImpl: (options?: {
         autosave?: boolean
         deferCreateRedirect?: boolean
+        navigate?: (href: string) => void
     }) => Promise<T | null>
     onWorkflowComplete?: (next: T) => void
     autosaveBlocked?: boolean
     authRedirect: (error: unknown) => boolean
+    replaceLocation?: (href: string) => void
 }): PublicationEditorWorkflowState<T> {
     const [isSaving, setIsSaving] = useState(false)
     const [isAutosaving, setIsAutosaving] = useState(false)
@@ -53,12 +56,14 @@ export function usePublicationEditorWorkflow<T extends {
     const [saveHint, setSaveHint] = useState<string | null>(null)
     const [isDirty, setIsDirty] = useState(false)
     const [dirtyRevision, setDirtyRevision] = useState(0)
+    const replaceLocationRef = useRef(replaceLocation)
     const publicationRef = useRef(publication)
     // Refs are written in a layout effect, not during render: a discarded concurrent render must
     // not publish its props, and React Compiler can then optimise the editor (#1087).
     useLayoutEffect(() => {
+        replaceLocationRef.current = replaceLocation
         publicationRef.current = publication
-    }, [publication])
+    }, [publication, replaceLocation])
 
     // DRAFT writes live columns; PUBLISHED stages a working-draft overlay. Pure so the render
     // output never reads the layout-effect ref (#1087 review).
@@ -74,6 +79,12 @@ export function usePublicationEditorWorkflow<T extends {
     }, [publicationId, isEditablePublication])
 
     const dirtyRevisionRef = useRef(0)
+    const historyGuardRef = useRef<{
+        generation: number
+        sentinelHref: string | null
+        leaving: boolean
+        ignorePopState: boolean
+    }>({generation: 0, sentinelHref: null, leaving: false, ignorePopState: false})
     // One in-flight write at a time, regardless of who started it.
     const writeInFlightRef = useRef<Promise<T | null> | null>(null)
     const writeAuthFailedRef = useRef(false)
@@ -89,6 +100,35 @@ export function usePublicationEditorWorkflow<T extends {
         setDirtyRevision((current) => current + 1)
         setSaveHint('Ungespeicherte Änderungen')
     }, [isEditablePublication])
+
+    const replaceLocationNow = useCallback((href: string): void => {
+        if (replaceLocationRef.current !== undefined) {
+            replaceLocationRef.current(href)
+            return
+        }
+        window.location.replace(href)
+    }, [])
+
+    const navigateReplacingGuard = useCallback((href: string): void => {
+        const guardState = historyGuardRef.current
+        if (
+            guardState.sentinelHref !== null &&
+            !guardState.leaving &&
+            window.location.href === guardState.sentinelHref
+        ) {
+            guardState.leaving = true
+            guardState.sentinelHref = null
+            guardState.ignorePopState = true
+            window.addEventListener(
+                'popstate',
+                () => replaceLocationNow(href),
+                {once: true},
+            )
+            window.history.back()
+            return
+        }
+        replaceLocationNow(href)
+    }, [replaceLocationNow])
 
     const save = useCallback(
         async (options?: {
@@ -156,7 +196,7 @@ export function usePublicationEditorWorkflow<T extends {
 
             let pending: Promise<T | null> | null = null
             try {
-                pending = saveImpl(options)
+                pending = saveImpl({...(options ?? {}), navigate: navigateReplacingGuard})
                 if (pending === null) {
                     return publicationRef.current
                 }
@@ -199,7 +239,7 @@ export function usePublicationEditorWorkflow<T extends {
                 }
             }
         },
-        [authRedirect, isEditablePublication, loadError, saveImpl],
+        [authRedirect, isEditablePublication, loadError, navigateReplacingGuard, saveImpl],
     )
 
     // New items cannot autosave (no id yet), and no editor registered an unload guard, so a
@@ -208,7 +248,30 @@ export function usePublicationEditorWorkflow<T extends {
         if (!isDirty) {
             return
         }
+        const guardState = historyGuardRef.current
+        const generation = guardState.generation + 1
+        guardState.generation = generation
+        guardState.leaving = false
+        const pushSentinel = (): void => {
+            const state = {...(window.history.state ?? {}), __directwerkDirtyGuard: true}
+            window.history.pushState(state, '', window.location.href)
+            guardState.sentinelHref = window.location.href
+        }
+        // Browser Back/Forward is a popstate client navigation, not an unload or anchor click
+        // (#1547). A sentinel entry absorbs the first Back so we confirm before the router leaves.
+        if (guardState.sentinelHref === null) {
+            const state = window.history.state as {__directwerkDirtyGuard?: boolean} | null
+            if (state?.__directwerkDirtyGuard === true) {
+                // Reloading a dirty editor keeps the sentinel state on the current entry.
+                guardState.sentinelHref = window.location.href
+            } else {
+                pushSentinel()
+            }
+        }
         const guard = (event: BeforeUnloadEvent): void => {
+            if (guardState.leaving) {
+                return
+            }
             event.preventDefault()
             event.returnValue = ''
         }
@@ -227,21 +290,57 @@ export function usePublicationEditorWorkflow<T extends {
             if (href === null || href.startsWith('#') || anchor.target === '_blank') {
                 return
             }
-            if (new URL(anchor.href, window.location.href).origin !== window.location.origin) {
+            const url = new URL(anchor.href, window.location.href)
+            if (url.origin !== window.location.origin) {
                 return
             }
             if (!window.confirm('Ungespeicherte Änderungen verwerfen?')) {
                 event.preventDefault()
                 event.stopPropagation()
+            } else {
+                event.preventDefault()
+                event.stopPropagation()
+                navigateReplacingGuard(`${url.pathname}${url.search}${url.hash}`)
             }
+        }
+        const onPopState = (event: PopStateEvent): void => {
+            if (guardState.ignorePopState) {
+                guardState.ignorePopState = false
+                return
+            }
+            const state = event.state as {__directwerkDirtyGuard?: boolean} | null
+            if (state?.__directwerkDirtyGuard === true) {
+                return
+            }
+            guardState.sentinelHref = null
+            if (window.confirm('Ungespeicherte Änderungen verwerfen?')) {
+                guardState.leaving = true
+                guardState.ignorePopState = true
+                window.history.back()
+                return
+            }
+            pushSentinel()
         }
         window.addEventListener('beforeunload', guard)
         document.addEventListener('click', onClick, true)
+        window.addEventListener('popstate', onPopState)
         return () => {
             window.removeEventListener('beforeunload', guard)
             document.removeEventListener('click', onClick, true)
+            window.removeEventListener('popstate', onPopState)
+            // Deferred so a StrictMode cleanup/setup pair reuses the sentinel instead of popping it.
+            queueMicrotask(() => {
+                if (guardState.generation !== generation || guardState.leaving) {
+                    return
+                }
+                if (guardState.sentinelHref !== null &&
+                    window.location.href === guardState.sentinelHref) {
+                    guardState.sentinelHref = null
+                    window.history.back()
+                }
+            })
         }
-    }, [isDirty])
+    }, [isDirty, navigateReplacingGuard, replaceLocationNow])
 
     useDraftAutosave({
         enabled: publicationId !== undefined && isEditableStatus(publication?.status),
