@@ -10,7 +10,10 @@ Expected input layout (as produced by channel2mp3.sh / yt-dlp):
 
 Usage:
     python3 build-manifest.py --base /path/to/show --series-slug the-karazhan-library \
-        --out /tmp/manifest.json [--published-time 12:00:00Z]
+        --out /path/to/show/manifest.json [--published-time 12:00:00Z]
+
+The manifest must be written directly inside `--base`; its file paths are relative
+to the manifest directory.
 
 The output is consumed by the MCP tool `import_podcast_manifest` in
 `packages/mcp-studio` (see ../README.md#bulk-podcast-import).
@@ -48,6 +51,12 @@ def main() -> int:
     parser.add_argument("--published-time", default="12:00:00Z",
                         help="time-of-day suffix for date-only upload dates (default: 12:00:00Z)")
     args = parser.parse_args()
+
+    base_abs = os.path.abspath(args.base)
+    out_path = os.path.abspath(args.out)
+    if os.path.dirname(out_path) != base_abs:
+        print("--out must be inside --base (the manifest directory is the file base)", file=sys.stderr)
+        return 1
 
     log_text = open(os.path.join(args.base, "LOG.md"), encoding="utf-8").read()
 
@@ -99,13 +108,13 @@ def main() -> int:
             "durationSeconds": info.get("duration"),
             "youtubeUrl": f"https://www.youtube.com/watch?v={vid}",
             "mp3": {
-                "path": mp3_path,
+                "path": os.path.join("mp3", mp3_rel),
                 "filename": os.path.basename(mp3_rel),
                 "mimeType": "audio/mpeg",
                 "sizeBytes": os.path.getsize(mp3_path),
             },
             "cover": {
-                "path": thumb_path,
+                "path": os.path.join("thumbs", f"{vid}.jpg"),
                 "filename": f"{vid}.jpg",
                 "mimeType": "image/jpeg",
                 "sizeBytes": os.path.getsize(thumb_path),
@@ -131,12 +140,10 @@ def main() -> int:
         print("no LOG entries matched — check --base and the LOG layout", file=sys.stderr)
         return 1
     manifest = {
-        "sourceDir": os.path.abspath(args.base),
         "series": {"slug": args.series_slug},
         "items": items,
     }
-    os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
-    with open(args.out, "w", encoding="utf-8") as fh:
+    with open(out_path, "w", encoding="utf-8") as fh:
         json.dump(manifest, fh, ensure_ascii=False, indent=2)
 
     total = sum(it["mp3"]["sizeBytes"] for it in items)
