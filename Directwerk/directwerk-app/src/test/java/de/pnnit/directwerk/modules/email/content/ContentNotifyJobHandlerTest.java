@@ -168,6 +168,43 @@ class ContentNotifyJobHandlerTest {
     }
 
     @Test
+    void stopsEpisodeFanOutWhenTheEpisodeIsUnpublishedMidLoop() {
+        when(directwerkConfig.isEmailEnabled()).thenReturn(true);
+        when(publicContentUrlResolver.contentPageUrl(TENANT_ID, ContentType.EPISODE, "ep-3"))
+                .thenReturn("https://tenant.example/de/episodes/ep-3");
+        when(publicContentUrlResolver.notificationPreferencesUrl(TENANT_ID))
+                .thenReturn("https://tenant.example/de/account/notifications");
+        when(tenantContentBrandingResolver.resolve(TENANT_ID))
+                .thenReturn(new TenantContentBrandingResolver.BrandingContext("Acme", "Acme", "#000000"));
+        when(tenantMembershipRepository.findNotificationOptedInMembers(TENANT_ID, MembershipStatus.ACTIVE))
+                .thenReturn(List.of(
+                        membership(2L, "grace@example.com", null),
+                        membership(4L, "ada@example.com", null)
+                ));
+        de.pnnit.directwerk.modules.content.EpisodePublishStateApi publishState =
+                org.mockito.Mockito.mock(de.pnnit.directwerk.modules.content.EpisodePublishStateApi.class);
+        when(episodePublishStateApi.getIfAvailable()).thenReturn(publishState);
+        // Initial check and first recipient are published; the episode is withdrawn before the second.
+        when(publishState.isPublished(TENANT_ID, 3L)).thenReturn(true, true, false);
+        when(contentNotificationMarkerRepository.claim(TENANT_ID, ContentType.EPISODE.name(), 3L, 2L))
+                .thenReturn(true);
+        when(emailJobProducer.enqueueContentNotification(any(), any(), any(), any(), any()))
+                .thenReturn(org.mockito.Mockito.mock(QueueJob.class));
+
+        handler.handle(job(ContentNotifyJobPayload.from(
+                ContentType.EPISODE, 3L, "New episode", null, "ep-3", "FREE"
+        )));
+
+        verify(publishState, org.mockito.Mockito.times(3)).isPublished(TENANT_ID, 3L);
+        verify(publishState).clearEmailNotificationClaim(TENANT_ID, 3L);
+        verify(emailJobProducer, org.mockito.Mockito.times(1)).enqueueContentNotification(
+                eq(TENANT_ID), eq("grace@example.com"), // first recipient only
+                eq(EmailTemplate.CONTENT_EPISODE_PUBLISHED), any(), any()
+        );
+        verify(contentNotificationMarkerRepository, never()).claim(TENANT_ID, ContentType.EPISODE.name(), 3L, 4L);
+    }
+
+    @Test
     void skipsRecipientsAlreadyNotifiedOnRetry() {
         when(directwerkConfig.isEmailEnabled()).thenReturn(true);
         when(tenantMembershipRepository.findNotificationOptedInMembers(TENANT_ID, MembershipStatus.ACTIVE))
