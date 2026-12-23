@@ -405,7 +405,12 @@ public class UploadService implements UploadApi {
         String visibilityFolder = asset.getVisibility() == AssetVisibility.PUBLIC ? "public" : "private";
         String typeFolder = MediaUploadRules.typeFolder(asset.getAssetType());
         String filename = asset.getOriginalFilename() != null ? asset.getOriginalFilename() : "file.bin";
-        String ext = MediaUploadRules.fileExtension(filename);
+        // The stored extension comes from the validated MIME type; a pending rename can rewrite
+        // originalFilename (e.g. to .html), so the filename is only a fallback.
+        String ext = MediaUploadRules.extensionForMime(asset.getMimeType());
+        if (ext == null) {
+            ext = MediaUploadRules.fileExtension(filename);
+        }
         String stem = MediaUploadRules.sanitizeFilenameStem(filename);
         // Deterministic per-asset object name: concurrent/duplicated confirm
         // calls copy to the SAME key (idempotent overwrite) instead of leaving
