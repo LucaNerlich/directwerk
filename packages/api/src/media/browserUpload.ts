@@ -165,7 +165,11 @@ export async function uploadMediaFileBrowser(
                 return
             }
 
-            resolve(parseUploadedMediaAsset(value))
+            try {
+                resolve(parseUploadedMediaAsset(value))
+            } catch (error) {
+                reject(error)
+            }
         }
 
         xhr.onerror = () => {
