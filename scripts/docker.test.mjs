@@ -69,3 +69,22 @@ test('homepage public URLs are build args, not runtime-only env', () => {
     assert.match(dockerfile, /^ARG NEXT_PUBLIC_DOCS_URL=/m)
     assert.match(dockerfile, /^ARG NEXT_PUBLIC_SWAGGER_URL$/m)
 })
+
+test('homepage Umami vars reach the build as ARG/ENV pairs', () => {
+    const homepage = serviceBlocks(compose).find((service) => service.name === 'homepage')
+    const text = homepage.lines.join('\n')
+    const dockerfile = readDockerfile('homepage/Dockerfile')
+
+    const names = [
+        'NEXT_PUBLIC_UMAMI_WEBSITE_ID',
+        'NEXT_PUBLIC_UMAMI_URL',
+        'NEXT_PUBLIC_UMAMI_SAMPLE_RATE',
+        'NEXT_PUBLIC_UMAMI_MASK_LEVEL',
+        'NEXT_PUBLIC_UMAMI_MAX_DURATION',
+    ]
+    for (const name of names) {
+        assert.match(text, new RegExp(`${name}:`))
+        assert.match(dockerfile, new RegExp(`^ARG ${name}(=|$)`, 'm'))
+        assert.match(dockerfile, new RegExp(`^ENV ${name}=\\$\\{${name}\\}$`, 'm'))
+    }
+})

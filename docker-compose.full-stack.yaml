@@ -158,6 +158,11 @@ services:
                 NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8080}
                 NEXT_PUBLIC_DOCS_URL: http://localhost:8088
                 NEXT_PUBLIC_SWAGGER_URL: http://localhost:${DIRECTWERK_APP_PORT:-8080}/swagger-ui.html
+                NEXT_PUBLIC_UMAMI_WEBSITE_ID: ${NEXT_PUBLIC_UMAMI_WEBSITE_ID:-}
+                NEXT_PUBLIC_UMAMI_URL: ${NEXT_PUBLIC_UMAMI_URL:-}
+                NEXT_PUBLIC_UMAMI_SAMPLE_RATE: ${NEXT_PUBLIC_UMAMI_SAMPLE_RATE:-0.25}
+                NEXT_PUBLIC_UMAMI_MASK_LEVEL: ${NEXT_PUBLIC_UMAMI_MASK_LEVEL:-moderate}
+                NEXT_PUBLIC_UMAMI_MAX_DURATION: ${NEXT_PUBLIC_UMAMI_MAX_DURATION:-300000}
         ports:
             - '3005:3005'
 
