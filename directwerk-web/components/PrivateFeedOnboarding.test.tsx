@@ -25,6 +25,7 @@ vi.mock('@/lib/tenant/clientHost', () => ({
 }))
 
 vi.mock('next/navigation', () => ({
+    usePathname: () => '/de/feeds',
     useRouter: () => ({replace: vi.fn(), push: vi.fn()}),
 }))
 

@@ -1,9 +1,12 @@
 'use client'
 
+import {usePathname} from 'next/navigation'
+
 import {useAuthedQuery} from '@directwerk/api/client/useAuthedQuery'
 
+import {loginHref} from '@/lib/auth/loginHref'
 import {userFacingFeedsError} from '@/lib/billing/userFacingBillingError'
-import {useDictionary} from '@/lib/i18n/LocaleProvider'
+import {useDictionary, useLocale} from '@/lib/i18n/LocaleProvider'
 
 export interface OwnedFeedsState<T> {
     feeds: T[]
@@ -19,7 +22,10 @@ export function useOwnedFeeds<T>(
     isAuthenticated: boolean,
 ): OwnedFeedsState<T> {
     const {errors} = useDictionary()
+    const lang = useLocale()
+    const pathname = usePathname()
     const query = useAuthedQuery(load, {
+        authRedirectPath: loginHref(lang, pathname),
         enabled: isAuthenticated,
         fallbackError: errors.billingFeeds,
         mapError: (error) => userFacingFeedsError(error, errors),

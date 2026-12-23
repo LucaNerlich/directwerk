@@ -18,6 +18,8 @@ export interface UseAuthedQueryOptions {
     enabled?: boolean
     /** Maps a thrown error to a user-facing message; returning null uses fallbackError. */
     mapError?: (error: unknown) => string | null
+    /** Where an `AUTH_REQUIRED` error redirects (defaults to `/login`). */
+    authRedirectPath?: string
     /** Stable identity derived from every request parameter captured by the fetcher. */
     queryKey?: string
 }
@@ -42,7 +44,7 @@ export function useAuthedQuery<T>(
     fetcher: () => Promise<T>,
     options: UseAuthedQueryOptions = {},
 ): UseAuthedQueryResult<T> {
-    const authRedirect = useAuthRequired()
+    const authRedirect = useAuthRequired(options.authRedirectPath)
     const fallbackError = options.fallbackError ?? 'Laden fehlgeschlagen.'
     const enabled = options.enabled ?? true
     const queryKey = options.queryKey ?? DEFAULT_QUERY_KEY
