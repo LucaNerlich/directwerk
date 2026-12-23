@@ -112,12 +112,16 @@ class StagingCleanupServiceTest {
     }
 
     @Test
-    void deleteStagingKeyAndFolderRejectsNonStagingKey() {
-        assertThatThrownBy(() -> stagingCleanupService.deleteStagingKeyAndFolder(
+    void deleteStagingKeyAndFolderDeletesSingleObjectForFinalKey() {
+        stagingCleanupService.deleteStagingKeyAndFolder(
                 "directwerk-dev",
                 "alpha-show-a/private/audio/x.mp3"
-        )).isInstanceOf(IllegalArgumentException.class);
-        verify(bulkObjectDeleter, never()).deleteQuietly(any(), any());
+        );
+
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<Collection<String>> keysCaptor = ArgumentCaptor.forClass(Collection.class);
+        verify(bulkObjectDeleter).deleteQuietly(eq("directwerk-dev"), keysCaptor.capture());
+        assertThat(keysCaptor.getValue()).containsExactly("alpha-show-a/private/audio/x.mp3");
     }
 
     @Test

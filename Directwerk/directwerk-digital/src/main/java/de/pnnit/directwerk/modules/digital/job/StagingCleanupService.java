@@ -49,17 +49,24 @@ public class StagingCleanupService {
     private final PlatformTransactionManager transactionManager;
 
     /**
-     * Deletes a staging object and the folder markers of its parent session directory.
+     * Deletes a staging object and the folder markers of its parent session directory. Non-staging
+     * keys (e.g. final asset keys cleaned up after a discarded import) delete just the single
+     * object.
      * <p>
      * Bunny represents directories as zero-byte objects, so the session folder is deleted both with
      * and without a trailing slash to cover either representation. Missing objects are ignored.
      *
-     * @param bucket     the bucket containing the staging object
-     * @param stagingKey the full staging key (e.g. {@code {tenant}/staging/{session}/{filename}})
+     * @param bucket target bucket
+     * @param stagingKey the full object key (e.g. {@code {tenant}/staging/{session}/{filename}} or
+     *                   {@code {tenant}/public/...} / {@code {tenant}/private/...})
      */
     public void deleteStagingKeyAndFolder(String bucket, String stagingKey) {
-        if (stagingKey == null || !stagingKey.contains("/staging/")) {
-            throw new IllegalArgumentException("Not a staging key: " + stagingKey);
+        if (stagingKey == null || stagingKey.isBlank()) {
+            throw new IllegalArgumentException("Media object key is required");
+        }
+        if (!stagingKey.contains("/staging/")) {
+            bulkObjectDeleter.deleteQuietly(bucket, List.of(stagingKey));
+            return;
         }
         String folderKey = sessionFolderKey(stagingKey);
         bulkObjectDeleter.deleteQuietly(bucket, List.of(
