@@ -19,15 +19,6 @@ vi.mock('@/lib/server/api', () => ({
     createConfiguredPlatformApiRequest: vi.fn(),
 }))
 
-vi.mock('@directwerk/api/auth/cookies', () => ({
-    sealRefreshToken: async () => ({
-        ok: true,
-        status: 200,
-        headers: {get: () => 'dw_admin_refresh=rt-2; Path=/; HttpOnly'},
-        json: async () => ({access_token: 'at-1'}),
-    }),
-}))
-
 vi.mock('@directwerk/api/validation/token', () => ({
     parseTokenResponse: () => ({access_token: 'at-1'}),
 }))
@@ -39,7 +30,9 @@ import {resolvePlatformAuthorization} from './platform'
 beforeEach(() => {
     vi.clearAllMocks()
     vi.stubGlobal('fetch', fetchMock)
-    fetchMock.mockResolvedValue(new Response('{}', {status: 200}))
+    fetchMock.mockResolvedValue(
+        Response.json({access_token: 'at-1', refresh_token: 'rt-2'})
+    )
 })
 
 describe('resolvePlatformAuthorization', () => {
@@ -55,4 +48,32 @@ describe('resolvePlatformAuthorization', () => {
         expect(first).toEqual({ok: true, authorization: 'Bearer at-1'})
         expect(second).toEqual(first)
     })
+
+    it.each([400, 401, 403])(
+        'reports an upstream refresh rejection %i as an expired session',
+        async (upstreamStatus) => {
+            fetchMock.mockResolvedValue(
+                new Response('{"error":"invalid_grant"}', {status: upstreamStatus})
+            )
+
+            await expect(resolvePlatformAuthorization()).resolves.toEqual({
+                ok: false,
+                status: 401,
+            })
+        }
+    )
+
+    it.each([429, 503])(
+        'preserves upstream refresh failure status %i',
+        async (upstreamStatus) => {
+            fetchMock.mockResolvedValue(
+                new Response('{"error":"unavailable"}', {status: upstreamStatus})
+            )
+
+            await expect(resolvePlatformAuthorization()).resolves.toEqual({
+                ok: false,
+                status: upstreamStatus,
+            })
+        }
+    )
 })

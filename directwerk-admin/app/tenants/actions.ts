@@ -388,11 +388,17 @@ export async function uploadTenantMediaAction(
             }
         }
 
-        const message =
-            typeof result.body?.error === 'string'
-                ? result.body.error
-                : 'Upload failed. Is Directwerk reachable with storage enabled?'
-        return {...INITIAL_UPLOAD_MEDIA_STATE, error: message}
+        const fallback = 'Upload failed. Is Directwerk reachable with storage enabled?'
+        const apiMessage =
+            typeof result.body?.error === 'string' ? result.body.error : undefined
+        return {
+            ...INITIAL_UPLOAD_MEDIA_STATE,
+            error: statusToFormError(
+                result.status,
+                {conflict: apiMessage ?? fallback, fallback},
+                apiMessage,
+            ),
+        }
     }
 
     return {

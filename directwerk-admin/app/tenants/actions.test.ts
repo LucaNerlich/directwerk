@@ -7,6 +7,7 @@ import {
     inviteTenantUserAction,
     updateTenantAction,
     updateUploadLimitsAction,
+    uploadTenantMediaAction,
 } from './actions'
 import {
     INITIAL_CREATE_TENANT_STATE,
@@ -15,21 +16,29 @@ import {
     INITIAL_ROLE_CHANGE_STATE,
     INITIAL_TENANT_EDIT_STATE,
     INITIAL_UPLOAD_LIMITS_STATE,
+    INITIAL_UPLOAD_MEDIA_STATE,
 } from './actionState'
 
 vi.mock('@/lib/server/mediaUpload', () => ({
     performTenantMediaUpload: vi.fn(),
 }))
 
-vi.mock('@/lib/server/platform', () => ({
-    callPlatformApi: vi.fn(),
-    createTenantConflictMessage: vi.fn(),
-    statusToFormError: vi.fn(),
-}))
+vi.mock('server-only', () => ({}))
 
+vi.mock('@/lib/server/platform', async (importOriginal) => {
+    const actual = await importOriginal<typeof import('@/lib/server/platform')>()
+    return {
+        ...actual,
+        callPlatformApi: vi.fn(),
+        createTenantConflictMessage: vi.fn(),
+    }
+})
+
+import {performTenantMediaUpload} from '@/lib/server/mediaUpload'
 import {callPlatformApi} from '@/lib/server/platform'
 
 const callPlatformApiMock = vi.mocked(callPlatformApi)
+const performTenantMediaUploadMock = vi.mocked(performTenantMediaUpload)
 
 afterEach(() => {
     vi.unstubAllEnvs()
@@ -271,5 +280,43 @@ describe('tenant server-action guards', () => {
 
         expect(result.error).toContain('1 byte–5120 MB')
         expect(callPlatformApiMock).not.toHaveBeenCalled()
+    })
+
+    it('reports an expired session for a test upload after auth fails', async () => {
+        performTenantMediaUploadMock.mockResolvedValue({
+            ok: false,
+            status: 401,
+            body: null,
+        })
+        const upload = formData({visibility: 'PUBLIC'})
+        upload.set('file', new File(['image'], 'cover.png', {type: 'image/png'}))
+
+        const result = await uploadTenantMediaAction(
+            '7',
+            INITIAL_UPLOAD_MEDIA_STATE,
+            upload,
+        )
+
+        expect(result.error).toBe('Your session expired. Sign in again.')
+    })
+
+    it('keeps the reachability message for an upload failure without a body', async () => {
+        performTenantMediaUploadMock.mockResolvedValue({
+            ok: false,
+            status: 502,
+            body: null,
+        })
+        const upload = formData({visibility: 'PUBLIC'})
+        upload.set('file', new File(['image'], 'cover.png', {type: 'image/png'}))
+
+        const result = await uploadTenantMediaAction(
+            '7',
+            INITIAL_UPLOAD_MEDIA_STATE,
+            upload,
+        )
+
+        expect(result.error).toBe(
+            'Upload failed. Is Directwerk reachable with storage enabled?',
+        )
     })
 })
