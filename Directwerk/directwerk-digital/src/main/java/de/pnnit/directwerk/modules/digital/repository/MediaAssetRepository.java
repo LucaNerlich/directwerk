@@ -3,6 +3,7 @@ package de.pnnit.directwerk.modules.digital.repository;
 import de.pnnit.directwerk.modules.digital.entity.AssetStatus;
 import de.pnnit.directwerk.modules.digital.entity.AssetType;
 import de.pnnit.directwerk.modules.digital.entity.MediaAsset;
+import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -199,6 +200,26 @@ public interface MediaAssetRepository extends JpaRepository<MediaAsset, Long> {
               and m.status = de.pnnit.directwerk.modules.digital.entity.AssetStatus.PENDING
             """)
     int archivePendingByS3Key(@Param("tenantId") Long tenantId, @Param("s3Key") String s3Key);
+
+    /**
+     * Tombstones abandoned {@code PENDING} staging assets older than the cutoff, including rows
+     * whose client never uploaded an S3 object (so the listing sweep cannot see them) (#1561).
+     * Explicitly scoped by tenant because Hibernate filters do not apply to bulk updates.
+     */
+    @Modifying
+    @Query("""
+            update MediaAsset m
+            set m.status = de.pnnit.directwerk.modules.digital.entity.AssetStatus.ARCHIVED
+            where m.tenant.id = :tenantId
+              and m.status = de.pnnit.directwerk.modules.digital.entity.AssetStatus.PENDING
+              and m.s3Key like concat(:stagingPrefix, '%')
+              and m.createdAt < :cutoff
+            """)
+    int archivePendingStagingCreatedBefore(
+            @Param("tenantId") Long tenantId,
+            @Param("stagingPrefix") String stagingPrefix,
+            @Param("cutoff") Instant cutoff
+    );
 
     @Query("select m.id from MediaAsset m where m.episodeId in :episodeIds")
     List<Long> findIdsByEpisodeIdIn(@Param("episodeIds") Collection<Long> episodeIds);

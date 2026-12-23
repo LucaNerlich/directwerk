@@ -134,6 +134,7 @@ public class StagingCleanupService {
             continuationToken = response.isTruncated() ? response.nextContinuationToken() : null;
             archivePendingAssets(tenant, intersect(deletedFileKeys, deletedKeys));
         } while (continuationToken != null);
+        archiveAbandonedPendingAssets(tenant, prefix, Instant.ofEpochMilli(cutoffMillis));
     }
 
     private static List<String> intersect(List<String> candidates, List<String> deletedKeys) {
@@ -163,6 +164,15 @@ public class StagingCleanupService {
         });
         if (archived != null && archived > 0) {
             log.info("Archived {} PENDING media asset(s) for expired staging objects tenant={}",
+                    archived, tenant.getSlug());
+        }
+    }
+
+    private void archiveAbandonedPendingAssets(Tenant tenant, String stagingPrefix, Instant cutoff) {
+        Integer archived = new TransactionTemplate(transactionManager).execute(status ->
+                mediaAssetRepository.archivePendingStagingCreatedBefore(tenant.getId(), stagingPrefix, cutoff));
+        if (archived != null && archived > 0) {
+            log.info("Archived {} abandoned PENDING media asset(s) without staging objects tenant={}",
                     archived, tenant.getSlug());
         }
     }
