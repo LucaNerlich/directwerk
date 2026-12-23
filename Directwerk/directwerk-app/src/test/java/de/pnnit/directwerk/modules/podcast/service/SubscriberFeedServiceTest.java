@@ -228,6 +228,50 @@ class SubscriberFeedServiceTest {
     }
 
     @Test
+    void updateCustomFeedTranslatesCustomTitleConstraintRaceToDuplicateError() {
+        SubscriberFeed custom = feed(10L, 12L);
+        custom.setDefaultFeed(false);
+        when(subscriberFeedRepository.findByIdAndTenantIdAndUserId(12L, 10L, 99L))
+                .thenReturn(Optional.of(custom));
+        when(subscriberFeedRepository.existsByTenantIdAndUserIdAndDefaultFeedFalseAndIdNotAndTitleIgnoreCase(
+                10L, 99L, 12L, "Nur Bonus"
+        )).thenReturn(false);
+        when(subscriberFeedRepository.saveAndFlush(custom)).thenThrow(
+                new DataIntegrityViolationException(
+                        "duplicate title",
+                        new org.hibernate.exception.ConstraintViolationException(
+                                "duplicate key value violates unique constraint",
+                                new java.sql.SQLException("duplicate key"),
+                                "uq_subscriber_feeds_custom_title"
+                        )
+                )
+        );
+
+        assertThatThrownBy(() -> subscriberFeedService.updateCustomFeed(10L, 99L, 12L, "Nur Bonus", null))
+                .isInstanceOf(FeedBuilderException.class)
+                .extracting(ex -> ((FeedBuilderException) ex).getCode())
+                .isEqualTo("FEED_TITLE_DUPLICATE");
+        verify(rssFeedRefreshScheduler, never()).requestRefreshAfterCommit(any());
+    }
+
+    @Test
+    void updateCustomFeedPersistsTitleAndRequestsRefresh() {
+        SubscriberFeed custom = feed(10L, 12L);
+        custom.setDefaultFeed(false);
+        when(subscriberFeedRepository.findByIdAndTenantIdAndUserId(12L, 10L, 99L))
+                .thenReturn(Optional.of(custom));
+        when(subscriberFeedRepository.existsByTenantIdAndUserIdAndDefaultFeedFalseAndIdNotAndTitleIgnoreCase(
+                10L, 99L, 12L, "Nur Bonus"
+        )).thenReturn(false);
+        when(subscriberFeedRepository.saveAndFlush(custom)).thenReturn(custom);
+
+        SubscriberFeed updated = subscriberFeedService.updateCustomFeed(10L, 99L, 12L, "  Nur Bonus  ", null);
+
+        assertThat(updated.getTitle()).isEqualTo("Nur Bonus");
+        verify(rssFeedRefreshScheduler).requestRefreshAfterCommit(10L);
+    }
+
+    @Test
     void deleteCustomFeedRejectsDefaultFeed() {
         SubscriberFeed defaultFeed = feed(10L, 1L);
         when(subscriberFeedRepository.findByIdAndTenantIdAndUserId(1L, 10L, 99L))
