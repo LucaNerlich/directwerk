@@ -171,7 +171,7 @@ export default function ProductEditor({
         await runAction(
             async () => {
                 const updated = await syncProductStripe( productId)
-                applyEntity(updated)
+                applyEntity(updated, {resetValues: false})
                 setStatusMessage(dict.manage.produktStripeSynchronisiert)
             },
             {failedMessage: dict.manage.stripeSynchronisationFehlgeschlagen},
