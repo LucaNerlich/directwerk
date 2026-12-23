@@ -271,6 +271,32 @@ describe('createPlatformTokenRoute', () => {
         expect(setCookie).toContain('dw_admin_tenant_host=studio.example.com')
         expect(response.headers.get('cache-control')).toBe('no-store')
     })
+
+    it.each(['null', '[]', '"x"'])(
+        'passes a non-object 2xx token reply through with its body readable (%s)',
+        async (body) => {
+            stubUpstream(
+                () =>
+                    new Response(body, {
+                        status: 200,
+                        headers: {'content-type': 'application/json'},
+                    }),
+            )
+            const POST = createPlatformTokenRoute({
+                refreshCookie: 'cookie',
+                validate: validLogin,
+                upstream: createPlatformFetchUpstream(directwerkRequest),
+            })
+
+            const response = await POST(
+                tokenRequest(JSON.stringify({email: 'a@b.c', password: 'pw'})),
+            )
+
+            expect(response.status).toBe(200)
+            expect(await response.text()).toBe(body)
+            expect(response.headers.get('set-cookie')).toBeNull()
+        },
+    )
 })
 
 describe('createPlatformRefreshRoute', () => {
