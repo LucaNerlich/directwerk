@@ -89,8 +89,8 @@ export interface DirectwerkServerClient {
 
 /**
  * Builds the SSRF-guarded upstream API client used by BFF route handlers.
- * Paths must be exactly `/oauth2/token` or start with `/api/v1/`; the target
- * origin must match the configured API origin.
+ * Paths must be exactly `/oauth2/token` or `/oauth2/revoke`, or start with `/api/v1/`; the
+ * target origin must match the configured API origin.
  */
 export function createDirectwerkServerClient(
     config: DirectwerkServerClientConfig,
@@ -120,7 +120,7 @@ export function createDirectwerkServerClient(
             query,
         }: DirectwerkFetchRequest): Promise<Response> {
             if (
-                !(path === '/oauth2/token' || path.startsWith('/api/v1/')) ||
+                !(path === '/oauth2/token' || path === '/oauth2/revoke' || path.startsWith('/api/v1/')) ||
                 path.includes('#') ||
                 path.includes('?')
             ) {
