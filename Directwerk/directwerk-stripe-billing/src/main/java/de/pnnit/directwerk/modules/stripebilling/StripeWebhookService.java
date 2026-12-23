@@ -172,6 +172,13 @@ public class StripeWebhookService {
             }
             return;
         }
+        if (!event.dataObjectDeserialized() && requiresEventData(event.type())) {
+            // #1541: do not commit the processed marker for an event we could not deserialize,
+            // or Stripe's retry would be suppressed and the event silently lost.
+            throw new IllegalStateException(
+                    "Stripe event " + event.eventId() + " type=" + event.type()
+                            + " has an un-deserializable data object");
+        }
 
         TenantStripeAccount account = resolveAccount(event);
         if (account == null) {
@@ -198,6 +205,20 @@ public class StripeWebhookService {
             case "charge.refunded" -> applyChargeRefunded(tenantId, event);
             default -> log.info("Ignoring unhandled Stripe event type={}", event.type());
         }
+    }
+
+    private static boolean requiresEventData(String type) {
+        return switch (type) {
+            case "checkout.session.completed",
+                    "checkout.session.async_payment_succeeded",
+                    "checkout.session.async_payment_failed",
+                    "customer.subscription.updated",
+                    "customer.subscription.deleted",
+                    "invoice.paid",
+                    "invoice.payment_failed",
+                    "charge.refunded" -> true;
+            default -> false;
+        };
     }
 
     private TenantStripeAccount resolveAccount(StripeOperations.StripeWebhookPayload event) {
