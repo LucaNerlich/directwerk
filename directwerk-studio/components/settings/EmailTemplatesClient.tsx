@@ -14,7 +14,7 @@ import {Skeleton} from '@directwerk/ui/components/skeleton'
 
 import Form from 'next/form'
 import {useRouter} from 'next/navigation'
-import {useActionState, useEffect, useState} from 'react'
+import {useActionState, useEffect, useRef, useState} from 'react'
 
 import {getContentEmailTemplate, upsertContentEmailTemplate} from '@/lib/api/tenantSettingsApi'
 import type {ContentEmailTemplate, ContentEmailTemplateType} from '@directwerk/api/types'
@@ -152,6 +152,14 @@ function TemplateForm({
     onSaved,
     template,
 }: TemplateFormProps): React.JSX.Element {
+    const isMountedRef = useRef(false)
+    useEffect(() => {
+        isMountedRef.current = true
+        return () => {
+            isMountedRef.current = false
+        }
+    }, [])
+
     async function saveAction(
         _previous: TemplateFormState,
         formData: FormData,
@@ -170,7 +178,9 @@ function TemplateForm({
                 contentType,
                 {subjectTemplate, bodyHtml},
             )
-            onSaved(updated)
+            if (isMountedRef.current) {
+                onSaved(updated)
+            }
             return {error: null, success: dict.settings.vorlageGespeichert}
         } catch (error: unknown) {
             if (authRedirect(error)) return INITIAL_STATE
