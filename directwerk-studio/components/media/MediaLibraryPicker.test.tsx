@@ -116,6 +116,32 @@ describe('media library picker visibility (#553)', () => {
     })
 })
 
+describe('media library picker load failure (#1583)', () => {
+    it('closes the panel and shows the error with retry when loading fails', async () => {
+        listAllMediaMock.mockRejectedValue(new Error('Serverfehler'))
+        listMediaFoldersMock.mockResolvedValue([])
+
+        renderWithLocale(
+            <MediaLibraryPicker
+                assetType="IMAGE"
+                label="Titelbild aus Mediathek"
+                onAuthRequired={() => {}}
+                onSelect={() => {}}
+                requirePublic
+                selectedId={null}
+            />,
+        )
+
+        const trigger = await screen.findByRole('button', {name: 'Titelbild aus Mediathek'})
+        await userEvent.click(trigger)
+
+        expect(await screen.findByRole('alert')).toHaveTextContent('Serverfehler')
+        expect(screen.getByRole('button', {name: 'Erneut versuchen'})).toBeInTheDocument()
+        expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
+        expect(screen.queryByText('Für diesen Filter gibt es keine Treffer.')).not.toBeInTheDocument()
+    })
+})
+
 describe('media library picker open-gated load (#889)', () => {
     it('does not fetch until the dropdown opens', async () => {
         listAllMediaMock.mockResolvedValue([

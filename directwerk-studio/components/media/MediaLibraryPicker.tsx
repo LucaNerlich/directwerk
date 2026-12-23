@@ -161,6 +161,7 @@ export default function MediaLibraryPicker({
                         ? error.message
                         : dict.media.mediathekKonnteGeladen,
                 )
+                setOpen(false)
             } finally {
                 if (active) {
                     setIsLoading(false)
