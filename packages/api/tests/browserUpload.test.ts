@@ -49,4 +49,20 @@ describe('uploadMediaFileBrowser', () => {
         expect(confirmUpload).toHaveBeenCalledWith(7)
         expect(xhr.send).toHaveBeenCalledTimes(1)
     })
+
+    it('preserves the session when the token refresh fails transiently', async () => {
+        const onAuthRequired = vi.fn()
+        await expect(
+            uploadMediaFileBrowser(
+                config({
+                    getAccessToken: async () => {
+                        throw new Error('AUTH_TRANSIENT')
+                    },
+                    onAuthRequired,
+                }),
+            ),
+        ).rejects.toThrow('Der Server ist derzeit nicht erreichbar.')
+
+        expect(onAuthRequired).not.toHaveBeenCalled()
+    })
 })
