@@ -1,10 +1,13 @@
 package de.pnnit.directwerk.modules.stripebilling;
 
 import de.pnnit.directwerk.modules.core.RequiresModule;
+import de.pnnit.directwerk.modules.subscription.entity.BillingInterval;
 import de.pnnit.directwerk.modules.subscription.entity.SubscriptionProduct;
 import de.pnnit.directwerk.modules.stripebilling.entity.TenantStripeAccount;
 import de.pnnit.directwerk.modules.subscription.service.SubscriptionProductService;
+import java.nio.charset.StandardCharsets;
 import org.springframework.stereotype.Service;
+import org.springframework.util.DigestUtils;
 
 @Service
 public class StripeCatalogSyncService {
@@ -43,8 +46,46 @@ public class StripeCatalogSyncService {
                 product.getDescription(),
                 product.getPriceCents(),
                 product.getCurrency(),
-                product.getBillingInterval()
+                product.getBillingInterval(),
+                catalogIdempotencyKey(
+                        tenantId,
+                        productId,
+                        product.getStripeProductId(),
+                        product.getStripePriceId(),
+                        product.getTitle(),
+                        product.getDescription(),
+                        product.getPriceCents(),
+                        product.getCurrency(),
+                        product.getBillingInterval()
+                )
         );
         return subscriptionProductService.assignStripeIds(tenantId, productId, ids.productId(), ids.priceId());
+    }
+
+    // #1556: concurrent syncs see the same product ids and hit the same Stripe create calls;
+    // a deterministic key makes Stripe collapse them to one Product/Price instead of orphaning one.
+    static String catalogIdempotencyKey(
+            Long tenantId,
+            Long productId,
+            String existingProductId,
+            String existingPriceId,
+            String title,
+            String description,
+            long priceCents,
+            String currency,
+            BillingInterval interval
+    ) {
+        String desired = String.join("|",
+                String.valueOf(tenantId),
+                String.valueOf(productId),
+                String.valueOf(existingProductId),
+                String.valueOf(existingPriceId),
+                String.valueOf(title),
+                String.valueOf(description),
+                String.valueOf(priceCents),
+                String.valueOf(currency),
+                String.valueOf(interval));
+        String hash = DigestUtils.md5DigestAsHex(desired.getBytes(StandardCharsets.UTF_8));
+        return "catalog-" + tenantId + "-" + productId + "-" + hash;
     }
 }

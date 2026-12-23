@@ -117,7 +117,8 @@ public class StripeSdkOperations implements StripeOperations {
             String description,
             long priceCents,
             String currency,
-            BillingInterval interval
+            BillingInterval interval,
+            String idempotencyKey
     ) {
         requireConfigured();
         RequestOptions connected = connectedOptions(accountId);
@@ -130,7 +131,10 @@ public class StripeSdkOperations implements StripeOperations {
                 if (description != null && !description.isBlank()) {
                     productBuilder.setDescription(description);
                 }
-                productId = Product.create(productBuilder.build(), connected).getId();
+                productId = Product.create(
+                        productBuilder.build(),
+                        connectedOptions(accountId, idempotencyKey == null ? null : idempotencyKey + "-product")
+                ).getId();
             } else {
                 ProductUpdateParams.Builder update = ProductUpdateParams.builder()
                         .setName(title)
@@ -162,7 +166,10 @@ public class StripeSdkOperations implements StripeOperations {
                         .setInterval(PriceCreateParams.Recurring.Interval.YEAR)
                         .build());
             }
-            String priceId = Price.create(priceBuilder.build(), connected).getId();
+            String priceId = Price.create(
+                    priceBuilder.build(),
+                    connectedOptions(accountId, idempotencyKey == null ? null : idempotencyKey + "-price")
+            ).getId();
             return new CatalogIds(productId, priceId);
         } catch (StripeException ex) {
             throw wrap(ex);

@@ -30,7 +30,8 @@ public interface StripeOperations {
             String description,
             long priceCents,
             String currency,
-            BillingInterval interval
+            BillingInterval interval,
+            String idempotencyKey
     );
 
     String createCustomer(String accountId, String email, Map<String, String> metadata);
