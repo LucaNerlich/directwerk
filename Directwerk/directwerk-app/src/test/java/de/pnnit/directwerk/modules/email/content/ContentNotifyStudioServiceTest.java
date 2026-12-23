@@ -20,6 +20,8 @@ import de.pnnit.directwerk.modules.newsletter.repository.ArticleRepository;
 import de.pnnit.directwerk.modules.newsletter.service.ArticlePublicationWorkflowService;
 import de.pnnit.directwerk.modules.podcast.entity.Episode;
 import de.pnnit.directwerk.modules.podcast.entity.EpisodeStatus;
+import de.pnnit.directwerk.modules.podcast.entity.PodcastSeries;
+import de.pnnit.directwerk.modules.podcast.entity.SeriesStatus;
 import de.pnnit.directwerk.modules.podcast.repository.EpisodeRepository;
 import de.pnnit.directwerk.modules.podcast.service.PublicationWorkflowService;
 import de.pnnit.directwerk.modules.queue.JobStatus;
@@ -55,12 +57,16 @@ class ContentNotifyStudioServiceTest {
     private ContentNotifyStudioService service;
 
     private Episode episode;
+    private PodcastSeries series;
 
     @BeforeEach
     void setUp() {
+        series = new PodcastSeries();
+        series.setStatus(SeriesStatus.PUBLISHED);
         episode = new Episode();
         episode.setId(EPISODE_ID);
         episode.setStatus(EpisodeStatus.PUBLISHED);
+        episode.setSeries(series);
         episode.setEmailNotifiedAt(Instant.parse("2026-10-01T12:00:00Z"));
         when(notificationGate.availableForTenant(TENANT_ID)).thenReturn(true);
     }
@@ -131,6 +137,29 @@ class ContentNotifyStudioServiceTest {
         stubEpisodeAudience();
         when(queueService.findLatestByCorrelation(any(), anyLong(), any()))
                 .thenReturn(Optional.of(job(UUID.randomUUID(), JobStatus.COMPLETED, null)));
+
+        assertThatThrownBy(() -> service.retryEpisode(TENANT_ID, EPISODE_ID))
+                .isInstanceOf(InvalidPublicationTransitionException.class);
+    }
+
+    @Test
+    void previewEpisodeBlocksRetryWhenParentSeriesIsDraft() {
+        series.setStatus(SeriesStatus.DRAFT);
+        episode.setEmailNotifiedAt(null);
+        stubEpisodeAudience();
+        when(queueService.findLatestByCorrelation(any(), anyLong(), any())).thenReturn(Optional.empty());
+
+        ContentNotifyPreviewView preview = service.previewEpisode(TENANT_ID, EPISODE_ID);
+
+        assertThat(preview.canRetry()).isFalse();
+    }
+
+    @Test
+    void retryEpisodeRejectsWhenParentSeriesIsDraft() {
+        series.setStatus(SeriesStatus.DRAFT);
+        episode.setEmailNotifiedAt(null);
+        stubEpisodeAudience();
+        when(queueService.findLatestByCorrelation(any(), anyLong(), any())).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.retryEpisode(TENANT_ID, EPISODE_ID))
                 .isInstanceOf(InvalidPublicationTransitionException.class);
