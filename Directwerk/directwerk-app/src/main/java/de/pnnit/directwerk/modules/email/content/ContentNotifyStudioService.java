@@ -14,8 +14,8 @@ import de.pnnit.directwerk.modules.newsletter.entity.ArticleStatus;
 import de.pnnit.directwerk.modules.newsletter.exception.ArticleNotFoundException;
 import de.pnnit.directwerk.modules.newsletter.repository.ArticleRepository;
 import de.pnnit.directwerk.modules.newsletter.service.ArticlePublicationWorkflowService;
+import de.pnnit.directwerk.modules.podcast.access.PublicEpisodeVisibility;
 import de.pnnit.directwerk.modules.podcast.entity.Episode;
-import de.pnnit.directwerk.modules.podcast.entity.EpisodeStatus;
 import de.pnnit.directwerk.modules.podcast.exception.EpisodeNotFoundException;
 import de.pnnit.directwerk.modules.podcast.repository.EpisodeRepository;
 import de.pnnit.directwerk.modules.podcast.service.PublicationWorkflowService;
@@ -57,7 +57,7 @@ public class ContentNotifyStudioService {
                 tenantId,
                 ContentType.EPISODE,
                 episodeId,
-                episode.getStatus() == EpisodeStatus.PUBLISHED,
+                PublicEpisodeVisibility.isPubliclyPublished(episode),
                 episode.getEmailNotifiedAt(),
                 recipients,
                 true
