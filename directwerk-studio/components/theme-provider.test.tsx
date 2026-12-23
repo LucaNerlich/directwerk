@@ -1,5 +1,9 @@
+import {act} from 'react'
+import {hydrateRoot} from 'react-dom/client'
+import {renderToString} from 'react-dom/server'
+
 import {cleanup, render, screen} from '@testing-library/react'
-import {afterEach, beforeEach, describe, expect, it} from 'vitest'
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 
 import {ThemeProvider, useTheme} from '@/components/theme-provider'
 import {STUDIO_THEME_STORAGE_KEY} from '@/lib/studio/theme-init-script'
@@ -50,5 +54,50 @@ describe('ThemeProvider', () => {
         expect(await screen.findByTestId('theme')).toHaveTextContent('light')
         expect(document.documentElement.classList.contains('light')).toBe(true)
         expect(window.localStorage.getItem(STUDIO_THEME_STORAGE_KEY)).toBe('light')
+    })
+
+    it('hydrates on a dark-preference OS without a mismatch', async () => {
+        const container = document.createElement('div')
+        container.innerHTML = renderToString(
+            <ThemeProvider>
+                <ThemeProbe />
+            </ThemeProvider>,
+        )
+        document.body.appendChild(container)
+
+        const originalMatchMedia = window.matchMedia
+        window.matchMedia = ((query: string) => ({
+            matches: query.includes('prefers-color-scheme: dark'),
+            media: query,
+            onchange: null,
+            addEventListener: () => undefined,
+            removeEventListener: () => undefined,
+            addListener: () => undefined,
+            removeListener: () => undefined,
+            dispatchEvent: () => false,
+        })) as typeof window.matchMedia
+
+        const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+        ;(globalThis as {IS_REACT_ACT_ENVIRONMENT?: boolean}).IS_REACT_ACT_ENVIRONMENT = true
+        let root: ReturnType<typeof hydrateRoot> | undefined
+        try {
+            await act(async () => {
+                root = hydrateRoot(
+                    container,
+                    <ThemeProvider>
+                        <ThemeProbe />
+                    </ThemeProvider>,
+                )
+            })
+
+            expect(errorSpy).not.toHaveBeenCalled()
+            expect(screen.getByTestId('resolved')).toHaveTextContent('dark')
+            expect(document.documentElement.classList.contains('dark')).toBe(true)
+        } finally {
+            await act(async () => root?.unmount())
+            errorSpy.mockRestore()
+            window.matchMedia = originalMatchMedia
+            container.remove()
+        }
     })
 })

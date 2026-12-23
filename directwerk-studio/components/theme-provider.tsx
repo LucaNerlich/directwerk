@@ -81,9 +81,8 @@ export function ThemeProvider({
     storageKey = STUDIO_THEME_STORAGE_KEY,
 }: ThemeProviderProps): React.JSX.Element {
     const [theme, setThemeState] = useState<Theme | null>(null)
-    const [resolvedTheme, setResolvedTheme] = useState<'light' | 'dark'>(() =>
-        resolveTheme(defaultTheme),
-    )
+    // SSR has no window; start with the server value and resolve on mount.
+    const [resolvedTheme, setResolvedTheme] = useState<'light' | 'dark'>('light')
 
     useEffect(() => {
         setThemeState(readStoredTheme(storageKey, defaultTheme))
