@@ -127,6 +127,7 @@ public class StripeSubscriptionSyncService {
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
         SubscriptionProduct product = subscriptionProductService.requireProduct(tenantId, productId);
         Subscription subscription = null;
+        boolean isNew = false;
         if (externalSubscriptionId != null && !externalSubscriptionId.isBlank()) {
             subscription = subscriptionRepository
                     .findByTenantIdAndExternalSubscriptionIdForUpdate(tenantId, externalSubscriptionId)
@@ -155,9 +156,12 @@ public class StripeSubscriptionSyncService {
                         externalPaymentId
                 );
             }
-            subscription = byUserAndProduct != null
-                    ? byUserAndProduct
-                    : newSubscription(tenantId, user, product);
+            if (byUserAndProduct != null) {
+                subscription = byUserAndProduct;
+            } else {
+                subscription = newSubscription(tenantId, user, product);
+                isNew = true;
+            }
         }
         SubscriptionStatus previousStatus = subscription.getStatus();
         SubscriptionStatus incoming = status != null ? status : SubscriptionStatus.ACTIVE;
@@ -271,8 +275,9 @@ public class StripeSubscriptionSyncService {
         }
         subscription = subscriptionRepository.save(subscription);
         eventPublisher.publishEvent(new TenantEntitlementsChangedEvent(tenantId));
+        // A new row defaults to ACTIVE, so status alone cannot distinguish first activation.
         if (subscription.getStatus() == SubscriptionStatus.ACTIVE
-                && previousStatus != SubscriptionStatus.ACTIVE) {
+                && (isNew || previousStatus != SubscriptionStatus.ACTIVE)) {
             eventPublisher.publishEvent(new SubscriptionMembershipActivatedEvent(tenantId, user.getId()));
         }
         return subscription;
