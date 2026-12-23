@@ -329,6 +329,45 @@ describe('usePublicationEditorWorkflow history navigation guard (#1547)', () => 
         confirmSpy.mockRestore()
     })
 
+    it('replaces the new-item entry after a create redirect clears the guard', async () => {
+        mockReplace.mockClear()
+        window.history.replaceState(null, '', '/previous')
+        window.history.pushState({page: 'editor'}, '', '/write/articles/new')
+        const created: Draft = {id: 2, status: 'DRAFT'}
+        const saveImpl = vi.fn().mockImplementation(async (options?: {
+            navigate?: (href: string) => void
+        }) => {
+            options?.navigate?.('/write/articles/2')
+            return created
+        })
+        const {result, unmount} = renderHook(() =>
+            usePublicationEditorWorkflow<Draft>({
+                publicationId: undefined,
+                publication: null,
+                saveImpl,
+                authRedirect: () => false,
+                replaceLocation: mockReplace,
+            }),
+        )
+
+        act(() => {
+            result.current.markDirty()
+        })
+        await waitFor(() =>
+            expect(window.history.state).toMatchObject({__directwerkDirtyGuard: true}),
+        )
+
+        await act(async () => {
+            await result.current.save()
+        })
+        await waitFor(() => expect(window.location.pathname).toBe('/write/articles/2'))
+        expect(mockReplace).toHaveBeenCalledWith('/write/articles/2')
+
+        unmount()
+        window.history.back()
+        await waitFor(() => expect(window.location.pathname).toBe('/previous'))
+    })
+
     it('leaves once the user confirms the history prompt', async () => {
         window.history.replaceState(null, '', '/previous')
         window.history.pushState({page: 'editor'}, '', '/podcast/episodes/new')

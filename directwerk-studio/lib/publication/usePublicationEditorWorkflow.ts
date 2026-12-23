@@ -43,6 +43,7 @@ export function usePublicationEditorWorkflow<T extends {
     saveImpl: (options?: {
         autosave?: boolean
         deferCreateRedirect?: boolean
+        navigate?: (href: string) => void
     }) => Promise<T | null>
     onWorkflowComplete?: (next: T) => void
     autosaveBlocked?: boolean
@@ -83,14 +84,7 @@ export function usePublicationEditorWorkflow<T extends {
         sentinelHref: string | null
         leaving: boolean
         ignorePopState: boolean
-        pendingHref: string | null
-    }>({
-        generation: 0,
-        sentinelHref: null,
-        leaving: false,
-        ignorePopState: false,
-        pendingHref: null,
-    })
+    }>({generation: 0, sentinelHref: null, leaving: false, ignorePopState: false})
     // One in-flight write at a time, regardless of who started it.
     const writeInFlightRef = useRef<Promise<T | null> | null>(null)
     const writeAuthFailedRef = useRef(false)
@@ -124,8 +118,12 @@ export function usePublicationEditorWorkflow<T extends {
         ) {
             guardState.leaving = true
             guardState.sentinelHref = null
-            guardState.pendingHref = href
             guardState.ignorePopState = true
+            window.addEventListener(
+                'popstate',
+                () => replaceLocationNow(href),
+                {once: true},
+            )
             window.history.back()
             return
         }
@@ -198,7 +196,7 @@ export function usePublicationEditorWorkflow<T extends {
 
             let pending: Promise<T | null> | null = null
             try {
-                pending = saveImpl(options)
+                pending = saveImpl({...(options ?? {}), navigate: navigateReplacingGuard})
                 if (pending === null) {
                     return publicationRef.current
                 }
@@ -241,7 +239,7 @@ export function usePublicationEditorWorkflow<T extends {
                 }
             }
         },
-        [authRedirect, isEditablePublication, loadError, saveImpl],
+        [authRedirect, isEditablePublication, loadError, navigateReplacingGuard, saveImpl],
     )
 
     // New items cannot autosave (no id yet), and no editor registered an unload guard, so a
@@ -299,11 +297,6 @@ export function usePublicationEditorWorkflow<T extends {
         const onPopState = (event: PopStateEvent): void => {
             if (guardState.ignorePopState) {
                 guardState.ignorePopState = false
-                const pendingHref = guardState.pendingHref
-                guardState.pendingHref = null
-                if (pendingHref !== null) {
-                    replaceLocationNow(pendingHref)
-                }
                 return
             }
             const state = event.state as {__directwerkDirtyGuard?: boolean} | null

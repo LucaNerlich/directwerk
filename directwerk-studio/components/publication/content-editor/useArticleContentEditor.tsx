@@ -167,7 +167,9 @@ export function useArticleContentEditor(
         [selectedCategoryIds, selectedNewsletterListIds, showNotify],
     )
 
-    const saveImpl = useCallback(async (): Promise<ArticleDetail | null> => {
+    const saveImpl = useCallback(async (options?: {
+        navigate?: (href: string) => void
+    }): Promise<ArticleDetail | null> => {
         const resolvedSlug = slug.trim() || suggestSlug(title) || 'beitrag'
         const payload = {
             title: title.trim() || 'Ohne Titel',
@@ -196,7 +198,12 @@ export function useArticleContentEditor(
             try {
                 return await persistTags(created)
             } finally {
-                routerRef.current.replace(localize(descriptor.paths.editor(created.id)))
+                const href = localize(descriptor.paths.editor(created.id))
+                if (options?.navigate !== undefined) {
+                    options.navigate(href)
+                } else {
+                    routerRef.current.replace(href)
+                }
             }
         }
 
