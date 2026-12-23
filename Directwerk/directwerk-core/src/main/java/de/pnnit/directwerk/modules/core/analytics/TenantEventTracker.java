@@ -12,6 +12,7 @@ import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
@@ -39,6 +40,7 @@ public class TenantEventTracker {
     private final TenantBrandingService tenantBrandingService;
     private final UmamiEventClient umamiEventClient;
 
+    // Suspend any caller transaction so a swallowed lookup failure cannot poison its commit.
     /**
      * Emits {@code eventName} for {@code tenantId} without skip logging.
      *
@@ -46,6 +48,7 @@ public class TenantEventTracker {
      *         when a precondition (blank hostname, module off, invalid website ID, no host)
      *         made tracking a no-op.
      */
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public boolean track(
             Long tenantId,
             String eventName,
@@ -63,7 +66,7 @@ public class TenantEventTracker {
      * events are logged at INFO with the event-specific subject wording callers rely on;
      * {@code null} keeps the silent skip used by the feed-fetch and article-view adapters.
      */
-    @Transactional(readOnly = true)
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public boolean track(
             Long tenantId,
             String eventName,

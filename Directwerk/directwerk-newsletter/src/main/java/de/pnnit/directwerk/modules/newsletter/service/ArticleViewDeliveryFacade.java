@@ -13,7 +13,6 @@ import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Article counterpart to the podcast enclosure delivery facade: stable proxy URLs in RSS
@@ -33,7 +32,6 @@ public class ArticleViewDeliveryFacade {
     public record TrackedArticleRedirect(Article article, String targetUrl, ResponseEntity<Void> response) {
     }
 
-    @Transactional(readOnly = true)
     public TrackedArticleRedirect publicView(
             Long tenantId,
             String articleSlug,
@@ -43,7 +41,6 @@ public class ArticleViewDeliveryFacade {
         return publicView(tenantId, articleSlug, "https", requestHost, 443, clientUserAgent, null);
     }
 
-    @Transactional(readOnly = true)
     public TrackedArticleRedirect publicView(
             Long tenantId,
             String articleSlug,
@@ -62,7 +59,6 @@ public class ArticleViewDeliveryFacade {
         return redirect(article, tenantId, scheme, requestHost, port);
     }
 
-    @Transactional(readOnly = true)
     public TrackedArticleRedirect privateView(
             ArticleFeed feed,
             String articleSlug,
@@ -72,7 +68,6 @@ public class ArticleViewDeliveryFacade {
         return privateView(feed, articleSlug, "https", requestHost, 443, clientUserAgent, null);
     }
 
-    @Transactional(readOnly = true)
     public TrackedArticleRedirect privateView(
             ArticleFeed feed,
             String articleSlug,
