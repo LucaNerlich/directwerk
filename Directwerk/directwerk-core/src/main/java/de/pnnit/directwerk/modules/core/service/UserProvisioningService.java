@@ -10,7 +10,6 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.util.StringUtils;
 
 @Service
 @RequiredArgsConstructor
@@ -36,17 +35,6 @@ public class UserProvisioningService {
                         .orElseThrow(() -> ex);
             }
         });
-    }
-
-    public User findOrCreatePendingUser(String email, String name, boolean refreshPendingProfile) {
-        User user = findOrCreatePendingUser(email, name);
-        if (refreshPendingProfile && user.getStatus() == UserStatus.PENDING_VERIFICATION) {
-            if (StringUtils.hasText(name)) {
-                user.setName(name.trim());
-            }
-            userRepository.save(user);
-        }
-        return user;
     }
 
     /**
