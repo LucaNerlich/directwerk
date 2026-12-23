@@ -10,13 +10,11 @@ export function t(
     if (vars === undefined) {
         return template
     }
-    return template
-        .replace(/\$\{(\w+(?:\.\w+)*)\}/g, (_, key: string) => {
-            const value = vars[key]
+    return template.replace(
+        /\$\{(\w+(?:\.\w+)*)\}|\{(\w+)\}/g,
+        (_, dotted: string | undefined, bare: string | undefined) => {
+            const value = vars[dotted ?? bare ?? '']
             return value === null || value === undefined ? '' : String(value)
-        })
-        .replace(/\{(\w+)\}/g, (_, key: string) => {
-            const value = vars[key]
-            return value === null || value === undefined ? '' : String(value)
-        })
+        },
+    )
 }
