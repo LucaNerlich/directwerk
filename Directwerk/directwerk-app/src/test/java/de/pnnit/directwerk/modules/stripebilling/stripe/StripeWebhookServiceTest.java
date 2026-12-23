@@ -853,6 +853,9 @@ class StripeWebhookServiceTest {
                 "evt_deleted_bad", "customer.subscription.deleted", "acct_1")).thenReturn(1);
         when(stripeConnectService.findByStripeAccountId("acct_1")).thenReturn(account(7L, "acct_1"));
 
+        assertThatThrownBy(() -> service.rejectUndeserializedHandledEvent(payload))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("evt_deleted_bad");
         assertThatThrownBy(() -> service.applyParsedEvent(service.parseAndValidate("{}", "sig")))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("evt_deleted_bad");
@@ -887,6 +890,7 @@ class StripeWebhookServiceTest {
         when(processedWebhookEventRepository.insertIfAbsent(
                 "evt_deleted_unmapped", "customer.subscription.deleted", "acct_unmapped")).thenReturn(1);
 
+        service.rejectUndeserializedHandledEvent(payload);
         service.applyParsedEvent(service.parseAndValidate("{}", "sig"));
 
         verify(transactionManager).commit(any());

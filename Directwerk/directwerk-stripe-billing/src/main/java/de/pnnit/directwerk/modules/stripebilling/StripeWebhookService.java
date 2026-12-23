@@ -57,6 +57,19 @@ public class StripeWebhookService {
     }
 
     /**
+     * Rejects a handled event whose data object could not be deserialized before it is enqueued,
+     * so the HTTP request fails and Stripe retries instead of the queue dropping the event.
+     * Unmapped/blank Connect accounts keep the existing ignore path in {@code applyEvent}.
+     */
+    public void rejectUndeserializedHandledEvent(StripeOperations.StripeWebhookPayload event) {
+        if (resolveAccount(event) != null
+                && !event.dataObjectDeserialized()
+                && requiresEventData(event.type())) {
+            throw undeserializedEvent(event);
+        }
+    }
+
+    /**
      * Applies a signature-verified webhook event. Idempotent via {@code processed_webhook_events}.
      * Used by the HTTP controller (inline when the queue is off) and {@code StripeWebhookJobHandler}.
      *
@@ -180,9 +193,7 @@ public class StripeWebhookService {
         if (!event.dataObjectDeserialized() && requiresEventData(event.type())) {
             // #1541: do not commit the processed marker for an event we could not deserialize,
             // or Stripe's retry would be suppressed and the event silently lost.
-            throw new IllegalStateException(
-                    "Stripe event " + event.eventId() + " type=" + event.type()
-                            + " has an un-deserializable data object");
+            throw undeserializedEvent(event);
         }
         Long tenantId = account.getTenant().getId();
         TenantContext.setTenantId(tenantId);
@@ -218,6 +229,12 @@ public class StripeWebhookService {
                     "charge.refunded" -> true;
             default -> false;
         };
+    }
+
+    private static IllegalStateException undeserializedEvent(StripeOperations.StripeWebhookPayload event) {
+        return new IllegalStateException(
+                "Stripe event " + event.eventId() + " type=" + event.type()
+                        + " has an un-deserializable data object");
     }
 
     private TenantStripeAccount resolveAccount(StripeOperations.StripeWebhookPayload event) {
