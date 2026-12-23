@@ -261,7 +261,6 @@ export default function ProductEditor({
                         onChange={(event) => setField('slug', event.target.value)}
                         pattern={HTML_SLUG_PATTERN}
                         placeholder="z. B. supporter"
-                        required={isNew}
                         type="text"
                         value={values.slug}
                     />

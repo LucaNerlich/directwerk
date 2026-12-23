@@ -87,4 +87,26 @@ describe('CategoryEditor', () => {
         await waitFor(() => expect(replace).toHaveBeenCalledWith('/de'))
         expect(createCategory).not.toHaveBeenCalled()
     })
+
+    it('derives the slug from the name when a new category leaves it empty', async () => {
+        createCategory.mockClear()
+        const user = userEvent.setup()
+        renderWithLocale(
+            <MeProvider me={adminMe}>
+                <CategoryEditor />
+            </MeProvider>,
+        )
+
+        expect(screen.getByLabelText('Slug')).not.toBeRequired()
+        await user.type(screen.getByLabelText('Name'), 'Interviews')
+        await user.click(screen.getByRole('button', {name: /Speichern/}))
+
+        await waitFor(() =>
+            expect(createCategory).toHaveBeenCalledWith({
+                slug: 'interviews',
+                name: 'Interviews',
+                parentId: undefined,
+            }),
+        )
+    })
 })
