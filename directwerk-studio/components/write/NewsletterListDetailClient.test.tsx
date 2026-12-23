@@ -4,11 +4,14 @@ import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 
 import {renderWithLocale} from '@/lib/i18n/testUtils'
 import NewsletterListDetailClient from '@/components/write/NewsletterListDetailClient'
+import {MeProvider} from '@/lib/auth/MeProvider'
 import {
+    archiveNewsletterList,
     listNewsletterLists,
     listNewsletterSubscriptions,
+    removeNewsletterSubscription,
 } from '@/lib/api/newsletterListsApi'
-import type {NewsletterListSummary} from '@directwerk/api/types'
+import type {Me, NewsletterListSummary} from '@directwerk/api/types'
 
 vi.mock('next/navigation', () => ({
     useParams: () => ({listId: '5'}),
@@ -51,6 +54,30 @@ const list: NewsletterListSummary = {
     updatedAt: '2026-01-01T00:00:00Z',
 }
 
+const adminMe: Me = {
+    userId: 1,
+    email: 'admin@example.test',
+    name: 'Admin',
+    roles: ['TENANT_ADMIN'],
+    tenantId: 1,
+}
+
+const editorMe: Me = {
+    userId: 2,
+    email: 'editor@example.test',
+    name: 'Editor',
+    roles: ['EDITOR'],
+    tenantId: 1,
+}
+
+function renderDetail(me: Me = adminMe): void {
+    renderWithLocale(
+        <MeProvider me={me}>
+            <NewsletterListDetailClient />
+        </MeProvider>,
+    )
+}
+
 describe('NewsletterListDetailClient', () => {
     beforeEach(() => {
         vi.mocked(listNewsletterLists).mockReset()
@@ -62,7 +89,7 @@ describe('NewsletterListDetailClient', () => {
     it('shows the German list error without fetching subscribers', async () => {
         vi.mocked(listNewsletterLists).mockRejectedValueOnce(new Error('upstream 500'))
 
-        renderWithLocale(<NewsletterListDetailClient />)
+        renderDetail()
 
         expect(await screen.findByText('Liste konnte nicht geladen werden.')).toBeInTheDocument()
         expect(screen.getByText('Zurück').closest('a')).toHaveAttribute('href', '/de/write/lists')
@@ -76,7 +103,7 @@ describe('NewsletterListDetailClient', () => {
             .mockRejectedValueOnce(new Error('upstream 500'))
             .mockResolvedValueOnce([list])
 
-        renderWithLocale(<NewsletterListDetailClient />)
+        renderDetail()
         await user.click(await screen.findByRole('button', {name: 'Liste erneut laden'}))
 
         await waitFor(() => expect(listNewsletterLists).toHaveBeenCalledTimes(2))
@@ -86,7 +113,7 @@ describe('NewsletterListDetailClient', () => {
     it('shows not-found when the list is missing', async () => {
         vi.mocked(listNewsletterLists).mockResolvedValueOnce([])
 
-        renderWithLocale(<NewsletterListDetailClient />)
+        renderDetail()
 
         expect(await screen.findByText('Liste nicht gefunden.')).toBeInTheDocument()
         expect(screen.getByText('Zurück').closest('a')).toHaveAttribute('href', '/de/write/lists')
@@ -100,7 +127,7 @@ describe('NewsletterListDetailClient', () => {
             .mockRejectedValueOnce(new Error('upstream 500'))
             .mockResolvedValueOnce([])
 
-        renderWithLocale(<NewsletterListDetailClient />)
+        renderDetail()
 
         expect(
             await screen.findByText('Abonnenten konnten nicht geladen werden.'),
@@ -111,5 +138,29 @@ describe('NewsletterListDetailClient', () => {
 
         await waitFor(() => expect(listNewsletterSubscriptions).toHaveBeenCalledTimes(2))
         expect(await screen.findByText('Noch keine Anmeldungen.')).toBeInTheDocument()
+    })
+
+    it('shows subscribers read-only without edit or remove controls for EDITOR', async () => {
+        vi.mocked(listNewsletterLists).mockResolvedValue([list])
+        vi.mocked(listNewsletterSubscriptions).mockResolvedValue([
+            {
+                id: 7,
+                email: 'sub@example.test',
+                status: 'ACTIVE',
+                confirmedAt: null,
+                unsubscribedAt: null,
+                createdAt: '2026-01-01T00:00:00Z',
+            },
+        ])
+
+        renderDetail(editorMe)
+
+        expect(await screen.findByText('sub@example.test')).toBeInTheDocument()
+        expect(screen.queryByDisplayValue('Weekly')).not.toBeInTheDocument()
+        expect(screen.queryByRole('button', {name: 'Speichern'})).not.toBeInTheDocument()
+        expect(screen.queryByRole('button', {name: 'Archivieren'})).not.toBeInTheDocument()
+        expect(screen.queryByRole('button', {name: /Entfernen/})).not.toBeInTheDocument()
+        expect(archiveNewsletterList).not.toHaveBeenCalled()
+        expect(removeNewsletterSubscription).not.toHaveBeenCalled()
     })
 })

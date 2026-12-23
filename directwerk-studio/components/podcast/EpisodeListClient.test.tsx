@@ -1,4 +1,5 @@
-import {cleanup, waitFor} from '@testing-library/react'
+import {cleanup, screen, waitFor} from '@testing-library/react'
+import type {ReactNode} from 'react'
 import {renderWithLocale} from '@/lib/i18n/testUtils'
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 
@@ -9,7 +10,8 @@ import {
     listSeries,
     updateEpisode,
 } from '@/lib/api/podcastApi'
-import type {EpisodeDetail} from '@directwerk/api/types'
+import type {EpisodeDetail, Me} from '@directwerk/api/types'
+import {MeProvider} from '@/lib/auth/MeProvider'
 
 const captured = vi.hoisted(() => ({props: null as unknown as Record<string, unknown>}))
 
@@ -71,6 +73,14 @@ const episode = {
     formats: [],
     categories: [],
 } as unknown as EpisodeDetail
+
+const editorMe: Me = {
+    userId: 2,
+    email: 'editor@example.test',
+    name: 'Editor',
+    roles: ['EDITOR'],
+    tenantId: 1,
+}
 
 async function applyAccessPolicy(
     operation: Record<string, unknown>,
@@ -150,5 +160,22 @@ describe('EpisodeListClient bulk access edit', () => {
             accessPolicy: 'FREE',
             requiredLevelSortOrder: 0,
         })
+    })
+
+    it('hides the create-format link from EDITOR when no formats exist', async () => {
+        renderWithLocale(
+            <MeProvider me={editorMe}>
+                <EpisodeListClient />
+            </MeProvider>,
+        )
+        await waitFor(() => expect(captured.props).not.toBeNull())
+
+        const renderAboveList = captured.props.renderAboveList as () => ReactNode
+        renderWithLocale(<>{renderAboveList()}</>)
+
+        expect(screen.getByText(/Noch keine Formate/)).toBeInTheDocument()
+        expect(
+            screen.queryByRole('link', {name: 'Formate anlegen'}),
+        ).not.toBeInTheDocument()
     })
 })

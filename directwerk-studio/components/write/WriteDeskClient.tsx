@@ -13,7 +13,9 @@ import {useListViewMode} from '@directwerk/ui/hooks/use-list-view-mode'
 
 import PublicationStatusBadge from '@/components/publication/PublicationStatusBadge'
 import {listCategories} from '@/lib/api/catalogApi'
+import {isTenantAdminRole} from '@/lib/api/studioHelpers'
 import {listArticles} from '@/lib/api/writeApi'
+import {useOptionalMe} from '@/lib/auth/MeProvider'
 import type {SetupStep} from '@/lib/studio/setupStep'
 import type {ArticleSummary, CategorySummary} from '@directwerk/api/types'
 import {useAuthRequired} from '@directwerk/api/auth/useAuthRequired'
@@ -23,6 +25,8 @@ export default function WriteDeskClient(): React.JSX.Element {
     const dict = useDictionary()
     const w = dict.write
     const authRedirect = useAuthRequired()
+    const me = useOptionalMe()
+    const isTenantAdmin = me !== null && isTenantAdminRole(me.roles)
     const [articles, setArticles] = useState<ArticleSummary[]>([])
     const [categories, setCategories] = useState<CategorySummary[]>([])
     const [errorMessage, setErrorMessage] = useState<string | null>(null)
@@ -82,14 +86,18 @@ export default function WriteDeskClient(): React.JSX.Element {
     )
 
     const steps: SetupStep[] = [
-        {
-            id: 'categories',
-            title: w.setupStep1Categories,
-            description: w.categoriesHelpStructure,
-            done: hasCategories,
-            href: hasCategories ? '/manage/categories' : '/manage/categories/new',
-            actionLabel: hasCategories ? w.viewCategories : w.createCategory,
-        },
+        ...(hasCategories || isTenantAdmin
+            ? [
+                  {
+                      id: 'categories',
+                      title: w.setupStep1Categories,
+                      description: w.categoriesHelpStructure,
+                      done: hasCategories,
+                      href: hasCategories ? '/manage/categories' : '/manage/categories/new',
+                      actionLabel: hasCategories ? w.viewCategories : w.createCategory,
+                  },
+              ]
+            : []),
         {
             id: 'article',
             title: w.setupStep2Write,

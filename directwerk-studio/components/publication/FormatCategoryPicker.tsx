@@ -4,6 +4,9 @@ import LocaleLink from '@/components/i18n/LocaleLink'
 
 import {Input} from '@directwerk/ui/components/input'
 
+import {isTenantAdminRole} from '@/lib/api/studioHelpers'
+import {useOptionalMe} from '@/lib/auth/MeProvider'
+
 import type {CategorySummary, FormatSummary} from '@directwerk/api/types'
 
 interface FormatCategoryPickerProps {
@@ -37,6 +40,8 @@ export default function FormatCategoryPicker({
     disabled = false,
 }: FormatCategoryPickerProps): React.JSX.Element {
     const showFormats = formats !== undefined && onFormatChange !== undefined
+    const me = useOptionalMe()
+    const isTenantAdmin = me !== null && isTenantAdminRole(me.roles)
 
     return (
         <div className="grid gap-4">
@@ -50,7 +55,9 @@ export default function FormatCategoryPicker({
                     {formats.length === 0 ? (
                         <p className="text-xs text-muted-foreground">
                             Keine Formate angelegt.{' '}
-                            <LocaleLink href="/podcast/formats/new">Formate einrichten</LocaleLink>
+                            {isTenantAdmin ? (
+                                <LocaleLink href="/podcast/formats/new">Formate einrichten</LocaleLink>
+                            ) : null}
                         </p>
                     ) : (
                         formats.map((format) => (
@@ -85,7 +92,9 @@ export default function FormatCategoryPicker({
                 {categories.length === 0 ? (
                     <p className="text-xs text-muted-foreground">
                         Keine Kategorien angelegt.{' '}
-                        <LocaleLink href="/manage/categories/new">Kategorie anlegen</LocaleLink>
+                        {isTenantAdmin ? (
+                            <LocaleLink href="/manage/categories/new">Kategorie anlegen</LocaleLink>
+                        ) : null}
                     </p>
                 ) : (
                     categories.map((category) => (

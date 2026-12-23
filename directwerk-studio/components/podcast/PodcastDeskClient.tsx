@@ -13,6 +13,8 @@ import {useListViewMode} from '@directwerk/ui/hooks/use-list-view-mode'
 
 import PublicationStatusBadge from '@/components/publication/PublicationStatusBadge'
 import {listFormats} from '@/lib/api/catalogApi'
+import {isTenantAdminRole} from '@/lib/api/studioHelpers'
+import {useOptionalMe} from '@/lib/auth/MeProvider'
 import {listEpisodes, listSeries} from '@/lib/api/podcastApi'
 import type {SetupStep} from '@/lib/studio/setupStep'
 import type {EpisodeSummary, FormatSummary, SeriesSummary} from '@directwerk/api/types'
@@ -23,6 +25,8 @@ export default function PodcastDeskClient(): React.JSX.Element {
     const dict = useDictionary()
     const p = dict.podcast
     const authRedirect = useAuthRequired()
+    const me = useOptionalMe()
+    const isTenantAdmin = me !== null && isTenantAdminRole(me.roles)
     const [series, setSeries] = useState<SeriesSummary[]>([])
     const [formats, setFormats] = useState<FormatSummary[]>([])
     const [episodes, setEpisodes] = useState<EpisodeSummary[]>([])
@@ -95,14 +99,18 @@ export default function PodcastDeskClient(): React.JSX.Element {
             href: hasSeries ? '/podcast/series' : '/podcast/series/new',
             actionLabel: hasSeries ? p.viewShows : p.createShow,
         },
-        {
-            id: 'formats',
-            title: p.setupStep2Formats,
-            description: p.formatsGroupEpisodes,
-            done: hasFormats,
-            href: hasFormats ? '/podcast/formats' : '/podcast/formats/new',
-            actionLabel: hasFormats ? p.viewFormats : p.createFormats,
-        },
+        ...(hasFormats || isTenantAdmin
+            ? [
+                  {
+                      id: 'formats',
+                      title: p.setupStep2Formats,
+                      description: p.formatsGroupEpisodes,
+                      done: hasFormats,
+                      href: hasFormats ? '/podcast/formats' : '/podcast/formats/new',
+                      actionLabel: hasFormats ? p.viewFormats : p.createFormats,
+                  },
+              ]
+            : []),
         {
             id: 'episode',
             title: p.setupStep3Episode,

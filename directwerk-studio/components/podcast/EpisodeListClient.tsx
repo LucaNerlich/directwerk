@@ -36,12 +36,16 @@ import type {
 } from '@directwerk/api/types'
 import {createPublicationBulkLabels} from '@/lib/publication/publicationBulkLabels'
 import {settledBulkResult} from '@/lib/publication/usePublicationBulkActions'
+import {isTenantAdminRole} from '@/lib/api/studioHelpers'
+import {useOptionalMe} from '@/lib/auth/MeProvider'
 import {useAuthRequired} from '@directwerk/api/auth/useAuthRequired'
 
 export default function EpisodeListClient() {
     const dict = useDictionary()
     const p = dict.podcast
     const authRedirect = useAuthRequired()
+    const me = useOptionalMe()
+    const isTenantAdmin = me !== null && isTenantAdminRole(me.roles)
     const [series, setSeries] = useState<SeriesSummary[]>([])
     const [formats, setFormats] = useState<FormatSummary[]>([])
     const [categories, setCategories] = useState<CategorySummary[]>([])
@@ -204,8 +208,12 @@ export default function EpisodeListClient() {
                     {hasSeries && formats.length === 0 ? (
                         <div className="rounded-xl border border-dashed bg-muted/30 px-4 py-3 text-sm text-muted-foreground">
                             {p.noFormatsYetInline}{' '}
-                            <LocaleLink href="/podcast/formats/new">{p.createFormats}</LocaleLink>
-                            {' '}
+                            {isTenantAdmin ? (
+                                <>
+                                    <LocaleLink href="/podcast/formats/new">{p.createFormats}</LocaleLink>
+                                    {' '}
+                                </>
+                            ) : null}
                             {p.formatsRecommendedHint}
                         </div>
                     ) : null}

@@ -4,6 +4,9 @@ import LocaleLink from '@/components/i18n/LocaleLink'
 
 import {Input} from '@directwerk/ui/components/input'
 
+import {isTenantAdminRole} from '@/lib/api/studioHelpers'
+import {useOptionalMe} from '@/lib/auth/MeProvider'
+
 import type {NewsletterListSummary} from '@directwerk/api/types'
 
 interface NewsletterListPickerProps {
@@ -25,6 +28,8 @@ export default function NewsletterListPicker({
     disabled = false,
     warnMissingAttachment = false,
 }: NewsletterListPickerProps): React.JSX.Element {
+    const me = useOptionalMe()
+    const isTenantAdmin = me !== null && isTenantAdminRole(me.roles)
     return (
         <fieldset className="m-0 grid gap-2 border-0 p-0" disabled={disabled}>
             <legend className="text-sm font-semibold">Newsletter-Listen</legend>
@@ -35,9 +40,11 @@ export default function NewsletterListPicker({
             {lists.length === 0 ? (
                 <p className="text-xs text-muted-foreground">
                     Keine Listen angelegt.{' '}
-                    <LocaleLink className="underline underline-offset-2" href="/write/lists">
-                        Liste anlegen
-                    </LocaleLink>
+                    {isTenantAdmin ? (
+                        <LocaleLink className="underline underline-offset-2" href="/write/lists">
+                            Liste anlegen
+                        </LocaleLink>
+                    ) : null}
                 </p>
             ) : (
                 <>

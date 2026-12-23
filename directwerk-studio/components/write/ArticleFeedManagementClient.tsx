@@ -15,10 +15,12 @@ import SectionHeader from '@directwerk/ui/components/section-header'
 
 import FeedUrlActions from '@/components/publication/FeedUrlActions'
 import {hasModule} from '@/lib/api/client'
+import {isTenantAdminRole} from '@/lib/api/studioHelpers'
 import {listArticleFeeds, setArticleFeedEnabled} from '@/lib/api/subscriptionApi'
 import type {ArticleFeedAdminView} from '@directwerk/api/types'
 import {useSiteConfig} from '@/lib/site/SiteConfigProvider'
 import {useAuthRequired} from '@directwerk/api/auth/useAuthRequired'
+import {useOptionalMe} from '@/lib/auth/MeProvider'
 import {useDictionary} from '@/components/i18n/LocaleProvider'
 import {t} from '@/lib/i18n/dictionary'
 
@@ -38,7 +40,9 @@ export default function ArticleFeedManagementClient(): React.JSX.Element {
     const [isLoading, setIsLoading] = useState(true)
     const [busyFeedId, setBusyFeedId] = useState<number | null>(null)
     const [copiedUrl, setCopiedUrl] = useState<string | null>(null)
-    const showArticleFeeds = hasModule(config, 'SUBSCRIPTION')
+    const me = useOptionalMe()
+    const isTenantAdmin = me !== null && isTenantAdminRole(me.roles)
+    const showArticleFeeds = isTenantAdmin && hasModule(config, 'SUBSCRIPTION')
 
     const handleAuthError = useCallback(
         (error: unknown) => {

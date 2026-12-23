@@ -5,7 +5,8 @@ import {cleanup} from '@testing-library/react'
 
 import FeedManagementClient from '@/components/podcast/FeedManagementClient'
 import {renderWithLocale} from '@/lib/i18n/testUtils'
-import type {SiteConfig} from '@directwerk/api/types'
+import type {Me, SiteConfig} from '@directwerk/api/types'
+import {MeProvider} from '@/lib/auth/MeProvider'
 import {SiteConfigProvider} from '@/lib/site/SiteConfigProvider'
 
 const mockRouter = {replace: vi.fn()}
@@ -58,6 +59,22 @@ function config(overrides: Partial<SiteConfig> = {}): SiteConfig {
     }
 }
 
+const adminMe: Me = {
+    userId: 1,
+    email: 'admin@example.test',
+    name: 'Admin',
+    roles: ['TENANT_ADMIN'],
+    tenantId: 1,
+}
+
+const editorMe: Me = {
+    userId: 2,
+    email: 'editor@example.test',
+    name: 'Editor',
+    roles: ['EDITOR'],
+    tenantId: 1,
+}
+
 describe('FeedManagementClient', () => {
     it('shows the tenant feed, series feeds and subscriber feeds', async () => {
         listSeriesMock.mockResolvedValue([
@@ -104,9 +121,11 @@ describe('FeedManagementClient', () => {
         ]))
 
         renderWithLocale(
-            <SiteConfigProvider config={config()}>
-                <FeedManagementClient />
-            </SiteConfigProvider>,
+            <MeProvider me={adminMe}>
+                <SiteConfigProvider config={config()}>
+                    <FeedManagementClient />
+                </SiteConfigProvider>
+            </MeProvider>,
         )
 
         await waitFor(() =>
@@ -138,11 +157,13 @@ describe('FeedManagementClient', () => {
         listSubscriberFeedsMock.mockResolvedValue(page([]))
 
         renderWithLocale(
-            <SiteConfigProvider
-                config={config({enabledModules: ['PODCAST', 'PODCAST_RSS']})}
-            >
-                <FeedManagementClient />
-            </SiteConfigProvider>,
+            <MeProvider me={adminMe}>
+                <SiteConfigProvider
+                    config={config({enabledModules: ['PODCAST', 'PODCAST_RSS']})}
+                >
+                    <FeedManagementClient />
+                </SiteConfigProvider>
+            </MeProvider>,
         )
 
         await waitFor(() =>
@@ -172,9 +193,11 @@ describe('FeedManagementClient', () => {
         setSubscriberFeedEnabledMock.mockResolvedValue({...original, enabled: false})
 
         renderWithLocale(
-            <SiteConfigProvider config={config()}>
-                <FeedManagementClient />
-            </SiteConfigProvider>,
+            <MeProvider me={adminMe}>
+                <SiteConfigProvider config={config()}>
+                    <FeedManagementClient />
+                </SiteConfigProvider>
+            </MeProvider>,
         )
 
         await waitFor(() =>
@@ -192,5 +215,38 @@ describe('FeedManagementClient', () => {
             expect(screen.getByText('Deaktiviert')).toBeInTheDocument(),
         )
         expect(screen.getByRole('button', {name: 'Aktivieren'})).toBeInTheDocument()
+    })
+
+    it('loads public and series feeds for EDITOR without calling the admin subscriber endpoint', async () => {
+        listSeriesMock.mockResolvedValue([
+            {
+                id: 1,
+                slug: 'show',
+                title: 'Meine Sendung',
+                status: 'PUBLISHED',
+                rssUrl: 'https://demo.example/feeds/demo/show.xml',
+            },
+        ])
+        listSubscriberFeedsMock.mockResolvedValue(page([]))
+
+        renderWithLocale(
+            <MeProvider me={editorMe}>
+                <SiteConfigProvider config={config()}>
+                    <FeedManagementClient />
+                </SiteConfigProvider>
+            </MeProvider>,
+        )
+
+        await waitFor(() =>
+            expect(screen.getByText('Allgemeiner Feed')).toBeInTheDocument(),
+        )
+        expect(screen.getByText('Meine Sendung')).toBeInTheDocument()
+        expect(listSubscriberFeedsMock).not.toHaveBeenCalled()
+        expect(
+            screen.queryByText('Abonnenten-Feeds'),
+        ).not.toBeInTheDocument()
+        expect(
+            screen.queryByRole('button', {name: /Aktivieren|Deaktivieren/}),
+        ).not.toBeInTheDocument()
     })
 })

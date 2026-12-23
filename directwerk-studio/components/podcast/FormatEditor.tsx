@@ -11,6 +11,7 @@ import PageStack from '@directwerk/ui/components/page-stack'
 import SectionHeader from '@directwerk/ui/components/section-header'
 
 import LevelSelect from '@/components/studio/LevelSelect'
+import TenantAdminGuard from '@/components/studio/TenantAdminGuard'
 
 import LocaleLink from '@/components/i18n/LocaleLink'
 import {useRouter} from 'next/navigation'
@@ -102,6 +103,14 @@ export function formatFields(values: FormatFormValues): FormatFields {
  * @param formatId - The identifier of the format to edit, or `undefined` to create a new format
  */
 export default function FormatEditor({formatId}: FormatEditorProps): React.JSX.Element {
+    return (
+        <TenantAdminGuard>
+            <FormatEditorForm formatId={formatId} />
+        </TenantAdminGuard>
+    )
+}
+
+function FormatEditorForm({formatId}: FormatEditorProps): React.JSX.Element {
     const dict = useDictionary()
     const router = useRouter()
     const localize = useLocalizedPath()

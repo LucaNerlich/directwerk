@@ -1,9 +1,11 @@
 import {screen, waitFor} from '@testing-library/react'
 import {renderWithLocale} from '@/lib/i18n/testUtils'
 import userEvent from '@testing-library/user-event'
-import {describe, expect, it, vi} from 'vitest'
+import {beforeEach, describe, expect, it, vi} from 'vitest'
 
 import CategoryEditor from '@/components/manage/CategoryEditor'
+import type {Me} from '@directwerk/api/types'
+import {MeProvider} from '@/lib/auth/MeProvider'
 
 const replace = vi.fn()
 vi.mock('next/link', () => ({
@@ -29,10 +31,35 @@ vi.mock('@/lib/api/catalogApi', () => ({
     listCategories: vi.fn().mockResolvedValue([]),
 }))
 
+const adminMe: Me = {
+    userId: 1,
+    email: 'admin@example.test',
+    name: 'Admin',
+    roles: ['TENANT_ADMIN'],
+    tenantId: 1,
+}
+
+const editorMe: Me = {
+    userId: 2,
+    email: 'editor@example.test',
+    name: 'Editor',
+    roles: ['EDITOR'],
+    tenantId: 1,
+}
+
 describe('CategoryEditor', () => {
+    beforeEach(() => {
+        replace.mockClear()
+        createCategory.mockClear()
+    })
+
     it('creates a new category and redirects to its detail page', async () => {
         const user = userEvent.setup()
-        renderWithLocale(<CategoryEditor />)
+        renderWithLocale(
+            <MeProvider me={adminMe}>
+                <CategoryEditor />
+            </MeProvider>,
+        )
 
         await user.type(screen.getByLabelText('Name'), 'News')
         await user.type(screen.getByLabelText('Slug'), 'news')
@@ -46,5 +73,18 @@ describe('CategoryEditor', () => {
             }),
         )
         await waitFor(() => expect(replace).toHaveBeenCalledWith('/de/manage/categories/1'))
+    })
+
+    it('blocks EDITOR from creating or editing categories', async () => {
+        renderWithLocale(
+            <MeProvider me={editorMe}>
+                <CategoryEditor />
+            </MeProvider>,
+        )
+
+        expect(screen.queryByLabelText('Name')).not.toBeInTheDocument()
+        expect(screen.queryByRole('button', {name: /Speichern/})).not.toBeInTheDocument()
+        await waitFor(() => expect(replace).toHaveBeenCalledWith('/de'))
+        expect(createCategory).not.toHaveBeenCalled()
     })
 })
