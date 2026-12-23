@@ -1,5 +1,7 @@
 package de.pnnit.directwerk.modules.email;
 
+import de.pnnit.directwerk.config.DirectwerkConfig;
+import de.pnnit.directwerk.modules.email.sender.EmailDeliveryException;
 import de.pnnit.directwerk.modules.queue.JobHandler;
 import de.pnnit.directwerk.modules.queue.QueueJob;
 import de.pnnit.directwerk.modules.queue.QueueNames;
@@ -21,17 +23,20 @@ public class EmailJobHandler implements JobHandler {
     private final ObjectMapper objectMapper;
     private final EmailTokenProtector emailTokenProtector;
     private final EmailLinkBuilder linkBuilder;
+    private final DirectwerkConfig directwerkConfig;
 
     public EmailJobHandler(
             TransactionalEmailService transactionalEmailService,
             ObjectMapper objectMapper,
             EmailTokenProtector emailTokenProtector,
-            EmailLinkBuilder linkBuilder
+            EmailLinkBuilder linkBuilder,
+            DirectwerkConfig directwerkConfig
     ) {
         this.transactionalEmailService = transactionalEmailService;
         this.objectMapper = objectMapper;
         this.emailTokenProtector = emailTokenProtector;
         this.linkBuilder = linkBuilder;
+        this.directwerkConfig = directwerkConfig;
     }
 
     @Override
@@ -49,6 +54,10 @@ public class EmailJobHandler implements JobHandler {
 
     @Override
     public void handle(QueueJob job) {
+        if (!directwerkConfig.isEmailEnabled()) {
+            // Fail so the job retries once email is re-enabled instead of completing as a no-op.
+            throw new EmailDeliveryException("Email delivery is disabled");
+        }
         EmailJobPayload payload = objectMapper.convertValue(job.payload(), EmailJobPayload.class);
         if (payload == null || !StringUtils.hasText(payload.template()) || !StringUtils.hasText(payload.to())) {
             throw new IllegalArgumentException("Invalid email job payload");
