@@ -30,18 +30,11 @@ html {
   scrollbar-gutter: stable;
 }
 
-/* The fixed desktop nav positions itself at `top: var(--vp-layout-top-height)`
- * and the content/sidebar/hero consume the same var — nothing sets it at
- * runtime, so it must match the `layout-top` banner height. Below 960px the
- * nav is in normal flow, so the offset stays 0 there. */
+/* The fixed desktop nav, content, sidebar, local nav, and mobile screen all
+ * reserve the fixed `layout-top` banner height through this var at every
+ * viewport width. */
 :root {
-  --vp-layout-top-height: 0px;
-}
-
-@media (min-width: 960px) {
-  :root {
-    --vp-layout-top-height: 36px;
-  }
+  --vp-layout-top-height: 36px;
 }
 
 .dark {
@@ -80,10 +73,13 @@ html {
 }
 
 /* Announcement banner above the nav (rendered in the `layout-top` slot).
- * Sticky so the fixed desktop nav below it never leaves a gap on scroll. */
+ * Fixed and out of flow so VitePress reserves its height via the layout-top
+ * var without double-counting the banner at any width. */
 .docs-banner {
-  position: sticky;
+  position: fixed;
   top: 0;
+  right: 0;
+  left: 0;
   z-index: var(--vp-z-index-nav);
   display: flex;
   align-items: center;
