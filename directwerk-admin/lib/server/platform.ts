@@ -102,7 +102,14 @@ async function performPlatformRefresh(refreshToken: string): Promise<PlatformAut
     )
 
     if (!sealed.ok) {
-        return {ok: false, status: sealed.status}
+        // Spring Authorization Server rejects an expired/revoked refresh token
+        // with 400 invalid_grant; normalize token-endpoint rejections to an
+        // expired session while preserving throttling and upstream failures.
+        const status = sealed.status
+        return {
+            ok: false,
+            status: status === 400 || status === 401 || status === 403 ? 401 : status,
+        }
     }
 
     const payload = parseTokenResponse(await sealed.json().catch(() => null))
