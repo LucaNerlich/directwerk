@@ -44,7 +44,9 @@ export function fetchCachedTenantData<T>(
     }
 
     const pending = fetcher(tenantHost).catch((error: unknown) => {
-        cache.delete(key)
+        if (cache.get(key)?.promise === pending) {
+            cache.delete(key)
+        }
         throw error
     })
     cache.set(key, {promise: pending, at: Date.now()})

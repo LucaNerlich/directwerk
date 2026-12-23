@@ -2,6 +2,7 @@ import {afterEach, describe, expect, it, vi} from 'vitest'
 
 import {
     clearAllCachedTenantData,
+    clearCachedTenantData,
     fetchCachedTenantData,
 } from '../src/client/useCachedTenantQuery'
 
@@ -43,5 +44,30 @@ describe('clearAllCachedTenantData', () => {
         await fetchCachedTenantData('studio-overview', 'tenant.test', fetcher, 50)
 
         expect(fetcher).toHaveBeenCalledTimes(2)
+    })
+
+    it('keeps a newer cached fetch when an older fetch rejects after clear', async () => {
+        let rejectA: (error: Error) => void = () => {}
+        const fetcherA = vi.fn(
+            () => new Promise<string>((_, reject) => {
+                rejectA = reject
+            }),
+        )
+        const fetcherB = vi.fn(async () => 'fresh')
+
+        const promiseA = fetchCachedTenantData('stale-rejection', 'tenant.test', fetcherA)
+        const rejectionA = expect(promiseA).rejects.toThrow('boom')
+        clearCachedTenantData('stale-rejection', 'tenant.test')
+        await expect(
+            fetchCachedTenantData('stale-rejection', 'tenant.test', fetcherB),
+        ).resolves.toBe('fresh')
+
+        rejectA(new Error('boom'))
+        await rejectionA
+
+        await expect(
+            fetchCachedTenantData('stale-rejection', 'tenant.test', fetcherB),
+        ).resolves.toBe('fresh')
+        expect(fetcherB).toHaveBeenCalledTimes(1)
     })
 })
