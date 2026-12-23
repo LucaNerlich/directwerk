@@ -96,6 +96,21 @@ class NewsletterNotificationServiceTest {
     }
 
     @Test
+    void clearsEmailNotificationClaimWhenNoActiveRecipients() {
+        Article article = new Article();
+        article.setStatus(ArticleStatus.PUBLISHED);
+        article.getNewsletterLists().add(newsletterList(1L, NewsletterListStatus.ACTIVE));
+        when(articleRepository.findByIdAndTenantId(ARTICLE_ID, TENANT_ID)).thenReturn(Optional.of(article));
+        when(subscriptionRepository.findActiveByTenantIdAndListIdIn(TENANT_ID, Set.of(1L))).thenReturn(List.of());
+
+        service.notifyArticlePublished(event());
+
+        verify(articleRepository).clearEmailNotification(TENANT_ID, ARTICLE_ID);
+        verify(emailJobProducer, never()).enqueueTokenizedContentNotification(
+                any(), any(), any(), any(), any(), any());
+    }
+
+    @Test
     void doesNotFanOutForAWithdrawnArticle() {
         Article article = new Article();
         article.setStatus(ArticleStatus.ARCHIVED);
