@@ -355,6 +355,84 @@ class ArticleImportServiceTest {
     }
 
     @Test
+    void discardsIngestedAssetsWhenRetryThrowsNonDataIntegrityViolation() throws Exception {
+        String feedUrl = "https://example.com/feed.xml";
+        String identity = ArticleImportService.importIdentity(feedUrl, "guid-retry-fail");
+        when(articleRepository.findByTenantIdAndImportIdentity(10L, identity)).thenReturn(Optional.empty());
+        when(articleRepository.existsByTenantIdAndSlug(10L, "title")).thenReturn(false);
+
+        MediaAsset asset = new MediaAsset();
+        asset.setId(66L);
+        when(remoteAssetIngestApi.ingestFromUrl(any())).thenReturn(ingestResult(asset, false));
+        when(publicCdnUrlResolver.resolve(asset))
+                .thenReturn(Optional.of(URI.create("https://cdn.example.com/a.jpg").toURL()));
+        when(articleService.createImportedDraft(
+                any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any()
+        ))
+                .thenThrow(new org.springframework.dao.DataIntegrityViolationException("duplicate"))
+                .thenThrow(new IllegalStateException("retry down"));
+
+        assertThatThrownBy(() -> service.importArticle(new ArticleImportService.ImportArticleCommand(
+                feedUrl,
+                "guid-retry-fail",
+                "title",
+                "Title",
+                "<img src=\"https://origin.example.com/pic.jpg\"/>",
+                null,
+                AccessPolicy.FREE,
+                null,
+                Set.of(),
+                null,
+                null,
+                false,
+                true,
+                null
+        ))).isInstanceOf(IllegalStateException.class)
+                .hasMessage("retry down");
+
+        verify(remoteAssetIngestApi).discard(org.mockito.ArgumentMatchers.argThat(claim -> claim.assetId().equals(66L)));
+    }
+
+    @Test
+    void discardsIngestedAssetsWhenFollowUpIdentityLookupThrows() throws Exception {
+        String feedUrl = "https://example.com/feed.xml";
+        String identity = ArticleImportService.importIdentity(feedUrl, "guid-lookup-fail");
+        when(articleRepository.findByTenantIdAndImportIdentity(10L, identity))
+                .thenReturn(Optional.empty())
+                .thenThrow(new IllegalStateException("lookup down"));
+        when(articleRepository.existsByTenantIdAndSlug(10L, "title")).thenReturn(false);
+
+        MediaAsset asset = new MediaAsset();
+        asset.setId(67L);
+        when(remoteAssetIngestApi.ingestFromUrl(any())).thenReturn(ingestResult(asset, false));
+        when(publicCdnUrlResolver.resolve(asset))
+                .thenReturn(Optional.of(URI.create("https://cdn.example.com/b.jpg").toURL()));
+        when(articleService.createImportedDraft(
+                any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any()
+        )).thenThrow(new org.springframework.dao.DataIntegrityViolationException("duplicate"));
+
+        assertThatThrownBy(() -> service.importArticle(new ArticleImportService.ImportArticleCommand(
+                feedUrl,
+                "guid-lookup-fail",
+                "title",
+                "Title",
+                "<img src=\"https://origin.example.com/pic.jpg\"/>",
+                null,
+                AccessPolicy.FREE,
+                null,
+                Set.of(),
+                null,
+                null,
+                false,
+                true,
+                null
+        ))).isInstanceOf(IllegalStateException.class)
+                .hasMessage("lookup down");
+
+        verify(remoteAssetIngestApi).discard(org.mockito.ArgumentMatchers.argThat(claim -> claim.assetId().equals(67L)));
+    }
+
+    @Test
     void capsInlineImageIngestAttemptsWhenAllIngestsFail() {
         String feedUrl = "https://example.com/feed.xml";
         String identity = ArticleImportService.importIdentity(feedUrl, "guid-many-failures");
