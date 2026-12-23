@@ -24,7 +24,7 @@ class RemoteUrlValidatorTest {
         }))
                 .isInstanceOf(UploadValidationException.class)
                 .extracting("code")
-                .isEqualTo("REMOTE_URL_FORBIDDEN");
+                .isEqualTo("REMOTE_URL_RESOLUTION_FAILED");
 
         assertThat(resolverStarted.await(1, TimeUnit.SECONDS)).isTrue();
         assertThat(System.nanoTime() - start).isLessThan(TimeUnit.SECONDS.toNanos(10));

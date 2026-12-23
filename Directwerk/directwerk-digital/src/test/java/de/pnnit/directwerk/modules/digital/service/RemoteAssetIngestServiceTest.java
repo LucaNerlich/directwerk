@@ -760,6 +760,32 @@ class RemoteAssetIngestServiceTest {
         verifyNoInteractions(remoteContentClient);
     }
 
+    @Test
+    void queuedIngestRetriesResolutionFailureWithoutMarkingPendingAssetFailed() {
+        Tenant tenant = new Tenant();
+        tenant.setId(10L);
+        tenant.setSlug("alpha");
+        MediaAsset pending = new MediaAsset();
+        pending.setId(42L);
+        pending.setTenant(tenant);
+        pending.setStatus(AssetStatus.PENDING);
+        pending.setS3Key("alpha/public/images/asset-42_episode.png");
+        when(mediaAssetRepository.findById(42L)).thenReturn(Optional.of(pending));
+
+        assertThatThrownBy(() -> service.processQueuedIngest(
+                new de.pnnit.directwerk.modules.digital.job.RemoteAssetIngestJobPayload(
+                        42L, "https://nonexistent.invalid/episode.png", "episode.png"),
+                jobFor(42L, 1, 5)
+        ))
+                .isInstanceOf(UploadValidationException.class)
+                .extracting("code")
+                .isEqualTo("REMOTE_URL_RESOLUTION_FAILED");
+
+        assertThat(pending.getStatus()).isEqualTo(AssetStatus.PENDING);
+        verify(mediaAssetRepository, never()).save(pending);
+        verifyNoInteractions(s3Client, remoteContentClient);
+    }
+
     private static de.pnnit.directwerk.modules.queue.QueueJob jobFor(Long assetId) {
         return jobFor(assetId, 1, 5);
     }
