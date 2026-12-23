@@ -463,7 +463,6 @@ function CategoriesStep({
                     alreadyImportedCount={bulkAlreadyImportedCount}
                     itemNounPlural="Beiträge"
                     busy={busy}
-                    disabled={false}
                     onBulkImport={() => void handleBulkImport()}
                 >
                     <AccessPolicyFields

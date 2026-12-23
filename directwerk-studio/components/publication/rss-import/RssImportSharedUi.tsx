@@ -131,7 +131,6 @@ export function BulkImportPanel({
     alreadyImportedCount,
     itemNounPlural,
     busy,
-    disabled,
     onBulkImport,
     children,
 }: {
@@ -139,7 +138,6 @@ export function BulkImportPanel({
     alreadyImportedCount: number
     itemNounPlural: string
     busy: boolean
-    disabled: boolean
     onBulkImport: () => void
     children: React.ReactNode
 }): React.JSX.Element {
@@ -158,7 +156,7 @@ export function BulkImportPanel({
             {children}
             <div>
                 <Button
-                    disabled={disabled || busy || pendingCount === 0}
+                    disabled={busy || pendingCount === 0}
                     onClick={onBulkImport}
                     type="button"
                     variant="outline"
