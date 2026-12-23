@@ -12,11 +12,13 @@ export default function OptionalOAuthSnippet({
     hideLabel,
     copyLabel,
     copiedLabel,
+    note,
 }: {
     showLabel: string
     hideLabel: string
     copyLabel: string
     copiedLabel: string
+    note: string
 }): React.JSX.Element {
     const [open, setOpen] = useState(false)
 
@@ -30,12 +32,15 @@ export default function OptionalOAuthSnippet({
                 {open ? hideLabel : showLabel}
             </Button>
             {open ? (
-                <CodeBlock
-                    code={OAUTH_TOKEN_CURL}
-                    copyLabel={copyLabel}
-                    copiedLabel={copiedLabel}
-                    label="POST /oauth2/token"
-                />
+                <>
+                    <CodeBlock
+                        code={OAUTH_TOKEN_CURL}
+                        copyLabel={copyLabel}
+                        copiedLabel={copiedLabel}
+                        label="POST /oauth2/token"
+                    />
+                    <p className="text-sm text-muted-foreground">{note}</p>
+                </>
             ) : null}
         </div>
     )
