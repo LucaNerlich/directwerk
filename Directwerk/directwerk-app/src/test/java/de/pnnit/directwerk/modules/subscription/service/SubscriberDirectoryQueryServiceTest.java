@@ -183,6 +183,31 @@ class SubscriberDirectoryQueryServiceTest {
     }
 
     @Test
+    void listSubscribersLowercasesSearchPattern() {
+        when(tenantRepository.requireById(TENANT_ID)).thenReturn(new Tenant());
+        when(moduleGateService.isModuleActive(TENANT_ID, SubscriptionModule.MODULE_KEY)).thenReturn(true);
+        when(subscriberDirectoryRepository.countSubscriberUserIds(
+                        eq(TENANT_ID), eq(true), eq(false), eq("%alice%")))
+                .thenReturn(1L);
+        when(subscriberDirectoryRepository.findSubscriberUserIds(
+                        eq(TENANT_ID), eq(true), eq(false), eq("%alice%"), eq(0), eq(50)))
+                .thenReturn(List.of(2L));
+        when(tenantMembershipRepository.findByTenantIdAndUserIdIn(TENANT_ID, List.of(2L)))
+                .thenReturn(List.of(membership(2L, "alice@example.com", "Alice")));
+        when(subscriptionRepository.findDetailedByTenantIdAndUserIdIn(TENANT_ID, List.of(2L)))
+                .thenReturn(List.of());
+
+        var page = service.listSubscribers(TENANT_ID, 0, 50, " Alice ");
+
+        assertThat(page.totalElements()).isEqualTo(1);
+        assertThat(page.content()).extracting(SubscriberDirectoryQueryService.SubscriberDirectoryEntry::email)
+                .containsExactly("alice@example.com");
+        verify(subscriberDirectoryRepository).countSubscriberUserIds(TENANT_ID, true, false, "%alice%");
+        verify(subscriberDirectoryRepository).findSubscriberUserIds(
+                TENANT_ID, true, false, "%alice%", 0, 50);
+    }
+
+    @Test
     void countSubscribersUsesIdLevelUnion() {
         when(tenantRepository.requireById(TENANT_ID)).thenReturn(new Tenant());
         when(moduleGateService.isModuleActive(TENANT_ID, SubscriptionModule.MODULE_KEY)).thenReturn(true);
