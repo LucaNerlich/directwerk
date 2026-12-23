@@ -137,6 +137,16 @@ describe('FeedManagementClient', () => {
             screen.getByRole('link', {name: 'Sendung veröffentlichen'}),
         ).toHaveAttribute('href', '/de/podcast/series/2')
         expect(screen.getAllByText('sub@example.test')).toHaveLength(2)
+        expect(
+            screen.getByRole('button', {
+                name: 'Deaktivieren: Demo Private Feed (sub@example.test)',
+            }),
+        ).toBeInTheDocument()
+        expect(
+            screen.getByRole('button', {
+                name: 'Deaktivieren: Nur Interviews (sub@example.test)',
+            }),
+        ).toBeInTheDocument()
         expect(screen.getByText(/Eigener Feed/)).toBeInTheDocument()
         expect(screen.getByText(/· Interview/)).toBeInTheDocument()
         expect(screen.getAllByRole('button', {name: 'Raster'})).toHaveLength(1)
@@ -203,7 +213,11 @@ describe('FeedManagementClient', () => {
         await waitFor(() =>
             expect(screen.getByText('sub@example.test')).toBeInTheDocument(),
         )
-        await userEvent.click(screen.getByRole('button', {name: 'Deaktivieren'}))
+        await userEvent.click(
+            screen.getByRole('button', {
+                name: 'Deaktivieren: Demo Private Feed (sub@example.test)',
+            }),
+        )
 
         await waitFor(() =>
             expect(setSubscriberFeedEnabledMock).toHaveBeenCalledWith(
@@ -214,7 +228,11 @@ describe('FeedManagementClient', () => {
         await waitFor(() =>
             expect(screen.getByText('Deaktiviert')).toBeInTheDocument(),
         )
-        expect(screen.getByRole('button', {name: 'Aktivieren'})).toBeInTheDocument()
+        expect(
+            screen.getByRole('button', {
+                name: 'Aktivieren: Demo Private Feed (sub@example.test)',
+            }),
+        ).toBeInTheDocument()
     })
 
     it('loads public and series feeds for EDITOR without calling the admin subscriber endpoint', async () => {
