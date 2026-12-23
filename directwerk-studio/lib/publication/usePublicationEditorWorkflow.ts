@@ -263,6 +263,9 @@ export function usePublicationEditorWorkflow<T extends {
             pushSentinel()
         }
         const guard = (event: BeforeUnloadEvent): void => {
+            if (guardState.leaving) {
+                return
+            }
             event.preventDefault()
             event.returnValue = ''
         }

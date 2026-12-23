@@ -368,6 +368,47 @@ describe('usePublicationEditorWorkflow history navigation guard (#1547)', () => 
         await waitFor(() => expect(window.location.pathname).toBe('/previous'))
     })
 
+    it('does not prompt beforeunload after the user confirmed leaving', async () => {
+        mockReplace.mockClear()
+        window.history.replaceState(null, '', '/previous')
+        window.history.pushState({page: 'editor'}, '', '/write/articles/new')
+        const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true)
+        const link = document.createElement('a')
+        link.href = '/list'
+        link.textContent = 'Liste'
+        document.body.appendChild(link)
+        const {result, unmount} = renderHook(() =>
+            usePublicationEditorWorkflow<Draft>({
+                publicationId: undefined,
+                publication: null,
+                saveImpl: vi.fn().mockResolvedValue(null),
+                authRedirect: () => false,
+                replaceLocation: mockReplace,
+            }),
+        )
+
+        act(() => {
+            result.current.markDirty()
+        })
+        await waitFor(() =>
+            expect(window.history.state).toMatchObject({__directwerkDirtyGuard: true}),
+        )
+        act(() => {
+            link.dispatchEvent(
+                new MouseEvent('click', {bubbles: true, cancelable: true, button: 0}),
+            )
+        })
+        await waitFor(() => expect(window.location.pathname).toBe('/list'))
+
+        const beforeUnload = new Event('beforeunload', {cancelable: true})
+        window.dispatchEvent(beforeUnload)
+        expect(beforeUnload.defaultPrevented).toBe(false)
+
+        link.remove()
+        unmount()
+        confirmSpy.mockRestore()
+    })
+
     it('leaves once the user confirms the history prompt', async () => {
         window.history.replaceState(null, '', '/previous')
         window.history.pushState({page: 'editor'}, '', '/podcast/episodes/new')
