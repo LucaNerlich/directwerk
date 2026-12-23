@@ -21,5 +21,12 @@ export function useLangFromPath(): Locale {
 
 export function useSwapLangPath(): (nextLang: Locale) => string {
     const pathname = usePathname()
-    return useCallback((nextLang: Locale) => swapLangInPath(pathname, nextLang), [pathname])
+    return useCallback(
+        (nextLang: Locale) =>
+            swapLangInPath(
+                `${pathname}${window.location.search}${window.location.hash}`,
+                nextLang,
+            ),
+        [pathname],
+    )
 }
