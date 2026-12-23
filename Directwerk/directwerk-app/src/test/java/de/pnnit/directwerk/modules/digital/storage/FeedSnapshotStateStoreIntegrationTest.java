@@ -58,4 +58,13 @@ class FeedSnapshotStateStoreIntegrationTest {
                 10L, "PRIVATE_FEED", 5L, store.generation(10L, "PRIVATE_FEED", 5L))).isTrue();
         assertThat(store.isWritten(10L, "PRIVATE_FEED", 5L)).isTrue();
     }
+
+    @Test
+    void staleRowsAreStillListedForReconciliation() {
+        store.markWritten(10L, "SERIES", 20L);
+        store.markStale(10L);
+
+        assertThat(store.isWritten(10L, "SERIES", 20L)).isFalse();
+        assertThat(store.writtenSubjectIds(10L, "SERIES")).containsExactly(20L);
+    }
 }
