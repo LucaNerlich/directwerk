@@ -1,4 +1,5 @@
 import {listMedia} from '@/lib/api/mediaApi'
+import {walkAllPages} from '@/lib/api/walkAllPages'
 import type {MediaAsset, TenantMediaQuery} from '@directwerk/api/types'
 
 /** Matches MediaLibraryClient; API caps a page at 100 rows. */
@@ -11,21 +12,8 @@ export type ListAllMediaQuery = Omit<TenantMediaQuery, 'limit' | 'offset'>
  * Pickers must not stop at the API default first page (#885).
  */
 export async function listAllMedia(query?: ListAllMediaQuery): Promise<MediaAsset[]> {
-    const collected: MediaAsset[] = []
-    let offset = 0
-
-    for (;;) {
-        const page = await listMedia({
-            ...query,
-            limit: MEDIA_LIST_PAGE_SIZE,
-            offset,
-        })
-        collected.push(...page)
-        if (page.length < MEDIA_LIST_PAGE_SIZE) {
-            break
-        }
-        offset += page.length
-    }
-
-    return collected
+    return walkAllPages(
+        (offset, limit) => listMedia({...query, limit, offset}),
+        MEDIA_LIST_PAGE_SIZE,
+    )
 }
