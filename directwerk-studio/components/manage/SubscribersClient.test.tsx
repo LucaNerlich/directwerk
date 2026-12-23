@@ -153,6 +153,21 @@ describe('SubscribersClient', () => {
         )
     })
 
+    it('keeps the search input and rows mounted when a background search reload fails', async () => {
+        vi.mocked(listSubscribers).mockResolvedValue(pageOf(member))
+        renderWithLocale(<SubscribersClient />)
+        await screen.findByText('member@example.com')
+
+        vi.mocked(listSubscribers).mockRejectedValue(new Error('Laden fehlgeschlagen'))
+        const search = screen.getByLabelText('Suchen')
+        search.focus()
+        fireEvent.change(search, {target: {value: 'member'}})
+
+        expect(await screen.findByText('Laden fehlgeschlagen')).toBeInTheDocument()
+        expect(screen.getByLabelText('Suchen')).toHaveFocus()
+        expect(screen.getByText('member@example.com')).toBeInTheDocument()
+    })
+
     it('opens the entitlement debugger with level summary', async () => {
         vi.mocked(listSubscribers).mockResolvedValue(pageOf(member))
         vi.mocked(getSubscriberAccess).mockResolvedValue({

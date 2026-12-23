@@ -202,4 +202,25 @@ describe('TeamClient RBAC', () => {
         )
         expect(screen.getByLabelText('Beiträge: Veröffentlichen')).toHaveValue('OWN_ONLY')
     })
+
+    it('keeps unsaved editor and invite state when a background search reload fails', async () => {
+        vi.mocked(listTenantUsers).mockResolvedValue(pageOf(admin, editor))
+        listAllTenantEditorsMock.mockResolvedValue([editor])
+        vi.mocked(listUserRestrictions).mockResolvedValue([
+            {entityType: 'ARTICLE', operation: 'PUBLISH', scope: 'DENY'},
+        ])
+        renderTeam()
+
+        const publishRight = await screen.findByLabelText('Beiträge: Veröffentlichen')
+        fireEvent.change(publishRight, {target: {value: 'OWN_ONLY'}})
+        fireEvent.change(screen.getByLabelText('E-Mail'), {target: {value: 'new@example.com'}})
+
+        vi.mocked(listTenantUsers).mockRejectedValue(new Error('Netzwerkfehler'))
+        fireEvent.change(screen.getByLabelText('Suchen'), {target: {value: 'editor'}})
+
+        expect(await screen.findByText('Netzwerkfehler')).toBeInTheDocument()
+        expect(screen.getByLabelText('Beiträge: Veröffentlichen')).toHaveValue('OWN_ONLY')
+        expect(screen.getByLabelText('E-Mail')).toHaveValue('new@example.com')
+        expect(screen.getByLabelText('Suchen')).toBeInTheDocument()
+    })
 })
