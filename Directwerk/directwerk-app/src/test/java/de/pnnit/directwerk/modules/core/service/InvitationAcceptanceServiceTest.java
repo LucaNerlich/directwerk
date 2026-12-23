@@ -88,6 +88,8 @@ class InvitationAcceptanceServiceTest {
         membership.setTenant(tenant);
         membership.setStatus(MembershipStatus.INVITED);
         InvitationToken token = token(user, membership, InvitationType.TENANT_MEMBER, NOW.plusSeconds(60), null);
+        when(invitationTokenRepository.findTenantIdByTokenHash(InvitationTokenService.hashToken("raw-token")))
+                .thenReturn(Optional.of(5L));
         when(invitationTokenRepository.findByTokenHash(InvitationTokenService.hashToken("raw-token")))
                 .thenReturn(Optional.of(token));
         when(passwordEncoder.encode("secure-password")).thenReturn("encoded");
@@ -114,6 +116,8 @@ class InvitationAcceptanceServiceTest {
         membership.setTenant(tenant);
         membership.setStatus(MembershipStatus.INVITED);
         InvitationToken token = token(user, membership, InvitationType.TENANT_MEMBER, NOW.plusSeconds(60), null);
+        when(invitationTokenRepository.findTenantIdByTokenHash(InvitationTokenService.hashToken("raw-token")))
+                .thenReturn(Optional.of(5L));
         when(invitationTokenRepository.findByTokenHash(InvitationTokenService.hashToken("raw-token")))
                 .thenReturn(Optional.of(token));
         when(passwordEncoder.encode("secure-password")).thenReturn("encoded");
@@ -121,8 +125,9 @@ class InvitationAcceptanceServiceTest {
         service.accept("raw-token", "secure-password", "Updated Name");
 
         org.mockito.InOrder inOrder = org.mockito.Mockito.inOrder(
-                tenantMembershipLock, entityManager, tenantMembershipRepository);
+                tenantMembershipLock, invitationTokenRepository, entityManager, tenantMembershipRepository);
         inOrder.verify(tenantMembershipLock).acquire(5L);
+        inOrder.verify(invitationTokenRepository).findByTokenHash(InvitationTokenService.hashToken("raw-token"));
         inOrder.verify(entityManager).refresh(membership);
         inOrder.verify(tenantMembershipRepository).save(membership);
     }
@@ -219,6 +224,8 @@ class InvitationAcceptanceServiceTest {
         membership.setTenant(tenant);
         membership.setStatus(MembershipStatus.INVITED);
         InvitationToken token = token(user, membership, InvitationType.TENANT_JOIN, NOW.plusSeconds(60), null);
+        when(invitationTokenRepository.findTenantIdByTokenHash(InvitationTokenService.hashToken("join-token")))
+                .thenReturn(Optional.of(5L));
         when(invitationTokenRepository.findByTokenHash(InvitationTokenService.hashToken("join-token")))
                 .thenReturn(Optional.of(token));
 

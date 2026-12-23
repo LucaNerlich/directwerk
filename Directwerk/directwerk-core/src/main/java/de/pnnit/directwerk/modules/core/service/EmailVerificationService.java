@@ -54,9 +54,11 @@ public class EmailVerificationService {
             throw new IllegalArgumentException(INVALID_TOKEN_MESSAGE);
         }
 
-        InvitationToken token = invitationTokenRepository.findByTokenHash(
-                        InvitationTokenService.hashToken(rawToken.trim())
-                )
+        String tokenHash = InvitationTokenService.hashToken(rawToken.trim());
+        // Lock order: tenant advisory lock before token/user row locks (matches invite/resend).
+        invitationTokenRepository.findTenantIdByTokenHash(tokenHash)
+                .ifPresent(tenantMembershipLock::acquire);
+        InvitationToken token = invitationTokenRepository.findByTokenHash(tokenHash)
                 .filter(candidate -> candidate.getUsedAt() == null)
                 .filter(candidate -> candidate.getExpiresAt().isAfter(clock.instant()))
                 .filter(candidate -> candidate.getType() == InvitationType.EMAIL_VERIFICATION)
@@ -68,7 +70,6 @@ public class EmailVerificationService {
 
         TenantMembership membership = token.getTenantMembership();
         if (membership != null) {
-            tenantMembershipLock.acquire(membership.getTenant().getId());
             // The token loaded the membership before the lock wait; reload committed state.
             entityManager.refresh(membership);
             if (membership.getStatus() == MembershipStatus.INVITED) {

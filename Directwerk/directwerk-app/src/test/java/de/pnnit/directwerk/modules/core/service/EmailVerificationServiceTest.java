@@ -91,6 +91,8 @@ class EmailVerificationServiceTest {
         token.setTenantMembership(membership);
         token.setType(InvitationType.EMAIL_VERIFICATION);
         token.setExpiresAt(NOW.plusSeconds(60));
+        when(invitationTokenRepository.findTenantIdByTokenHash(InvitationTokenService.hashToken("raw-token")))
+                .thenReturn(Optional.of(5L));
         when(invitationTokenRepository.findByTokenHash(InvitationTokenService.hashToken("raw-token")))
                 .thenReturn(Optional.of(token));
 
@@ -100,8 +102,9 @@ class EmailVerificationServiceTest {
         assertThat(membership.getStatus()).isEqualTo(MembershipStatus.ACTIVE);
         assertThat(membership.getAcceptedAt()).isEqualTo(NOW);
         org.mockito.InOrder inOrder = org.mockito.Mockito.inOrder(
-                tenantMembershipLock, entityManager, tenantMembershipRepository);
+                tenantMembershipLock, invitationTokenRepository, entityManager, tenantMembershipRepository);
         inOrder.verify(tenantMembershipLock).acquire(5L);
+        inOrder.verify(invitationTokenRepository).findByTokenHash(InvitationTokenService.hashToken("raw-token"));
         inOrder.verify(entityManager).refresh(membership);
         inOrder.verify(tenantMembershipRepository).save(membership);
         verify(eventPublisher).publishEvent(new TenantMembershipActivatedEvent(5L, 10L));

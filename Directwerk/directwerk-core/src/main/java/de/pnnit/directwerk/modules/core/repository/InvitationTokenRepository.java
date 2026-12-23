@@ -16,6 +16,14 @@ public interface InvitationTokenRepository extends JpaRepository<InvitationToken
     Optional<InvitationToken> findByTokenHash(String tokenHash);
 
     @Query("""
+            select membership.tenant.id
+            from InvitationToken token
+            join token.tenantMembership membership
+            where token.tokenHash = :tokenHash
+            """)
+    Optional<Long> findTenantIdByTokenHash(@Param("tokenHash") String tokenHash);
+
+    @Query("""
             select token from InvitationToken token
             where token.user.id = :userId
               and token.type = :type
