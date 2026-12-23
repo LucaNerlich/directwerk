@@ -706,6 +706,47 @@ class StripeWebhookServiceTest {
     }
 
     @Test
+    void staleUnpaidCheckoutCompletedDoesNotDowngradeActiveSubscription() {
+        StripeOperations.StripeWebhookPayload payload = new StripeOperations.StripeWebhookPayload(
+                "evt_unpaid_stale",
+                "checkout.session.completed",
+                "acct_1",
+                "cus_1",
+                "sub_1",
+                "price_1",
+                Instant.parse("2026-09-01T00:00:00Z"),
+                null,
+                true,
+                true,
+                true,
+                Map.of("tenant_id", "7", "user_id", "3", "product_id", "11"),
+                "pi_1",
+                false,
+                "unpaid",
+                true
+        );
+        when(stripeOperations.parseWebhook("{}", "sig")).thenReturn(payload);
+        when(processedWebhookEventRepository.insertIfAbsent(
+                "evt_unpaid_stale", "checkout.session.completed", "acct_1")).thenReturn(1);
+        when(stripeConnectService.findByStripeAccountId("acct_1")).thenReturn(account(7L, "acct_1"));
+        SubscriptionProduct product = new SubscriptionProduct();
+        product.setId(11L);
+        when(subscriptionProductRepository.findByIdAndTenantId(11L, 7L)).thenReturn(Optional.of(product));
+        Subscription active = new Subscription();
+        active.setStatus(SubscriptionStatus.ACTIVE);
+        when(subscriptionRepository.findByTenantIdAndExternalSubscriptionId(7L, "sub_1"))
+                .thenReturn(Optional.of(active));
+        when(stripeOperations.retrieveSubscriptionStatus("acct_1", "sub_1")).thenReturn("active");
+
+        service.applyParsedEvent(service.parseAndValidate("{}", "sig"));
+
+        verify(stripeSubscriptionSyncService, never()).upsertStripeSubscription(
+                any(), any(), any(), any(), any(), any(), any(), any(),
+                anyBoolean(), anyBoolean(), anyBoolean()
+        );
+    }
+
+    @Test
     void checkoutCompletedDoesNotResurrectCanceledSubscription() {
         // #536: a paid checkout-completed (or its delayed async_payment_succeeded) used to skip
         // the canceled-row guard entirely and re-grant paid access.
