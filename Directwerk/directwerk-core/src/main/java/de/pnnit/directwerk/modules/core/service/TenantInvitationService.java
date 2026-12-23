@@ -95,6 +95,7 @@ public class TenantInvitationService {
         membership.setRoles(EnumSet.of(role));
         membership.setStatus(MembershipStatus.INVITED);
         membership.setInvitedAt(Instant.now());
+        membership.setAcceptedAt(null);
         membership = tenantMembershipRepository.save(membership);
         if (clearStaleRestrictions) {
             membershipPermissionService.clearForMembership(tenant.getId(), membership.getId());

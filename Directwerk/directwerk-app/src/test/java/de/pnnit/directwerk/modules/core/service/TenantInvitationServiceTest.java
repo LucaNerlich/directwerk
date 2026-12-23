@@ -1,6 +1,7 @@
 package de.pnnit.directwerk.modules.core.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
@@ -14,9 +15,12 @@ import de.pnnit.directwerk.modules.core.entity.Tenant;
 import de.pnnit.directwerk.modules.core.entity.TenantMembership;
 import de.pnnit.directwerk.modules.core.entity.User;
 import de.pnnit.directwerk.modules.core.entity.UserStatus;
+import de.pnnit.directwerk.modules.core.exception.ConflictCodes;
+import de.pnnit.directwerk.modules.core.exception.ConflictException;
 import de.pnnit.directwerk.modules.core.repository.TenantMembershipRepository;
 import de.pnnit.directwerk.modules.core.repository.TenantRepository;
 import de.pnnit.directwerk.modules.email.TransactionalEmailNotifier;
+import java.time.Instant;
 import java.util.EnumSet;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -25,6 +29,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 import de.pnnit.directwerk.modules.core.audit.PlatformAuditService;
 
 @ExtendWith(MockitoExtension.class)
@@ -53,6 +58,9 @@ class TenantInvitationServiceTest {
 
     @Mock
     private TenantMembershipLock tenantMembershipLock;
+
+    @Mock
+    private ApplicationEventPublisher eventPublisher;
 
     @InjectMocks
     private TenantInvitationService tenantInvitationService;
@@ -209,6 +217,51 @@ class TenantInvitationServiceTest {
 
         assertThat(result.inviteToken()).isEqualTo("join-token");
         verify(invitationTokenService).issue(eq(user), any(TenantMembership.class), eq(InvitationType.TENANT_JOIN));
+    }
+
+    @Test
+    void reinviteOfAcceptedMemberClearsAcceptedAtSoCanceledInviteCannotBeReactivated() {
+        Tenant tenant = tenant(1L);
+        User user = new User();
+        user.setId(10L);
+        user.setEmail("editor@example.com");
+        user.setName("Editor");
+        user.setStatus(UserStatus.ACTIVE);
+
+        TenantMembership membership = new TenantMembership();
+        membership.setId(50L);
+        membership.setUser(user);
+        membership.setTenant(tenant);
+        membership.setRoles(EnumSet.of(Role.EDITOR));
+        membership.setStatus(MembershipStatus.DISABLED);
+        membership.setAcceptedAt(Instant.now());
+
+        when(tenantRepository.findById(1L)).thenReturn(Optional.of(tenant));
+        when(userProvisioningService.findOrCreatePendingUser("editor@example.com", "Editor")).thenReturn(user);
+        when(tenantMembershipRepository.findByUserIdAndTenantId(10L, 1L)).thenReturn(Optional.of(membership));
+        when(tenantMembershipRepository.save(any(TenantMembership.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+        when(invitationTokenService.issue(any(User.class), any(TenantMembership.class), any()))
+                .thenReturn("token");
+        tenantInvitationService.invite(1L, "editor@example.com", "Editor", "TENANT_ADMIN");
+        assertThat(membership.getStatus()).isEqualTo(MembershipStatus.INVITED);
+        assertThat(membership.getAcceptedAt()).isNull();
+
+        TenantMembershipManagementService managementService = new TenantMembershipManagementService(
+                tenantMembershipRepository,
+                platformAuditService,
+                membershipPermissionService,
+                tenantMembershipLock,
+                eventPublisher
+        );
+        managementService.deactivateMembership(1L, 10L);
+        assertThat(membership.getStatus()).isEqualTo(MembershipStatus.DISABLED);
+
+        assertThatThrownBy(() -> managementService.reactivateMembership(1L, 10L))
+                .isInstanceOf(ConflictException.class)
+                .extracting("code")
+                .isEqualTo(ConflictCodes.INVALID_MEMBERSHIP_STATE);
+        assertThat(membership.getStatus()).isEqualTo(MembershipStatus.DISABLED);
     }
 
     private static Tenant tenant(Long id) {
