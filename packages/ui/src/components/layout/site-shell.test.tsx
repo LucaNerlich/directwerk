@@ -55,6 +55,9 @@ describe('SiteShell', () => {
 
         fireEvent.click(screen.getByRole('button', {name: 'Menü öffnen'}))
         expect(screen.getByRole('dialog')).toBeInTheDocument()
+        expect(
+            screen.getByRole('button', {name: 'Schließen'}),
+        ).toBeInTheDocument()
 
         fireEvent.click(screen.getByRole('link', {name: 'Beiträge'}))
         expect(screen.queryByRole('dialog')).not.toBeInTheDocument()

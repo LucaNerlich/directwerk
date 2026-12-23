@@ -98,7 +98,7 @@ export default function MediaFolderDialog({
 
     return (
         <Dialog onOpenChange={onOpenChange} open={open}>
-            <DialogContent className="sm:max-w-md">
+            <DialogContent className="sm:max-w-md" closeLabel="Schließen">
                 <DialogHeader>
                     <DialogTitle>
                         {mode === 'create' ? 'Neuer Ordner' : 'Ordner umbenennen'}

@@ -332,7 +332,11 @@ export default function ApiKeysClient({mcpUrl}: {mcpUrl: string}): React.JSX.Ele
                     }
                 }}
             >
-                <DialogContent className="sm:max-w-md" showCloseButton={created === null}>
+                <DialogContent
+                    className="sm:max-w-md"
+                    closeLabel={dict.common.close}
+                    showCloseButton={created === null}
+                >
                     <DialogHeader>
                         <DialogTitle>
                             {created ? s.apiKeysCreated : s.apiKeysCreate}
@@ -438,6 +442,7 @@ export default function ApiKeysClient({mcpUrl}: {mcpUrl: string}): React.JSX.Ele
             </Dialog>
 
             <ConfirmDialog
+                closeLabel={dict.common.close}
                 open={revokeTarget !== null}
                 onOpenChange={(open) => {
                     if (!open && !revoking) setRevokeTarget(null)

@@ -130,6 +130,9 @@ export default function StudioShell({
                     skipLinkLabel={dict.shell.skipToContent}
                     collapseNavLabel={dict.shell.collapseNav}
                     expandNavLabel={dict.shell.expandNav}
+                    mobileSidebarTitle={dict.shell.mobileSidebarTitle}
+                    mobileSidebarDescription={dict.shell.mobileSidebarDescription}
+                    closeLabel={dict.common.close}
                 >
                     {children}
                 </AppShell>

@@ -211,6 +211,8 @@
         "languageEn": "English",
         "logout": "Abmelden",
         "openNav": "Hauptnavigation öffnen",
+        "mobileSidebarTitle": "Seitenleiste",
+        "mobileSidebarDescription": "Zeigt die mobile Seitenleiste.",
         "accountActionsAria": "Darstellung und öffentliche Seite",
         "openPublicSite": "Öffentliche Seite öffnen",
         "publicSiteUnavailable": "Öffentliche Site-URL ist noch nicht konfiguriert",
