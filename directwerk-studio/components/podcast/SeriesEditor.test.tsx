@@ -133,14 +133,14 @@ describe('SeriesEditor RSS URL', () => {
 
     it('blocks publishing while a new cover image is uploading', async () => {
         vi.mocked(updateSeries).mockClear()
-        vi.mocked(getMediaPreviewUrl).mockResolvedValueOnce(null)
+        vi.mocked(getMediaPreviewUrl).mockResolvedValueOnce('https://cdn.example/cover.png')
         let finishUpload: (asset: {id: number}) => void = () => undefined
         vi.mocked(uploadMediaFile).mockReturnValueOnce(
             new Promise((resolve) => {
                 finishUpload = resolve
             }) as ReturnType<typeof uploadMediaFile>,
         )
-        const published = {
+        const published: SeriesDetail = {
             id: 1, slug: 'show', title: 'Show', description: null, coverAssetId: 42,
             language: 'de', itunesCategory: null, itunesExplicit: false,
             defaultRequiredLevelSortOrder: null, rssUrl: 'http://localhost:8080/feeds/tenant/show.xml',
