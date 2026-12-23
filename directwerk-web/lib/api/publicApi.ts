@@ -30,11 +30,11 @@ const parsePublicSeriesListEnvelope = publicParsers.parsePublicSeriesListEnvelop
 const parsePublicEpisodeListEnvelope = publicParsers.parsePublicEpisodeListEnvelope
 
 export async function listPublicArticles(): Promise<PublicArticleListItem[]> {
-    return (await collectAllPages(async (offset, limit) => envelopeResult(
+    return collectAllPages(async (offset, limit) => envelopeResult(
         parsePublicArticleListEnvelope,
         await jsonRequest(`/api/proxy/public/articles?limit=${limit}&offset=${offset}`),
         'The server returned an invalid article list.',
-    ).data, CATALOG_PAGE_SIZE)).map(projectArticleListRow)
+    ).data.map(projectArticleListRow), CATALOG_PAGE_SIZE)
 }
 
 const CATALOG_PAGE_SIZE = 200

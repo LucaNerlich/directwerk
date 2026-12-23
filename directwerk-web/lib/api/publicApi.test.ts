@@ -9,7 +9,15 @@ vi.mock('@/lib/api/transport', async () => {
     return {jsonRequest, envelopeResult}
 })
 
+vi.mock('@/lib/publicContent/articleListProjection', async () => {
+    const actual = await vi.importActual<
+        typeof import('@/lib/publicContent/articleListProjection')
+    >('@/lib/publicContent/articleListProjection')
+    return {...actual, projectArticleListRow: vi.fn(actual.projectArticleListRow)}
+})
+
 const {listPublicArticles, listPublicEpisodes} = await import('@/lib/api/publicApi')
+const {projectArticleListRow} = await import('@/lib/publicContent/articleListProjection')
 
 function article(id: number) {
     return {
@@ -51,6 +59,7 @@ function page<T>(items: T[]) {
 describe('public catalog paging (#1592)', () => {
     beforeEach(() => {
         jsonRequest.mockReset()
+        vi.mocked(projectArticleListRow).mockClear()
     })
 
     it('pages public articles beyond the 200-row page size', async () => {
@@ -72,6 +81,20 @@ describe('public catalog paging (#1592)', () => {
             2,
             '/api/proxy/public/articles?limit=200&offset=200',
         )
+    })
+
+    it('projects each article page before fetching the next', async () => {
+        const firstPage = Array.from({length: 200}, (_, index) => article(index + 1))
+        jsonRequest
+            .mockImplementationOnce(async () => page(firstPage))
+            .mockImplementationOnce(async () => {
+                expect(projectArticleListRow).toHaveBeenCalledTimes(200)
+                return page([])
+            })
+
+        await listPublicArticles()
+
+        expect(projectArticleListRow).toHaveBeenCalledTimes(200)
     })
 
     it('pages public episodes beyond the 200-row page size', async () => {
