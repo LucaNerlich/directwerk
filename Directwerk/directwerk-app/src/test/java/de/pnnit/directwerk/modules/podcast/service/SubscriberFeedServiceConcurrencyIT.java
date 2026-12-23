@@ -83,6 +83,20 @@ class SubscriberFeedServiceConcurrencyIT {
     }
 
     @Test
+    void longTenantNameStillProvisionsDefaultFeed() {
+        String longName = "N".repeat(255);
+        Fixture fixture = insertFixture(longName);
+        TenantContext.setTenantId(fixture.tenantId());
+        try {
+            SubscriberFeed result = subscriberFeedService.ensureDefaultFeed(fixture.tenantId(), fixture.userId());
+
+            assertThat(result.getTitle()).hasSize(255).endsWith(" Private Feed");
+        } finally {
+            TenantContext.clear();
+        }
+    }
+
+    @Test
     void rotateDefaultFeedTokenOnFreshUserReturnsInitializedTenantAndFormats() {
         Fixture fixture = insertFixture();
         TenantContext.setTenantId(fixture.tenantId());
@@ -123,12 +137,17 @@ class SubscriberFeedServiceConcurrencyIT {
 
     private Fixture insertFixture() {
         String suffix = UUID.randomUUID().toString().substring(0, 8);
+        return insertFixture("Feed Race " + suffix);
+    }
+
+    private Fixture insertFixture(String tenantName) {
+        String suffix = UUID.randomUUID().toString().substring(0, 8);
         String tenantSlug = "feed-race-" + suffix;
         long tenantId = jdbcTemplate.queryForObject(
                 "INSERT INTO tenants (slug, name, status) VALUES (?, ?, 'ACTIVE') RETURNING id",
                 Long.class,
                 tenantSlug,
-                "Feed Race " + suffix);
+                tenantName);
         long userId = jdbcTemplate.queryForObject(
                 "INSERT INTO users (email, status) VALUES (?, 'ACTIVE') RETURNING id",
                 Long.class,

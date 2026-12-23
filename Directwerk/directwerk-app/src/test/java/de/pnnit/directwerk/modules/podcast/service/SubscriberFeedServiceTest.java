@@ -150,6 +150,28 @@ class SubscriberFeedServiceTest {
     }
 
     @Test
+    void createDefaultFeedFitsTitleToColumnLimitKeepingSuffix() {
+        SubscriberFeed reloaded = feed(10L, 1L);
+        Tenant tenant = reloaded.getTenant();
+        tenant.setName("x".repeat(255));
+        when(subscriberFeedRepository.findByTenantIdAndUserIdAndDefaultFeedTrue(10L, 99L))
+                .thenReturn(Optional.empty())
+                .thenReturn(Optional.of(reloaded));
+        when(tenantRepository.getReferenceById(10L)).thenReturn(tenant);
+        when(userRepository.getReferenceById(99L)).thenReturn(reloaded.getUser());
+        when(subscriberFeedRepository.saveAndFlush(any(SubscriberFeed.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        subscriberFeedService.ensureDefaultFeed(10L, 99L);
+
+        ArgumentCaptor<SubscriberFeed> captor = ArgumentCaptor.forClass(SubscriberFeed.class);
+        verify(subscriberFeedRepository).saveAndFlush(captor.capture());
+        assertThat(captor.getValue().getTitle())
+                .hasSize(255)
+                .endsWith(" Private Feed");
+    }
+
+    @Test
     void createCustomFeedPersistsFormatsAndEnqueuesRefresh() {
         SubscriberFeed defaultFeed = feed(10L, 1L);
         when(subscriberFeedRepository.findByTenantIdAndUserIdAndDefaultFeedTrue(10L, 99L))

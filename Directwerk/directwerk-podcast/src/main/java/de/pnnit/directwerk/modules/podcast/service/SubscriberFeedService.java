@@ -41,6 +41,9 @@ import org.springframework.transaction.support.TransactionTemplate;
 @RequiredArgsConstructor
 public class SubscriberFeedService {
 
+    private static final String DEFAULT_FEED_TITLE_SUFFIX = " Private Feed";
+    private static final int MAX_FEED_TITLE_LENGTH = 255;
+
     private final SubscriberFeedRepository subscriberFeedRepository;
     private final TenantRepository tenantRepository;
     private final UserRepository userRepository;
@@ -397,7 +400,7 @@ public class SubscriberFeedService {
                 SubscriberFeed feed = new SubscriberFeed();
                 feed.setTenant(tenant);
                 feed.setUser(userRepository.getReferenceById(userId));
-                feed.setTitle(tenant.getName() + " Private Feed");
+                feed.setTitle(defaultFeedTitle(tenant.getName()));
                 feed.setDefaultFeed(true);
                 FeedProvisioningSupport.IssuedToken issued = FeedProvisioningSupport.issueUniqueToken(
                         feedTokenGenerator::generate,
@@ -425,5 +428,13 @@ public class SubscriberFeedService {
         TransactionTemplate transaction = new TransactionTemplate(transactionManager);
         transaction.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
         return transaction.execute(status -> operation.get());
+    }
+
+    private static String defaultFeedTitle(String tenantName) {
+        int maxNameLength = MAX_FEED_TITLE_LENGTH - DEFAULT_FEED_TITLE_SUFFIX.length();
+        String fittedName = tenantName.length() > maxNameLength
+                ? tenantName.substring(0, maxNameLength)
+                : tenantName;
+        return fittedName + DEFAULT_FEED_TITLE_SUFFIX;
     }
 }
