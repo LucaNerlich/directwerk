@@ -85,8 +85,6 @@ def main() -> int:
                 problems.append(f"#{n}: LOG uploaded {uploaded} != meta {iso}")
 
         slug = short_slug(os.path.splitext(mp3_rel)[0])
-        if not SLUG_RE.fullmatch(slug):
-            problems.append(f"#{n}: invalid slug: {slug}")
 
         items.append({
             "n": n,
@@ -112,14 +110,20 @@ def main() -> int:
             },
         })
 
-    # Slug truncation can collide; disambiguate deterministically.
-    seen: dict[str, int] = {}
+    # Slug truncation can collide; disambiguate deterministically within the 64-char limit.
+    used: set[str] = set()
     for item in items:
         base = item["slug"]
-        count = seen.get(base, 0)
-        if count:
-            item["slug"] = f"{base}-{count + 1}"
-        seen[base] = count + 1
+        slug = base
+        suffix = 2
+        while slug in used:
+            tag = f"-{suffix}"
+            slug = f"{base[:64 - len(tag)]}{tag}"
+            suffix += 1
+        used.add(slug)
+        item["slug"] = slug
+        if not SLUG_RE.fullmatch(slug):
+            problems.append(f"#{item['n']}: invalid slug: {slug}")
 
     items.sort(key=lambda it: it["n"])
     if problems:
