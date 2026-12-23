@@ -355,6 +355,72 @@ export function allocateSlug(usedSlugs, title) {
     return slug
 }
 
+const IDEMPOTENT_METHODS = new Set(['GET', 'HEAD', 'PUT', 'DELETE', 'OPTIONS'])
+const RETRYABLE_STATUSES = new Set([429, 500, 502, 503, 504])
+
+/**
+ * Builds the JSON API helper used by the feed sync. Only idempotent methods are
+ * retried, so a committed POST create/upload-url is not resubmitted after a
+ * gateway timeout or 5xx.
+ */
+export function createApiClient({
+    baseUrl,
+    apiKey,
+    tenantHost,
+    fetchImpl = globalThis.fetch,
+    sleepImpl = ms => new Promise(resolve => setTimeout(resolve, ms)),
+    retries = 3,
+}) {
+    return async function api(method, path, body, attempts = retries) {
+        for (let attempt = 0; attempt < attempts; attempt++) {
+            const response = await fetchImpl(baseUrl + path, {
+                method,
+                headers: {
+                    Authorization: `Bearer ${apiKey}`,
+                    'X-Tenant-Host': tenantHost,
+                    Accept: 'application/json',
+                    ...(body === undefined ? {} : {'Content-Type': 'application/json'}),
+                },
+                body: body === undefined ? undefined : JSON.stringify(body),
+            })
+            const text = await response.text()
+            if (response.ok) {
+                return text ? JSON.parse(text) : {}
+            }
+            if (IDEMPOTENT_METHODS.has(String(method).toUpperCase())
+                && RETRYABLE_STATUSES.has(response.status) && attempt < attempts - 1) {
+                await sleepImpl(1500 * (attempt + 1))
+                continue
+            }
+            throw new Error(`${method} ${path} -> ${response.status}: ${text.slice(0, 400)}`)
+        }
+        throw new Error(`${method} ${path} failed`)
+    }
+}
+
+/**
+ * Creates an episode without blind retries. When the error is ambiguous (a
+ * gateway can time out after commit), look up the episode by slug and return
+ * the committed draft so the caller publishes it instead of failing forever.
+ */
+export async function createEpisode(api, seriesId, body, listEpisodes, warn = () => {}) {
+    try {
+        return (await api('POST', '/api/v1/episodes', body)).data
+    } catch (error) {
+        let existing
+        try {
+            existing = (await listEpisodes(seriesId)).find(episode => episode.slug === body.slug)
+        } catch {
+            throw error
+        }
+        if (!existing) {
+            throw error
+        }
+        warn(`create answered with an error, episode ${body.slug} exists: ${error.message}`)
+        return existing
+    }
+}
+
 /**
  * Fetches an RSS feed with a small retry for transient 429/5xx responses.
  * A non-ok status or a 200 that is not an RSS feed (parked domain, HTML error page, or an Atom

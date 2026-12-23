@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import {EventEmitter} from 'node:events'
 import {test} from 'node:test'
 
-import {allocateSlug, audioVisibility, curlDownloadArgs, day, downloadToFile, draftTitlesOf, fetchFeed, MAX_TITLE_LENGTH, mediaFile, parseFeedDate, publishThenVerify, publicAudioEpisodes, requirePublicHttpUrl, requireResolvedPublicHttpUrl, storedDay, storedTitle, titleKey, urlExtension} from './feed-utils.mjs'
+import {allocateSlug, audioVisibility, createApiClient, createEpisode, curlDownloadArgs, day, downloadToFile, draftTitlesOf, fetchFeed, MAX_TITLE_LENGTH, mediaFile, parseFeedDate, publishThenVerify, publicAudioEpisodes, requirePublicHttpUrl, requireResolvedPublicHttpUrl, storedDay, storedTitle, titleKey, urlExtension} from './feed-utils.mjs'
 
 test('media URLs allow only public http(s) and curl gets protocol guards and --', () => {
     const url = 'https://cdn.example/ep.mp3'
@@ -295,6 +295,76 @@ test('publishThenVerify rethrows the publish error when cleanup also fails', asy
         /publish failed/)
     assert.equal(warnings.length, 1)
     assert.match(warnings[0], /could not remove draft 9: delete failed/)
+})
+
+test('api client retries idempotent GET but never POST on transient errors', async () => {
+    const requests = []
+    let getAttempts = 0
+    const api = createApiClient({
+        baseUrl: 'https://api.test',
+        apiKey: 'k',
+        tenantHost: 'tenant.example',
+        sleepImpl: async () => {},
+        fetchImpl: async (url, options) => {
+            requests.push(`${options.method} ${url}`)
+            if (options.method === 'GET') {
+                getAttempts += 1
+                return getAttempts === 1
+                    ? {ok: false, status: 503, text: async () => 'busy'}
+                    : {ok: true, status: 200, text: async () => '{"data":[]}'}
+            }
+            return {ok: false, status: 504, text: async () => 'timeout'}
+        },
+    })
+
+    assert.deepEqual(await api('GET', '/api/v1/episodes'), {data: []})
+    assert.equal(getAttempts, 2)
+    await assert.rejects(() => api('POST', '/api/v1/episodes', {slug: 'ep'}),
+        /POST \/api\/v1\/episodes -> 504/)
+    await assert.rejects(() => api('POST', '/api/v1/media/upload-url', {}),
+        /POST \/api\/v1\/media\/upload-url -> 504/)
+    assert.deepEqual(requests.filter(request => request.startsWith('POST')), [
+        'POST https://api.test/api/v1/episodes',
+        'POST https://api.test/api/v1/media/upload-url',
+    ])
+})
+
+test('createEpisode recovers a committed create without resubmitting the POST', async () => {
+    const calls = []
+    const warnings = []
+    const api = async (method, path) => {
+        calls.push(`${method} ${path}`)
+        if (method === 'POST' && path === '/api/v1/episodes') {
+            throw new Error('POST /api/v1/episodes -> 504: gateway timeout')
+        }
+        return {data: [{id: 42, slug: 'my-episode', status: 'DRAFT'}]}
+    }
+    const listEpisodes = async seriesId => {
+        calls.push(`LIST ${seriesId}`)
+        return (await api('GET', `/api/v1/episodes?seriesId=${seriesId}&limit=100&offset=0`)).data
+    }
+
+    const created = await createEpisode(api, 7, {slug: 'my-episode', title: 'X'}, listEpisodes,
+        message => warnings.push(message))
+
+    assert.equal(created.id, 42)
+    assert.deepEqual(calls, [
+        'POST /api/v1/episodes',
+        'LIST 7',
+        'GET /api/v1/episodes?seriesId=7&limit=100&offset=0',
+    ])
+    assert.match(warnings[0], /episode my-episode exists/)
+})
+
+test('createEpisode rethrows the create error when no committed episode exists', async () => {
+    const api = async () => {
+        throw new Error('POST /api/v1/episodes -> 504: gateway timeout')
+    }
+
+    await assert.rejects(
+        () => createEpisode(api, 7, {slug: 'my-episode'}, async () => [{id: 1, slug: 'other'}]),
+        /504: gateway timeout/,
+    )
 })
 
 test('fetchFeed rejects a non-ok status with a body snippet', async () => {
