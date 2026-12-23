@@ -7,6 +7,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -182,7 +183,19 @@ public class QueueService {
         for (int attempt = 1; attempt < job.attempts() && effectiveRetryDelay < properties.maxRetryDelaySeconds(); attempt++) {
             effectiveRetryDelay = Math.min(effectiveRetryDelay * 2, properties.maxRetryDelaySeconds());
         }
-        return repository.fail(job.id(), worker, error, Duration.ofSeconds(effectiveRetryDelay))
+        Duration delay = Duration.ofSeconds(effectiveRetryDelay);
+        try {
+            return failOnce(job, worker, error, delay);
+        } catch (DataIntegrityViolationException race) {
+            // READ COMMITTED: a concurrent enqueue can commit a QUEUED sibling after the UPDATE's
+            // snapshot but before it writes jobs_queued_correlation_uidx (#1568). The repository's
+            // own transaction rolled back, so this attempt's EXISTS check sees the sibling.
+            return failOnce(job, worker, error, delay);
+        }
+    }
+
+    private QueueJob failOnce(QueueJob job, String worker, String error, Duration retryDelay) {
+        return repository.fail(job.id(), worker, error, retryDelay)
                 .orElseThrow(() -> new JobConflictException(
                         "Job is not actively leased by worker '%s'.".formatted(worker)
                 ));

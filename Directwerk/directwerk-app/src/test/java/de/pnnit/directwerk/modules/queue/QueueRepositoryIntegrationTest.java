@@ -2,6 +2,8 @@ package de.pnnit.directwerk.modules.queue;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.sql.Connection;
+import java.sql.PreparedStatement;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.OffsetDateTime;
@@ -16,6 +18,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
+import javax.sql.DataSource;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -42,6 +45,12 @@ class QueueRepositoryIntegrationTest {
 
     @Autowired
     private QueueRepository queueRepository;
+
+    @Autowired
+    private QueueService queueService;
+
+    @Autowired
+    private DataSource dataSource;
 
     @Autowired
     private JdbcTemplate jdbcTemplate;
@@ -405,6 +414,72 @@ class QueueRepositoryIntegrationTest {
         assertThat(failed.lastError()).isEqualTo("boom");
         assertThat(queueRepository.find(followUp.id()).orElseThrow().status())
                 .isEqualTo(JobStatus.QUEUED);
+    }
+
+    @Test
+    void failRetriesInAFreshTransactionWhenAConcurrentEnqueueCommitsDuringTheUniqueIndexCheck() throws Exception {
+        // #1568: an uncommitted sibling blocks the first UPDATE on jobs_queued_correlation_uidx;
+        // once it commits the first statement aborts with 23505. REQUIRES_NEW lets the retry run
+        // in a clean transaction that sees the committed sibling and fails the job instead.
+        ObjectNode payload = objectMapper.createObjectNode().put("tenantId", 10);
+        String correlation = "fail-race-10";
+        QueueJob first = queueRepository.enqueue(
+                "email", payload, 0, Instant.now().minusSeconds(5), 3, 10L, correlation, null
+        );
+        assertThat(queueRepository.claim("email", "worker-1", 1, Duration.ofSeconds(60)))
+                .extracting(QueueJob::id)
+                .containsExactly(first.id());
+
+        UUID siblingId = UUID.randomUUID();
+        ExecutorService executor = Executors.newSingleThreadExecutor();
+        Connection enqueuer = dataSource.getConnection();
+        try {
+            enqueuer.setAutoCommit(false);
+            try (PreparedStatement insert = enqueuer.prepareStatement("""
+                    INSERT INTO jobs (id, queue_name, payload, priority, status, available_at,
+                                      attempts, max_attempts, tenant_id, correlation_id)
+                    VALUES (?, 'email', ?::jsonb, 0, 'QUEUED', clock_timestamp(), 0, 3, 10, ?)
+                    """)) {
+                insert.setObject(1, siblingId);
+                insert.setString(2, "{}");
+                insert.setString(3, correlation);
+                insert.executeUpdate();
+            }
+
+            Future<QueueJob> failure = executor.submit(
+                    () -> queueService.fail(first.id(), "worker-1", "boom", 0L)
+            );
+
+            awaitFailUpdateBlockedOnUniqueIndex();
+            enqueuer.commit();
+
+            QueueJob failed = failure.get(10, TimeUnit.SECONDS);
+            assertThat(failed.status()).isEqualTo(JobStatus.FAILED);
+            assertThat(failed.lastError()).isEqualTo("boom");
+            assertThat(queueRepository.find(siblingId).orElseThrow().status())
+                    .isEqualTo(JobStatus.QUEUED);
+        } finally {
+            enqueuer.rollback();
+            enqueuer.close();
+            executor.shutdownNow();
+        }
+    }
+
+    private void awaitFailUpdateBlockedOnUniqueIndex() throws Exception {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
+        while (System.nanoTime() < deadline) {
+            Integer waiting = jdbcTemplate.queryForObject("""
+                    SELECT COUNT(*) FROM pg_stat_activity
+                    WHERE datname = current_database()
+                      AND wait_event_type = 'Lock'
+                      AND query LIKE '%UPDATE jobs j%'
+                    """, Integer.class);
+            if (waiting != null && waiting > 0) {
+                return;
+            }
+            Thread.sleep(25);
+        }
+        throw new AssertionError("QueueService.fail did not block on the concurrent unique-index insert");
     }
 
     @Test
