@@ -58,12 +58,12 @@ public class RssFeedService {
                 .stream()
                 .filter(episode -> PublicSurfacePolicy.isFreeAccess(episode.getAccessPolicy().name()))
                 .filter(Episode::isEnclosureEnabled)
-                .limit(MAX_FEED_ITEMS)
                 .toList();
         List<RssXmlBuilder.RssEpisode> episodes = eligible
                 .stream()
                 .map(episode -> toPublicRssEpisode(episode, tenant, scheme, host, port))
                 .flatMap(Optional::stream)
+                .limit(MAX_FEED_ITEMS)
                 .toList();
         MediaAsset channelCoverAsset = seriesOrNull != null
                 ? seriesOrNull.getCoverAsset()
@@ -97,9 +97,9 @@ public class RssFeedService {
         List<RssXmlBuilder.RssEpisode> episodes = entitled
                 .stream()
                 .filter(Episode::isEnclosureEnabled)
-                .limit(MAX_FEED_ITEMS)
                 .map(episode -> toPrivateRssEpisode(episode, tenant, feedToken, scheme, host, port))
                 .flatMap(Optional::stream)
+                .limit(MAX_FEED_ITEMS)
                 .toList();
         String channelCoverUrl = resolvePublicCoverUrl(channelCoverFromSeries(entitled));
         return rssXmlBuilder.buildPublicFeed(tenant, null, episodes, originBaseUrl, feed.getTitle(), channelCoverUrl);
