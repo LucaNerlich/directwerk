@@ -112,6 +112,7 @@ export default function TeamClient(): React.JSX.Element {
     const [editors, setEditors] = useState<TenantUser[]>([])
     const [editorsReady, setEditorsReady] = useState(false)
     const [loadError, setLoadError] = useState<string | null>(null)
+    const [hasLoadedDirectory, setHasLoadedDirectory] = useState(false)
     const [isLoading, setIsLoading] = useState(true)
     const [actionError, setActionError] = useState<string | null>(null)
     const [busyUserId, setBusyUserId] = useState<number | null>(null)
@@ -149,13 +150,13 @@ export default function TeamClient(): React.JSX.Element {
     useEffect(() => {
         let active = true
 
-        setIsLoading(true)
         setLoadError(null)
         reloadDirectory()
             .then(() => {
                 if (!active) {
                     return
                 }
+                setHasLoadedDirectory(true)
                 setIsLoading(false)
             })
             .catch((error: unknown) => {
@@ -299,7 +300,7 @@ export default function TeamClient(): React.JSX.Element {
         )
     }
 
-    if (loadError !== null) {
+    if (loadError !== null && !hasLoadedDirectory) {
         return (
             <PageStack>
                 <PageHeader
@@ -311,7 +312,10 @@ export default function TeamClient(): React.JSX.Element {
                     <AlertDescription>{loadError}</AlertDescription>
                     <Button
                         className="mt-3"
-                        onClick={() => setReloadToken((value) => value + 1)}
+                        onClick={() => {
+                            setIsLoading(true)
+                            setReloadToken((value) => value + 1)
+                        }}
                         type="button"
                         variant="outline"
                     >
@@ -435,9 +439,9 @@ export default function TeamClient(): React.JSX.Element {
             )}
             </section>
 
-            {actionError ? (
+            {actionError ?? loadError ? (
                 <Alert variant="destructive">
-                    <AlertDescription>{actionError}</AlertDescription>
+                    <AlertDescription>{actionError ?? loadError}</AlertDescription>
                 </Alert>
             ) : null}
 

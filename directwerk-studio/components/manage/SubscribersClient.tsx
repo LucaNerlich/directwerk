@@ -88,13 +88,12 @@ export default function SubscribersClient(): React.JSX.Element {
 
     useEffect(() => {
         let active = true
-        setIsLoading(true)
-        setLoadError(null)
         reload()
             .then(() => {
                 if (!active) {
                     return
                 }
+                setLoadError(null)
                 setIsLoading(false)
             })
             .catch((error: unknown) => {
@@ -292,7 +291,10 @@ export default function SubscribersClient(): React.JSX.Element {
                     <AlertDescription>
                         {errorMessage}{' '}
                         <Button
-                            onClick={() => setReloadToken((value) => value + 1)}
+                            onClick={() => {
+                                setIsLoading(true)
+                                setReloadToken((value) => value + 1)
+                            }}
                             size="sm"
                             type="button"
                             variant="outline"
@@ -329,7 +331,7 @@ export default function SubscribersClient(): React.JSX.Element {
                 />
             ) : null}
 
-            {loadError === null && (totalSubscribers > 0 || searchQuery.length > 0) ? (
+            {totalSubscribers > 0 || searchQuery.length > 0 ? (
                 <section aria-labelledby="subscribers-heading" className="flex flex-col gap-4">
                     <SectionHeader
                         id="subscribers-heading"

@@ -1,4 +1,4 @@
-import {cleanup, fireEvent, screen, waitFor} from '@testing-library/react'
+import {act, cleanup, fireEvent, screen, waitFor} from '@testing-library/react'
 import {renderWithLocale} from '@/lib/i18n/testUtils'
 import {afterEach, describe, expect, it, vi} from 'vitest'
 
@@ -120,6 +120,52 @@ describe('SubscribersClient', () => {
                 expect.objectContaining({page: 0, size: 50, q: 'member'}),
             ),
         )
+    })
+
+    it('keeps the search input and rows mounted while a search reload is pending', async () => {
+        vi.mocked(listSubscribers).mockResolvedValue(pageOf(member))
+        renderWithLocale(<SubscribersClient />)
+        await screen.findByText('member@example.com')
+
+        let resolveSearch!: (value: ReturnType<typeof pageOf>) => void
+        vi.mocked(listSubscribers).mockReturnValue(
+            new Promise((resolve) => {
+                resolveSearch = resolve
+            }),
+        )
+        const search = screen.getByLabelText('Suchen')
+        search.focus()
+        fireEvent.change(search, {target: {value: 'member'}})
+
+        await waitFor(() =>
+            expect(listSubscribers).toHaveBeenCalledWith(
+                expect.objectContaining({page: 0, size: 50, q: 'member'}),
+            ),
+        )
+        await act(async () => {})
+        expect(screen.queryByText('Wird geladen…')).not.toBeInTheDocument()
+        expect(search).toHaveFocus()
+        expect(screen.getByText('member@example.com')).toBeInTheDocument()
+
+        resolveSearch(pageOf())
+        await waitFor(() =>
+            expect(screen.queryByText('member@example.com')).not.toBeInTheDocument(),
+        )
+    })
+
+    it('keeps the search input and rows mounted when a background search reload fails', async () => {
+        vi.mocked(listSubscribers).mockResolvedValue(pageOf(member))
+        renderWithLocale(<SubscribersClient />)
+        await screen.findByText('member@example.com')
+
+        vi.mocked(listSubscribers).mockRejectedValue(new Error('Laden fehlgeschlagen'))
+        const search = screen.getByLabelText('Suchen')
+        search.focus()
+        fireEvent.change(search, {target: {value: 'member'}})
+
+        expect(await screen.findByText('Laden fehlgeschlagen')).toBeInTheDocument()
+        expect(screen.getByLabelText('Suchen')).toHaveFocus()
+        expect(screen.getByText('member@example.com')).toBeInTheDocument()
     })
 
     it('opens the entitlement debugger with level summary', async () => {
