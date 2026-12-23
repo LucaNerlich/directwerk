@@ -734,7 +734,41 @@ class RemoteAssetIngestServiceTest {
         verify(s3Client).deleteObject(any(software.amazon.awssdk.services.s3.model.DeleteObjectRequest.class));
     }
 
+    @Test
+    void queuedIngestMarksPendingAssetFailedWhenUrlValidationFailsOnFinalAttempt() {
+        Tenant tenant = new Tenant();
+        tenant.setId(10L);
+        tenant.setSlug("alpha");
+        MediaAsset pending = new MediaAsset();
+        pending.setId(42L);
+        pending.setTenant(tenant);
+        pending.setStatus(AssetStatus.PENDING);
+        pending.setS3Key("alpha/public/images/asset-42_episode.png");
+        when(mediaAssetRepository.findById(42L)).thenReturn(Optional.of(pending));
+        when(directwerkConfig.isStorageEnabled()).thenReturn(true);
+        when(directwerkConfig.storage()).thenReturn(storage());
+
+        service.processQueuedIngest(
+                new de.pnnit.directwerk.modules.digital.job.RemoteAssetIngestJobPayload(
+                        42L, "http://127.0.0.1/episode.png", "episode.png"),
+                jobFor(42L, 5, 5)
+        );
+
+        assertThat(pending.getStatus()).isEqualTo(AssetStatus.ARCHIVED);
+        verify(mediaAssetRepository).save(pending);
+        verify(s3Client).deleteObject(any(software.amazon.awssdk.services.s3.model.DeleteObjectRequest.class));
+        verifyNoInteractions(remoteContentClient);
+    }
+
     private static de.pnnit.directwerk.modules.queue.QueueJob jobFor(Long assetId) {
+        return jobFor(assetId, 1, 5);
+    }
+
+    private static de.pnnit.directwerk.modules.queue.QueueJob jobFor(
+            Long assetId,
+            int attempts,
+            int maxAttempts
+    ) {
         return new de.pnnit.directwerk.modules.queue.QueueJob(
                 java.util.UUID.randomUUID(),
                 de.pnnit.directwerk.modules.digital.job.MediaJobQueueNames.REMOTE_ASSET_INGEST,
@@ -742,8 +776,8 @@ class RemoteAssetIngestServiceTest {
                 0,
                 de.pnnit.directwerk.modules.queue.JobStatus.PROCESSING,
                 java.time.Instant.now(),
-                1,
-                5,
+                attempts,
+                maxAttempts,
                 "worker-1",
                 java.time.Instant.now().plusSeconds(900),
                 null,

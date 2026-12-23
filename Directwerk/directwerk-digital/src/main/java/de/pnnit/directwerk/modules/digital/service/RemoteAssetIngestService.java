@@ -181,20 +181,20 @@ public class RemoteAssetIngestService implements RemoteAssetIngestApi {
             );
             return;
         }
-        URI source = RemoteUrlValidator.requirePublicHttpUrl(payload.sourceUrl());
-        PreparedIngest prepared = new PreparedIngest(
-                StorageConfigs.requireEnabled(directwerkConfig),
-                source,
-                new IngestCommand(
-                        payload.sourceUrl(),
-                        asset.getAssetType(),
-                        asset.getVisibility(),
-                        payload.filenameHint()
-                ),
-                asset.getAssetType(),
-                asset
-        );
         try {
+            URI source = RemoteUrlValidator.requirePublicHttpUrl(payload.sourceUrl());
+            PreparedIngest prepared = new PreparedIngest(
+                    StorageConfigs.requireEnabled(directwerkConfig),
+                    source,
+                    new IngestCommand(
+                            payload.sourceUrl(),
+                            asset.getAssetType(),
+                            asset.getVisibility(),
+                            payload.filenameHint()
+                    ),
+                    asset.getAssetType(),
+                    asset
+            );
             completePreparedIngest(
                     prepared,
                     bytesRead -> reportIngestProgress(asset.getId(), tenantId, bytesRead)
