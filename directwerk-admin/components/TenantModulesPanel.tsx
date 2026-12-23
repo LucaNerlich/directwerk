@@ -20,7 +20,7 @@ import {
 } from '@/lib/api/platformModulesApi'
 import {usePlatformQuery} from '@/lib/api/usePlatformQuery'
 import {useAuthRequired} from '@directwerk/api/auth/useAuthRequired'
-import {REQUEST_FAILED} from '@directwerk/api/constants'
+import {CONFLICT} from '@directwerk/api/constants'
 import type {
     ModuleDescriptor,
     ModulePresetKey,
@@ -111,7 +111,7 @@ export default function TenantModulesPanel({tenantId}: TenantModulesPanelProps) 
 
             if (
                 requestError instanceof Error &&
-                requestError.message === REQUEST_FAILED
+                requestError.message === CONFLICT
             ) {
                 setMutationError(
                     'Module update failed. Check dependencies or try again.',
