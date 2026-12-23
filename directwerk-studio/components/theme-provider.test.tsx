@@ -78,7 +78,10 @@ describe('ThemeProvider', () => {
         })) as typeof window.matchMedia
 
         const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined)
-        ;(globalThis as {IS_REACT_ACT_ENVIRONMENT?: boolean}).IS_REACT_ACT_ENVIRONMENT = true
+        const recoverableErrors: unknown[] = []
+        const actEnvironment = globalThis as {IS_REACT_ACT_ENVIRONMENT?: boolean}
+        const previousActEnvironment = actEnvironment.IS_REACT_ACT_ENVIRONMENT
+        actEnvironment.IS_REACT_ACT_ENVIRONMENT = true
         let root: ReturnType<typeof hydrateRoot> | undefined
         try {
             await act(async () => {
@@ -87,15 +90,26 @@ describe('ThemeProvider', () => {
                     <ThemeProvider>
                         <ThemeProbe />
                     </ThemeProvider>,
+                    {
+                        onRecoverableError: (error) => {
+                            recoverableErrors.push(error)
+                        },
+                    },
                 )
             })
 
+            expect(recoverableErrors).toEqual([])
             expect(errorSpy).not.toHaveBeenCalled()
             expect(screen.getByTestId('resolved')).toHaveTextContent('dark')
             expect(document.documentElement.classList.contains('dark')).toBe(true)
         } finally {
             await act(async () => root?.unmount())
             errorSpy.mockRestore()
+            if (previousActEnvironment === undefined) {
+                delete actEnvironment.IS_REACT_ACT_ENVIRONMENT
+            } else {
+                actEnvironment.IS_REACT_ACT_ENVIRONMENT = previousActEnvironment
+            }
             window.matchMedia = originalMatchMedia
             container.remove()
         }
