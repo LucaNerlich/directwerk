@@ -255,10 +255,9 @@ public class ArticleImportService {
         LinkedHashSet<String> seenSources = new LinkedHashSet<>();
         while (matcher.find() && seenSources.size() < MAX_INLINE_IMAGES) {
             String source = matcher.group(1);
-            if (source == null || source.isBlank() || !seenSources.add(source)) {
-                continue;
-            }
-            if (!source.startsWith("http://") && !source.startsWith("https://")) {
+            if (source == null || source.isBlank()
+                    || (!source.startsWith("http://") && !source.startsWith("https://"))
+                    || !seenSources.add(source)) {
                 continue;
             }
             RemoteAssetIngestApi.CleanupClaim cleanupClaim = null;
