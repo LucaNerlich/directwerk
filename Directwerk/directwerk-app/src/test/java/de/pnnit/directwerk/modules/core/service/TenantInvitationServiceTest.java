@@ -51,6 +51,9 @@ class TenantInvitationServiceTest {
     @Mock
     private MembershipPermissionService membershipPermissionService;
 
+    @Mock
+    private TenantMembershipLock tenantMembershipLock;
+
     @InjectMocks
     private TenantInvitationService tenantInvitationService;
 
@@ -100,6 +103,29 @@ class TenantInvitationServiceTest {
                 eq("raw-invite-token"),
                 eq(InvitationTokenService.tokenLifetime())
         );
+    }
+
+    @Test
+    void inviteAcquiresTenantAdvisoryLockBeforeReadingMembership() {
+        Tenant tenant = tenant(1L);
+        User user = new User();
+        user.setId(10L);
+        user.setEmail("editor@example.com");
+        user.setName("Editor");
+        user.setStatus(UserStatus.PENDING_VERIFICATION);
+
+        when(tenantRepository.findById(1L)).thenReturn(Optional.of(tenant));
+        when(userProvisioningService.findOrCreatePendingUser("editor@example.com", "Editor")).thenReturn(user);
+        when(tenantMembershipRepository.findByUserIdAndTenantId(10L, 1L)).thenReturn(Optional.empty());
+        when(tenantMembershipRepository.save(any(TenantMembership.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(invitationTokenService.issue(any(User.class), any(TenantMembership.class), any()))
+                .thenReturn("token");
+
+        tenantInvitationService.invite(1L, "editor@example.com", "Editor", "EDITOR");
+
+        org.mockito.InOrder inOrder = org.mockito.Mockito.inOrder(tenantMembershipLock, tenantMembershipRepository);
+        inOrder.verify(tenantMembershipLock).acquire(1L);
+        inOrder.verify(tenantMembershipRepository).findByUserIdAndTenantId(10L, 1L);
     }
 
     @Test

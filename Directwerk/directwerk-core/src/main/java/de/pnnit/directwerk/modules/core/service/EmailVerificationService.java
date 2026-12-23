@@ -12,6 +12,7 @@ import de.pnnit.directwerk.modules.core.repository.InvitationTokenRepository;
 import de.pnnit.directwerk.modules.core.repository.TenantMembershipRepository;
 import de.pnnit.directwerk.modules.core.repository.UserRepository;
 import de.pnnit.directwerk.modules.email.TransactionalEmailNotifier;
+import jakarta.persistence.EntityManager;
 import java.time.Clock;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
@@ -32,6 +33,8 @@ public class EmailVerificationService {
     private final TenantMembershipRepository tenantMembershipRepository;
     private final Clock clock;
     private final ApplicationEventPublisher eventPublisher;
+    private final TenantMembershipLock tenantMembershipLock;
+    private final EntityManager entityManager;
 
     @Transactional
     public void issueVerificationEmail(User user, TenantMembership membership, Tenant tenant) {
@@ -51,9 +54,11 @@ public class EmailVerificationService {
             throw new IllegalArgumentException(INVALID_TOKEN_MESSAGE);
         }
 
-        InvitationToken token = invitationTokenRepository.findByTokenHash(
-                        InvitationTokenService.hashToken(rawToken.trim())
-                )
+        String tokenHash = InvitationTokenService.hashToken(rawToken.trim());
+        // Lock order: tenant advisory lock before token/user row locks (matches invite/resend).
+        invitationTokenRepository.findTenantIdByTokenHash(tokenHash)
+                .ifPresent(tenantMembershipLock::acquire);
+        InvitationToken token = invitationTokenRepository.findByTokenHash(tokenHash)
                 .filter(candidate -> candidate.getUsedAt() == null)
                 .filter(candidate -> candidate.getExpiresAt().isAfter(clock.instant()))
                 .filter(candidate -> candidate.getType() == InvitationType.EMAIL_VERIFICATION)
@@ -64,14 +69,18 @@ public class EmailVerificationService {
         userRepository.save(user);
 
         TenantMembership membership = token.getTenantMembership();
-        if (membership != null && membership.getStatus() == MembershipStatus.INVITED) {
-            membership.setStatus(MembershipStatus.ACTIVE);
-            membership.setAcceptedAt(clock.instant());
-            tenantMembershipRepository.save(membership);
-            eventPublisher.publishEvent(new TenantMembershipActivatedEvent(
-                    membership.getTenant().getId(),
-                    user.getId()
-            ));
+        if (membership != null) {
+            // The token loaded the membership before the lock wait; reload committed state.
+            entityManager.refresh(membership);
+            if (membership.getStatus() == MembershipStatus.INVITED) {
+                membership.setStatus(MembershipStatus.ACTIVE);
+                membership.setAcceptedAt(clock.instant());
+                tenantMembershipRepository.save(membership);
+                eventPublisher.publishEvent(new TenantMembershipActivatedEvent(
+                        membership.getTenant().getId(),
+                        user.getId()
+                ));
+            }
         }
 
         token.setUsedAt(clock.instant());

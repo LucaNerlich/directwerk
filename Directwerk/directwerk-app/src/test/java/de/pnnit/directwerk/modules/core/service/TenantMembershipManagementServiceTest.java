@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -26,12 +25,9 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.ArgumentMatchers;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -44,7 +40,6 @@ import org.springframework.security.core.context.SecurityContextHolder;
 class TenantMembershipManagementServiceTest {
 
     private static final Long TENANT_ID = 1L;
-    private static final String LOCK_QUERY = "SELECT pg_advisory_xact_lock(?, ?)";
 
     @Mock
     private TenantMembershipRepository tenantMembershipRepository;
@@ -56,25 +51,13 @@ class TenantMembershipManagementServiceTest {
     private MembershipPermissionService membershipPermissionService;
 
     @Mock
-    private EntityManager entityManager;
+    private TenantMembershipLock tenantMembershipLock;
 
     @Mock
     private ApplicationEventPublisher eventPublisher;
 
-    @Mock
-    private jakarta.persistence.Query lockQuery;
-
     @InjectMocks
     private TenantMembershipManagementService service;
-
-    @BeforeEach
-    void stubTenantAdvisoryLock() {
-        // Not every path reaches the lock; lenient keeps strict-stubs happy.
-        lenient().when(entityManager.createNativeQuery(LOCK_QUERY)).thenReturn(lockQuery);
-        lenient().when(lockQuery.setParameter(ArgumentMatchers.anyInt(), ArgumentMatchers.any()))
-                .thenReturn(lockQuery);
-        lenient().when(lockQuery.getSingleResult()).thenReturn(new Object());
-    }
 
     @AfterEach
     void cleanup() {
@@ -211,11 +194,26 @@ class TenantMembershipManagementServiceTest {
                 .isInstanceOf(CannotDeactivateLastAdminException.class);
 
         org.mockito.InOrder inOrder =
-                org.mockito.Mockito.inOrder(entityManager, lockQuery, tenantMembershipRepository);
-        inOrder.verify(entityManager).createNativeQuery(LOCK_QUERY);
-        inOrder.verify(lockQuery).getSingleResult();
+                org.mockito.Mockito.inOrder(tenantMembershipLock, tenantMembershipRepository);
+        inOrder.verify(tenantMembershipLock).acquire(TENANT_ID);
         inOrder.verify(tenantMembershipRepository).findByUserIdAndTenantId(5L, TENANT_ID);
         inOrder.verify(tenantMembershipRepository).countOtherActiveAdmins(TENANT_ID, 5L);
+    }
+
+    @Test
+    void reactivationAcquiresTenantAdvisoryLockBeforeReadingMembership() {
+        TenantMembership membership = membership(5L, MembershipStatus.DISABLED, Role.EDITOR);
+        membership.setAcceptedAt(java.time.Instant.now());
+        when(tenantMembershipRepository.findByUserIdAndTenantId(5L, TENANT_ID)).thenReturn(Optional.of(membership));
+        when(tenantMembershipRepository.save(membership)).thenReturn(membership);
+
+        service.reactivateMembership(TENANT_ID, 5L);
+
+        org.mockito.InOrder inOrder =
+                org.mockito.Mockito.inOrder(tenantMembershipLock, tenantMembershipRepository);
+        inOrder.verify(tenantMembershipLock).acquire(TENANT_ID);
+        inOrder.verify(tenantMembershipRepository).findByUserIdAndTenantId(5L, TENANT_ID);
+        inOrder.verify(tenantMembershipRepository).save(membership);
     }
 
     @Test

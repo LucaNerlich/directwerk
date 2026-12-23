@@ -13,6 +13,7 @@ import de.pnnit.directwerk.modules.core.repository.PlatformAdminRepository;
 import de.pnnit.directwerk.modules.core.repository.TenantMembershipRepository;
 import de.pnnit.directwerk.modules.core.repository.UserRepository;
 import de.pnnit.directwerk.modules.core.util.PasswordPolicy;
+import jakarta.persistence.EntityManager;
 import java.time.Clock;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
@@ -34,6 +35,8 @@ public class InvitationAcceptanceService {
     private final PasswordEncoder passwordEncoder;
     private final Clock clock;
     private final ApplicationEventPublisher eventPublisher;
+    private final TenantMembershipLock tenantMembershipLock;
+    private final EntityManager entityManager;
 
     @Transactional
     public User accept(String rawToken, String password, String name) {
@@ -41,9 +44,11 @@ public class InvitationAcceptanceService {
             throw new IllegalArgumentException(INVALID_TOKEN_MESSAGE);
         }
 
-        InvitationToken token = invitationTokenRepository.findByTokenHash(
-                        InvitationTokenService.hashToken(rawToken.trim())
-                )
+        String tokenHash = InvitationTokenService.hashToken(rawToken.trim());
+        // Lock order: tenant advisory lock before token/user row locks (matches invite/resend).
+        invitationTokenRepository.findTenantIdByTokenHash(tokenHash)
+                .ifPresent(tenantMembershipLock::acquire);
+        InvitationToken token = invitationTokenRepository.findByTokenHash(tokenHash)
                 .filter(candidate -> candidate.getUsedAt() == null)
                 .filter(candidate -> candidate.getExpiresAt().isAfter(clock.instant()))
                 .filter(candidate -> candidate.getType() != InvitationType.EMAIL_VERIFICATION)
@@ -71,7 +76,12 @@ public class InvitationAcceptanceService {
 
         if (token.getType() == InvitationType.TENANT_MEMBER || token.getType() == InvitationType.TENANT_JOIN) {
             TenantMembership membership = token.getTenantMembership();
-            if (membership == null || membership.getStatus() != MembershipStatus.INVITED) {
+            if (membership == null) {
+                throw new IllegalArgumentException(INVALID_TOKEN_MESSAGE);
+            }
+            // The token loaded the membership before the lock wait; reload committed state.
+            entityManager.refresh(membership);
+            if (membership.getStatus() != MembershipStatus.INVITED) {
                 throw new IllegalArgumentException(INVALID_TOKEN_MESSAGE);
             }
             membership.setStatus(MembershipStatus.ACTIVE);

@@ -40,6 +40,7 @@ public class UserAccountService {
     private final DirectwerkConfig directwerkConfig;
     private final EmailVerificationService emailVerificationService;
     private final ApplicationEventPublisher eventPublisher;
+    private final TenantMembershipLock tenantMembershipLock;
 
     @Transactional(readOnly = true)
     public java.util.Optional<AccountView> findAccount(Long userId) {
@@ -63,6 +64,7 @@ public class UserAccountService {
         if (!tenant.isActive()) {
             throw new TenantSuspendedException(tenant.getSlug());
         }
+        tenantMembershipLock.acquire(tenantId);
 
         Optional<User> existingUser = userRepository.findByEmailIgnoreCase(normalizedEmail);
         if (existingUser.isPresent()) {

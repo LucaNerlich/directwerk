@@ -47,6 +47,7 @@ public class TenantInvitationService {
     private final UserProvisioningService userProvisioningService;
     private final PlatformAuditService platformAuditService;
     private final MembershipPermissionService membershipPermissionService;
+    private final TenantMembershipLock tenantMembershipLock;
 
     @Transactional
     public InvitationResult invite(Long tenantId, String email, String name, String roleName) {
@@ -67,6 +68,7 @@ public class TenantInvitationService {
             throw new IllegalArgumentException("Role cannot be invited: " + role.name());
         }
 
+        tenantMembershipLock.acquire(tenantId);
         String normalizedEmail = EmailNormalizer.normalize(email);
         Tenant tenant = tenantRepository.findById(tenantId)
                 .orElseThrow(() -> new IllegalArgumentException("Tenant not found"));
@@ -125,6 +127,7 @@ public class TenantInvitationService {
      */
     @Transactional
     public InvitationResult resendInvite(Long tenantId, Long userId) {
+        tenantMembershipLock.acquire(tenantId);
         TenantMembership membership = tenantMembershipRepository.findByTenantIdAndUserId(tenantId, userId)
                 .orElseThrow(() -> new IllegalArgumentException("Tenant membership not found"));
         if (membership.getStatus() != MembershipStatus.INVITED) {
