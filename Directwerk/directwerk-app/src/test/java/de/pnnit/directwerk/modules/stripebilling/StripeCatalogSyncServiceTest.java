@@ -140,6 +140,20 @@ class StripeCatalogSyncServiceTest {
     }
 
     @Test
+    void catalogIdempotencyKeyChangesWhenDesiredFieldsChange() {
+        String base = StripeCatalogSyncService.catalogIdempotencyKey(
+                TENANT_ID, PRODUCT_ID, null, null, "Premium", null, 500L, "EUR", BillingInterval.MONTH);
+        assertThat(base).isNotEqualTo(StripeCatalogSyncService.catalogIdempotencyKey(
+                TENANT_ID, PRODUCT_ID, null, null, "Premium", null, 600L, "EUR", BillingInterval.MONTH));
+        assertThat(base).isNotEqualTo(StripeCatalogSyncService.catalogIdempotencyKey(
+                TENANT_ID, PRODUCT_ID, null, "price_1", "Premium", null, 500L, "EUR", BillingInterval.MONTH));
+        assertThat(base).isNotEqualTo(StripeCatalogSyncService.catalogIdempotencyKey(
+                TENANT_ID, PRODUCT_ID, null, null, "Premium", null, 500L, "USD", BillingInterval.MONTH));
+        assertThat(base).isNotEqualTo(StripeCatalogSyncService.catalogIdempotencyKey(
+                TENANT_ID, PRODUCT_ID, null, null, "Premium", null, 500L, "EUR", BillingInterval.YEAR));
+    }
+
+    @Test
     void catalogIdempotencyKeyEncodesFieldBoundariesAndNulls() {
         String piped = StripeCatalogSyncService.catalogIdempotencyKey(
                 TENANT_ID, PRODUCT_ID, null, null, "A|B", "C", 500L, "EUR", BillingInterval.MONTH);
