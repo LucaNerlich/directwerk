@@ -140,6 +140,31 @@ describe('media library picker load failure (#1583)', () => {
         expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
         expect(screen.queryByText('Für diesen Filter gibt es keine Treffer.')).not.toBeInTheDocument()
     })
+
+    it('restores focus to the trigger when a failed load closes the panel after retry', async () => {
+        listAllMediaMock.mockRejectedValue(new Error('Serverfehler'))
+        listMediaFoldersMock.mockResolvedValue([])
+
+        renderWithLocale(
+            <MediaLibraryPicker
+                assetType="IMAGE"
+                label="Titelbild aus Mediathek"
+                onAuthRequired={() => {}}
+                onSelect={() => {}}
+                requirePublic
+                selectedId={null}
+            />,
+        )
+
+        const trigger = await screen.findByRole('button', {name: 'Titelbild aus Mediathek'})
+        await userEvent.click(trigger)
+        expect(await screen.findByRole('alert')).toHaveTextContent('Serverfehler')
+
+        await userEvent.click(screen.getByRole('button', {name: 'Erneut versuchen'}))
+        expect(await screen.findByRole('alert')).toHaveTextContent('Serverfehler')
+
+        expect(trigger).toHaveFocus()
+    })
 })
 
 describe('media library picker open-gated load (#889)', () => {
@@ -284,6 +309,151 @@ describe('media library picker groups + search (#825)', () => {
 
         expect(onSelect).toHaveBeenCalledWith(expect.objectContaining({id: 9}))
         expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
+    })
+
+    it('navigates options with arrow keys and restores focus to the trigger after select', async () => {
+        const onSelect = vi.fn()
+        listAllMediaMock.mockResolvedValue([
+            asset({id: 1, originalFilename: 'first.jpg', folderId: null}),
+            asset({id: 2, originalFilename: 'second.jpg', folderId: null}),
+        ])
+        listMediaFoldersMock.mockResolvedValue([])
+
+        renderWithLocale(
+            <MediaLibraryPicker
+                assetType="IMAGE"
+                label="Titelbild aus Mediathek"
+                onAuthRequired={() => {}}
+                onSelect={onSelect}
+                requirePublic
+                selectedId={null}
+            />,
+        )
+
+        const trigger = await screen.findByRole('button', {name: 'Titelbild aus Mediathek'})
+        await openPicker('Titelbild aus Mediathek')
+
+        await userEvent.keyboard('{ArrowDown}')
+        expect(screen.getByRole('option', {name: 'first.jpg'})).toHaveFocus()
+        await userEvent.keyboard('{ArrowDown}')
+        expect(screen.getByRole('option', {name: 'second.jpg'})).toHaveFocus()
+        await userEvent.keyboard('{ArrowUp}')
+        expect(screen.getByRole('option', {name: 'first.jpg'})).toHaveFocus()
+
+        await userEvent.keyboard('{Enter}')
+        expect(onSelect).toHaveBeenCalledWith(expect.objectContaining({id: 1}))
+        expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
+        expect(trigger).toHaveFocus()
+    })
+
+    it('restores focus to the trigger on Escape', async () => {
+        listAllMediaMock.mockResolvedValue([
+            asset({id: 1, originalFilename: 'first.jpg', folderId: null}),
+        ])
+        listMediaFoldersMock.mockResolvedValue([])
+
+        renderWithLocale(
+            <MediaLibraryPicker
+                assetType="IMAGE"
+                label="Titelbild aus Mediathek"
+                onAuthRequired={() => {}}
+                onSelect={() => {}}
+                requirePublic
+                selectedId={null}
+            />,
+        )
+
+        const trigger = await screen.findByRole('button', {name: 'Titelbild aus Mediathek'})
+        await openPicker('Titelbild aus Mediathek')
+        await userEvent.keyboard('{ArrowDown}')
+        await userEvent.keyboard('{Escape}')
+
+        expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
+        expect(trigger).toHaveFocus()
+    })
+
+    it('restores focus to the trigger on Escape when the catalog is empty', async () => {
+        listAllMediaMock.mockResolvedValue([])
+        listMediaFoldersMock.mockResolvedValue([])
+
+        renderWithLocale(
+            <MediaLibraryPicker
+                assetType="IMAGE"
+                label="Titelbild aus Mediathek"
+                onAuthRequired={() => {}}
+                onSelect={() => {}}
+                requirePublic
+                selectedId={null}
+            />,
+        )
+
+        const trigger = await screen.findByRole('button', {name: 'Titelbild aus Mediathek'})
+        await userEvent.click(trigger)
+        expect(await screen.findByText('Für diesen Filter gibt es keine Treffer.')).toBeInTheDocument()
+        expect(trigger).toBeEnabled()
+
+        await userEvent.keyboard('{Escape}')
+
+        expect(screen.queryByPlaceholderText('Dateiname suchen…')).not.toBeInTheDocument()
+        expect(trigger).toHaveFocus()
+    })
+
+    it('restores focus to the trigger on outside click', async () => {
+        listAllMediaMock.mockResolvedValue([
+            asset({id: 1, originalFilename: 'first.jpg', folderId: null}),
+        ])
+        listMediaFoldersMock.mockResolvedValue([])
+
+        renderWithLocale(
+            <MediaLibraryPicker
+                assetType="IMAGE"
+                label="Titelbild aus Mediathek"
+                onAuthRequired={() => {}}
+                onSelect={() => {}}
+                requirePublic
+                selectedId={null}
+            />,
+        )
+
+        const trigger = await screen.findByRole('button', {name: 'Titelbild aus Mediathek'})
+        await openPicker('Titelbild aus Mediathek')
+        expect(screen.getByPlaceholderText('Dateiname suchen…')).toHaveFocus()
+
+        await userEvent.click(document.body)
+
+        expect(screen.queryByPlaceholderText('Dateiname suchen…')).not.toBeInTheDocument()
+        expect(trigger).toHaveFocus()
+    })
+
+    it('does not steal focus from another interactive control on outside click', async () => {
+        listAllMediaMock.mockResolvedValue([
+            asset({id: 1, originalFilename: 'first.jpg', folderId: null}),
+        ])
+        listMediaFoldersMock.mockResolvedValue([])
+
+        renderWithLocale(
+            <>
+                <MediaLibraryPicker
+                    assetType="IMAGE"
+                    label="Titelbild aus Mediathek"
+                    onAuthRequired={() => {}}
+                    onSelect={() => {}}
+                    requirePublic
+                    selectedId={null}
+                />
+                <button type="button">Andere Aktion</button>
+            </>,
+        )
+
+        const trigger = await screen.findByRole('button', {name: 'Titelbild aus Mediathek'})
+        await openPicker('Titelbild aus Mediathek')
+        const other = screen.getByRole('button', {name: 'Andere Aktion'})
+
+        await userEvent.click(other)
+
+        expect(screen.queryByPlaceholderText('Dateiname suchen…')).not.toBeInTheDocument()
+        expect(other).toHaveFocus()
+        expect(trigger).not.toHaveFocus()
     })
 
     it('portals the open panel outside a clipping Card ancestor', async () => {
