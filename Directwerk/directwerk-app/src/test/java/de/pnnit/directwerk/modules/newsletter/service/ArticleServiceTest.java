@@ -2,6 +2,7 @@ package de.pnnit.directwerk.modules.newsletter.service;
 
 import static de.pnnit.directwerk.testsupport.RbacTestFixtures.override;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
@@ -28,12 +29,15 @@ import de.pnnit.directwerk.modules.digital.api.MediaAssetQueryApi;
 import de.pnnit.directwerk.modules.digital.entity.AccessPolicy;
 import de.pnnit.directwerk.modules.digital.entity.AssetStatus;
 import de.pnnit.directwerk.modules.digital.entity.AssetType;
+import de.pnnit.directwerk.modules.digital.entity.Category;
 import de.pnnit.directwerk.modules.digital.entity.MediaAsset;
 import de.pnnit.directwerk.modules.digital.exception.MediaAssetNotFoundException;
 import de.pnnit.directwerk.modules.digital.service.CategoryService;
 import de.pnnit.directwerk.modules.digital.service.HtmlSanitizer;
 import de.pnnit.directwerk.modules.newsletter.entity.Article;
 import de.pnnit.directwerk.modules.newsletter.entity.ArticleStatus;
+import de.pnnit.directwerk.modules.newsletter.entity.NewsletterList;
+import de.pnnit.directwerk.modules.newsletter.entity.NewsletterListStatus;
 import de.pnnit.directwerk.modules.newsletter.exception.ArticleNotFoundException;
 import de.pnnit.directwerk.modules.newsletter.exception.ArticleValidationException;
 import de.pnnit.directwerk.modules.newsletter.job.ArticleRssFeedRefreshJobProducer;
@@ -41,8 +45,10 @@ import de.pnnit.directwerk.modules.newsletter.repository.ArticleRepository;
 import de.pnnit.directwerk.modules.search.SearchIndex;
 import de.pnnit.directwerk.security.DirectwerkUserPrincipal;
 import java.util.Arrays;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.LongConsumer;
 import org.junit.jupiter.api.AfterEach;
 import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
@@ -341,6 +347,96 @@ class ArticleServiceTest {
 
         assertThat(published.getTitle()).isEqualTo("Draft title");
         assertThat(published.getBody()).contains("Draft body");
+        assertThat(published.getWorkingDraft()).isNull();
+    }
+
+    @Test
+    void applyWorkingDraftForUnpublishDropsInactiveTaxonomyAndKeepsLiveSlug() {
+        Article published = draftArticle();
+        published.setStatus(ArticleStatus.PUBLISHED);
+        published.setTitle("Live title");
+        published.setSlug("live-slug");
+        Category inactive = new Category();
+        inactive.setId(42L);
+        inactive.setActive(false);
+        Category active = new Category();
+        active.setId(44L);
+        active.setActive(true);
+        NewsletterList archived = new NewsletterList();
+        archived.setId(43L);
+        archived.setStatus(NewsletterListStatus.ARCHIVED);
+        NewsletterList activeList = new NewsletterList();
+        activeList.setId(45L);
+        activeList.setStatus(NewsletterListStatus.ACTIVE);
+        published.setWorkingDraft(java.util.Map.of(
+                "slug", "claimed-slug",
+                "title", "Staged title",
+                "categoryIds", List.of(42L, 44L),
+                "newsletterListIds", List.of(43L, 45L)));
+        when(articleRepository.existsByTenantIdAndSlugAndIdNot(TENANT_ID, "claimed-slug", ARTICLE_ID))
+                .thenReturn(true);
+        java.util.concurrent.atomic.AtomicReference<LongConsumer> onInactive = new java.util.concurrent.atomic.AtomicReference<>();
+        when(categoryService.resolveActiveCategories(eq(TENANT_ID), eq(Set.of(42L, 44L)), any()))
+                .thenAnswer(invocation -> {
+                    onInactive.set(invocation.getArgument(2));
+                    return new LinkedHashSet<>(List.of(inactive, active));
+                });
+        when(newsletterListService.findList(TENANT_ID, 43L)).thenReturn(Optional.of(archived));
+        when(newsletterListService.findList(TENANT_ID, 45L)).thenReturn(Optional.of(activeList));
+
+        articleService.applyWorkingDraftForUnpublish(TENANT_ID, published);
+
+        assertThatCode(() -> onInactive.get().accept(42L)).doesNotThrowAnyException();
+        assertThat(published.getTitle()).isEqualTo("Staged title");
+        assertThat(published.getSlug()).isEqualTo("live-slug");
+        assertThat(published.getCategories()).containsExactly(active);
+        assertThat(published.getNewsletterLists()).containsExactly(activeList);
+        assertThat(published.getWorkingDraft()).isNull();
+    }
+
+    @Test
+    void applyWorkingDraftForUnpublishAppliesUnclaimedSlug() {
+        Article published = draftArticle();
+        published.setStatus(ArticleStatus.PUBLISHED);
+        published.setSlug("live-slug");
+        published.setWorkingDraft(java.util.Map.of("slug", "fresh-slug"));
+        when(articleRepository.existsByTenantIdAndSlugAndIdNot(TENANT_ID, "fresh-slug", ARTICLE_ID))
+                .thenReturn(false);
+
+        articleService.applyWorkingDraftForUnpublish(TENANT_ID, published);
+
+        assertThat(published.getSlug()).isEqualTo("fresh-slug");
+        assertThat(published.getWorkingDraft()).isNull();
+    }
+
+    @Test
+    void applyWorkingDraftForUnpublishKeepsLiveHeroWhenDraftHeroIsMissing() {
+        Article published = draftArticle();
+        published.setStatus(ArticleStatus.PUBLISHED);
+        MediaAsset liveHero = mediaAsset(TENANT_ID, AssetType.IMAGE, AssetStatus.READY);
+        published.setHeroAsset(liveHero);
+        published.setWorkingDraft(java.util.Map.of("heroAssetId", 56L));
+        when(mediaAssetQueryApi.findById(56L)).thenReturn(Optional.empty());
+
+        articleService.applyWorkingDraftForUnpublish(TENANT_ID, published);
+
+        assertThat(published.getHeroAsset()).isSameAs(liveHero);
+        assertThat(published.getWorkingDraft()).isNull();
+    }
+
+    @Test
+    void applyWorkingDraftForUnpublishKeepsLiveHeroWhenDraftHeroIsNotReady() {
+        Article published = draftArticle();
+        published.setStatus(ArticleStatus.PUBLISHED);
+        MediaAsset liveHero = mediaAsset(TENANT_ID, AssetType.IMAGE, AssetStatus.READY);
+        published.setHeroAsset(liveHero);
+        published.setWorkingDraft(java.util.Map.of("heroAssetId", 56L));
+        when(mediaAssetQueryApi.findById(56L))
+                .thenReturn(Optional.of(mediaAsset(TENANT_ID, AssetType.IMAGE, AssetStatus.ARCHIVED)));
+
+        articleService.applyWorkingDraftForUnpublish(TENANT_ID, published);
+
+        assertThat(published.getHeroAsset()).isSameAs(liveHero);
         assertThat(published.getWorkingDraft()).isNull();
     }
 

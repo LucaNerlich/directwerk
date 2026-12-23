@@ -27,11 +27,14 @@ import de.pnnit.directwerk.modules.core.repository.MembershipPermissionOverrideR
 import de.pnnit.directwerk.modules.digital.api.EpisodeMediaApi;
 import de.pnnit.directwerk.modules.digital.entity.AccessPolicy;
 import de.pnnit.directwerk.modules.digital.entity.AssetVisibility;
+import de.pnnit.directwerk.modules.digital.entity.Category;
 import de.pnnit.directwerk.modules.digital.entity.MediaAsset;
+import de.pnnit.directwerk.modules.digital.exception.MediaAssetNotFoundException;
 import de.pnnit.directwerk.modules.digital.service.CategoryService;
 import de.pnnit.directwerk.modules.digital.service.HtmlSanitizer;
 import de.pnnit.directwerk.modules.podcast.entity.Episode;
 import de.pnnit.directwerk.modules.podcast.entity.EpisodeStatus;
+import de.pnnit.directwerk.modules.podcast.entity.Format;
 import de.pnnit.directwerk.modules.podcast.exception.EpisodeNotFoundException;
 import de.pnnit.directwerk.modules.podcast.exception.EpisodeValidationException;
 import de.pnnit.directwerk.modules.podcast.job.RssFeedRefreshJobProducer;
@@ -40,8 +43,11 @@ import de.pnnit.directwerk.modules.search.SearchIndex;
 import de.pnnit.directwerk.modules.podcast.repository.FormatRepository;
 import de.pnnit.directwerk.security.DirectwerkUserPrincipal;
 import java.util.Arrays;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -318,6 +324,57 @@ class EpisodeServiceTest {
 
         assertThat(updated.getEpisodeNumber()).isNull();
         verify(episodeRepository).save(draft);
+    }
+
+    @Test
+    void applyWorkingDraftForUnpublishDropsInactiveRefsAndKeepsLiveValues() {
+        Episode published = episode(EpisodeStatus.PUBLISHED);
+        MediaAsset liveAudio = new MediaAsset();
+        liveAudio.setId(77L);
+        published.setAudioAsset(liveAudio);
+        MediaAsset liveCover = new MediaAsset();
+        liveCover.setId(88L);
+        published.setCoverAsset(liveCover);
+        Category inactiveCategory = new Category();
+        inactiveCategory.setId(42L);
+        inactiveCategory.setActive(false);
+        Category activeCategory = new Category();
+        activeCategory.setId(44L);
+        activeCategory.setActive(true);
+        Format inactiveFormat = new Format();
+        inactiveFormat.setId(31L);
+        inactiveFormat.setActive(false);
+        Format activeFormat = new Format();
+        activeFormat.setId(32L);
+        activeFormat.setActive(true);
+        published.setWorkingDraft(Map.of(
+                "slug", "claimed-slug",
+                "title", "Staged title",
+                "coverAssetId", 99L,
+                "audioAssetId", 98L,
+                "formatIds", List.of(31L, 32L),
+                "categoryIds", List.of(42L, 44L)));
+        when(episodeRepository.existsByTenantIdAndSlugAndIdNot(TENANT_ID, "claimed-slug", EPISODE_ID))
+                .thenReturn(true);
+        when(podcastCoverAssetResolver.resolveCoverAsset(TENANT_ID, 99L))
+                .thenThrow(new MediaAssetNotFoundException(99L));
+        when(episodeMediaApi.requireReadyAudio(98L))
+                .thenThrow(new MediaAssetNotFoundException(98L));
+        when(formatRepository.findByIdAndTenantId(31L, TENANT_ID)).thenReturn(Optional.of(inactiveFormat));
+        when(formatRepository.findByIdAndTenantId(32L, TENANT_ID)).thenReturn(Optional.of(activeFormat));
+        when(categoryService.resolveActiveCategories(eq(TENANT_ID), eq(Set.of(42L, 44L)), any()))
+                .thenReturn(new LinkedHashSet<>(List.of(inactiveCategory, activeCategory)));
+
+        episodeService.applyWorkingDraftForUnpublish(TENANT_ID, published);
+
+        assertThat(published.getTitle()).isEqualTo("Staged title");
+        assertThat(published.getSlug()).isEqualTo("episode-one");
+        assertThat(published.getCoverAsset()).isSameAs(liveCover);
+        assertThat(published.getAudioAsset()).isSameAs(liveAudio);
+        assertThat(published.getFormats()).containsExactly(activeFormat);
+        assertThat(published.getCategories()).containsExactly(activeCategory);
+        assertThat(published.getWorkingDraft()).isNull();
+        verify(episodeMediaApi, never()).attachEpisode(any(), any());
     }
 
     private static Episode episode(EpisodeStatus status) {

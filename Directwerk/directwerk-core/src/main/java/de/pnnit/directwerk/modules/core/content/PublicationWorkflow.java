@@ -321,7 +321,7 @@ public abstract class PublicationWorkflow<ENTITY extends PublicationEntity<STATU
     private void unpublishInternal(Long tenantId, ENTITY entity, boolean refresh) {
         requireAction(phaseOf(entity.getStatus()), LifecycleAction.UNPUBLISH, false);
         if (WorkingDraftMaps.isPresent(entity.getWorkingDraft())) {
-            applyWorkingDraft(tenantId, entity);
+            applyWorkingDraftForUnpublish(tenantId, entity);
         }
         entity.setWorkingDraft(null);
         beforeUnpublish(entity);
@@ -408,6 +408,11 @@ public abstract class PublicationWorkflow<ENTITY extends PublicationEntity<STATU
      * or unpublish. No-op when the entity has no draft.
      */
     protected abstract void applyWorkingDraft(Long tenantId, ENTITY entity);
+
+    /** Unpublish variant of {@link #applyWorkingDraft}; defaults to the strict overlay. */
+    protected void applyWorkingDraftForUnpublish(Long tenantId, ENTITY entity) {
+        applyWorkingDraft(tenantId, entity);
+    }
 
     /** Module-specific unpublish side effect, such as demoting a public media asset. */
     protected void beforeUnpublish(ENTITY entity) {

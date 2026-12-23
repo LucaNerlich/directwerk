@@ -223,6 +223,11 @@ public class ArticlePublicationWorkflowService extends PublicationWorkflow<Artic
     }
 
     @Override
+    protected void applyWorkingDraftForUnpublish(Long tenantId, Article article) {
+        articleService.applyWorkingDraftForUnpublish(tenantId, article);
+    }
+
+    @Override
     protected void validateAndPrepareForPublish(Long tenantId, Article article) {
         if (article.getTitle() == null || article.getTitle().isBlank()) {
             throw new ArticleValidationException("Article title is required");

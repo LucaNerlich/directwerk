@@ -534,14 +534,14 @@ class ArticlePublicationWorkflowServiceTest {
             target.setTitle("Staged title");
             target.setWorkingDraft(null);
             return null;
-        }).when(articleService).applyWorkingDraft(eq(10L), eq(article));
+        }).when(articleService).applyWorkingDraftForUnpublish(eq(10L), eq(article));
 
         Article unpublished = articlePublicationWorkflowService.unpublish(10L, 7L);
 
         assertThat(unpublished.getStatus()).isEqualTo(ArticleStatus.DRAFT);
         assertThat(unpublished.getTitle()).isEqualTo("Staged title");
         assertThat(unpublished.getWorkingDraft()).isNull();
-        verify(articleService).applyWorkingDraft(10L, article);
+        verify(articleService).applyWorkingDraftForUnpublish(10L, article);
     }
 
     @Test
