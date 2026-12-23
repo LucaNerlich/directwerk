@@ -19,6 +19,13 @@ test('media URLs allow only public http(s) and curl gets protocol guards and --'
     assert.deepEqual(args.slice(-2), ['--', url])
 })
 
+test('media URLs are normalized before curl sees them', () => {
+    const raw = 'http://evil.invalid\\@127.0.0.1:1/x'
+    assert.equal(requirePublicHttpUrl(raw), 'http://evil.invalid/@127.0.0.1:1/x')
+    assert.deepEqual(curlDownloadArgs(raw, '/tmp/ep.mp3').slice(-2),
+        ['--', 'http://evil.invalid/@127.0.0.1:1/x'])
+})
+
 test('audio for a PAID show is uploaded private', () => {
     assert.equal(audioVisibility({accessPolicy: 'PAID'}), 'PRIVATE')
     assert.equal(audioVisibility({}), 'PRIVATE')

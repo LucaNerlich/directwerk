@@ -46,15 +46,17 @@ export function requirePublicHttpUrl(url) {
     if (!parsed.hostname || isBlockedHost(parsed.hostname)) {
         throw new Error(`refusing media URL host ${parsed.hostname}: ${raw.slice(0, 120)}`)
     }
-    return url
+    // Return the normalized href: what WHATWG URL validates (backslash, userinfo,
+    // punycode) must be exactly what curl receives.
+    return parsed.href
 }
 
 /** curl arguments for a media download: HTTP(S) only, with `--` ending options. */
 export function curlDownloadArgs(url, path) {
-    requirePublicHttpUrl(url)
+    const safeUrl = requirePublicHttpUrl(url)
     return ['-fsSL', '--retry', '3', '--retry-delay', '2',
         '--proto', '=http,https', '--proto-redir', '=http,https',
-        '-A', 'directwerk-feed-sync/1.0', '-o', path, '--', url]
+        '-A', 'directwerk-feed-sync/1.0', '-o', path, '--', safeUrl]
 }
 
 /** PAID shows keep their audio private; the publish workflow promotes only FREE audio. */
