@@ -46,4 +46,37 @@ class RemoteAssetIngestJobHandlerTest {
 
         verify(ingestService).processQueuedIngest(any(RemoteAssetIngestJobPayload.class), eq(job));
     }
+
+    @Test
+    void delegatesBlankOrNullSourceUrlToRemoteAssetIngestService() {
+        RemoteAssetIngestService ingestService = mock(RemoteAssetIngestService.class);
+        RemoteAssetIngestJobHandler handler = new RemoteAssetIngestJobHandler(new ObjectMapper(), ingestService);
+        for (String sourceUrl : new String[]{null, "  "}) {
+            QueueJob job = new QueueJob(
+                    UUID.randomUUID(),
+                    MediaJobQueueNames.REMOTE_ASSET_INGEST,
+                    JsonNodeFactory.instance.objectNode()
+                            .put("mediaAssetId", 42L)
+                            .put("sourceUrl", sourceUrl)
+                            .put("filenameHint", "episode.mp3"),
+                    0,
+                    JobStatus.PROCESSING,
+                    Instant.now(),
+                    1,
+                    5,
+                    "worker-1",
+                    Instant.now().plusSeconds(900),
+                    null,
+                    10L,
+                    "remote-asset-ingest-42",
+                    null,
+                    Instant.now(),
+                    Instant.now()
+            );
+
+            handler.handle(job);
+
+            verify(ingestService).processQueuedIngest(any(RemoteAssetIngestJobPayload.class), eq(job));
+        }
+    }
 }

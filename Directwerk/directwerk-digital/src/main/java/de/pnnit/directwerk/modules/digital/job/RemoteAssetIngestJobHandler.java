@@ -42,9 +42,6 @@ public class RemoteAssetIngestJobHandler implements JobHandler {
         if (payload == null || payload.mediaAssetId() == null || payload.mediaAssetId() < 1) {
             throw new IllegalArgumentException("Invalid remote asset ingest job payload");
         }
-        if (payload.sourceUrl() == null || payload.sourceUrl().isBlank()) {
-            throw new IllegalArgumentException("Remote asset ingest job requires sourceUrl");
-        }
         remoteAssetIngestService.processQueuedIngest(payload, job);
     }
 }
