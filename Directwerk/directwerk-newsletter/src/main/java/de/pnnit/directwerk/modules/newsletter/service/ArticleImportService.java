@@ -209,32 +209,40 @@ public class ArticleImportService {
                 discardIngestedAssets(cleanupClaims);
                 return new ImportedArticle(importedByOther.get(), true);
             }
-            String retrySlug = uniqueSlug(tenantId, command.slug(), command.title());
             try {
-                Article article = articleService.createImportedDraft(
-                        tenantId,
-                        retrySlug,
-                        command.title(),
-                        body,
-                        clamp(command.excerpt(), ImportedTextLimits.EXCERPT_MAX),
-                        heroAssetId,
-                        accessPolicy,
-                        command.requiredLevelSortOrder(),
-                        command.categoryIds(),
-                        identity,
-                        command.publishedAt()
-                );
-                return new ImportedArticle(article, false);
-            } catch (DataIntegrityViolationException retryFailure) {
+                String retrySlug = uniqueSlug(tenantId, command.slug(), command.title());
+                try {
+                    Article article = articleService.createImportedDraft(
+                            tenantId,
+                            retrySlug,
+                            command.title(),
+                            body,
+                            clamp(command.excerpt(), ImportedTextLimits.EXCERPT_MAX),
+                            heroAssetId,
+                            accessPolicy,
+                            command.requiredLevelSortOrder(),
+                            command.categoryIds(),
+                            identity,
+                            command.publishedAt()
+                    );
+                    return new ImportedArticle(article, false);
+                } catch (DataIntegrityViolationException retryFailure) {
+                    Optional<Article> importedAfterRetry =
+                            articleRepository.findByTenantIdAndImportIdentity(tenantId, identity);
+                    if (importedAfterRetry.isPresent()) {
+                        discardIngestedAssets(cleanupClaims);
+                        return new ImportedArticle(importedAfterRetry.get(), true);
+                    }
+                    throw new ArticleRssImportException(
+                            409,
+                            "ARTICLE_SLUG_EXISTS",
+                            "The article slug was claimed concurrently",
+                            retryFailure
+                    );
+                }
+            } catch (RuntimeException retryException) {
                 discardIngestedAssets(cleanupClaims);
-                return articleRepository.findByTenantIdAndImportIdentity(tenantId, identity)
-                        .map(article -> new ImportedArticle(article, true))
-                        .orElseThrow(() -> new ArticleRssImportException(
-                                409,
-                                "ARTICLE_SLUG_EXISTS",
-                                "The article slug was claimed concurrently",
-                                retryFailure
-                        ));
+                throw retryException;
             }
         } catch (RuntimeException ex) {
             discardIngestedAssets(cleanupClaims);
