@@ -117,6 +117,7 @@ export default function TenantProductsPanel({
     // overwriting the current one (see audit page pattern).
     const latestRequestId = useRef(0)
     const grantsRequestId = useRef(0)
+    const productsLoadFailed = useRef(false)
     const productsSession = useRef<{host: string; sessionKey: number} | null>(null)
     const sessionIdentity = useRef({
         generation: 0,
@@ -179,6 +180,7 @@ export default function TenantProductsPanel({
         setSessionHost(host)
         setIsLoading(true)
         setError(null)
+        productsLoadFailed.current = false
         // Drop previous-tenant data synchronously so it never flashes while
         // the new tenant's products load.
         setProducts([])
@@ -216,6 +218,7 @@ export default function TenantProductsPanel({
                 if (latestRequestId.current !== requestId) {
                     return
                 }
+                productsLoadFailed.current = true
                 if (
                     requestError instanceof Error &&
                     requestError.message === AUTH_REQUIRED
@@ -250,6 +253,9 @@ export default function TenantProductsPanel({
                     latestRequestId.current !== requestId ||
                     grantsRequestId.current !== grantRequestId
                 ) {
+                    return
+                }
+                if (productsLoadFailed.current) {
                     return
                 }
                 setError('Could not load grants.')

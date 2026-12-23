@@ -51,12 +51,18 @@ function viewedTenant(overrides: Partial<TenantDetail> = {}): TenantDetail {
     }
 }
 
-function deferred<T>(): {promise: Promise<T>; resolve: (value: T) => void} {
+function deferred<T>(): {
+    promise: Promise<T>
+    resolve: (value: T) => void
+    reject: (reason?: unknown) => void
+} {
     let resolve!: (value: T) => void
-    const promise = new Promise<T>((accept) => {
+    let reject!: (reason?: unknown) => void
+    const promise = new Promise<T>((accept, fail) => {
         resolve = accept
+        reject = fail
     })
-    return {promise, resolve}
+    return {promise, resolve, reject}
 }
 
 beforeEach(() => {
@@ -162,6 +168,45 @@ describe('TenantProductsPanel', () => {
         await waitFor(() =>
             expect(screen.getAllByText('Pro').length).toBeGreaterThanOrEqual(1)
         )
+    })
+
+    it('keeps the product load error when the grants load also fails', async () => {
+        const products = deferred<SubscriptionProduct[]>()
+        const grants = deferred<{
+            content: unknown[]
+            totalElements: number
+            page: number
+            size: number
+        }>()
+        listTenantProducts.mockReturnValueOnce(products.promise)
+        listTenantGrants.mockReturnValueOnce(grants.promise)
+        render(<TenantProductsPanel sessionKey={0} tenant={viewedTenant()} />)
+
+        await act(async () => {
+            products.reject(new Error('unavailable'))
+        })
+        expect(
+            await screen.findByText(
+                'Could not load products (is SUBSCRIPTION enabled?).'
+            )
+        ).toBeInTheDocument()
+
+        await act(async () => {
+            grants.reject(new Error('unavailable'))
+        })
+        expect(
+            screen.getByText('Could not load products (is SUBSCRIPTION enabled?).')
+        ).toBeInTheDocument()
+        expect(screen.queryByText('Could not load grants.')).not.toBeInTheDocument()
+    })
+
+    it('shows the grants error when only the grants load fails', async () => {
+        listTenantGrants.mockRejectedValueOnce(new Error('unavailable'))
+        render(<TenantProductsPanel sessionKey={0} tenant={viewedTenant()} />)
+
+        expect(
+            await screen.findByText('Could not load grants.')
+        ).toBeInTheDocument()
     })
 
     it('renders pre-existing manual grants on load', async () => {
