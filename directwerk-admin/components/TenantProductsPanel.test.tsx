@@ -1,4 +1,4 @@
-import {cleanup, render, screen, waitFor, within} from '@testing-library/react'
+import {act, cleanup, render, screen, waitFor, within} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 
@@ -237,6 +237,113 @@ describe('TenantProductsPanel', () => {
             expect.any(Function),
             'Could not load grants.'
         )
+    })
+
+    it('ignores an in-flight grants load that resolves after a new grant', async () => {
+        const user = userEvent.setup()
+        const pendingGrants = deferred<{
+            content: unknown[]
+            totalElements: number
+            page: number
+            size: number
+        }>()
+        const grant = {
+            id: 21,
+            userId: 5,
+            email: 'reader@example.com',
+            productId: 1,
+            productSlug: 'pro',
+            productTitle: 'Pro',
+            status: 'ACTIVE',
+            source: 'MANUAL',
+            externalSubscriptionId: null,
+        }
+        listTenantGrants.mockReturnValueOnce(pendingGrants.promise)
+        postTenantData.mockResolvedValueOnce(grant)
+        render(<TenantProductsPanel sessionKey={0} tenant={viewedTenant()} />)
+
+        await waitFor(() =>
+            expect(screen.getByRole('button', {name: 'Grant'})).toBeEnabled()
+        )
+        await user.type(screen.getByLabelText('Email'), 'reader@example.com')
+        await user.click(screen.getByRole('button', {name: 'Grant'}))
+        expect(await screen.findByText('reader@example.com')).toBeInTheDocument()
+
+        await act(async () => {
+            pendingGrants.resolve({
+                content: [],
+                totalElements: 0,
+                page: 0,
+                size: 100,
+            })
+        })
+        expect(screen.getByText('reader@example.com')).toBeInTheDocument()
+    })
+
+    it('ignores an in-flight grants refresh that resolves after a revoke', async () => {
+        const user = userEvent.setup()
+        vi.spyOn(window, 'confirm').mockReturnValue(true)
+        const activeGrant = {
+            id: 9,
+            userId: 5,
+            email: 'reader@example.com',
+            productId: 1,
+            productSlug: 'pro',
+            productTitle: 'Pro',
+            status: 'ACTIVE',
+            source: 'MANUAL',
+            externalSubscriptionId: null,
+        }
+        const pendingRefresh = deferred<{
+            content: unknown[]
+            totalElements: number
+            page: number
+            size: number
+        }>()
+        listTenantGrants
+            .mockResolvedValueOnce({
+                content: [activeGrant],
+                totalElements: 1,
+                page: 0,
+                size: 100,
+            })
+            .mockReturnValueOnce(pendingRefresh.promise)
+        postTenantData.mockResolvedValue(
+            packageProduct({id: 2, slug: 'plus', title: 'Plus'})
+        )
+        deleteTenantData.mockResolvedValue({
+            ...activeGrant,
+            status: 'REVOKED',
+        })
+        render(<TenantProductsPanel sessionKey={0} tenant={viewedTenant()} />)
+
+        expect(await screen.findByText('reader@example.com')).toBeInTheDocument()
+
+        await user.type(screen.getByLabelText('Slug'), 'plus')
+        await user.type(screen.getByLabelText('Title'), 'Plus')
+        await user.click(screen.getByRole('button', {name: 'Create'}))
+        await waitFor(() => expect(listTenantGrants).toHaveBeenCalledTimes(2))
+
+        await user.click(screen.getByRole('button', {name: 'Revoke'}))
+        expect(
+            await screen.findByText('Revoked subscription 9.')
+        ).toBeInTheDocument()
+        expect(
+            screen.queryByRole('button', {name: 'Revoke'})
+        ).not.toBeInTheDocument()
+
+        await act(async () => {
+            pendingRefresh.resolve({
+                content: [activeGrant],
+                totalElements: 1,
+                page: 0,
+                size: 100,
+            })
+        })
+        expect(
+            screen.queryByRole('button', {name: 'Revoke'})
+        ).not.toBeInTheDocument()
+        expect(screen.getByText('REVOKED')).toBeInTheDocument()
     })
 
     it('preserves grants when products are refreshed after creation', async () => {

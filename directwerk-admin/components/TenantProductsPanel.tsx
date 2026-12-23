@@ -116,6 +116,7 @@ export default function TenantProductsPanel({
     // Guards against slow responses for a previous tenant session
     // overwriting the current one (see audit page pattern).
     const latestRequestId = useRef(0)
+    const grantsRequestId = useRef(0)
     const productsSession = useRef<{host: string; sessionKey: number} | null>(null)
     const sessionIdentity = useRef({
         generation: 0,
@@ -233,15 +234,22 @@ export default function TenantProductsPanel({
                 setIsLoading(false)
             })
 
+        const grantRequestId = ++grantsRequestId.current
         loadAllGrants()
             .then((loadedGrants) => {
-                if (latestRequestId.current !== requestId) {
+                if (
+                    latestRequestId.current !== requestId ||
+                    grantsRequestId.current !== grantRequestId
+                ) {
                     return
                 }
                 setGrants(loadedGrants)
             })
             .catch(() => {
-                if (latestRequestId.current !== requestId) {
+                if (
+                    latestRequestId.current !== requestId ||
+                    grantsRequestId.current !== grantRequestId
+                ) {
                     return
                 }
                 setError('Could not load grants.')
@@ -446,6 +454,7 @@ export default function TenantProductsPanel({
             if (!isCurrentSession(requestSession)) {
                 return
             }
+            grantsRequestId.current += 1
             setGrants((current) => [grant, ...current])
             setGrantEmail('')
             setStatus(`Granted ${grant.email} → ${grant.productTitle}`)
@@ -479,6 +488,7 @@ export default function TenantProductsPanel({
             if (!isCurrentSession(requestSession)) {
                 return
             }
+            grantsRequestId.current += 1
             setGrants((current) =>
                 current.map((grant) =>
                     grant.id === subscriptionId ? revoked : grant
