@@ -382,14 +382,18 @@ export function useArticleContentEditor(
                     new Set(loaded.newsletterLists.map((tag) => tag.id)),
                 )
             } catch (error) {
-                if (active) {
-                    setLoadError(true)
-                    setWorkflowError(
-                        error instanceof Error
-                            ? error.message
-                            : 'Beitrag konnte nicht geladen werden.',
-                    )
+                if (!active) {
+                    return
                 }
+                if (authRedirect(error)) {
+                    return
+                }
+                setLoadError(true)
+                setWorkflowError(
+                    error instanceof Error
+                        ? error.message
+                        : 'Beitrag konnte nicht geladen werden.',
+                )
             } finally {
                 if (active) {
                     setIsLoading(false)

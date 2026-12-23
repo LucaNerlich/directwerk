@@ -7,6 +7,8 @@ import MediaAudioPreview, {
 } from '@/components/media/MediaAudioPreview'
 import {getMediaPreviewUrl} from '@/lib/api/mediaApi'
 
+const mockRouter = {replace: vi.fn()}
+vi.mock('next/navigation', () => ({useRouter: () => mockRouter}))
 vi.mock('@/lib/api/mediaApi', () => ({
     getMediaPreviewUrl: vi.fn(),
 }))
@@ -19,8 +21,20 @@ describe('MediaAudioPreview', () => {
 
     beforeEach(() => {
         resetMediaPreviewFetchQueueForTests()
+        mockRouter.replace.mockClear()
         vi.mocked(getMediaPreviewUrl).mockReset()
         vi.mocked(getMediaPreviewUrl).mockResolvedValue('https://cdn.example/signed.mp3')
+    })
+
+    it('redirects to login instead of showing AUTH_REQUIRED when preview fetch hits auth expiry', async () => {
+        vi.mocked(getMediaPreviewUrl).mockRejectedValueOnce(new Error('AUTH_REQUIRED'))
+        render(<MediaAudioPreview assetId={12} cdnUrl={null} status="READY" />)
+
+        fireEvent.click(screen.getByRole('button', {name: 'Vorschau laden'}))
+
+        await waitFor(() => expect(mockRouter.replace).toHaveBeenCalledWith('/login'))
+        expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+        expect(screen.queryByText('AUTH_REQUIRED')).not.toBeInTheDocument()
     })
 
     it('plays public CDN audio immediately', () => {

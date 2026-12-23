@@ -177,6 +177,16 @@ describe('ArticleEditor tagging', () => {
         ).toBeInTheDocument()
         expect(screen.getByRole('option', {name: 'Fan (10)'})).toBeInTheDocument()
     })
+
+    it('redirects to login instead of showing AUTH_REQUIRED when loading fails with auth expiry', async () => {
+        mockRouter.replace.mockClear()
+        getArticle.mockRejectedValueOnce(new Error('AUTH_REQUIRED'))
+
+        renderWithLocale(<ArticleEditor articleId={1} />)
+
+        await waitFor(() => expect(mockRouter.replace).toHaveBeenCalledWith('/login'))
+        expect(screen.queryByText('AUTH_REQUIRED')).not.toBeInTheDocument()
+    })
 })
 
 describe('ArticleEditor RBAC', () => {

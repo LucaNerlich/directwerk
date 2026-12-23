@@ -4,6 +4,7 @@ import {useEffect, useState} from 'react'
 
 import LocaleLink from '@/components/i18n/LocaleLink'
 import {useDictionary} from '@/components/i18n/LocaleProvider'
+import {useAuthRequired} from '@directwerk/api/auth/useAuthRequired'
 import {getMediaReferences} from '@/lib/api/mediaApi'
 import {assetTypeLabel, mediaStatusLabel, visibilityLabel} from '@/lib/subscription/displayLabels'
 import {formatBytes} from '@directwerk/api/format/bytes'
@@ -71,6 +72,7 @@ export default function MediaAssetDetailPanel({
     onOpenChange,
 }: MediaAssetDetailPanelProps): React.JSX.Element {
     const dict = useDictionary()
+    const authRedirect = useAuthRequired()
     const [references, setReferences] = useState<MediaAssetReference[] | null>(null)
     const [errorMessage, setErrorMessage] = useState<string | null>(null)
     const [isLoading, setIsLoading] = useState(false)
@@ -92,14 +94,18 @@ export default function MediaAssetDetailPanel({
                 }
             })
             .catch((error: unknown) => {
-                if (!cancelled) {
-                    setErrorMessage(
-                        error instanceof Error
-                            ? error.message
-                            : dict.media.referenzenKonnteNichtGeladen,
-                    )
-                    // Keep references null so the unused empty state does not render with the alert.
+                if (cancelled) {
+                    return
                 }
+                if (authRedirect(error)) {
+                    return
+                }
+                setErrorMessage(
+                    error instanceof Error
+                        ? error.message
+                        : dict.media.referenzenKonnteNichtGeladen,
+                )
+                // Keep references null so the unused empty state does not render with the alert.
             })
             .finally(() => {
                 if (!cancelled) {
@@ -109,7 +115,7 @@ export default function MediaAssetDetailPanel({
         return () => {
             cancelled = true
         }
-    }, [open, assetId, dict.media.referenzenKonnteNichtGeladen])
+    }, [open, assetId, authRedirect, dict.media.referenzenKonnteNichtGeladen])
 
     const title =
         asset !== null
