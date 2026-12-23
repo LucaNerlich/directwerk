@@ -20,6 +20,7 @@ import de.pnnit.directwerk.modules.digital.repository.MediaAssetRepository;
 import de.pnnit.directwerk.modules.digital.storage.S3PublicUrlBuilder;
 import de.pnnit.directwerk.multitenancy.TenantContext;
 import java.time.Duration;
+import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -32,6 +33,8 @@ import org.mockito.quality.Strictness;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.SimpleTransactionStatus;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.CopyObjectRequest;
 import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
@@ -98,6 +101,9 @@ class EpisodeMediaServiceTest {
     @AfterEach
     void clear() {
         TenantContext.clear();
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.clearSynchronization();
+        }
     }
 
     @Test
@@ -169,7 +175,7 @@ class EpisodeMediaServiceTest {
         asset.setS3Key("alpha-show-a/public/audio/asset-77_ep.mp3");
         asset.setVisibility(AssetVisibility.PUBLIC);
         asset.setScope(AssetScope.TENANT_PUBLIC);
-        when(mediaAssetRepository.findById(77L)).thenReturn(Optional.of(asset));
+        when(mediaAssetRepository.findByIdForUpdate(77L)).thenReturn(Optional.of(asset));
         when(mediaAssetRepository.save(any(MediaAsset.class))).thenAnswer(inv -> inv.getArgument(0));
 
         service.demoteToPrivate(77L);
@@ -198,7 +204,7 @@ class EpisodeMediaServiceTest {
         asset.setScope(AssetScope.CONTENT);
         asset.setAssetType(AssetType.AUDIO);
         asset.setStatus(AssetStatus.READY);
-        when(mediaAssetRepository.findById(77L)).thenReturn(Optional.of(asset));
+        when(mediaAssetRepository.findByIdForUpdate(77L)).thenReturn(Optional.of(asset));
         when(mediaAssetRepository.save(any(MediaAsset.class))).thenAnswer(inv -> inv.getArgument(0));
 
         MediaAsset result = service.promoteToPublic(77L);
@@ -214,6 +220,149 @@ class EpisodeMediaServiceTest {
                 org.mockito.ArgumentMatchers.eq("alpha-show-a/private/audio/asset-77_ep.mp3"),
                 org.mockito.ArgumentMatchers.isNull()
         );
+        org.mockito.Mockito.verify(s3Client, org.mockito.Mockito.never())
+                .deleteObject(any(DeleteObjectRequest.class));
+    }
+
+    @Test
+    void promoteToPublicDeletesCopiedPublicObjectWhenOuterTransactionRollsBack() {
+        when(directwerkConfig.isStorageEnabled()).thenReturn(true);
+        when(directwerkConfig.storage()).thenReturn(storageProps());
+        when(s3ClientProvider.getIfAvailable()).thenReturn(s3Client);
+        when(mediaDeleteJobProducerProvider.getIfAvailable()).thenReturn(mediaDeleteJobProducer);
+
+        MediaAsset asset = readyAudio(77L);
+        asset.setS3Key("alpha-show-a/private/audio/asset-77_ep.mp3");
+        asset.setVisibility(AssetVisibility.PRIVATE);
+        asset.setScope(AssetScope.CONTENT);
+        MediaAsset reverted = readyAudio(77L);
+        reverted.setS3Key("alpha-show-a/private/audio/asset-77_ep.mp3");
+        reverted.setVisibility(AssetVisibility.PRIVATE);
+        reverted.setScope(AssetScope.CONTENT);
+        when(mediaAssetRepository.findByIdForUpdate(77L))
+                .thenReturn(Optional.of(asset))
+                .thenReturn(Optional.of(reverted));
+        when(mediaAssetRepository.save(any(MediaAsset.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        TransactionSynchronizationManager.initSynchronization();
+        service.promoteToPublic(77L);
+        List<TransactionSynchronization> synchronizations =
+                List.copyOf(TransactionSynchronizationManager.getSynchronizations());
+        TransactionSynchronizationManager.clearSynchronization();
+        assertThat(synchronizations).isNotEmpty();
+        synchronizations.forEach(sync -> sync.afterCompletion(TransactionSynchronization.STATUS_ROLLED_BACK));
+
+        verify(s3Client).deleteObject(org.mockito.ArgumentMatchers.<DeleteObjectRequest>argThat(
+                request -> "alpha-show-a/public/audio/asset-77_ep.mp3".equals(request.key())));
+    }
+
+    @Test
+    void demoteToPrivateDeletesCopiedPrivateObjectWhenOuterTransactionRollsBack() {
+        when(directwerkConfig.isStorageEnabled()).thenReturn(true);
+        when(directwerkConfig.storage()).thenReturn(storageProps());
+        when(s3ClientProvider.getIfAvailable()).thenReturn(s3Client);
+        when(mediaDeleteJobProducerProvider.getIfAvailable()).thenReturn(mediaDeleteJobProducer);
+
+        MediaAsset asset = readyAudio(77L);
+        asset.setS3Key("alpha-show-a/public/audio/asset-77_ep.mp3");
+        asset.setVisibility(AssetVisibility.PUBLIC);
+        asset.setScope(AssetScope.TENANT_PUBLIC);
+        MediaAsset reverted = readyAudio(77L);
+        reverted.setS3Key("alpha-show-a/public/audio/asset-77_ep.mp3");
+        reverted.setVisibility(AssetVisibility.PUBLIC);
+        reverted.setScope(AssetScope.TENANT_PUBLIC);
+        when(mediaAssetRepository.findByIdForUpdate(77L))
+                .thenReturn(Optional.of(asset))
+                .thenReturn(Optional.of(reverted));
+        when(mediaAssetRepository.save(any(MediaAsset.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        TransactionSynchronizationManager.initSynchronization();
+        service.demoteToPrivate(77L);
+        List<TransactionSynchronization> synchronizations =
+                List.copyOf(TransactionSynchronizationManager.getSynchronizations());
+        TransactionSynchronizationManager.clearSynchronization();
+        assertThat(synchronizations).isNotEmpty();
+        synchronizations.forEach(sync -> sync.afterCompletion(TransactionSynchronization.STATUS_ROLLED_BACK));
+
+        verify(s3Client).deleteObject(org.mockito.ArgumentMatchers.<DeleteObjectRequest>argThat(
+                request -> "alpha-show-a/private/audio/asset-77_ep.mp3".equals(request.key())));
+    }
+
+    @Test
+    void demoteToPrivateDeletesCopiedPrivateObjectWhenMetadataUpdateFails() {
+        when(directwerkConfig.isStorageEnabled()).thenReturn(true);
+        when(directwerkConfig.storage()).thenReturn(storageProps());
+        when(s3ClientProvider.getIfAvailable()).thenReturn(s3Client);
+
+        MediaAsset asset = readyAudio(77L);
+        asset.setS3Key("alpha-show-a/public/audio/asset-77_ep.mp3");
+        asset.setVisibility(AssetVisibility.PUBLIC);
+        asset.setScope(AssetScope.TENANT_PUBLIC);
+        MediaAsset reverted = readyAudio(77L);
+        reverted.setS3Key("alpha-show-a/public/audio/asset-77_ep.mp3");
+        reverted.setVisibility(AssetVisibility.PUBLIC);
+        reverted.setScope(AssetScope.TENANT_PUBLIC);
+        when(mediaAssetRepository.findByIdForUpdate(77L))
+                .thenReturn(Optional.of(asset))
+                .thenReturn(Optional.of(reverted));
+        when(mediaAssetRepository.save(any(MediaAsset.class))).thenThrow(new RuntimeException("metadata failed"));
+
+        assertThatThrownBy(() -> service.demoteToPrivate(77L))
+                .isInstanceOf(RuntimeException.class)
+                .hasMessage("metadata failed");
+
+        verify(s3Client).deleteObject(org.mockito.ArgumentMatchers.<DeleteObjectRequest>argThat(
+                request -> "alpha-show-a/private/audio/asset-77_ep.mp3".equals(request.key())));
+    }
+
+    @Test
+    void promoteRollbackKeepsPublicObjectWhenAnotherTransactionCommittedIt() {
+        when(directwerkConfig.isStorageEnabled()).thenReturn(true);
+        when(directwerkConfig.storage()).thenReturn(storageProps());
+        when(s3ClientProvider.getIfAvailable()).thenReturn(s3Client);
+        when(mediaDeleteJobProducerProvider.getIfAvailable()).thenReturn(mediaDeleteJobProducer);
+
+        MediaAsset asset = readyAudio(77L);
+        asset.setS3Key("alpha-show-a/private/audio/asset-77_ep.mp3");
+        asset.setVisibility(AssetVisibility.PRIVATE);
+        asset.setScope(AssetScope.CONTENT);
+        when(mediaAssetRepository.findByIdForUpdate(77L)).thenReturn(Optional.of(asset));
+        when(mediaAssetRepository.save(any(MediaAsset.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        TransactionSynchronizationManager.initSynchronization();
+        service.promoteToPublic(77L);
+        List<TransactionSynchronization> synchronizations =
+                List.copyOf(TransactionSynchronizationManager.getSynchronizations());
+        TransactionSynchronizationManager.clearSynchronization();
+        // The row now points at the copied public key (committed by a concurrent promote).
+        synchronizations.forEach(sync -> sync.afterCompletion(TransactionSynchronization.STATUS_ROLLED_BACK));
+
+        org.mockito.Mockito.verify(s3Client, org.mockito.Mockito.never())
+                .deleteObject(any(DeleteObjectRequest.class));
+    }
+
+    @Test
+    void demoteRollbackKeepsPrivateObjectWhenAnotherTransactionCommittedIt() {
+        when(directwerkConfig.isStorageEnabled()).thenReturn(true);
+        when(directwerkConfig.storage()).thenReturn(storageProps());
+        when(s3ClientProvider.getIfAvailable()).thenReturn(s3Client);
+        when(mediaDeleteJobProducerProvider.getIfAvailable()).thenReturn(mediaDeleteJobProducer);
+
+        MediaAsset asset = readyAudio(77L);
+        asset.setS3Key("alpha-show-a/public/audio/asset-77_ep.mp3");
+        asset.setVisibility(AssetVisibility.PUBLIC);
+        asset.setScope(AssetScope.TENANT_PUBLIC);
+        when(mediaAssetRepository.findByIdForUpdate(77L)).thenReturn(Optional.of(asset));
+        when(mediaAssetRepository.save(any(MediaAsset.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        TransactionSynchronizationManager.initSynchronization();
+        service.demoteToPrivate(77L);
+        List<TransactionSynchronization> synchronizations =
+                List.copyOf(TransactionSynchronizationManager.getSynchronizations());
+        TransactionSynchronizationManager.clearSynchronization();
+        // The row now points at the copied private key (committed by a concurrent demote).
+        synchronizations.forEach(sync -> sync.afterCompletion(TransactionSynchronization.STATUS_ROLLED_BACK));
+
         org.mockito.Mockito.verify(s3Client, org.mockito.Mockito.never())
                 .deleteObject(any(DeleteObjectRequest.class));
     }

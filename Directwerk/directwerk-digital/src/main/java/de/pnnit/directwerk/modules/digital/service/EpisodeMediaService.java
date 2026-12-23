@@ -21,12 +21,17 @@ import de.pnnit.directwerk.modules.digital.storage.S3PublicUrlBuilder;
 import de.pnnit.directwerk.multitenancy.TenantContext;
 import java.net.URL;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.transaction.support.TransactionTemplate;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.CopyObjectRequest;
@@ -51,13 +56,17 @@ public class EpisodeMediaService implements EpisodeMediaApi {
     @Transactional(readOnly = true)
     public MediaAsset requireReadyAudio(Long assetId) {
         MediaAsset asset = requireTenantAsset(assetId);
+        validateReadyAudio(asset);
+        return asset;
+    }
+
+    private void validateReadyAudio(MediaAsset asset) {
         if (asset.getStatus() != AssetStatus.READY) {
             throw new UploadValidationException("UPLOAD_VALIDATION_FAILED", "Audio asset must be READY");
         }
         if (asset.getAssetType() != AssetType.AUDIO) {
             throw new UploadValidationException("UPLOAD_VALIDATION_FAILED", "Asset must be AUDIO");
         }
-        return asset;
     }
 
     @Override
@@ -116,31 +125,38 @@ public class EpisodeMediaService implements EpisodeMediaApi {
 
     @Override
     public MediaAsset promoteToPublic(Long assetId) {
-        MediaAsset asset = requireReadyAudio(assetId);
-        if (asset.getVisibility() == AssetVisibility.PUBLIC) {
-            return asset;
-        }
-
-        String publicKey = publicKeyFor(asset);
-        String previousPrivateKey = asset.getS3Key();
-        if (directwerkConfig.isStorageEnabled()) {
-            S3Client s3Client = s3ClientProvider.getIfAvailable();
-            if (s3Client == null) {
-                throw new StorageNotConfiguredException("Object storage client is not available");
-            }
-            DirectwerkProperties.Storage storage = StorageConfigs.requireEnabled(directwerkConfig);
-            s3Client.copyObject(CopyObjectRequest.builder()
-                    .sourceBucket(storage.bucket())
-                    .sourceKey(asset.getS3Key())
-                    .destinationBucket(storage.bucket())
-                    .destinationKey(publicKey)
-                    .build());
-        }
-
+        AtomicReference<String> previousPrivateKey = new AtomicReference<>();
+        AtomicReference<String> copiedKey = new AtomicReference<>();
+        AtomicBoolean cleanupRegistered = new AtomicBoolean();
+        AtomicBoolean cleanedUp = new AtomicBoolean();
         MediaAsset updated;
         try {
             updated = new TransactionTemplate(transactionManager).execute(status -> {
-                MediaAsset managed = requireTenantAsset(assetId);
+                MediaAsset managed = requireTenantAssetForUpdate(assetId);
+                validateReadyAudio(managed);
+                if (managed.getVisibility() == AssetVisibility.PUBLIC) {
+                    return managed;
+                }
+                String publicKey = publicKeyFor(managed);
+                String previousKey = managed.getS3Key();
+                previousPrivateKey.set(previousKey);
+                if (directwerkConfig.isStorageEnabled()) {
+                    S3Client s3Client = s3ClientProvider.getIfAvailable();
+                    if (s3Client == null) {
+                        throw new StorageNotConfiguredException("Object storage client is not available");
+                    }
+                    if (!publicKey.equals(previousKey)) {
+                        DirectwerkProperties.Storage storage = StorageConfigs.requireEnabled(directwerkConfig);
+                        s3Client.copyObject(CopyObjectRequest.builder()
+                                .sourceBucket(storage.bucket())
+                                .sourceKey(previousKey)
+                                .destinationBucket(storage.bucket())
+                                .destinationKey(publicKey)
+                                .build());
+                        copiedKey.set(publicKey);
+                        cleanupRegistered.set(registerRollbackCleanup(assetId, publicKey, cleanedUp));
+                    }
+                }
                 managed.setS3Key(publicKey);
                 managed.setVisibility(AssetVisibility.PUBLIC);
                 managed.setScope(AssetScope.TENANT_PUBLIC);
@@ -150,16 +166,9 @@ public class EpisodeMediaService implements EpisodeMediaApi {
             // The metadata transition failed after our copy succeeded: without
             // cleanup the copied object would sit untracked under the public
             // prefix while the DB still says PRIVATE. Best-effort removal.
-            if (directwerkConfig.isStorageEnabled()) {
-                DirectwerkProperties.Storage storage = StorageConfigs.requireEnabled(directwerkConfig);
-                try {
-                    s3ClientProvider.getIfAvailable().deleteObject(DeleteObjectRequest.builder()
-                            .bucket(storage.bucket())
-                            .key(publicKey)
-                            .build());
-                } catch (Exception cleanupEx) {
-                    // Never mask the original failure.
-                }
+            if (copiedKey.get() != null && !cleanupRegistered.get()
+                    && cleanedUp.compareAndSet(false, true)) {
+                deleteCopiedObjectIfUnreferenced(assetId, copiedKey.get());
             }
             throw promoteFailure;
         }
@@ -169,8 +178,8 @@ public class EpisodeMediaService implements EpisodeMediaApi {
         // storage per published free episode. Delete it through the durable queue: the enqueue
         // joins the caller's transaction and disappears on rollback, while an inline delete is
         // irreversible even though an ambient caller transaction has not committed yet.
-        if (directwerkConfig.isStorageEnabled()) {
-            enqueueStaleDelete(assetId, previousPrivateKey, null);
+        if (directwerkConfig.isStorageEnabled() && previousPrivateKey.get() != null) {
+            enqueueStaleDelete(assetId, previousPrivateKey.get(), null);
         }
 
         return updated;
@@ -178,43 +187,52 @@ public class EpisodeMediaService implements EpisodeMediaApi {
 
     @Override
     public MediaAsset demoteToPrivate(Long assetId) {
-        MediaAsset asset = requireTenantAsset(assetId);
-        if (asset.getVisibility() == AssetVisibility.PRIVATE) {
-            return asset;
-        }
-
-        String publicKey = asset.getS3Key();
-        String privateKey = privateKeyFor(asset);
-        boolean keysDiffer = !privateKey.equals(publicKey);
-
-        S3Client s3Client = null;
-        DirectwerkProperties.Storage storage = null;
-        if (directwerkConfig.isStorageEnabled() && keysDiffer) {
-            s3Client = s3ClientProvider.getIfAvailable();
-            if (s3Client == null) {
-                throw new StorageNotConfiguredException("Object storage client is not available");
+        AtomicReference<String> previousPublicKey = new AtomicReference<>();
+        AtomicReference<String> copiedKey = new AtomicReference<>();
+        AtomicBoolean cleanupRegistered = new AtomicBoolean();
+        AtomicBoolean cleanedUp = new AtomicBoolean();
+        MediaAsset updated;
+        try {
+            // Copy and metadata transition are serialized on the asset row so a rolled-back
+            // cleanup can never race a concurrent operation writing the same deterministic key.
+            updated = new TransactionTemplate(transactionManager).execute(status -> {
+                MediaAsset managed = requireTenantAssetForUpdate(assetId);
+                if (managed.getVisibility() == AssetVisibility.PRIVATE) {
+                    return managed;
+                }
+                String publicKey = managed.getS3Key();
+                String privateKey = privateKeyFor(managed);
+                previousPublicKey.set(publicKey);
+                if (directwerkConfig.isStorageEnabled() && !privateKey.equals(publicKey)) {
+                    S3Client s3Client = s3ClientProvider.getIfAvailable();
+                    if (s3Client == null) {
+                        throw new StorageNotConfiguredException("Object storage client is not available");
+                    }
+                    DirectwerkProperties.Storage storage = StorageConfigs.requireEnabled(directwerkConfig);
+                    s3Client.copyObject(CopyObjectRequest.builder()
+                            .sourceBucket(storage.bucket())
+                            .sourceKey(publicKey)
+                            .destinationBucket(storage.bucket())
+                            .destinationKey(privateKey)
+                            .build());
+                    copiedKey.set(privateKey);
+                    cleanupRegistered.set(registerRollbackCleanup(assetId, privateKey, cleanedUp));
+                }
+                managed.setS3Key(privateKey);
+                managed.setVisibility(AssetVisibility.PRIVATE);
+                managed.setScope(AssetScope.CONTENT);
+                return mediaAssetRepository.save(managed);
+            });
+        } catch (RuntimeException demoteFailure) {
+            if (copiedKey.get() != null && !cleanupRegistered.get()
+                    && cleanedUp.compareAndSet(false, true)) {
+                deleteCopiedObjectIfUnreferenced(assetId, copiedKey.get());
             }
-            storage = StorageConfigs.requireEnabled(directwerkConfig);
-            s3Client.copyObject(CopyObjectRequest.builder()
-                    .sourceBucket(storage.bucket())
-                    .sourceKey(publicKey)
-                    .destinationBucket(storage.bucket())
-                    .destinationKey(privateKey)
-                    .build());
+            throw demoteFailure;
         }
 
-        // Metadata transition commits first so a failure here never leaves the asset pointing at a
-        // key that copy-and-delete already discarded; the old public object is only best-effort
-        // cleaned up once the private key is durably persisted.
-        MediaAsset updated = new TransactionTemplate(transactionManager).execute(status -> {
-            MediaAsset managed = requireTenantAsset(assetId);
-            managed.setS3Key(privateKey);
-            managed.setVisibility(AssetVisibility.PRIVATE);
-            managed.setScope(AssetScope.CONTENT);
-            return mediaAssetRepository.save(managed);
-        });
-
-        if (s3Client != null) {
+        String publicKey = previousPublicKey.get();
+        if (copiedKey.get() != null) {
             // #1385: the public object is deleted by the queue after the transaction commits.
             // Inline deletion here would survive a rollback (the row reverts to the public key
             // whose object is already gone, leaving the audio permanently 404).
@@ -226,7 +244,7 @@ public class EpisodeMediaService implements EpisodeMediaApi {
         // public URL so un-publishing/paywalling revokes public access immediately.
         CdnPurgeClient cdnPurgeClient = cdnPurgeClientProvider.getIfAvailable();
         S3PublicUrlBuilder publicUrlBuilder = publicUrlBuilderProvider.getIfAvailable();
-        if (cdnPurgeClient != null && publicUrlBuilder != null) {
+        if (publicKey != null && cdnPurgeClient != null && publicUrlBuilder != null) {
             try {
                 cdnPurgeClient.purgeUrl(publicUrlBuilder.cdnUrl(publicKey));
             } catch (RuntimeException ex) {
@@ -246,6 +264,62 @@ public class EpisodeMediaService implements EpisodeMediaApi {
     @Override
     public Optional<URL> publicCdnUrlLoaded(MediaAsset asset) {
         return publicCdnUrlResolver.resolveLoaded(asset);
+    }
+
+    private boolean registerRollbackCleanup(Long assetId, String s3Key, AtomicBoolean cleanedUp) {
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            return false;
+        }
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCompletion(int status) {
+                if (status == TransactionSynchronization.STATUS_ROLLED_BACK
+                        && cleanedUp.compareAndSet(false, true)) {
+                    deleteCopiedObjectIfUnreferenced(assetId, s3Key);
+                }
+            }
+        });
+        return true;
+    }
+
+    private void deleteCopiedObjectIfUnreferenced(Long assetId, String s3Key) {
+        try {
+            if (!directwerkConfig.isStorageEnabled()) {
+                return;
+            }
+            // Fresh transaction + row lock: serialize with any concurrent copy/metadata transition
+            // so a just-committed row still pointing at s3Key is never left dangling.
+            TransactionTemplate cleanupTransaction = new TransactionTemplate(transactionManager);
+            cleanupTransaction.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+            cleanupTransaction.executeWithoutResult(status -> {
+                MediaAsset current = mediaAssetRepository.findByIdForUpdate(assetId).orElse(null);
+                if (current != null && s3Key.equals(current.getS3Key())) {
+                    return;
+                }
+                deleteCopiedObject(s3Key);
+            });
+        } catch (Exception cleanupEx) {
+            // Never mask the original failure.
+        }
+    }
+
+    private void deleteCopiedObject(String s3Key) {
+        try {
+            if (!directwerkConfig.isStorageEnabled()) {
+                return;
+            }
+            S3Client s3Client = s3ClientProvider.getIfAvailable();
+            if (s3Client == null) {
+                return;
+            }
+            DirectwerkProperties.Storage storage = StorageConfigs.requireEnabled(directwerkConfig);
+            s3Client.deleteObject(DeleteObjectRequest.builder()
+                    .bucket(storage.bucket())
+                    .key(s3Key)
+                    .build());
+        } catch (Exception cleanupEx) {
+            // Never mask the original failure.
+        }
     }
 
     private MediaAsset requireTenantAssetForUpdate(Long assetId) {
