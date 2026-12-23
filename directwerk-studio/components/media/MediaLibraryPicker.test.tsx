@@ -140,6 +140,31 @@ describe('media library picker load failure (#1583)', () => {
         expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
         expect(screen.queryByText('Für diesen Filter gibt es keine Treffer.')).not.toBeInTheDocument()
     })
+
+    it('restores focus to the trigger when a failed load closes the panel after retry', async () => {
+        listAllMediaMock.mockRejectedValue(new Error('Serverfehler'))
+        listMediaFoldersMock.mockResolvedValue([])
+
+        renderWithLocale(
+            <MediaLibraryPicker
+                assetType="IMAGE"
+                label="Titelbild aus Mediathek"
+                onAuthRequired={() => {}}
+                onSelect={() => {}}
+                requirePublic
+                selectedId={null}
+            />,
+        )
+
+        const trigger = await screen.findByRole('button', {name: 'Titelbild aus Mediathek'})
+        await userEvent.click(trigger)
+        expect(await screen.findByRole('alert')).toHaveTextContent('Serverfehler')
+
+        await userEvent.click(screen.getByRole('button', {name: 'Erneut versuchen'}))
+        expect(await screen.findByRole('alert')).toHaveTextContent('Serverfehler')
+
+        expect(trigger).toHaveFocus()
+    })
 })
 
 describe('media library picker open-gated load (#889)', () => {

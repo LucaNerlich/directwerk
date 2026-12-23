@@ -162,6 +162,7 @@ export default function MediaLibraryPicker({
                         : dict.media.mediathekKonnteGeladen,
                 )
                 setOpen(false)
+                triggerRef.current?.focus()
             } finally {
                 if (active) {
                     setIsLoading(false)
