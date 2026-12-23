@@ -437,17 +437,17 @@ public class GlobalExceptionHandler {
                 .body(Response.error(403, "ACCESS_DENIED", "Forbidden"));
     }
 
+    @ExceptionHandler(PasswordPolicyException.class)
+    ResponseEntity<Response<Void>> handlePasswordPolicy(PasswordPolicyException ex) {
+        return badRequest("VALIDATION_ERROR", PasswordPolicyException.MESSAGE);
+    }
+
     /**
      * Unexpected {@link IllegalArgumentException}s are not necessarily client validation errors —
      * their message may embed internal identifiers. The detail is logged server-side and only a
      * static message is returned; bean-validation failures carry their own structured errors in
      * {@link #handleValidation(MethodArgumentNotValidException)}.
      */
-    @ExceptionHandler(PasswordPolicyException.class)
-    ResponseEntity<Response<Void>> handlePasswordPolicy(PasswordPolicyException ex) {
-        return badRequest("VALIDATION_ERROR", PasswordPolicyException.MESSAGE);
-    }
-
     @ExceptionHandler(IllegalArgumentException.class)
     ResponseEntity<Response<Void>> handleIllegalArgument(IllegalArgumentException ex) {
         log.warn("Illegal argument rejected", ex);
