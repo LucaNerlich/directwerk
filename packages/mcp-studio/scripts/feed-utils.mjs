@@ -6,7 +6,7 @@ import {lookup} from 'node:dns/promises'
 import {isIP} from 'node:net'
 
 function isBlockedHost(hostname) {
-    const host = hostname.toLowerCase().replace(/^\[|\]$/g, '')
+    const host = hostname.toLowerCase().replace(/^\[|\]$/g, '').replace(/\.+$/, '')
     if (host === 'localhost' || host === 'metadata.google.internal'
         || host.endsWith('.localhost') || host.endsWith('.local')
         || host.endsWith('.internal') || host.endsWith('.intranet')) {
@@ -22,7 +22,8 @@ function isBlockedHost(hostname) {
             || (a === 198 && (b === 18 || b === 19))
     }
     if (isIP(host) === 6) {
-        return host === '::' || host === '::1' || host.startsWith('fe80:')
+        // fe[89a-f]: fe80::/10 link-local plus fec0::/10 deprecated site-local.
+        return host === '::' || host === '::1' || /^fe[89a-f]/.test(host)
             || host.startsWith('fc') || host.startsWith('fd') || host.startsWith('ff')
             || host.startsWith('::ffff:')
     }

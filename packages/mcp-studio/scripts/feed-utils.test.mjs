@@ -27,6 +27,15 @@ test('media URLs are normalized before curl sees them', () => {
         ['--', 'http://evil.invalid/@127.0.0.1:1/x'])
 })
 
+test('blocked hosts include trailing-dot FQDNs and the full IPv6 link-local range', () => {
+    assert.throws(() => requirePublicHttpUrl('http://localhost./x'), /host/)
+    assert.throws(() => requirePublicHttpUrl('http://metadata.google.internal./x'), /host/)
+    assert.throws(() => requirePublicHttpUrl('http://foo.local./x'), /host/)
+    assert.throws(() => requirePublicHttpUrl('http://[fe80::1]/x'), /host/)
+    assert.throws(() => requirePublicHttpUrl('http://[feb0::1]/x'), /host/)
+    assert.throws(() => requirePublicHttpUrl('http://[fec0::1]/x'), /host/)
+})
+
 test('resolved media hosts must not point at private addresses', async () => {
     const publicDns = async () => [{address: '93.184.216.34', family: 4}]
     assert.equal(await requireResolvedPublicHttpUrl('https://cdn.example/ep.mp3', {lookupImpl: publicDns}),
