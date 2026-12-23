@@ -4,16 +4,22 @@ import {afterEach, describe, expect, it, vi} from 'vitest'
 
 import TenantSessionPanel from '@/components/TenantSessionPanel'
 import {tenantTokenStore} from '@/lib/auth/tenantTokenStore'
+import {refreshTenantAccessToken} from '@/lib/auth/tenantSession'
 
 const loginTenantSession = vi.fn()
 
-vi.mock('@/lib/auth/tenantSession', () => ({
-    loginTenantSession: (...args: unknown[]) => loginTenantSession(...args),
-}))
+vi.mock('@/lib/auth/tenantSession', async (importOriginal) => {
+    const actual = await importOriginal<typeof import('@/lib/auth/tenantSession')>()
+    return {
+        ...actual,
+        loginTenantSession: (...args: unknown[]) => loginTenantSession(...args),
+    }
+})
 
 afterEach(() => {
     cleanup()
     vi.clearAllMocks()
+    vi.restoreAllMocks()
     tenantTokenStore.clearTokens()
 })
 
@@ -79,5 +85,55 @@ describe('TenantSessionPanel', () => {
         await waitFor(() =>
             expect(screen.getByText('No tenant session.')).toBeInTheDocument()
         )
+    })
+
+    it('aborts an in-flight tenant refresh before clearing the session', async () => {
+        const user = userEvent.setup()
+        let resolveRefresh!: (response: Response) => void
+        const refreshGate = new Promise<Response>((resolve) => {
+            resolveRefresh = resolve
+        })
+        let resolveLogout!: (response: Response) => void
+        const logoutGate = new Promise<Response>((resolve) => {
+            resolveLogout = resolve
+        })
+        let refreshSignal: AbortSignal | undefined
+        let refreshAbortedAtLogout: boolean | undefined
+        vi.spyOn(globalThis, 'fetch').mockImplementation((input, init) => {
+            if (String(input).includes('tenant-refresh')) {
+                refreshSignal = init?.signal ?? undefined
+                return refreshGate
+            }
+            refreshAbortedAtLogout = refreshSignal?.aborted ?? false
+            return logoutGate
+        })
+        tenantTokenStore.setTokens(
+            {access_token: 'old-token', expires_in: 0},
+            'alpha-a.localhost'
+        )
+
+        render(<TenantSessionPanel />)
+        const pendingRefresh = refreshTenantAccessToken()
+        await user.click(screen.getByRole('button', {name: 'Clear session'}))
+
+        await waitFor(() => expect(refreshAbortedAtLogout).toBeDefined())
+        expect(refreshAbortedAtLogout).toBe(true)
+        expect(tenantTokenStore.getAccessToken()).toBe('old-token')
+
+        // A refresh response landing after the logout POST was sent must not restore tokens.
+        resolveRefresh(
+            new Response(JSON.stringify({access_token: 'stale-token', expires_in: 900}), {
+                status: 200,
+            })
+        )
+        await expect(pendingRefresh).rejects.toThrow()
+        expect(tenantTokenStore.getAccessToken()).toBe('old-token')
+
+        resolveLogout(new Response(null, {status: 204}))
+        await waitFor(() =>
+            expect(screen.getByText('Tenant session cleared.')).toBeInTheDocument()
+        )
+        expect(tenantTokenStore.getAccessToken()).toBeNull()
+        expect(tenantTokenStore.getTenantHost()).toBeNull()
     })
 })
