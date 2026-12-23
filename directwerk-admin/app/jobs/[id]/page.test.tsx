@@ -101,8 +101,7 @@ describe('JobPage manual actions', () => {
         expect(screen.queryByRole('button', {name: 'Mark complete'})).toBeNull()
     })
 
-    it('fails a processing job using the admin worker fallback when unlocked', async () => {
-        state.job = job({lockedBy: null, lockedUntil: null})
+    it('fails a locked processing job with its worker lease and updates the job state', async () => {
         postPlatformData.mockResolvedValueOnce(
             job({status: 'QUEUED', lockedBy: null, lockedUntil: null}),
         )
@@ -112,11 +111,13 @@ describe('JobPage manual actions', () => {
 
         await waitFor(() => {
             expect(postPlatformData).toHaveBeenCalledWith(`queue/jobs/${JOB_ID}/fail`, {
-                worker: 'platform-admin-ui',
+                worker: 'worker-1',
                 error: 'Manually failed from platform admin UI',
                 retryDelaySeconds: 0,
             })
         })
         expect(await screen.findByText('Job marked failed.')).toBeInTheDocument()
+        expect(screen.queryByRole('button', {name: 'Mark failed'})).toBeNull()
+        expect(screen.getAllByText('QUEUED').length).toBeGreaterThan(0)
     })
 })
