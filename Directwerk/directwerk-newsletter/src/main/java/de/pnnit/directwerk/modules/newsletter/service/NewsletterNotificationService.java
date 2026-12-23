@@ -97,6 +97,9 @@ public class NewsletterNotificationService implements NewsletterNotificationApi 
         List<Recipient> recipients = resolveRecipients(tenantId, event.contentId());
         if (recipients.isEmpty()) {
             log.debug("No newsletter recipients for tenant={} article={}", tenantId, event.contentId());
+            // The publish claim was stamped before enqueue; clear it so a later republish or a
+            // Studio retry can still notify once there is an audience (#1539).
+            articleRepository.clearEmailNotification(tenantId, event.contentId());
             return;
         }
         TenantContentBrandingResolver.BrandingContext branding = tenantContentBrandingResolver.resolve(tenantId);
