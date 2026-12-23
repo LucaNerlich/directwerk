@@ -82,6 +82,35 @@ class SubscriberFeedServiceConcurrencyIT {
         }
     }
 
+    @Test
+    void rotateDefaultFeedTokenOnFreshUserReturnsInitializedTenantAndFormats() {
+        Fixture fixture = insertFixture();
+        TenantContext.setTenantId(fixture.tenantId());
+        try {
+            SubscriberFeed result = subscriberFeedService.rotateDefaultFeedToken(fixture.tenantId(), fixture.userId());
+
+            assertThat(result.getTenant().getSlug()).isEqualTo(fixture.tenantSlug());
+            assertThat(result.getFormats()).isEmpty();
+        } finally {
+            TenantContext.clear();
+        }
+    }
+
+    @Test
+    void setDefaultFeedEnabledOnFreshUserReturnsInitializedTenantAndFormats() {
+        Fixture fixture = insertFixture();
+        TenantContext.setTenantId(fixture.tenantId());
+        try {
+            SubscriberFeed result = subscriberFeedService.setDefaultFeedEnabled(
+                    fixture.tenantId(), fixture.userId(), false);
+
+            assertThat(result.getTenant().getSlug()).isEqualTo(fixture.tenantSlug());
+            assertThat(result.getFormats()).isEmpty();
+        } finally {
+            TenantContext.clear();
+        }
+    }
+
     private SubscriberFeed ensureAfterStart(Fixture fixture, CountDownLatch start) throws Exception {
         assertThat(start.await(5, TimeUnit.SECONDS)).isTrue();
         TenantContext.setTenantId(fixture.tenantId());
@@ -94,10 +123,11 @@ class SubscriberFeedServiceConcurrencyIT {
 
     private Fixture insertFixture() {
         String suffix = UUID.randomUUID().toString().substring(0, 8);
+        String tenantSlug = "feed-race-" + suffix;
         long tenantId = jdbcTemplate.queryForObject(
                 "INSERT INTO tenants (slug, name, status) VALUES (?, ?, 'ACTIVE') RETURNING id",
                 Long.class,
-                "feed-race-" + suffix,
+                tenantSlug,
                 "Feed Race " + suffix);
         long userId = jdbcTemplate.queryForObject(
                 "INSERT INTO users (email, status) VALUES (?, 'ACTIVE') RETURNING id",
@@ -108,9 +138,9 @@ class SubscriberFeedServiceConcurrencyIT {
                         + "VALUES (?, ?, '[\"SUBSCRIBER\"]', 'ACTIVE')",
                 tenantId,
                 userId);
-        return new Fixture(tenantId, userId);
+        return new Fixture(tenantId, userId, tenantSlug);
     }
 
-    private record Fixture(Long tenantId, Long userId) {
+    private record Fixture(Long tenantId, Long userId, String tenantSlug) {
     }
 }
