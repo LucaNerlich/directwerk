@@ -15,6 +15,10 @@ write_export_metadata() {
   fi > "${ROOT}/docs/openapi/.export-meta.json"
 }
 
+if [[ "${1:-}" == "--" ]]; then
+  shift
+fi
+
 if [[ "${1:-}" == "--curl" ]]; then
   URL="${DIRECTWERK_API_URL:-http://localhost:8080}/v3/api-docs"
   mkdir -p "$(dirname "$OUT")"
