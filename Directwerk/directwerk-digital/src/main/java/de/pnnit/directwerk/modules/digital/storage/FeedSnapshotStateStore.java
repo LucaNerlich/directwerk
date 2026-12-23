@@ -153,12 +153,13 @@ public class FeedSnapshotStateStore {
         );
     }
 
+    /** All recorded subject ids for a kind, including stale rows so reconciliation can withdraw removed subjects. */
     public List<Long> writtenSubjectIds(Long tenantId, String kind) {
         requireTenantId(tenantId);
         return jdbcTemplate.query(
                 """
                 SELECT subject_id FROM rss_snapshot_presence
-                WHERE tenant_id = ? AND kind = ? AND stale = false
+                WHERE tenant_id = ? AND kind = ?
                 ORDER BY subject_id
                 """,
                 (rs, rowNum) -> rs.getLong("subject_id"),
