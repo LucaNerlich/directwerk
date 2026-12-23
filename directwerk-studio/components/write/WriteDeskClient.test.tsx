@@ -3,7 +3,7 @@ import {renderWithLocale} from '@/lib/i18n/testUtils'
 import {describe, expect, it, vi} from 'vitest'
 
 import WriteDeskClient from '@/components/write/WriteDeskClient'
-import type {Me} from '@directwerk/api/types'
+import type {ArticleDetail, Me} from '@directwerk/api/types'
 import {listCategories} from '@/lib/api/catalogApi'
 import {listArticles} from '@/lib/api/writeApi'
 import {MeProvider} from '@/lib/auth/MeProvider'
@@ -75,16 +75,27 @@ describe('WriteDeskClient', () => {
 
     it('links to all articles when more than five drafts exist', async () => {
         vi.mocked(listCategories).mockResolvedValueOnce([])
-        vi.mocked(listArticles).mockResolvedValueOnce(
-            Array.from({length: 6}, (_, index) => ({
-                id: index + 1,
-                slug: `article-${index + 1}`,
-                title: `Article ${index + 1}`,
-                status: 'DRAFT' as const,
-                accessPolicy: 'FREE' as const,
-                publishedAt: null,
-            })),
-        )
+        const drafts: ArticleDetail[] = Array.from({length: 6}, (_, index) => ({
+            id: index + 1,
+            slug: `article-${index + 1}`,
+            title: `Article ${index + 1}`,
+            status: 'DRAFT',
+            accessPolicy: 'FREE',
+            publishedAt: null,
+            body: null,
+            excerpt: null,
+            seoDescription: null,
+            heroAssetId: null,
+            heroImageUrl: null,
+            requiredLevelSortOrder: null,
+            scheduledAt: null,
+            emailNotifiedAt: null,
+            createdBy: null,
+            categories: [],
+            newsletterLists: [],
+            availableActions: [],
+        }))
+        vi.mocked(listArticles).mockResolvedValueOnce(drafts)
 
         renderWithLocale(<WriteDeskClient />)
         await waitFor(() =>

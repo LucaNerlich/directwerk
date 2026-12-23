@@ -5,7 +5,7 @@ import PodcastDeskClient from '@/components/podcast/PodcastDeskClient'
 import {renderWithLocale} from '@/lib/i18n/testUtils'
 import {listEpisodes, listSeries} from '@/lib/api/podcastApi'
 import {listFormats} from '@/lib/api/catalogApi'
-import type {Me} from '@directwerk/api/types'
+import type {EpisodeDetail, Me} from '@directwerk/api/types'
 import {MeProvider} from '@/lib/auth/MeProvider'
 
 vi.mock('next/link', () => ({
@@ -63,16 +63,30 @@ describe('PodcastDeskClient', () => {
             },
         ])
         vi.mocked(listFormats).mockResolvedValueOnce([])
-        vi.mocked(listEpisodes).mockResolvedValueOnce(
-            Array.from({length: 6}, (_, index) => ({
-                id: index + 1,
-                slug: `episode-${index + 1}`,
-                title: `Episode ${index + 1}`,
-                status: 'DRAFT' as const,
-                accessPolicy: 'FREE' as const,
-                publishedAt: null,
-            })),
-        )
+        const drafts: EpisodeDetail[] = Array.from({length: 6}, (_, index) => ({
+            id: index + 1,
+            slug: `episode-${index + 1}`,
+            title: `Episode ${index + 1}`,
+            status: 'DRAFT',
+            accessPolicy: 'FREE',
+            publishedAt: null,
+            seriesId: 1,
+            seriesSlug: 'show',
+            description: null,
+            episodeNumber: index + 1,
+            audioAssetId: null,
+            coverAssetId: null,
+            coverImageUrl: null,
+            enclosureEnabled: true,
+            requiredLevelSortOrder: null,
+            scheduledAt: null,
+            emailNotifiedAt: null,
+            createdBy: null,
+            formats: [],
+            categories: [],
+            availableActions: [],
+        }))
+        vi.mocked(listEpisodes).mockResolvedValueOnce(drafts)
 
         renderWithLocale(<PodcastDeskClient />)
         await waitFor(() =>
