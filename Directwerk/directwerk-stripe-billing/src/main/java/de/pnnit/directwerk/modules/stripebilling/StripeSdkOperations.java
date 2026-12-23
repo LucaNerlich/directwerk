@@ -131,9 +131,10 @@ public class StripeSdkOperations implements StripeOperations {
                 if (description != null && !description.isBlank()) {
                     productBuilder.setDescription(description);
                 }
-                productId = Product.create(
-                        productBuilder.build(),
-                        connectedOptions(accountId, idempotencyKey == null ? null : idempotencyKey + "-product")
+                productId = createWithIdempotencyRetry(
+                        accountId,
+                        idempotencyKey == null ? null : idempotencyKey + "-product",
+                        options -> Product.create(productBuilder.build(), options)
                 ).getId();
             } else {
                 ProductUpdateParams.Builder update = ProductUpdateParams.builder()
@@ -166,9 +167,10 @@ public class StripeSdkOperations implements StripeOperations {
                         .setInterval(PriceCreateParams.Recurring.Interval.YEAR)
                         .build());
             }
-            String priceId = Price.create(
-                    priceBuilder.build(),
-                    connectedOptions(accountId, idempotencyKey == null ? null : idempotencyKey + "-price")
+            String priceId = createWithIdempotencyRetry(
+                    accountId,
+                    idempotencyKey == null ? null : idempotencyKey + "-price",
+                    options -> Price.create(priceBuilder.build(), options)
             ).getId();
             return new CatalogIds(productId, priceId);
         } catch (StripeException ex) {
@@ -247,8 +249,11 @@ public class StripeSdkOperations implements StripeOperations {
                 command.metadata().forEach(subscriptionData::putMetadata);
                 builder.setSubscriptionData(subscriptionData.build());
             }
-            Session session = createSessionWithIdempotencyRetry(
-                    builder.build(), command.accountId(), command.idempotencyKey());
+            Session session = createWithIdempotencyRetry(
+                    command.accountId(),
+                    command.idempotencyKey(),
+                    options -> Session.create(builder.build(), options)
+            );
             return new CheckoutSessionResult(session.getId(), session.getUrl());
         } catch (StripeException ex) {
             throw wrap(ex);
@@ -258,29 +263,34 @@ public class StripeSdkOperations implements StripeOperations {
     /**
      * A concurrent request with the same idempotency key can win while this one gets
      * `idempotency_key_in_use`. Retry once with the same key: Stripe then returns the stored
-     * session instead of a second payable one (#1397 review).
+     * object instead of creating a duplicate (#1397 review).
      */
-    private Session createSessionWithIdempotencyRetry(
-            SessionCreateParams params,
+    private <T> T createWithIdempotencyRetry(
             String accountId,
-            String idempotencyKey
+            String idempotencyKey,
+            StripeCreate<T> call
     ) throws StripeException {
         try {
-            return Session.create(params, connectedOptions(accountId, idempotencyKey));
+            return call.create(connectedOptions(accountId, idempotencyKey));
         } catch (StripeException ex) {
             if (!"idempotency_key_in_use".equals(ex.getCode())) {
                 throw ex;
             }
             // The first request is still executing when Stripe returns this code; retry after a
-            // short backoff so it can finish and return the stored session (#1397 review).
+            // short backoff so it can finish and return the stored object (#1397 review).
             try {
                 Thread.sleep(250);
             } catch (InterruptedException interrupted) {
                 Thread.currentThread().interrupt();
                 throw ex;
             }
-            return Session.create(params, connectedOptions(accountId, idempotencyKey));
+            return call.create(connectedOptions(accountId, idempotencyKey));
         }
+    }
+
+    @FunctionalInterface
+    private interface StripeCreate<T> {
+        T create(RequestOptions options) throws StripeException;
     }
 
     @Override
