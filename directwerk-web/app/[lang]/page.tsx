@@ -1,4 +1,4 @@
-import type {Metadata} from 'next'
+import type {Metadata, ResolvingMetadata} from 'next'
 import {connection} from 'next/server'
 
 import {
@@ -7,17 +7,18 @@ import {
     fetchPublicProductsServer,
 } from '@/lib/site/fetchPublicContentServer'
 import {getTenantHost} from '@/lib/site/getTenantHost'
+import {resolvePageAlternates} from '@/lib/site/pageAlternates'
 
 import HomeClient, {type HomeInitialData} from './home-client'
 
 /** The home page is the only page whose locale alternates are the bare `/de` and `/en`. */
-export async function generateMetadata({params}: {params: Promise<{lang: string}>}): Promise<Metadata> {
+export async function generateMetadata(
+    {params}: {params: Promise<{lang: string}>},
+    parent: ResolvingMetadata,
+): Promise<Metadata> {
     const {lang} = await params
     return {
-        alternates: {
-            canonical: `/${lang}`,
-            languages: {de: '/de', en: '/en'},
-        },
+        alternates: await resolvePageAlternates(parent, `/${lang}`, {de: '/de', en: '/en'}),
     }
 }
 

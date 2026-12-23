@@ -1,4 +1,4 @@
-import type {Metadata} from 'next'
+import type {Metadata, ResolvingMetadata} from 'next'
 import {notFound} from 'next/navigation'
 
 import {isLocale} from '@/lib/i18n/config'
@@ -6,6 +6,7 @@ import {localizedPath} from '@/lib/i18n/paths'
 import {buildArticleJsonLd, serializeJsonLd} from '@/lib/site/jsonLd'
 import {fetchPublicArticleServer} from '@/lib/site/fetchPublicContentServer'
 import {getTenantHost} from '@/lib/site/getTenantHost'
+import {resolvePageAlternates} from '@/lib/site/pageAlternates'
 import {resolveTenantOrigin} from '@/lib/site/siteOrigin'
 
 import ArticleDetailClient from './article-detail-client'
@@ -18,9 +19,10 @@ function resolveSlug(params: Promise<{slug: string}>): Promise<string> {
     return params.then(({slug}) => (typeof slug === 'string' ? slug : ''))
 }
 
-export async function generateMetadata({
-    params,
-}: ArticlePageProps): Promise<Metadata> {
+export async function generateMetadata(
+    {params}: ArticlePageProps,
+    parent: ResolvingMetadata,
+): Promise<Metadata> {
     const {lang} = await params
     const slug = await resolveSlug(params)
     if (slug.length === 0 || !isLocale(lang)) {
@@ -42,13 +44,14 @@ export async function generateMetadata({
         return {
             title: article.title,
             description,
-            alternates: {
-                canonical: localizedPath(lang, `/articles/${slug}`),
-                languages: {
+            alternates: await resolvePageAlternates(
+                parent,
+                localizedPath(lang, `/articles/${slug}`),
+                {
                     de: localizedPath('de', `/articles/${slug}`),
                     en: localizedPath('en', `/articles/${slug}`),
                 },
-            },
+            ),
             openGraph: {
                 title: article.title,
                 description,

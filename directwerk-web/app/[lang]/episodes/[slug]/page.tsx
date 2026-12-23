@@ -1,4 +1,4 @@
-import type {Metadata} from 'next'
+import type {Metadata, ResolvingMetadata} from 'next'
 import {notFound} from 'next/navigation'
 
 import {isLocale} from '@/lib/i18n/config'
@@ -6,6 +6,7 @@ import {localizedPath} from '@/lib/i18n/paths'
 import {buildPodcastEpisodeJsonLd, serializeJsonLd} from '@/lib/site/jsonLd'
 import {fetchPublicEpisodeServer} from '@/lib/site/fetchPublicContentServer'
 import {getTenantHost} from '@/lib/site/getTenantHost'
+import {resolvePageAlternates} from '@/lib/site/pageAlternates'
 import {resolveTenantOrigin} from '@/lib/site/siteOrigin'
 
 import EpisodeDetailClient from './episode-detail-client'
@@ -18,9 +19,10 @@ function resolveSlug(params: Promise<{slug: string}>): Promise<string> {
     return params.then(({slug}) => (typeof slug === 'string' ? slug : ''))
 }
 
-export async function generateMetadata({
-    params,
-}: EpisodePageProps): Promise<Metadata> {
+export async function generateMetadata(
+    {params}: EpisodePageProps,
+    parent: ResolvingMetadata,
+): Promise<Metadata> {
     const {lang} = await params
     const slug = await resolveSlug(params)
     if (slug.length === 0 || !isLocale(lang)) {
@@ -44,13 +46,14 @@ export async function generateMetadata({
         return {
             title: episode.title,
             description,
-            alternates: {
-                canonical: localizedPath(lang, `/episodes/${slug}`),
-                languages: {
+            alternates: await resolvePageAlternates(
+                parent,
+                localizedPath(lang, `/episodes/${slug}`),
+                {
                     de: localizedPath('de', `/episodes/${slug}`),
                     en: localizedPath('en', `/episodes/${slug}`),
                 },
-            },
+            ),
             openGraph: {
                 title: episode.title,
                 description,
