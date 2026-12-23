@@ -149,7 +149,6 @@ export default function TeamClient(): React.JSX.Element {
     useEffect(() => {
         let active = true
 
-        setIsLoading(true)
         setLoadError(null)
         reloadDirectory()
             .then(() => {
@@ -311,7 +310,10 @@ export default function TeamClient(): React.JSX.Element {
                     <AlertDescription>{loadError}</AlertDescription>
                     <Button
                         className="mt-3"
-                        onClick={() => setReloadToken((value) => value + 1)}
+                        onClick={() => {
+                            setIsLoading(true)
+                            setReloadToken((value) => value + 1)
+                        }}
                         type="button"
                         variant="outline"
                     >

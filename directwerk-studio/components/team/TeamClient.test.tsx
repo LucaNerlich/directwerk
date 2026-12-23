@@ -1,4 +1,4 @@
-import {fireEvent, screen, waitFor, within} from '@testing-library/react'
+import {act, fireEvent, screen, waitFor, within} from '@testing-library/react'
 import {renderWithLocale} from '@/lib/i18n/testUtils'
 import {afterEach, describe, expect, it, vi} from 'vitest'
 
@@ -162,6 +162,44 @@ describe('TeamClient RBAC', () => {
         expect(listAllTenantEditorsMock).toHaveBeenCalledTimes(1)
         // A search keystroke must not remount the editor and drop the unsaved right (#1064).
         expect(vi.mocked(listUserRestrictions).mock.calls.length).toBe(restrictionCalls)
+        expect(screen.getByLabelText('Beiträge: Veröffentlichen')).toHaveValue('OWN_ONLY')
+    })
+
+    it('keeps the editor and search focus while a search reload is pending', async () => {
+        vi.mocked(listTenantUsers).mockResolvedValue(pageOf(admin, editor))
+        listAllTenantEditorsMock.mockResolvedValue([editor])
+        vi.mocked(listUserRestrictions).mockResolvedValue([
+            {entityType: 'ARTICLE', operation: 'PUBLISH', scope: 'DENY'},
+        ])
+        renderTeam()
+
+        const publishRight = await screen.findByLabelText('Beiträge: Veröffentlichen')
+        fireEvent.change(publishRight, {target: {value: 'OWN_ONLY'}})
+
+        let resolveSearch!: (value: ReturnType<typeof pageOf>) => void
+        vi.mocked(listTenantUsers).mockReturnValue(
+            new Promise((resolve) => {
+                resolveSearch = resolve
+            }),
+        )
+        const search = screen.getByLabelText('Suchen')
+        search.focus()
+        fireEvent.change(search, {target: {value: 'editor'}})
+
+        await waitFor(() =>
+            expect(listTenantUsers).toHaveBeenCalledWith(
+                expect.objectContaining({page: 0, size: 50, q: 'editor'}),
+            ),
+        )
+        await act(async () => {})
+        expect(screen.queryByText('Wird geladen…')).not.toBeInTheDocument()
+        expect(search).toHaveFocus()
+        expect(screen.getByLabelText('Beiträge: Veröffentlichen')).toHaveValue('OWN_ONLY')
+
+        resolveSearch(pageOf(admin))
+        await waitFor(() =>
+            expect(screen.queryByRole('button', {name: 'Deaktivieren'})).not.toBeInTheDocument(),
+        )
         expect(screen.getByLabelText('Beiträge: Veröffentlichen')).toHaveValue('OWN_ONLY')
     })
 })

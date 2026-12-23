@@ -88,7 +88,6 @@ export default function SubscribersClient(): React.JSX.Element {
 
     useEffect(() => {
         let active = true
-        setIsLoading(true)
         setLoadError(null)
         reload()
             .then(() => {
@@ -292,7 +291,10 @@ export default function SubscribersClient(): React.JSX.Element {
                     <AlertDescription>
                         {errorMessage}{' '}
                         <Button
-                            onClick={() => setReloadToken((value) => value + 1)}
+                            onClick={() => {
+                                setIsLoading(true)
+                                setReloadToken((value) => value + 1)
+                            }}
                             size="sm"
                             type="button"
                             variant="outline"
