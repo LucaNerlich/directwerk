@@ -3,7 +3,7 @@
 import {HTML_SLUG_PATTERN} from '@directwerk/api/constants'
 import {Input} from '@directwerk/ui/components/input'
 
-import {useEffect, useId, useState} from 'react'
+import {useId} from 'react'
 
 interface SlugFieldProps {
     value: string
@@ -18,21 +18,11 @@ export default function SlugField({
     disabled = false,
     checkTaken,
 }: SlugFieldProps): React.JSX.Element {
-    const [debouncedSlug, setDebouncedSlug] = useState(value)
     const inputId = useId()
     const hintId = useId()
     const statusId = useId()
 
-    useEffect(() => {
-        const timer = window.setTimeout(() => {
-            setDebouncedSlug(value)
-        }, 400)
-        return () => {
-            window.clearTimeout(timer)
-        }
-    }, [value])
-
-    const trimmed = debouncedSlug.trim()
+    const trimmed = value.trim()
     const isWellFormed = new RegExp(HTML_SLUG_PATTERN).test(trimmed)
     const isTaken = isWellFormed && checkTaken(trimmed)
 
