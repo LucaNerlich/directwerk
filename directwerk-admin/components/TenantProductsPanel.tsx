@@ -18,10 +18,14 @@ import {
     deleteTenantData,
     getTenantData,
     getTenantEnvelope,
+    getTenantPage,
     postTenantData,
     putTenantData,
 } from '@/lib/api/tenantClient'
-import {parseProductListEnvelope} from '@directwerk/api/validation/catalog'
+import {
+    parseProductListEnvelope,
+    parseSubscriptionGrantPage,
+} from '@directwerk/api/validation/catalog'
 import {AUTH_REQUIRED, CONFLICT, REQUEST_FAILED} from '@directwerk/api/constants'
 import type {
     OfferingType,
@@ -205,6 +209,24 @@ export default function TenantProductsPanel({
                     return
                 }
                 setIsLoading(false)
+            })
+
+        getTenantPage(
+            'tenant/subscriptions',
+            parseSubscriptionGrantPage,
+            'Could not load grants.',
+        )
+            .then((loadedGrants) => {
+                if (latestRequestId.current !== requestId) {
+                    return
+                }
+                setGrants(loadedGrants)
+            })
+            .catch(() => {
+                if (latestRequestId.current !== requestId) {
+                    return
+                }
+                setError('Could not load grants.')
             })
     }, [sessionKey])
 

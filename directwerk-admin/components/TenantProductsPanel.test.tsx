@@ -11,6 +11,7 @@ import type {
 } from '@directwerk/api/types'
 
 const listTenantProducts = vi.fn()
+const listTenantGrants = vi.fn()
 const getTenantData = vi.fn()
 const postTenantData = vi.fn()
 const putTenantData = vi.fn()
@@ -18,6 +19,7 @@ const deleteTenantData = vi.fn()
 
 vi.mock('@/lib/api/tenantClient', () => ({
     getTenantEnvelope: (...args: unknown[]) => listTenantProducts(...args),
+    getTenantPage: (...args: unknown[]) => listTenantGrants(...args),
     getTenantData: (...args: unknown[]) => getTenantData(...args),
     postTenantData: (...args: unknown[]) => postTenantData(...args),
     putTenantData: (...args: unknown[]) => putTenantData(...args),
@@ -63,6 +65,7 @@ beforeEach(() => {
         'alpha-a.localhost'
     )
     listTenantProducts.mockResolvedValue([packageProduct()])
+    listTenantGrants.mockResolvedValue([])
     getTenantData.mockResolvedValue([])
     putTenantData.mockImplementation(async (_path: unknown, body: unknown) => {
         const payload = body as {rules: unknown[]}
@@ -156,17 +159,48 @@ describe('TenantProductsPanel', () => {
         )
     })
 
+    it('renders pre-existing manual grants on load', async () => {
+        listTenantGrants.mockResolvedValue([
+            {
+                id: 12,
+                userId: 5,
+                email: 'existing@example.com',
+                productId: 1,
+                productSlug: 'pro',
+                productTitle: 'Pro',
+                status: 'ACTIVE',
+                source: 'MANUAL',
+                externalSubscriptionId: null,
+            },
+        ])
+        render(<TenantProductsPanel sessionKey={0} tenant={viewedTenant()} />)
+
+        expect(
+            await screen.findByRole('region', {
+                name: 'Manual subscription grants',
+            })
+        ).toBeInTheDocument()
+        expect(screen.getByText('existing@example.com')).toBeInTheDocument()
+        expect(screen.getByRole('button', {name: 'Revoke'})).toBeInTheDocument()
+    })
+
     it('preserves grants when products are refreshed after creation', async () => {
         const user = userEvent.setup()
+        const grant = {
+            id: 9,
+            userId: 5,
+            email: 'reader@example.com',
+            productId: 1,
+            productSlug: 'pro',
+            productTitle: 'Pro',
+            status: 'ACTIVE',
+            source: 'MANUAL',
+            externalSubscriptionId: null,
+        }
+        listTenantGrants.mockResolvedValueOnce([]).mockResolvedValue([grant])
         postTenantData.mockImplementation(async (path: string) => {
             if (path === 'tenant/subscriptions') {
-                return {
-                    id: 9,
-                    email: 'reader@example.com',
-                    productId: 1,
-                    productTitle: 'Pro',
-                    status: 'ACTIVE',
-                }
+                return grant
             }
             return packageProduct({id: 2, slug: 'plus', title: 'Plus'})
         })
