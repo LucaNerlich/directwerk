@@ -76,7 +76,8 @@ class PlatformTenantUserControllerTest extends PlatformAdminApiTestSupport {
                         .content("{\"email\":\"new-user@example.com\",\"name\":\"" + "a".repeat(256)
                                 + "\",\"role\":\"EDITOR\"}"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.errors[0].code").value("VALIDATION_ERROR"));
+                .andExpect(jsonPath("$.errors[0].code").value("VALIDATION_ERROR"))
+                .andExpect(jsonPath("$.errors[0].field").value("name"));
     }
 
     @Test

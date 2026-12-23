@@ -145,7 +145,8 @@ class PlatformAdminControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"new-admin@example.com\",\"name\":\"" + "a".repeat(256) + "\"}"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.errors[0].code").value("VALIDATION_ERROR"));
+                .andExpect(jsonPath("$.errors[0].code").value("VALIDATION_ERROR"))
+                .andExpect(jsonPath("$.errors[0].field").value("name"));
     }
 
     @Test
