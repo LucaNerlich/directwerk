@@ -75,17 +75,20 @@ public class StripeCatalogSyncService {
             String currency,
             BillingInterval interval
     ) {
-        String desired = String.join("|",
-                String.valueOf(tenantId),
-                String.valueOf(productId),
-                String.valueOf(existingProductId),
-                String.valueOf(existingPriceId),
-                String.valueOf(title),
-                String.valueOf(description),
-                String.valueOf(priceCents),
-                String.valueOf(currency),
-                String.valueOf(interval));
-        String hash = DigestUtils.md5DigestAsHex(desired.getBytes(StandardCharsets.UTF_8));
+        Object[] fields = {
+                tenantId, productId, existingProductId, existingPriceId,
+                title, description, priceCents, currency, interval
+        };
+        StringBuilder desired = new StringBuilder();
+        for (Object field : fields) {
+            if (field == null) {
+                desired.append("-1:");
+            } else {
+                String value = String.valueOf(field);
+                desired.append(value.length()).append(':').append(value);
+            }
+        }
+        String hash = DigestUtils.md5DigestAsHex(desired.toString().getBytes(StandardCharsets.UTF_8));
         return "catalog-" + tenantId + "-" + productId + "-" + hash;
     }
 }

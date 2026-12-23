@@ -139,6 +139,21 @@ class StripeCatalogSyncServiceTest {
         assertThat(keys.get(0)).startsWith("catalog-10-20-");
     }
 
+    @Test
+    void catalogIdempotencyKeyEncodesFieldBoundariesAndNulls() {
+        String piped = StripeCatalogSyncService.catalogIdempotencyKey(
+                TENANT_ID, PRODUCT_ID, null, null, "A|B", "C", 500L, "EUR", BillingInterval.MONTH);
+        String split = StripeCatalogSyncService.catalogIdempotencyKey(
+                TENANT_ID, PRODUCT_ID, null, null, "A", "B|C", 500L, "EUR", BillingInterval.MONTH);
+        assertThat(piped).isNotEqualTo(split);
+
+        String nullDescription = StripeCatalogSyncService.catalogIdempotencyKey(
+                TENANT_ID, PRODUCT_ID, null, null, "Premium", null, 500L, "EUR", BillingInterval.MONTH);
+        String literalNull = StripeCatalogSyncService.catalogIdempotencyKey(
+                TENANT_ID, PRODUCT_ID, null, null, "Premium", "null", 500L, "EUR", BillingInterval.MONTH);
+        assertThat(nullDescription).isNotEqualTo(literalNull);
+    }
+
     private static SubscriptionProduct product() {
         Tenant tenant = new Tenant();
         tenant.setId(TENANT_ID);
