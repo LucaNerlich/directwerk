@@ -17,6 +17,7 @@ import de.pnnit.directwerk.modules.core.service.ModuleNotEnabledException;
 import de.pnnit.directwerk.modules.core.service.PlatformAdminNotFoundException;
 import de.pnnit.directwerk.modules.core.service.TenantApiKeyNotFoundException;
 import de.pnnit.directwerk.modules.core.service.TenantMembershipNotFoundException;
+import de.pnnit.directwerk.modules.core.util.PasswordPolicyException;
 import de.pnnit.directwerk.modules.digital.exception.AssetAccessDeniedException;
 import de.pnnit.directwerk.modules.digital.exception.EntitlementDeniedException;
 import de.pnnit.directwerk.modules.digital.exception.MediaAssetNotFoundException;
@@ -442,6 +443,11 @@ public class GlobalExceptionHandler {
      * static message is returned; bean-validation failures carry their own structured errors in
      * {@link #handleValidation(MethodArgumentNotValidException)}.
      */
+    @ExceptionHandler(PasswordPolicyException.class)
+    ResponseEntity<Response<Void>> handlePasswordPolicy(PasswordPolicyException ex) {
+        return badRequest("VALIDATION_ERROR", PasswordPolicyException.MESSAGE);
+    }
+
     @ExceptionHandler(IllegalArgumentException.class)
     ResponseEntity<Response<Void>> handleIllegalArgument(IllegalArgumentException ex) {
         log.warn("Illegal argument rejected", ex);
