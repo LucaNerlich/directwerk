@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import {EventEmitter} from 'node:events'
 import {test} from 'node:test'
 
-import {allocateSlug, audioVisibility, curlDownloadArgs, day, downloadToFile, draftTitlesOf, fetchFeed, mediaFile, parseFeedDate, publishThenVerify, publicAudioEpisodes, requirePublicHttpUrl, requireResolvedPublicHttpUrl, storedDay, urlExtension} from './feed-utils.mjs'
+import {allocateSlug, audioVisibility, curlDownloadArgs, day, downloadToFile, draftTitlesOf, fetchFeed, MAX_TITLE_LENGTH, mediaFile, parseFeedDate, publishThenVerify, publicAudioEpisodes, requirePublicHttpUrl, requireResolvedPublicHttpUrl, storedDay, storedTitle, titleKey, urlExtension} from './feed-utils.mjs'
 
 test('media URLs allow only public http(s) and curl gets protocol guards and --', () => {
     const url = 'https://cdn.example/ep.mp3'
@@ -170,6 +170,17 @@ test('publicAudioEpisodes ignores episodes whose asset is not in the audio folde
         [{id: 20, accessPolicy: 'PAID', audioAssetId: 9}], new Map(), 'PRIVATE')
 
     assert.deepEqual(found, [])
+})
+
+test('long feed titles truncate consistently for the create body and dedupe keys', () => {
+    const long = `  ${'Episode '.repeat(40)}end  `
+    const stored = storedTitle(long)
+
+    assert.equal(stored.length, MAX_TITLE_LENGTH)
+    assert.equal(stored, 'Episode '.repeat(31) + 'Episode')
+    assert.equal(titleKey(long), titleKey(stored))
+    assert.ok(draftTitlesOf([{status: 'DRAFT', title: stored}]).has(titleKey(long)))
+    assert.equal(storedTitle('  Short   Title '), 'Short Title')
 })
 
 test('draftTitlesOf normalizes the titles of draft episodes only', () => {
