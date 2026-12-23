@@ -2,6 +2,150 @@
  * Pure helpers for the hosted-archive feed sync, kept in their own module so
  * the CLI can be tested without its environment and network dependencies.
  */
+import {spawn} from 'node:child_process'
+import {lookup} from 'node:dns/promises'
+import {isIP} from 'node:net'
+
+function isBlockedHost(hostname) {
+    const host = hostname.toLowerCase().replace(/^\[|\]$/g, '').replace(/\.+$/, '')
+    if (host === 'localhost' || host === 'metadata.google.internal'
+        || host.endsWith('.localhost') || host.endsWith('.local')
+        || host.endsWith('.internal') || host.endsWith('.intranet')) {
+        return true
+    }
+    if (isIP(host) === 4) {
+        const [a, b] = host.split('.').map(Number)
+        return a === 0 || a === 10 || a === 127 || a >= 224
+            || (a === 169 && b === 254)
+            || (a === 172 && b >= 16 && b <= 31)
+            || (a === 192 && b === 168)
+            || (a === 100 && b >= 64 && b <= 127)
+            || (a === 198 && (b === 18 || b === 19))
+    }
+    if (isIP(host) === 6) {
+        // fe[89a-f]: fe80::/10 link-local plus fec0::/10 deprecated site-local.
+        return host === '::' || host === '::1' || /^fe[89a-f]/.test(host)
+            || host.startsWith('fc') || host.startsWith('fd') || host.startsWith('ff')
+            || host.startsWith('::ffff:')
+    }
+    return false
+}
+
+/**
+ * Validates an untrusted feed media URL before curl sees it. Feeds can point at
+ * file://, option-looking strings, or internal/link-local hosts.
+ */
+export function requirePublicHttpUrl(url) {
+    const raw = String(url ?? '')
+    let parsed
+    try {
+        parsed = new URL(raw)
+    } catch {
+        throw new Error(`refusing media URL: ${raw.slice(0, 120)}`)
+    }
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+        throw new Error(`refusing media URL scheme ${parsed.protocol}: ${raw.slice(0, 120)}`)
+    }
+    if (!parsed.hostname || isBlockedHost(parsed.hostname)) {
+        throw new Error(`refusing media URL host ${parsed.hostname}: ${raw.slice(0, 120)}`)
+    }
+    // Return the normalized href: what WHATWG URL validates (backslash, userinfo,
+    // punycode) must be exactly what curl receives.
+    return parsed.href
+}
+
+/**
+ * Validates the URL and rejects hostnames that resolve to private or link-local
+ * addresses (wildcard DNS, DNS rebinding). Callers must also validate every redirect
+ * hop because curl runs without `-L`.
+ */
+export async function requireResolvedPublicHttpUrl(url, {lookupImpl = lookup} = {}) {
+    const safeUrl = requirePublicHttpUrl(url)
+    const host = new URL(safeUrl).hostname.replace(/^\[|\]$/g, '').replace(/\.$/, '')
+    if (isIP(host)) {
+        return safeUrl
+    }
+    let addresses
+    try {
+        addresses = await lookupImpl(host, {all: true})
+    } catch (error) {
+        throw new Error(`refusing media URL: cannot resolve ${host}: ${error.message}`)
+    }
+    if (addresses.length === 0 || addresses.some(({address}) => isBlockedHost(address))) {
+        throw new Error(`refusing media URL host ${host} resolves to a private address`)
+    }
+    return safeUrl
+}
+
+/**
+ * curl arguments for one media download hop: HTTP(S) only, no automatic redirect
+ * following, with `--` ending options. The write-out lets the caller inspect and
+ * revalidate each redirect.
+ */
+export function curlDownloadArgs(url, path) {
+    const safeUrl = requirePublicHttpUrl(url)
+    return ['-fsS', '--max-redirs', '0', '--retry', '3', '--retry-delay', '2',
+        '--proto', '=http,https', '--proto-redir', '=http,https',
+        '-A', 'directwerk-feed-sync/1.0', '-o', path,
+        '--write-out', '%{http_code} %{redirect_url}', '--', safeUrl]
+}
+
+function runCurl(spawnImpl, url, path) {
+    return new Promise((resolve, reject) => {
+        const child = spawnImpl('curl', curlDownloadArgs(url, path))
+        let stdout = ''
+        let stderr = ''
+        child.stdout.on('data', chunk => {
+            stdout += chunk
+        })
+        child.stderr.on('data', chunk => {
+            stderr += chunk
+        })
+        child.on('error', reject)
+        child.on('close', code => {
+            if (code === 0) {
+                resolve(stdout)
+            } else {
+                reject(new Error(`download ${url} -> curl ${code} ${stderr.slice(0, 120)}`))
+            }
+        })
+    })
+}
+
+/**
+ * Downloads a media URL with curl instead of fetch: some podcast CDNs (Captivate)
+ * answer Node's fetch with 404 while curl gets the 302 to the media host, and
+ * streaming to a file keeps memory flat for 100 MB episodes. Redirects are
+ * followed manually so every hop is revalidated before curl is spawned.
+ */
+export async function downloadToFile(
+    url,
+    path,
+    {spawnImpl = spawn, lookupImpl = lookup, maxRedirects = 5} = {},
+) {
+    let current = url
+    for (let hop = 0; hop <= maxRedirects; hop++) {
+        const safeUrl = await requireResolvedPublicHttpUrl(current, {lookupImpl})
+        const writeOut = await runCurl(spawnImpl, safeUrl, path)
+        const [statusText, ...rest] = writeOut.trim().split(/\s+/)
+        const status = Number(statusText)
+        if (status >= 300 && status < 400) {
+            const location = rest.join(' ')
+            if (!location) {
+                throw new Error(`download ${current} -> redirect ${status} without Location`)
+            }
+            if (hop === maxRedirects) {
+                throw new Error(`download ${url} -> too many redirects`)
+            }
+            current = location
+            continue
+        }
+        if (status >= 200 && status < 300) {
+            return
+        }
+        throw new Error(`download ${current} -> unexpected HTTP ${status}`)
+    }
+}
 
 /** PAID shows keep their audio private; the publish workflow promotes only FREE audio. */
 export function audioVisibility(show) {

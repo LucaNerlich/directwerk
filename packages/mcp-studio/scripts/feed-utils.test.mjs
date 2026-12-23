@@ -1,7 +1,118 @@
 import assert from 'node:assert/strict'
+import {EventEmitter} from 'node:events'
 import {test} from 'node:test'
 
-import {allocateSlug, audioVisibility, day, draftTitlesOf, fetchFeed, mediaFile, parseFeedDate, publishThenVerify, publicAudioEpisodes, storedDay, urlExtension} from './feed-utils.mjs'
+import {allocateSlug, audioVisibility, curlDownloadArgs, day, downloadToFile, draftTitlesOf, fetchFeed, mediaFile, parseFeedDate, publishThenVerify, publicAudioEpisodes, requirePublicHttpUrl, requireResolvedPublicHttpUrl, storedDay, urlExtension} from './feed-utils.mjs'
+
+test('media URLs allow only public http(s) and curl gets protocol guards and --', () => {
+    const url = 'https://cdn.example/ep.mp3'
+    assert.equal(requirePublicHttpUrl(url), url)
+
+    assert.throws(() => requirePublicHttpUrl('file:///etc/passwd'), /scheme file:/)
+    assert.throws(() => requirePublicHttpUrl('--url=file:///etc/passwd'), /refusing media URL/)
+    assert.throws(() => requirePublicHttpUrl('http://169.254.169.254/latest/meta-data/'), /host/)
+    assert.throws(() => requirePublicHttpUrl('http://127.0.0.1/secret'), /host/)
+    assert.throws(() => requirePublicHttpUrl('http://localhost/secret'), /host/)
+
+    const args = curlDownloadArgs(url, '/tmp/ep.mp3')
+    assert.deepEqual(args.slice(args.indexOf('--proto'), args.indexOf('--proto') + 4),
+        ['--proto', '=http,https', '--proto-redir', '=http,https'])
+    assert.deepEqual(args.slice(-2), ['--', url])
+    assert.equal(args.includes('-L') || args.includes('--location'), false)
+})
+
+test('media URLs are normalized before curl sees them', () => {
+    const raw = 'http://evil.invalid\\@127.0.0.1:1/x'
+    assert.equal(requirePublicHttpUrl(raw), 'http://evil.invalid/@127.0.0.1:1/x')
+    assert.deepEqual(curlDownloadArgs(raw, '/tmp/ep.mp3').slice(-2),
+        ['--', 'http://evil.invalid/@127.0.0.1:1/x'])
+})
+
+test('blocked hosts include trailing-dot FQDNs and the full IPv6 link-local range', () => {
+    assert.throws(() => requirePublicHttpUrl('http://localhost./x'), /host/)
+    assert.throws(() => requirePublicHttpUrl('http://metadata.google.internal./x'), /host/)
+    assert.throws(() => requirePublicHttpUrl('http://foo.local./x'), /host/)
+    assert.throws(() => requirePublicHttpUrl('http://[fe80::1]/x'), /host/)
+    assert.throws(() => requirePublicHttpUrl('http://[feb0::1]/x'), /host/)
+    assert.throws(() => requirePublicHttpUrl('http://[fec0::1]/x'), /host/)
+})
+
+function stubSpawn(outputs) {
+    const calls = []
+    const spawnImpl = (command, args) => {
+        calls.push({command, args})
+        const child = new EventEmitter()
+        child.stdout = new EventEmitter()
+        child.stderr = new EventEmitter()
+        const output = outputs[calls.length - 1] ?? ''
+        queueMicrotask(() => {
+            child.stdout.emit('data', output)
+            child.emit('close', 0)
+        })
+        return child
+    }
+    return {calls, spawnImpl}
+}
+
+test('downloadToFile rejects blocked URLs before spawning curl', async () => {
+    let spawned = 0
+    const spawnImpl = () => {
+        spawned += 1
+        throw new Error('curl must not be spawned')
+    }
+
+    await assert.rejects(
+        () => downloadToFile('http://127.0.0.1/secret', '/tmp/ep.mp3', {spawnImpl}),
+        /refusing media URL host/,
+    )
+    await assert.rejects(
+        () => downloadToFile('https://cdn.example/ep.mp3', '/tmp/ep.mp3', {
+            spawnImpl,
+            lookupImpl: async () => [{address: '169.254.169.254', family: 4}],
+        }),
+        /private address/,
+    )
+    assert.equal(spawned, 0)
+})
+
+test('downloadToFile revalidates redirect targets before spawning curl', async () => {
+    const {calls, spawnImpl} = stubSpawn(['302 http://127.0.0.1:9/secret'])
+    const publicDns = async () => [{address: '93.184.216.34', family: 4}]
+
+    await assert.rejects(
+        () => downloadToFile('https://cdn.example/ep.mp3', '/tmp/ep.mp3', {spawnImpl, lookupImpl: publicDns}),
+        /refusing media URL host 127\.0\.0\.1/,
+    )
+    assert.equal(calls.length, 1)
+    assert.equal(calls[0].args.includes('-L') || calls[0].args.includes('--location'), false)
+})
+
+test('downloadToFile follows a validated public redirect', async () => {
+    const {calls, spawnImpl} = stubSpawn(['302 https://media.example/ep.mp3', '200 '])
+    const publicDns = async () => [{address: '93.184.216.34', family: 4}]
+
+    await downloadToFile('https://cdn.example/ep.mp3', '/tmp/ep.mp3', {spawnImpl, lookupImpl: publicDns})
+    assert.equal(calls.length, 2)
+    assert.deepEqual(calls[1].args.slice(-2), ['--', 'https://media.example/ep.mp3'])
+})
+
+test('resolved media hosts must not point at private addresses', async () => {
+    const publicDns = async () => [{address: '93.184.216.34', family: 4}]
+    assert.equal(await requireResolvedPublicHttpUrl('https://cdn.example/ep.mp3', {lookupImpl: publicDns}),
+        'https://cdn.example/ep.mp3')
+    await assert.rejects(
+        () => requireResolvedPublicHttpUrl('https://cdn.example/ep.mp3', {
+            lookupImpl: async () => [{address: '169.254.169.254', family: 4}],
+        }),
+        /private address/,
+    )
+    await assert.rejects(
+        () => requireResolvedPublicHttpUrl('https://cdn.example/ep.mp3', {
+            lookupImpl: async () => [{address: '::1', family: 6}],
+        }),
+        /private address/,
+    )
+})
 
 test('audio for a PAID show is uploaded private', () => {
     assert.equal(audioVisibility({accessPolicy: 'PAID'}), 'PRIVATE')
