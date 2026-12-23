@@ -37,6 +37,16 @@ html {
   --vp-layout-top-height: 36px;
 }
 
+/* At >=960px VPContent already reserves the layout-top height via margin-top;
+ * VitePress also pads the sticky local nav by it, so move that offset into
+ * `top` instead of counting it twice. */
+@media (min-width: 960px) {
+  .Layout .VPLocalNav {
+    top: calc(var(--vp-nav-height) + var(--vp-layout-top-height));
+    padding-top: 0;
+  }
+}
+
 .dark {
   --vp-c-brand-1: oklch(0.78 0.07 70);
   --vp-c-brand-2: oklch(0.7 0.065 68);
