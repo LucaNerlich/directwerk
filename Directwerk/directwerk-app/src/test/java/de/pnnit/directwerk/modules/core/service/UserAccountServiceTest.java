@@ -61,6 +61,9 @@ class UserAccountServiceTest {
     @Mock
     private ApplicationEventPublisher eventPublisher;
 
+    @Mock
+    private TenantMembershipLock tenantMembershipLock;
+
     @InjectMocks
     private UserAccountService userAccountService;
 
@@ -205,6 +208,11 @@ class UserAccountServiceTest {
         verify(passwordEncoder, never()).encode(any());
         verify(eventPublisher, never()).publishEvent(any(PasswordChangedEvent.class));
         verify(tenantMembershipRepository).save(invitedMembership);
+        org.mockito.InOrder inOrder = org.mockito.Mockito.inOrder(
+                tenantMembershipLock, tenantMembershipRepository);
+        inOrder.verify(tenantMembershipLock).acquire(1L);
+        inOrder.verify(tenantMembershipRepository).findByUserIdAndTenantId(10L, 1L);
+        inOrder.verify(tenantMembershipRepository).save(invitedMembership);
     }
 
     @Test

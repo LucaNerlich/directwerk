@@ -20,6 +20,7 @@ import de.pnnit.directwerk.modules.core.repository.InvitationTokenRepository;
 import de.pnnit.directwerk.modules.core.repository.PlatformAdminRepository;
 import de.pnnit.directwerk.modules.core.repository.TenantMembershipRepository;
 import de.pnnit.directwerk.modules.core.repository.UserRepository;
+import jakarta.persistence.EntityManager;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -55,6 +56,12 @@ class InvitationAcceptanceServiceTest {
     @Mock
     private ApplicationEventPublisher eventPublisher;
 
+    @Mock
+    private TenantMembershipLock tenantMembershipLock;
+
+    @Mock
+    private EntityManager entityManager;
+
     private InvitationAcceptanceService service;
 
     @BeforeEach
@@ -66,7 +73,9 @@ class InvitationAcceptanceServiceTest {
                 platformAdminRepository,
                 passwordEncoder,
                 Clock.fixed(NOW, ZoneOffset.UTC),
-                eventPublisher
+                eventPublisher,
+                tenantMembershipLock,
+                entityManager
         );
     }
 
@@ -94,6 +103,28 @@ class InvitationAcceptanceServiceTest {
         verify(tenantMembershipRepository).save(membership);
         verify(invitationTokenRepository).save(token);
         verify(eventPublisher).publishEvent(new TenantMembershipActivatedEvent(5L, 10L));
+    }
+
+    @Test
+    void acceptAcquiresTenantAdvisoryLockAndRefreshesMembershipBeforeActivation() {
+        User user = pendingUser();
+        Tenant tenant = new Tenant();
+        tenant.setId(5L);
+        TenantMembership membership = new TenantMembership();
+        membership.setTenant(tenant);
+        membership.setStatus(MembershipStatus.INVITED);
+        InvitationToken token = token(user, membership, InvitationType.TENANT_MEMBER, NOW.plusSeconds(60), null);
+        when(invitationTokenRepository.findByTokenHash(InvitationTokenService.hashToken("raw-token")))
+                .thenReturn(Optional.of(token));
+        when(passwordEncoder.encode("secure-password")).thenReturn("encoded");
+
+        service.accept("raw-token", "secure-password", "Updated Name");
+
+        org.mockito.InOrder inOrder = org.mockito.Mockito.inOrder(
+                tenantMembershipLock, entityManager, tenantMembershipRepository);
+        inOrder.verify(tenantMembershipLock).acquire(5L);
+        inOrder.verify(entityManager).refresh(membership);
+        inOrder.verify(tenantMembershipRepository).save(membership);
     }
 
     @Test

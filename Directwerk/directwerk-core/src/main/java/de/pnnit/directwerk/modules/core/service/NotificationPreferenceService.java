@@ -15,6 +15,7 @@ public class NotificationPreferenceService {
 
     private final TenantMembershipRepository tenantMembershipRepository;
     private final SubscriberNotificationGate subscriberNotificationGate;
+    private final TenantMembershipLock tenantMembershipLock;
 
     @Transactional(readOnly = true)
     public boolean isEmailNotifyAvailable(Long tenantId) {
@@ -35,6 +36,7 @@ public class NotificationPreferenceService {
         if (emailNotificationsEnabled && !subscriberNotificationGate.availableForTenant(tenantId)) {
             throw new ModuleNotEnabledException(FeatureModuleKeys.EMAIL_NOTIFY);
         }
+        tenantMembershipLock.acquire(tenantId);
         TenantMembership membership = requireMembership(tenantId, userId);
         membership.setEmailNotificationsEnabled(emailNotificationsEnabled);
         return tenantMembershipRepository.save(membership);

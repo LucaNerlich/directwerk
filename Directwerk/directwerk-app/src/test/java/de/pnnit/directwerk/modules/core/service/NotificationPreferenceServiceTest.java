@@ -27,6 +27,9 @@ class NotificationPreferenceServiceTest {
     @Mock
     private SubscriberNotificationGate subscriberNotificationGate;
 
+    @Mock
+    private TenantMembershipLock tenantMembershipLock;
+
     @InjectMocks
     private NotificationPreferenceService service;
 
@@ -65,5 +68,10 @@ class NotificationPreferenceServiceTest {
         TenantMembership updated = service.updateEmailNotificationsEnabled(TENANT_ID, USER_ID, true);
 
         assertThat(updated.isEmailNotificationsEnabled()).isTrue();
+        org.mockito.InOrder inOrder = org.mockito.Mockito.inOrder(
+                tenantMembershipLock, tenantMembershipRepository);
+        inOrder.verify(tenantMembershipLock).acquire(TENANT_ID);
+        inOrder.verify(tenantMembershipRepository).findByUserIdAndTenantId(USER_ID, TENANT_ID);
+        inOrder.verify(tenantMembershipRepository).save(membership);
     }
 }
