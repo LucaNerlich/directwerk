@@ -135,6 +135,7 @@ public class GlobalExceptionHandler {
     private static String analyticsMessage(String code) {
         return switch (code) {
             case "ANALYTICS_NOT_CONFIGURED" -> "Analytics is not configured for this tenant.";
+            case "ANALYTICS_RANGE_INVALID" -> "Unknown range. Use 7d, 30d or 12m.";
             case "UMAMI_HOST_INVALID" -> "The analytics service destination is not allowed.";
             case "UMAMI_CREDENTIALS_MISSING" -> "The analytics service is not configured.";
             case "UMAMI_TIMEOUT" -> "The analytics service timed out.";

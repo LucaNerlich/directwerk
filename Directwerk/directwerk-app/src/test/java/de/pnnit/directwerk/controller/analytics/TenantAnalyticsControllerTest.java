@@ -76,6 +76,7 @@ class TenantAnalyticsControllerTest {
     void rejectsUnknownRange() throws Exception {
         mockMvc.perform(get("/api/v1/tenant/analytics/stats/13d"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.errors[0].code").value("ANALYTICS_RANGE_INVALID"));
+                .andExpect(jsonPath("$.errors[0].code").value("ANALYTICS_RANGE_INVALID"))
+                .andExpect(jsonPath("$.errors[0].message").value("Unknown range. Use 7d, 30d or 12m."));
     }
 }
