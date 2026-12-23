@@ -97,6 +97,29 @@ class JsonRequestBodySizeFilterTest {
     }
 
     @Test
+    void allowsAnAsciiEscapedMessageOfMultibyteCharactersWithinTheCharacterLimit() throws Exception {
+        JsonRequestBodySizeFilter filter =
+                new JsonRequestBodySizeFilter(ContactFormLimits.MAX_REQUEST_BODY_BYTES, "/api/v1/public/contact");
+        HttpServletRequest request = mock(HttpServletRequest.class);
+        whenContactPost(request);
+        // 5000 CJK characters as Unicode escapes are ~30 KB raw JSON, over the old 4-byte-sum cap.
+        String message = "\\u6f22".repeat(5000);
+        byte[] body = ("{\"name\":\"Jane\",\"email\":\"jane@example.com\",\"message\":\""
+                + message + "\",\"altcha\":\"payload\"}")
+                .getBytes(StandardCharsets.UTF_8);
+        assertThat(body.length).isLessThanOrEqualTo(ContactFormLimits.MAX_REQUEST_BODY_BYTES);
+        when(request.getContentLengthLong()).thenReturn((long) body.length);
+        when(request.getInputStream()).thenReturn(new DelegatingServletInputStream(new ByteArrayInputStream(body)));
+
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        FilterChain chain = mock(FilterChain.class);
+        filter.doFilter(request, response, chain);
+
+        assertThat(response.getStatus()).isEqualTo(200);
+        verify(chain).doFilter(any(), same(response));
+    }
+
+    @Test
     void rejectsOversizedStripeWebhookBodyAtItsOwnLimit() throws Exception {
         JsonRequestBodySizeFilter filter = new JsonRequestBodySizeFilter(
                 StripeWebhookLimits.MAX_REQUEST_BODY_BYTES,
