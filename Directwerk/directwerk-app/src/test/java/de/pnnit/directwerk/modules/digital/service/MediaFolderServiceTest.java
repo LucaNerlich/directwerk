@@ -187,6 +187,31 @@ class MediaFolderServiceTest {
     }
 
     @Test
+    void renameFolderAcquiresDeletionLockBeforeLoadingFolder() {
+        MediaFolder folder = folderWithId(1L);
+        when(mediaFolderRepository.findByIdAndTenantId(1L, 10L)).thenReturn(Optional.of(folder));
+
+        service.renameFolder(10L, 1L, "New name");
+
+        InOrder order = inOrder(entityManager, mediaFolderRepository);
+        order.verify(entityManager).createNativeQuery(any(String.class));
+        order.verify(mediaFolderRepository).findByIdAndTenantId(1L, 10L);
+    }
+
+    @Test
+    void moveFolderAcquiresDeletionLockBeforeLoadingFolder() {
+        MediaFolder folder = folderWithId(1L);
+        when(mediaFolderRepository.findByIdAndTenantId(1L, 10L)).thenReturn(Optional.of(folder));
+        when(mediaFolderRepository.findByTenantIdOrderByNameAscIdAsc(10L)).thenReturn(List.of());
+
+        service.moveFolder(10L, 1L, null);
+
+        InOrder order = inOrder(entityManager, mediaFolderRepository);
+        order.verify(entityManager).createNativeQuery(any(String.class));
+        order.verify(mediaFolderRepository).findByIdAndTenantId(1L, 10L);
+    }
+
+    @Test
     void moveFolderRejectsItselfAsParent() {
         MediaFolder folder = folderWithId(5L);
         when(mediaFolderRepository.findByIdAndTenantId(5L, 10L)).thenReturn(Optional.of(folder));
