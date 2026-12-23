@@ -5,7 +5,7 @@ import PodcastDeskClient from '@/components/podcast/PodcastDeskClient'
 import {renderWithLocale} from '@/lib/i18n/testUtils'
 import {listEpisodes, listSeries} from '@/lib/api/podcastApi'
 import {listFormats} from '@/lib/api/catalogApi'
-import type {Me} from '@directwerk/api/types'
+import type {EpisodeDetail, Me} from '@directwerk/api/types'
 import {MeProvider} from '@/lib/auth/MeProvider'
 
 vi.mock('next/link', () => ({
@@ -49,6 +49,51 @@ describe('PodcastDeskClient', () => {
         const seriesLinks = screen.getAllByRole('button', {name: 'Sendung anlegen'})
         expect(seriesLinks[0]).toHaveAttribute('href', '/de/podcast/series/new')
         expect(screen.getByText('So entsteht eine Folge')).toBeInTheDocument()
+    })
+
+    it('links to all episodes when more than five drafts exist', async () => {
+        vi.mocked(listSeries).mockResolvedValueOnce([
+            {
+                id: 1,
+                slug: 'show',
+                title: 'Show',
+                status: 'PUBLISHED',
+                rssUrl: null,
+                availableActions: ['EDIT', 'UNPUBLISH'],
+            },
+        ])
+        vi.mocked(listFormats).mockResolvedValueOnce([])
+        const drafts: EpisodeDetail[] = Array.from({length: 6}, (_, index) => ({
+            id: index + 1,
+            slug: `episode-${index + 1}`,
+            title: `Episode ${index + 1}`,
+            status: 'DRAFT',
+            accessPolicy: 'FREE',
+            publishedAt: null,
+            seriesId: 1,
+            seriesSlug: 'show',
+            description: null,
+            episodeNumber: index + 1,
+            audioAssetId: null,
+            coverAssetId: null,
+            coverImageUrl: null,
+            enclosureEnabled: true,
+            requiredLevelSortOrder: null,
+            scheduledAt: null,
+            emailNotifiedAt: null,
+            createdBy: null,
+            formats: [],
+            categories: [],
+            availableActions: [],
+        }))
+        vi.mocked(listEpisodes).mockResolvedValueOnce(drafts)
+
+        renderWithLocale(<PodcastDeskClient />)
+        await waitFor(() =>
+            expect(screen.getByRole('link', {name: 'Alle Folgen anzeigen'})).toHaveAttribute(
+                'href', '/de/podcast/episodes',
+            ),
+        )
     })
 
     it('offers RSS import once a sendung exists', async () => {

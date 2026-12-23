@@ -119,7 +119,7 @@ export default function WriteDeskClient(): React.JSX.Element {
 
     const nextStep = steps.find((step) => !step.done) ?? steps[steps.length - 1]
 
-    const draftArticleItems: EntityListViewItem[] = draftArticles.slice(0, 5).map((article) => ({
+    const draftArticleItems: EntityListViewItem[] = draftArticles.map((article) => ({
         id: article.id,
         title: article.title,
         href: `/write/articles/${article.id}`,
