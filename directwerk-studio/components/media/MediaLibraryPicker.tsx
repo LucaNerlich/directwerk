@@ -39,6 +39,9 @@ interface AssetGroup {
     assets: MediaAsset[]
 }
 
+const FOCUSABLE_SELECTOR =
+    'a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"]), [contenteditable="true"]'
+
 function groupReadyAssets(
     assets: MediaAsset[],
     folders: MediaFolder[],
@@ -216,6 +219,10 @@ export default function MediaLibraryPicker({
                 return
             }
             setOpen(false)
+            if (target instanceof Element && target.closest(FOCUSABLE_SELECTOR) !== null) {
+                return
+            }
+            event.preventDefault()
             triggerRef.current?.focus()
         }
 

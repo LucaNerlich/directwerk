@@ -398,6 +398,64 @@ describe('media library picker groups + search (#825)', () => {
         expect(trigger).toHaveFocus()
     })
 
+    it('restores focus to the trigger on outside click', async () => {
+        listAllMediaMock.mockResolvedValue([
+            asset({id: 1, originalFilename: 'first.jpg', folderId: null}),
+        ])
+        listMediaFoldersMock.mockResolvedValue([])
+
+        renderWithLocale(
+            <MediaLibraryPicker
+                assetType="IMAGE"
+                label="Titelbild aus Mediathek"
+                onAuthRequired={() => {}}
+                onSelect={() => {}}
+                requirePublic
+                selectedId={null}
+            />,
+        )
+
+        const trigger = await screen.findByRole('button', {name: 'Titelbild aus Mediathek'})
+        await openPicker('Titelbild aus Mediathek')
+        expect(screen.getByPlaceholderText('Dateiname suchen…')).toHaveFocus()
+
+        await userEvent.click(document.body)
+
+        expect(screen.queryByPlaceholderText('Dateiname suchen…')).not.toBeInTheDocument()
+        expect(trigger).toHaveFocus()
+    })
+
+    it('does not steal focus from another interactive control on outside click', async () => {
+        listAllMediaMock.mockResolvedValue([
+            asset({id: 1, originalFilename: 'first.jpg', folderId: null}),
+        ])
+        listMediaFoldersMock.mockResolvedValue([])
+
+        renderWithLocale(
+            <>
+                <MediaLibraryPicker
+                    assetType="IMAGE"
+                    label="Titelbild aus Mediathek"
+                    onAuthRequired={() => {}}
+                    onSelect={() => {}}
+                    requirePublic
+                    selectedId={null}
+                />
+                <button type="button">Andere Aktion</button>
+            </>,
+        )
+
+        const trigger = await screen.findByRole('button', {name: 'Titelbild aus Mediathek'})
+        await openPicker('Titelbild aus Mediathek')
+        const other = screen.getByRole('button', {name: 'Andere Aktion'})
+
+        await userEvent.click(other)
+
+        expect(screen.queryByPlaceholderText('Dateiname suchen…')).not.toBeInTheDocument()
+        expect(other).toHaveFocus()
+        expect(trigger).not.toHaveFocus()
+    })
+
     it('portals the open panel outside a clipping Card ancestor', async () => {
         listAllMediaMock.mockResolvedValue([
             asset({id: 1, originalFilename: 'cover.jpg', folderId: null}),
