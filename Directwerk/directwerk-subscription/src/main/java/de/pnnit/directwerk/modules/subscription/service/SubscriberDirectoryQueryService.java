@@ -13,6 +13,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -72,7 +73,7 @@ public class SubscriberDirectoryQueryService {
         String trimmed = query == null ? "" : query.trim();
         boolean queryBlank = !StringUtils.hasText(trimmed);
         // Same unescaped LIKE pattern style as TenantManagementService.search (#551).
-        String pattern = queryBlank ? "%" : "%" + trimmed + "%";
+        String pattern = queryBlank ? "%" : "%" + trimmed.toLowerCase(Locale.ROOT) + "%";
         boolean includeSubscriptions =
                 moduleGateService.isModuleActive(tenantId, SubscriptionModule.MODULE_KEY);
 
