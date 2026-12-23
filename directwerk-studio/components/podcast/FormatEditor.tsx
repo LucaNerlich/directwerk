@@ -149,7 +149,11 @@ function FormatEditorForm({formatId}: FormatEditorProps): React.JSX.Element {
             slug: current.slug.trim() || suggestSlug(current.name) || 'format',
             ...formatFields(current),
         }),
-        buildUpdate: (current) => formatFields(current),
+        buildUpdate: (current) => ({
+            ...formatFields(current),
+            // Empty input clears to 0; omitting sortOrder makes the backend keep the old value.
+            sortOrder: parseOptionalSortOrder(current.sortOrder) ?? 0,
+        }),
         redirectPath: (created) => `/podcast/formats/${created.id}`,
         createSuccessMessage: (created) => `Format "${created.name}" angelegt.`,
         updateSuccessMessage: 'Format gespeichert.',

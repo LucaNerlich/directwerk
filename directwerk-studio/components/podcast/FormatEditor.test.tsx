@@ -34,11 +34,13 @@ const createFormat = vi.fn().mockResolvedValue({
     requiredLevelSortOrder: null,
     sortOrder: 0,
 })
+const updateFormat = vi.fn()
+const listFormats = vi.fn().mockResolvedValue([])
 vi.mock('@/lib/api/catalogApi', () => ({
     createFormat: (...args: unknown[]) => createFormat(...args),
-    updateFormat: vi.fn(),
+    updateFormat: (...args: unknown[]) => updateFormat(...args),
     deactivateFormat: vi.fn(),
-    listFormats: vi.fn().mockResolvedValue([]),
+    listFormats: (...args: unknown[]) => listFormats(...args),
 }))
 vi.mock('@/lib/api/mediaApi', () => ({
     getMediaUploadLimits: vi.fn().mockResolvedValue(null),
@@ -71,10 +73,10 @@ const editorMe: Me = {
     tenantId: 1,
 }
 
-function renderEditor(me: Me = adminMe): void {
+function renderEditor(me: Me = adminMe, formatId?: number): void {
     renderWithLocale(
         <MeProvider me={me}>
-            <FormatEditor />
+            <FormatEditor formatId={formatId} />
         </MeProvider>,
     )
 }
@@ -135,6 +137,39 @@ describe('FormatEditor', () => {
             sortOrder: undefined,
         }))
         await waitFor(() => expect(replace).toHaveBeenCalledWith('/de/podcast/formats/1'))
+    })
+
+    it('sends sortOrder 0 when clearing the sort order on an existing format', async () => {
+        const user = userEvent.setup()
+        const existing = {
+            id: 5,
+            slug: 'interview',
+            name: 'Interview',
+            active: true,
+            description: null,
+            requiredLevelSortOrder: null,
+            sortOrder: 5,
+            coverAssetId: null,
+        }
+        listFormats.mockResolvedValueOnce([existing])
+        updateFormat.mockResolvedValueOnce({...existing, sortOrder: 0})
+        renderEditor(adminMe, 5)
+
+        const input = await screen.findByLabelText('Anzeigereihenfolge in der Formatauswahl')
+        expect(input).toHaveValue(5)
+        await user.clear(input)
+        await user.click(screen.getByRole('button', {name: /Speichern/}))
+
+        await waitFor(() =>
+            expect(updateFormat).toHaveBeenCalledWith(5, {
+                name: 'Interview',
+                description: '',
+                requiredLevelSortOrder: 0,
+                sortOrder: 0,
+                coverAssetId: undefined,
+            }),
+        )
+        await waitFor(() => expect(input).toHaveValue(0))
     })
 
     it('surfaces a cover upload failure instead of swallowing it', async () => {
