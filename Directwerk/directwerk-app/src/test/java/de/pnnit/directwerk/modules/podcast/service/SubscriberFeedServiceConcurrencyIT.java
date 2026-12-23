@@ -125,6 +125,42 @@ class SubscriberFeedServiceConcurrencyIT {
         }
     }
 
+    @Test
+    void deleteCustomFeedCommitsPresenceCleanupAfterCommit() {
+        Fixture fixture = insertFixture();
+        String suffix = UUID.randomUUID().toString().substring(0, 8);
+        long feedId = jdbcTemplate.queryForObject(
+                "INSERT INTO subscriber_feeds "
+                        + "(tenant_id, user_id, feed_token, feed_token_hash, feed_token_protected, title, is_default) "
+                        + "VALUES (?, ?, ?, ?, ?, ?, false) RETURNING id",
+                Long.class,
+                fixture.tenantId(),
+                fixture.userId(),
+                "legacy-" + suffix,
+                "hash-" + suffix,
+                "protected-" + suffix,
+                "Custom " + suffix);
+        jdbcTemplate.update(
+                "INSERT INTO rss_snapshot_presence (tenant_id, kind, subject_id, written_at, stale, generation) "
+                        + "VALUES (?, 'PRIVATE_FEED', ?, clock_timestamp(), false, 0)",
+                fixture.tenantId(),
+                feedId);
+
+        TenantContext.setTenantId(fixture.tenantId());
+        try {
+            subscriberFeedService.deleteCustomFeed(fixture.tenantId(), fixture.userId(), feedId);
+
+            assertThat(jdbcTemplate.queryForObject(
+                    "SELECT stale FROM rss_snapshot_presence "
+                            + "WHERE tenant_id = ? AND kind = 'PRIVATE_FEED' AND subject_id = ?",
+                    Boolean.class,
+                    fixture.tenantId(),
+                    feedId)).isTrue();
+        } finally {
+            TenantContext.clear();
+        }
+    }
+
     private SubscriberFeed ensureAfterStart(Fixture fixture, CountDownLatch start) throws Exception {
         assertThat(start.await(5, TimeUnit.SECONDS)).isTrue();
         TenantContext.setTenantId(fixture.tenantId());

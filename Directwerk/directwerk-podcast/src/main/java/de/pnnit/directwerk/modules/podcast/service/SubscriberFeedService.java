@@ -6,6 +6,7 @@ import de.pnnit.directwerk.modules.core.repository.TenantRepository;
 import de.pnnit.directwerk.modules.core.service.ModuleGateService;
 import de.pnnit.directwerk.modules.core.service.ModuleNotEnabledException;
 import de.pnnit.directwerk.modules.core.service.FeedTokenProtector;
+import de.pnnit.directwerk.modules.core.transaction.TransactionAfterCommit;
 import de.pnnit.directwerk.modules.podcast.FeedBuilderModule;
 import de.pnnit.directwerk.modules.core.repository.UserRepository;
 import de.pnnit.directwerk.modules.digital.exception.StorageNotConfiguredException;
@@ -267,8 +268,8 @@ public class SubscriberFeedService {
                 "DEFAULT_FEED_NOT_DELETABLE",
                 "The default private feed cannot be deleted"
         );
-        withdrawSnapshot(feed);
         subscriberFeedRepository.delete(feed);
+        withdrawSnapshotAfterCommit(feed);
         rssFeedRefreshScheduler.requestRefreshAfterCommit(tenantId);
         return feed;
     }
@@ -391,6 +392,16 @@ public class SubscriberFeedService {
         } catch (StorageNotConfiguredException | IllegalStateException ignored) {
             // Local/dev without object storage still deletes the row.
         }
+    }
+
+    private void withdrawSnapshotAfterCommit(SubscriberFeed feed) {
+        // afterCommit still runs on the already-committed connection; a fresh transaction is
+        // required for the presence-row cleanup to actually commit. TransactionAfterCommit catches
+        // failures so they cannot abort the queued refresh registered after this callback.
+        TransactionAfterCommit.run(() -> inNewTransaction(() -> {
+            withdrawSnapshot(feed);
+            return null;
+        }));
     }
 
     private SubscriberFeed createDefaultFeed(Long tenantId, Long userId) {
