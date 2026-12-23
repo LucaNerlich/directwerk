@@ -204,6 +204,62 @@ test('import_podcast_manifest refuses a manifest sourceDir that escapes the mani
     }
 })
 
+test('import_podcast_manifest reports the same error for missing and existing outside files', async () => {
+    const secretDir = await mkdtemp(join(tmpdir(), 'dw-secret-'))
+    const secretPath = join(secretDir, 'id_rsa')
+    await writeFile(secretPath, Buffer.from('secret!'))
+    const calls: string[] = []
+    const originalFetch = globalThis.fetch
+    globalThis.fetch = (async (input: string | URL | Request) => {
+        const url = new URL(String(input))
+        calls.push(url.pathname)
+        if (url.pathname === '/api/v1/series') {
+            return json({data: [{id: 1, slug: 'show'}]})
+        }
+        if (url.pathname === '/api/v1/episodes') {
+            return json({data: []})
+        }
+        if (url.pathname === '/api/v1/media') {
+            return json({data: []})
+        }
+        return json({data: {}})
+    }) as typeof fetch
+
+    try {
+        await withManifest({
+            series: {slug: 'show'},
+            items: [
+                {
+                    n: 1,
+                    slug: 'ep-1',
+                    title: 'Existing secret',
+                    mp3: {path: secretPath, filename: 'ep.mp3', mimeType: 'audio/mpeg', sizeBytes: 7},
+                },
+                {
+                    n: 2,
+                    slug: 'ep-2',
+                    title: 'Missing secret',
+                    mp3: {path: join(secretDir, 'id_rsa-nope'), filename: 'ep2.mp3', mimeType: 'audio/mpeg', sizeBytes: 7},
+                },
+            ],
+        }, async (manifestPath) => {
+            const {tools} = manifestTools()
+            const result = await tools.import_podcast_manifest.handler({manifestPath}, {})
+            const summary = JSON.parse(result.content[0].text)
+
+            assert.equal(summary.summary.failed, 2)
+            for (const item of summary.results) {
+                assert.match(item.error, /: file not found or outside the manifest directory$/)
+            }
+            assert.equal(summary.results[0].error.split(': ')[1], summary.results[1].error.split(': ')[1])
+            assert.equal(calls.some((p) => p.endsWith('/upload-url')), false)
+        })
+    } finally {
+        globalThis.fetch = originalFetch
+        await rm(secretDir, {recursive: true, force: true})
+    }
+})
+
 test('import_podcast_manifest refuses PAID audio reused from a PUBLIC asset', async () => {
     const originalFetch = globalThis.fetch
     globalThis.fetch = (async (input: string | URL | Request) => {

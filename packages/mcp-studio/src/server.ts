@@ -970,14 +970,18 @@ export function createMcpServer(
 
     async function resolveManifestFile(baseReal: string, filePath: string): Promise<string> {
         const candidate = path.resolve(baseReal, filePath)
+        const reject = () => new Error(`${filePath}: file not found or outside the manifest directory`)
+        if (candidate !== baseReal && !candidate.startsWith(baseReal + path.sep)) {
+            throw reject()
+        }
         let real: string
         try {
             real = await fs.realpath(candidate)
         } catch {
-            throw new Error(`${filePath}: file not found`)
+            throw reject()
         }
         if (real !== baseReal && !real.startsWith(baseReal + path.sep)) {
-            throw new Error(`${filePath}: path resolves outside the manifest directory/sourceDir`)
+            throw reject()
         }
         return real
     }
