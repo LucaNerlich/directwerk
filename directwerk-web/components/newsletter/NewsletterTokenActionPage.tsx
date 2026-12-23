@@ -1,7 +1,7 @@
 'use client'
 
 import {useSearchParams} from 'next/navigation'
-import {useEffect, useState, Suspense} from 'react'
+import {useEffect, useRef, useState, Suspense} from 'react'
 
 import {Alert, AlertDescription} from '@directwerk/ui/components/alert'
 import PageHeader from '@directwerk/ui/components/page-header'
@@ -52,15 +52,20 @@ function Inner({action}: {action: keyof typeof RUNNERS}): React.JSX.Element {
     const params = useSearchParams()
     const token = params.get('token')
     const [status, setStatus] = useState<TokenActionStatus>('loading')
+    const started = useRef(false)
 
     useEffect(() => {
         if (token === null || token.length === 0) {
             setStatus('error')
             return
         }
+        if (started.current) {
+            return
+        }
+        started.current = true
         void RUNNERS[action](token)
             .then(() => setStatus('ok'))
-            .catch(() => setStatus('error'))
+            .catch(() => setStatus((current) => (current === 'loading' ? 'error' : current)))
     }, [action, token])
 
     return (
