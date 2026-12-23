@@ -394,7 +394,7 @@ class MediaFolderServiceTest {
     void moveAssetAssignsFolder() {
         MediaAsset asset = assetWithId(7L, 10L);
         MediaFolder folder = folderWithId(3L);
-        when(mediaAssetRepository.findById(7L)).thenReturn(Optional.of(asset));
+        when(mediaAssetRepository.findByIdForUpdate(7L)).thenReturn(Optional.of(asset));
         when(mediaFolderRepository.findByIdAndTenantId(3L, 10L)).thenReturn(Optional.of(folder));
 
         MediaAsset moved = service.moveAsset(10L, 7L, 3L);
@@ -418,13 +418,13 @@ class MediaFolderServiceTest {
     @Test
     void assetMovementAcquiresDeletionLockBeforeLoadingAsset() {
         MediaAsset asset = assetWithId(7L, 10L);
-        when(mediaAssetRepository.findById(7L)).thenReturn(Optional.of(asset));
+        when(mediaAssetRepository.findByIdForUpdate(7L)).thenReturn(Optional.of(asset));
 
         service.moveAsset(10L, 7L, null);
 
         InOrder order = inOrder(entityManager, mediaAssetRepository);
         order.verify(entityManager).createNativeQuery(any(String.class));
-        order.verify(mediaAssetRepository).findById(7L);
+        order.verify(mediaAssetRepository).findByIdForUpdate(7L);
     }
 
     @Test
@@ -445,7 +445,7 @@ class MediaFolderServiceTest {
     void moveAssetToRootClearsFolder() {
         MediaAsset asset = assetWithId(7L, 10L);
         asset.setFolderId(3L);
-        when(mediaAssetRepository.findById(7L)).thenReturn(Optional.of(asset));
+        when(mediaAssetRepository.findByIdForUpdate(7L)).thenReturn(Optional.of(asset));
 
         MediaAsset moved = service.moveAsset(10L, 7L, null);
 
@@ -455,7 +455,7 @@ class MediaFolderServiceTest {
     @Test
     void moveAssetRejectsForeignTenantAsset() {
         MediaAsset asset = assetWithId(7L, 99L);
-        when(mediaAssetRepository.findById(7L)).thenReturn(Optional.of(asset));
+        when(mediaAssetRepository.findByIdForUpdate(7L)).thenReturn(Optional.of(asset));
 
         assertThatThrownBy(() -> service.moveAsset(10L, 7L, null))
                 .isInstanceOf(MediaAssetNotFoundException.class);
@@ -465,7 +465,7 @@ class MediaFolderServiceTest {
     void moveAssetRejectsTombstonedAsset() {
         MediaAsset asset = assetWithId(7L, 10L);
         asset.setStatus(AssetStatus.ARCHIVED);
-        when(mediaAssetRepository.findById(7L)).thenReturn(Optional.of(asset));
+        when(mediaAssetRepository.findByIdForUpdate(7L)).thenReturn(Optional.of(asset));
 
         assertThatThrownBy(() -> service.moveAsset(10L, 7L, null))
                 .isInstanceOf(MediaAssetNotFoundException.class);
@@ -474,7 +474,7 @@ class MediaFolderServiceTest {
     @Test
     void moveAssetRejectsUnknownFolder() {
         MediaAsset asset = assetWithId(7L, 10L);
-        when(mediaAssetRepository.findById(7L)).thenReturn(Optional.of(asset));
+        when(mediaAssetRepository.findByIdForUpdate(7L)).thenReturn(Optional.of(asset));
         when(mediaFolderRepository.findByIdAndTenantId(99L, 10L)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.moveAsset(10L, 7L, 99L))

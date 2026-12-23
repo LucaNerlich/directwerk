@@ -145,7 +145,7 @@ public class MediaFolderService implements MediaFolderApi {
     @RequiresModule(DigitalContentModule.KEY)
     public MediaAsset moveAsset(Long tenantId, Long assetId, Long folderId) {
         acquireTenantFolderLock(tenantId);
-        MediaAsset asset = mediaAssetRepository.findById(assetId)
+        MediaAsset asset = mediaAssetRepository.findByIdForUpdate(assetId)
                 .filter(candidate -> candidate.getTenant() != null
                         && tenantId.equals(candidate.getTenant().getId()))
                 .orElseThrow(() -> new MediaAssetNotFoundException(assetId));
