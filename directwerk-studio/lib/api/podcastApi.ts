@@ -149,7 +149,8 @@ export async function listSeries(
     const params = new URLSearchParams()
     if (page?.limit !== undefined) params.set('limit', String(page.limit))
     if (page?.offset !== undefined) params.set('offset', String(page.offset))
-    const query = params.size > 0 ? `?${params.toString()}` : ''
+    const serialized = params.toString()
+    const query = serialized.length > 0 ? `?${serialized}` : ''
     return studioGet(
         `/api/proxy/series${query}`,
         
