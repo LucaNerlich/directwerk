@@ -253,3 +253,63 @@ describe('usePublicationEditorWorkflow autosave (#557)', () => {
         expect(result.current.saveHint).toBe('Automatisch gespeichert')
     })
 })
+
+describe('usePublicationEditorWorkflow history navigation guard (#1547)', () => {
+    it('confirms before leaving a dirty new editor via history.back()', async () => {
+        window.history.replaceState(null, '', '/previous')
+        window.history.pushState({page: 'editor'}, '', '/write/articles/new')
+        const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false)
+        const {result, unmount} = renderHook(() =>
+            usePublicationEditorWorkflow<Draft>({
+                publicationId: undefined,
+                publication: null,
+                saveImpl: vi.fn().mockResolvedValue(null),
+                authRedirect: () => false,
+            }),
+        )
+
+        act(() => {
+            result.current.markDirty()
+        })
+        await waitFor(() =>
+            expect(window.history.state).toMatchObject({__directwerkDirtyGuard: true}),
+        )
+
+        window.history.back()
+        await waitFor(() =>
+            expect(confirmSpy).toHaveBeenCalledWith('Ungespeicherte Änderungen verwerfen?'),
+        )
+        expect(window.location.pathname).toBe('/write/articles/new')
+
+        unmount()
+        confirmSpy.mockRestore()
+    })
+
+    it('leaves once the user confirms the history prompt', async () => {
+        window.history.replaceState(null, '', '/previous')
+        window.history.pushState({page: 'editor'}, '', '/podcast/episodes/new')
+        const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true)
+        const {result, unmount} = renderHook(() =>
+            usePublicationEditorWorkflow<Draft>({
+                publicationId: undefined,
+                publication: null,
+                saveImpl: vi.fn().mockResolvedValue(null),
+                authRedirect: () => false,
+            }),
+        )
+
+        act(() => {
+            result.current.markDirty()
+        })
+        await waitFor(() =>
+            expect(window.history.state).toMatchObject({__directwerkDirtyGuard: true}),
+        )
+
+        window.history.back()
+        await waitFor(() => expect(window.location.pathname).toBe('/previous'))
+        expect(confirmSpy).toHaveBeenCalledWith('Ungespeicherte Änderungen verwerfen?')
+
+        unmount()
+        confirmSpy.mockRestore()
+    })
+})

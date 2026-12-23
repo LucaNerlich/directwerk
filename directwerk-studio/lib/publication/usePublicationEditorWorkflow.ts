@@ -74,6 +74,11 @@ export function usePublicationEditorWorkflow<T extends {
     }, [publicationId, isEditablePublication])
 
     const dirtyRevisionRef = useRef(0)
+    const historyGuardRef = useRef<{
+        generation: number
+        sentinelHref: string | null
+        leaving: boolean
+    }>({generation: 0, sentinelHref: null, leaving: false})
     // One in-flight write at a time, regardless of who started it.
     const writeInFlightRef = useRef<Promise<T | null> | null>(null)
     const writeAuthFailedRef = useRef(false)
@@ -208,6 +213,20 @@ export function usePublicationEditorWorkflow<T extends {
         if (!isDirty) {
             return
         }
+        const guardState = historyGuardRef.current
+        const generation = guardState.generation + 1
+        guardState.generation = generation
+        guardState.leaving = false
+        const pushSentinel = (): void => {
+            const state = {...(window.history.state ?? {}), __directwerkDirtyGuard: true}
+            window.history.pushState(state, '', window.location.href)
+            guardState.sentinelHref = window.location.href
+        }
+        // Browser Back/Forward is a popstate client navigation, not an unload or anchor click
+        // (#1547). A sentinel entry absorbs the first Back so we confirm before the router leaves.
+        if (guardState.sentinelHref === null) {
+            pushSentinel()
+        }
         const guard = (event: BeforeUnloadEvent): void => {
             event.preventDefault()
             event.returnValue = ''
@@ -233,13 +252,48 @@ export function usePublicationEditorWorkflow<T extends {
             if (!window.confirm('Ungespeicherte Änderungen verwerfen?')) {
                 event.preventDefault()
                 event.stopPropagation()
+            } else {
+                guardState.leaving = true
+                guardState.sentinelHref = null
             }
+        }
+        let ignorePopState = false
+        const onPopState = (event: PopStateEvent): void => {
+            if (ignorePopState) {
+                ignorePopState = false
+                return
+            }
+            const state = event.state as {__directwerkDirtyGuard?: boolean} | null
+            if (state?.__directwerkDirtyGuard === true) {
+                return
+            }
+            guardState.sentinelHref = null
+            if (window.confirm('Ungespeicherte Änderungen verwerfen?')) {
+                guardState.leaving = true
+                ignorePopState = true
+                window.history.back()
+                return
+            }
+            pushSentinel()
         }
         window.addEventListener('beforeunload', guard)
         document.addEventListener('click', onClick, true)
+        window.addEventListener('popstate', onPopState)
         return () => {
             window.removeEventListener('beforeunload', guard)
             document.removeEventListener('click', onClick, true)
+            window.removeEventListener('popstate', onPopState)
+            // Deferred so a StrictMode cleanup/setup pair reuses the sentinel instead of popping it.
+            queueMicrotask(() => {
+                if (guardState.generation !== generation || guardState.leaving) {
+                    return
+                }
+                if (guardState.sentinelHref !== null &&
+                    window.location.href === guardState.sentinelHref) {
+                    guardState.sentinelHref = null
+                    window.history.back()
+                }
+            })
         }
     }, [isDirty])
 
