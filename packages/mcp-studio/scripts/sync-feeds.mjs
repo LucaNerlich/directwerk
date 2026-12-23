@@ -12,14 +12,13 @@
  *
  * Env: DIRECTWERK_API_BASE_URL, DIRECTWERK_API_KEY, DIRECTWERK_TENANT_HOST
  */
-import {spawn} from 'node:child_process'
 import {readFile, mkdir, rm} from 'node:fs/promises'
 import {tmpdir} from 'node:os'
 import {join, resolve} from 'node:path'
 import {realpathSync} from 'node:fs'
 import {pathToFileURL} from 'node:url'
 
-import {allocateSlug, audioVisibility, curlDownloadArgs, fetchFeed, day, draftTitlesOf, mediaFile, parseFeedDate, publishThenVerify, publicAudioEpisodes, requireResolvedPublicHttpUrl, storedDay} from './feed-utils.mjs'
+import {allocateSlug, audioVisibility, downloadToFile, fetchFeed, day, draftTitlesOf, mediaFile, parseFeedDate, publishThenVerify, publicAudioEpisodes, storedDay} from './feed-utils.mjs'
 
 let skippedItems = 0
 const MAX_DESCRIPTION = 90000
@@ -226,61 +225,6 @@ async function upload(buffer, filename, mimeType, assetType, folderId, existing,
         }
     }
     throw new Error(`upload failed: ${filename}`)
-}
-
-const MAX_REDIRECTS = 5
-
-function runCurl(url, path) {
-    return new Promise((resolve, reject) => {
-        const child = spawn('curl', curlDownloadArgs(url, path))
-        let stdout = ''
-        let stderr = ''
-        child.stdout.on('data', chunk => {
-            stdout += chunk
-        })
-        child.stderr.on('data', chunk => {
-            stderr += chunk
-        })
-        child.on('error', reject)
-        child.on('close', code => {
-            if (code === 0) {
-                resolve(stdout)
-            } else {
-                reject(new Error(`download ${url} -> curl ${code} ${stderr.slice(0, 120)}`))
-            }
-        })
-    })
-}
-
-/**
- * curl instead of fetch: some podcast CDNs (Captivate) answer Node's fetch with
- * 404 while curl gets the 302 to the media host. Streaming to a file also keeps
- * memory flat for 100 MB episodes. Redirects are followed manually so every hop
- * is revalidated against private DNS answers and hosts.
- */
-async function downloadToFile(url, path) {
-    let current = url
-    for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
-        const safeUrl = await requireResolvedPublicHttpUrl(current)
-        const writeOut = await runCurl(safeUrl, path)
-        const [statusText, ...rest] = writeOut.trim().split(/\s+/)
-        const status = Number(statusText)
-        if (status >= 300 && status < 400) {
-            const location = rest.join(' ')
-            if (!location) {
-                throw new Error(`download ${current} -> redirect ${status} without Location`)
-            }
-            if (hop === MAX_REDIRECTS) {
-                throw new Error(`download ${url} -> too many redirects`)
-            }
-            current = location
-            continue
-        }
-        if (status >= 200 && status < 300) {
-            return
-        }
-        throw new Error(`download ${current} -> unexpected HTTP ${status}`)
-    }
 }
 
 /* ------------------------------------------------------------------ sync */

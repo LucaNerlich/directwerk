@@ -2,6 +2,7 @@
  * Pure helpers for the hosted-archive feed sync, kept in their own module so
  * the CLI can be tested without its environment and network dependencies.
  */
+import {spawn} from 'node:child_process'
 import {lookup} from 'node:dns/promises'
 import {isIP} from 'node:net'
 
@@ -87,6 +88,63 @@ export function curlDownloadArgs(url, path) {
         '--proto', '=http,https', '--proto-redir', '=http,https',
         '-A', 'directwerk-feed-sync/1.0', '-o', path,
         '--write-out', '%{http_code} %{redirect_url}', '--', safeUrl]
+}
+
+function runCurl(spawnImpl, url, path) {
+    return new Promise((resolve, reject) => {
+        const child = spawnImpl('curl', curlDownloadArgs(url, path))
+        let stdout = ''
+        let stderr = ''
+        child.stdout.on('data', chunk => {
+            stdout += chunk
+        })
+        child.stderr.on('data', chunk => {
+            stderr += chunk
+        })
+        child.on('error', reject)
+        child.on('close', code => {
+            if (code === 0) {
+                resolve(stdout)
+            } else {
+                reject(new Error(`download ${url} -> curl ${code} ${stderr.slice(0, 120)}`))
+            }
+        })
+    })
+}
+
+/**
+ * Downloads a media URL with curl instead of fetch: some podcast CDNs (Captivate)
+ * answer Node's fetch with 404 while curl gets the 302 to the media host, and
+ * streaming to a file keeps memory flat for 100 MB episodes. Redirects are
+ * followed manually so every hop is revalidated before curl is spawned.
+ */
+export async function downloadToFile(
+    url,
+    path,
+    {spawnImpl = spawn, lookupImpl = lookup, maxRedirects = 5} = {},
+) {
+    let current = url
+    for (let hop = 0; hop <= maxRedirects; hop++) {
+        const safeUrl = await requireResolvedPublicHttpUrl(current, {lookupImpl})
+        const writeOut = await runCurl(spawnImpl, safeUrl, path)
+        const [statusText, ...rest] = writeOut.trim().split(/\s+/)
+        const status = Number(statusText)
+        if (status >= 300 && status < 400) {
+            const location = rest.join(' ')
+            if (!location) {
+                throw new Error(`download ${current} -> redirect ${status} without Location`)
+            }
+            if (hop === maxRedirects) {
+                throw new Error(`download ${url} -> too many redirects`)
+            }
+            current = location
+            continue
+        }
+        if (status >= 200 && status < 300) {
+            return
+        }
+        throw new Error(`download ${current} -> unexpected HTTP ${status}`)
+    }
 }
 
 /** PAID shows keep their audio private; the publish workflow promotes only FREE audio. */
