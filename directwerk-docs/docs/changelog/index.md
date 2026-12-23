@@ -10,6 +10,30 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-23
+
+### Added
+
+- Podcast series purge: editors confirm a Sendung by typing its slug, then delete its episodes, access rules and unreferenced media while shared files stay; available in Studio, the REST API and MCP.
+
+### Fixed
+
+- Publishing and notifications: unpublishing applies working drafts; scheduled jobs re-check that items are still due and stop for suspended tenants; notification previews require public episodes; newsletter and email fan-out skips unpublished content and paid articles never derive email excerpts from the body; empty-recipient claims are cleared and disabled email jobs fail visibly.
+- Billing and subscriptions: checkout is idempotent before a row exists and clears stale subscription ids; plan changes merge into the existing product row; expired active subscriptions no longer block checkout; every mapped checkout status runs the reactivation guard; Stripe catalog creates use deterministic idempotency keys; handled undeserialized events fail instead of being ignored.
+- Accounts and memberships: membership mutations serialize under a tenant lock; re-invites clear acceptance and stale restrictions; invited memberships cannot be deactivated; login-capable admin counts are accurate; failed logins no longer rebind the tenant host, and platform login or session clear resets tenant state.
+- Feed sync and import: non-HTTP feed URLs are blocked before curl download; HTTP errors fail sync instead of reporting an empty feed; future pubDates are dropped from imported drafts; duplicate and failed imports clean up assets; feed snapshots refresh on category and token changes; the RSS item cap applies after dropping ineligible episodes.
+- Media and storage: S3 deletes wait for transaction commit; asset rows lock during folder moves and renames; abandoned PENDING staging assets are archived without orphan S3 objects; slug-race imports discard assets on rollback; upload keys derive extensions from the MIME type; successful uploads survive refresh errors and transient token failures; archived and tombstoned assets stop counting as live storage; late media pages fetch private previews.
+- API validation and security: null list elements are rejected, taxonomy ID sets are bounded, and slug validation is shared with a 64-character unique limit; manifest asset paths stay inside the manifest or source directory; Umami unsubscribe tokens stay out of session replay and auth token caching is scoped per allowed host; Studio detail pages use canonical ID parsing.
+- Studio and admin UI: team and subscriber views stay mounted on list reload, manual grants load in tenant product panels, admin-only feeds/formats/newsletter views are gated, dirty editors warn before history navigation, the media picker supports arrow-key navigation and focus return and shows load failures, and dialogs, labels, auth redirects and stale-response races are fixed.
+- Web, docs and email: public catalog pages paginate, SSR theme and locale switching stay deterministic while preserving query, hash and html lang, admin login redirects preserve query filters, docs reserve the layout-top height once and serve cleanUrls config statically, and contact/register body caps, Reply-To/Mailgun sending and ALTCHA reset are fixed.
+- Queue and MCP tooling: failed enqueue races retry cleanly and lapsed leases renew for the owning worker; MCP actions encode query parameters, honor list_series offset, resolve server paths from the project root and bound loopback concurrency with timeouts; export-openapi accepts the documented separator.
+
+### Changed
+
+- Studio dashboard loads from one overview request and article list pages no longer send full bodies to the client; homepage internal links navigate client-side.
+- Dead code, unused helpers and obsolete configuration were removed across the API, queue, MCP, Studio, admin, docs and scripts.
+- Workspace update and Gradle dependency scripts handle monorepo packages and double-quoted or path-form dependencies.
+
 ## [0.7.0] - 2026-12-02
 
 ### Added
