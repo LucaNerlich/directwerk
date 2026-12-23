@@ -6,6 +6,7 @@ import {useId, useMemo, useState} from 'react'
 
 import {Alert, AlertDescription} from '@directwerk/ui/components/alert'
 import {Badge} from '@directwerk/ui/components/badge'
+import {isTenantAdminRole} from '@/lib/api/studioHelpers'
 import {Button} from '@directwerk/ui/components/button'
 import EmptyState from '@directwerk/ui/components/empty-state'
 import {EntityListSection} from '@directwerk/ui/components/entity-list-section'
@@ -18,6 +19,7 @@ import {listFormats} from '@/lib/api/catalogApi'
 import type {FormatSummary} from '@directwerk/api/types'
 
 import {useAuthedQuery} from '@directwerk/api/client/useAuthedQuery'
+import {useOptionalMe} from '@/lib/auth/MeProvider'
 import {fuzzyFilter} from '@directwerk/ui/lib/fuzzy'
 
 export default function FormatListClient(): React.JSX.Element {
@@ -30,6 +32,8 @@ export default function FormatListClient(): React.JSX.Element {
     )
     const searchInputId = useId()
     const [query, setQuery] = useState('')
+    const me = useOptionalMe()
+    const isTenantAdmin = me !== null && isTenantAdminRole(me.roles)
 
     const filteredFormats = useMemo(
         () => fuzzyFilter(formats ?? [], query, {keys: ['name', 'slug']}),
@@ -45,16 +49,18 @@ export default function FormatListClient(): React.JSX.Element {
                 {format.active ? dict.common.active : dict.common.inactive}
             </Badge>
         ),
-        href: `/podcast/formats/${format.id}`,
+        href: isTenantAdmin ? `/podcast/formats/${format.id}` : undefined,
     }))
 
     return (
         <PageStack>
             <PageHeader
                 actions={
-                    <Button nativeButton={false} render={<LocaleLink href="/podcast/formats/new" />} size="lg">
-                        {p.neuesFormat}
-                    </Button>
+                    isTenantAdmin ? (
+                        <Button nativeButton={false} render={<LocaleLink href="/podcast/formats/new" />} size="lg">
+                            {p.neuesFormat}
+                        </Button>
+                    ) : undefined
                 }
                 description={p.formateSortierenFolgenHauptfolge}
                 eyebrow={p.setupTitle}
@@ -72,9 +78,11 @@ export default function FormatListClient(): React.JSX.Element {
             {formats && formats.length === 0 ? (
                 <EmptyState
                     action={
-                        <Button nativeButton={false} render={<LocaleLink href="/podcast/formats/new" />}>
-                            {p.createFirstFormat}
-                        </Button>
+                        isTenantAdmin ? (
+                            <Button nativeButton={false} render={<LocaleLink href="/podcast/formats/new" />}>
+                                {p.createFirstFormat}
+                            </Button>
+                        ) : undefined
                     }
                     description={p.empfohlenAberOptionalFormatenHoererSpaeter}
                     title={p.emptyFormatsTitle}

@@ -17,7 +17,8 @@ import {
     createNewsletterList,
     listNewsletterLists,
 } from '@/lib/api/newsletterListsApi'
-import {suggestSlug} from '@/lib/api/studioHelpers'
+import {isTenantAdminRole, suggestSlug} from '@/lib/api/studioHelpers'
+import {useOptionalMe} from '@/lib/auth/MeProvider'
 
 import {useAuthedQuery} from '@directwerk/api/client/useAuthedQuery'
 import {useDictionary} from '@/components/i18n/LocaleProvider'
@@ -33,6 +34,8 @@ export default function NewsletterListClient(): React.JSX.Element {
     const [slug, setSlug] = useState('')
     const [busy, setBusy] = useState(false)
     const [createError, setCreateError] = useState<string | null>(null)
+    const me = useOptionalMe()
+    const isTenantAdmin = me !== null && isTenantAdminRole(me.roles)
 
     const listItems =
         lists?.map((list) => ({
@@ -75,46 +78,48 @@ export default function NewsletterListClient(): React.JSX.Element {
                 description={dict.write.newsletterListsDescription}
             />
 
-            <form
-                className="grid max-w-xl gap-3 rounded-lg border p-4"
-                onSubmit={(event) => {
-                    event.preventDefault()
-                    void handleCreate()
-                }}
-            >
-                <label className="grid gap-1 text-sm font-medium">
-                    Name
-                    <Input
-                        disabled={busy}
-                        onChange={(event) => {
-                            setName(event.target.value)
-                            if (slug.trim().length === 0) {
-                                setSlug(suggestSlug(event.target.value))
-                            }
-                        }}
-                        required
-                        value={name}
-                    />
-                </label>
-                <label className="grid gap-1 text-sm font-medium">
-                    Slug
-                    <Input
-                        disabled={busy}
-                        onChange={(event) => setSlug(event.target.value)}
-                        pattern="[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,62}[a-zA-Z0-9])?"
-                        required
-                        value={slug}
-                    />
-                </label>
-                {createError ? (
-                    <Alert variant="destructive">
-                        <AlertDescription>{createError}</AlertDescription>
-                    </Alert>
-                ) : null}
-                <Button disabled={busy || name.trim().length === 0} type="submit">
-                    Liste anlegen
-                </Button>
-            </form>
+            {isTenantAdmin ? (
+                <form
+                    className="grid max-w-xl gap-3 rounded-lg border p-4"
+                    onSubmit={(event) => {
+                        event.preventDefault()
+                        void handleCreate()
+                    }}
+                >
+                    <label className="grid gap-1 text-sm font-medium">
+                        Name
+                        <Input
+                            disabled={busy}
+                            onChange={(event) => {
+                                setName(event.target.value)
+                                if (slug.trim().length === 0) {
+                                    setSlug(suggestSlug(event.target.value))
+                                }
+                            }}
+                            required
+                            value={name}
+                        />
+                    </label>
+                    <label className="grid gap-1 text-sm font-medium">
+                        Slug
+                        <Input
+                            disabled={busy}
+                            onChange={(event) => setSlug(event.target.value)}
+                            pattern="[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,62}[a-zA-Z0-9])?"
+                            required
+                            value={slug}
+                        />
+                    </label>
+                    {createError ? (
+                        <Alert variant="destructive">
+                            <AlertDescription>{createError}</AlertDescription>
+                        </Alert>
+                    ) : null}
+                    <Button disabled={busy || name.trim().length === 0} type="submit">
+                        Liste anlegen
+                    </Button>
+                </form>
+            ) : null}
 
             {errorMessage ? (
                 <Alert variant="destructive">

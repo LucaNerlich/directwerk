@@ -4,6 +4,8 @@ import userEvent from '@testing-library/user-event'
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 
 import FormatEditor from '@/components/podcast/FormatEditor'
+import {MeProvider} from '@/lib/auth/MeProvider'
+import type {Me} from '@directwerk/api/types'
 import {uploadMediaFile} from '@/lib/media/upload'
 import {clearCachedTenantData} from '@directwerk/api/client/useCachedTenantQuery'
 
@@ -14,7 +16,10 @@ vi.mock('next/link', () => ({
     ),
 }))
 
-vi.mock('next/navigation', () => ({useRouter: () => ({replace})}))
+vi.mock('next/navigation', () => ({
+    usePathname: () => '/podcast/formats/new',
+    useRouter: () => ({replace}),
+}))
 vi.mock('@directwerk/api/auth/useAuthRequired', () => ({
     useAuthRequired: () => () => false,
 }))
@@ -50,9 +55,35 @@ vi.mock('@/lib/media/upload', () => ({
     uploadMediaFile: vi.fn(),
 }))
 
+const adminMe: Me = {
+    userId: 1,
+    email: 'admin@example.test',
+    name: 'Admin',
+    roles: ['TENANT_ADMIN'],
+    tenantId: 1,
+}
+
+const editorMe: Me = {
+    userId: 2,
+    email: 'editor@example.test',
+    name: 'Editor',
+    roles: ['EDITOR'],
+    tenantId: 1,
+}
+
+function renderEditor(me: Me = adminMe): void {
+    renderWithLocale(
+        <MeProvider me={me}>
+            <FormatEditor />
+        </MeProvider>,
+    )
+}
+
 describe('FormatEditor', () => {
     beforeEach(() => {
         clearCachedTenantData('public-levels', 'tenant.test')
+        createFormat.mockClear()
+        replace.mockClear()
     })
 
     afterEach(() => {
@@ -60,7 +91,7 @@ describe('FormatEditor', () => {
     })
 
     it('renders Mindest-Stufe and Sortierung labels with helper texts', () => {
-        renderWithLocale(<FormatEditor />)
+        renderEditor()
 
         expect(screen.getByLabelText('Mindest-Stufe')).toBeInTheDocument()
         expect(
@@ -75,7 +106,7 @@ describe('FormatEditor', () => {
     })
 
     it('offers the level catalog in the Mindest-Stufe dropdown', async () => {
-        renderWithLocale(<FormatEditor />)
+        renderEditor()
 
         expect(
             await screen.findByRole('option', {name: 'Öffentlich / Keine Mindeststufe'}),
@@ -88,7 +119,7 @@ describe('FormatEditor', () => {
 
     it('creates a new format and redirects to its detail page', async () => {
         const user = userEvent.setup()
-        renderWithLocale(<FormatEditor />)
+        renderEditor()
 
         await user.type(screen.getByLabelText('Name'), 'Interview')
         await user.type(screen.getByLabelText('Slug'), 'interview')
@@ -110,7 +141,7 @@ describe('FormatEditor', () => {
         vi.mocked(uploadMediaFile).mockRejectedValueOnce(
             new Error('Cover-Upload fehlgeschlagen.'),
         )
-        renderWithLocale(<FormatEditor />)
+        renderEditor()
 
         const fileInput = screen.getByLabelText('Titelbild hochladen')
         const file = new File(['cover'], 'cover.png', {type: 'image/png'})
@@ -121,5 +152,16 @@ describe('FormatEditor', () => {
                 'Cover-Upload fehlgeschlagen.',
             ),
         )
+    })
+
+    it('blocks EDITOR from creating or editing formats', async () => {
+        renderEditor(editorMe)
+
+        expect(screen.queryByLabelText('Name')).not.toBeInTheDocument()
+        expect(
+            screen.queryByRole('button', {name: /Speichern/}),
+        ).not.toBeInTheDocument()
+        await waitFor(() => expect(replace).toHaveBeenCalledWith('/de'))
+        expect(createFormat).not.toHaveBeenCalled()
     })
 })

@@ -25,6 +25,8 @@ import {
 
 import {useAuthedQuery} from '@directwerk/api/client/useAuthedQuery'
 import {useSiteConfig} from '@/lib/site/SiteConfigProvider'
+import {isTenantAdminRole} from '@/lib/api/studioHelpers'
+import {useOptionalMe} from '@/lib/auth/MeProvider'
 
 export default function NewsletterListDetailClient(): React.JSX.Element {
     const dict = useDictionary()
@@ -54,6 +56,8 @@ export default function NewsletterListDetailClient(): React.JSX.Element {
     const [name, setName] = useState<string | null>(null)
     const [busy, setBusy] = useState(false)
     const [error, setError] = useState<string | null>(null)
+    const me = useOptionalMe()
+    const isTenantAdmin = me !== null && isTenantAdminRole(me.roles)
 
     const displayName = name ?? list?.name ?? ''
     const subscribeUrl = useMemo(() => {
@@ -137,7 +141,7 @@ export default function NewsletterListDetailClient(): React.JSX.Element {
                     </Button>
                 }
             />
-            {list ? (
+            {list && isTenantAdmin ? (
                 <div className="grid max-w-xl gap-3">
                     <label className="grid gap-1 text-sm font-medium">
                         Name
@@ -220,7 +224,7 @@ export default function NewsletterListDetailClient(): React.JSX.Element {
                                 {row.email}{' '}
                                 <span className="text-muted-foreground">({row.status})</span>
                             </span>
-                            {row.status !== 'UNSUBSCRIBED' ? (
+                            {isTenantAdmin && row.status !== 'UNSUBSCRIBED' ? (
                                 <Button
                                     disabled={busy}
                                     onClick={() => {
