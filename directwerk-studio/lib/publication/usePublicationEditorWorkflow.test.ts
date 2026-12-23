@@ -287,6 +287,41 @@ describe('usePublicationEditorWorkflow history navigation guard (#1547)', () => 
         confirmSpy.mockRestore()
     })
 
+    it('reuses an existing sentinel entry after a dirty reload', async () => {
+        window.history.replaceState(null, '', '/previous')
+        window.history.pushState({page: 'editor'}, '', '/write/articles/new')
+        window.history.pushState(
+            {__directwerkDirtyGuard: true},
+            '',
+            '/write/articles/new',
+        )
+        const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false)
+        const {result, unmount} = renderHook(() =>
+            usePublicationEditorWorkflow<Draft>({
+                publicationId: undefined,
+                publication: null,
+                saveImpl: vi.fn().mockResolvedValue(null),
+                authRedirect: () => false,
+            }),
+        )
+
+        act(() => {
+            result.current.markDirty()
+        })
+        await waitFor(() =>
+            expect(window.history.state).toMatchObject({__directwerkDirtyGuard: true}),
+        )
+
+        window.history.back()
+        await waitFor(() =>
+            expect(confirmSpy).toHaveBeenCalledWith('Ungespeicherte Änderungen verwerfen?'),
+        )
+        expect(window.location.pathname).toBe('/write/articles/new')
+
+        unmount()
+        confirmSpy.mockRestore()
+    })
+
     it('replaces the editor entry with the destination when confirming an in-app link', async () => {
         mockReplace.mockClear()
         window.history.replaceState(null, '', '/previous')

@@ -260,7 +260,13 @@ export function usePublicationEditorWorkflow<T extends {
         // Browser Back/Forward is a popstate client navigation, not an unload or anchor click
         // (#1547). A sentinel entry absorbs the first Back so we confirm before the router leaves.
         if (guardState.sentinelHref === null) {
-            pushSentinel()
+            const state = window.history.state as {__directwerkDirtyGuard?: boolean} | null
+            if (state?.__directwerkDirtyGuard === true) {
+                // Reloading a dirty editor keeps the sentinel state on the current entry.
+                guardState.sentinelHref = window.location.href
+            } else {
+                pushSentinel()
+            }
         }
         const guard = (event: BeforeUnloadEvent): void => {
             if (guardState.leaving) {
