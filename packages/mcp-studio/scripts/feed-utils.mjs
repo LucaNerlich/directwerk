@@ -2,6 +2,7 @@
  * Pure helpers for the hosted-archive feed sync, kept in their own module so
  * the CLI can be tested without its environment and network dependencies.
  */
+import {lookup} from 'node:dns/promises'
 import {isIP} from 'node:net'
 
 function isBlockedHost(hostname) {
@@ -51,12 +52,40 @@ export function requirePublicHttpUrl(url) {
     return parsed.href
 }
 
-/** curl arguments for a media download: HTTP(S) only, with `--` ending options. */
+/**
+ * Validates the URL and rejects hostnames that resolve to private or link-local
+ * addresses (wildcard DNS, DNS rebinding). Callers must also validate every redirect
+ * hop because curl runs without `-L`.
+ */
+export async function requireResolvedPublicHttpUrl(url, {lookupImpl = lookup} = {}) {
+    const safeUrl = requirePublicHttpUrl(url)
+    const host = new URL(safeUrl).hostname.replace(/^\[|\]$/g, '').replace(/\.$/, '')
+    if (isIP(host)) {
+        return safeUrl
+    }
+    let addresses
+    try {
+        addresses = await lookupImpl(host, {all: true})
+    } catch (error) {
+        throw new Error(`refusing media URL: cannot resolve ${host}: ${error.message}`)
+    }
+    if (addresses.length === 0 || addresses.some(({address}) => isBlockedHost(address))) {
+        throw new Error(`refusing media URL host ${host} resolves to a private address`)
+    }
+    return safeUrl
+}
+
+/**
+ * curl arguments for one media download hop: HTTP(S) only, no automatic redirect
+ * following, with `--` ending options. The write-out lets the caller inspect and
+ * revalidate each redirect.
+ */
 export function curlDownloadArgs(url, path) {
     const safeUrl = requirePublicHttpUrl(url)
-    return ['-fsSL', '--retry', '3', '--retry-delay', '2',
+    return ['-fsS', '--max-redirs', '0', '--retry', '3', '--retry-delay', '2',
         '--proto', '=http,https', '--proto-redir', '=http,https',
-        '-A', 'directwerk-feed-sync/1.0', '-o', path, '--', safeUrl]
+        '-A', 'directwerk-feed-sync/1.0', '-o', path,
+        '--write-out', '%{http_code} %{redirect_url}', '--', safeUrl]
 }
 
 /** PAID shows keep their audio private; the publish workflow promotes only FREE audio. */

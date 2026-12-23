@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import {test} from 'node:test'
 
-import {allocateSlug, audioVisibility, curlDownloadArgs, day, draftTitlesOf, fetchFeed, mediaFile, parseFeedDate, publishThenVerify, publicAudioEpisodes, requirePublicHttpUrl, storedDay, urlExtension} from './feed-utils.mjs'
+import {allocateSlug, audioVisibility, curlDownloadArgs, day, draftTitlesOf, fetchFeed, mediaFile, parseFeedDate, publishThenVerify, publicAudioEpisodes, requirePublicHttpUrl, requireResolvedPublicHttpUrl, storedDay, urlExtension} from './feed-utils.mjs'
 
 test('media URLs allow only public http(s) and curl gets protocol guards and --', () => {
     const url = 'https://cdn.example/ep.mp3'
@@ -17,6 +17,7 @@ test('media URLs allow only public http(s) and curl gets protocol guards and --'
     assert.deepEqual(args.slice(args.indexOf('--proto'), args.indexOf('--proto') + 4),
         ['--proto', '=http,https', '--proto-redir', '=http,https'])
     assert.deepEqual(args.slice(-2), ['--', url])
+    assert.equal(args.includes('-L') || args.includes('--location'), false)
 })
 
 test('media URLs are normalized before curl sees them', () => {
@@ -24,6 +25,24 @@ test('media URLs are normalized before curl sees them', () => {
     assert.equal(requirePublicHttpUrl(raw), 'http://evil.invalid/@127.0.0.1:1/x')
     assert.deepEqual(curlDownloadArgs(raw, '/tmp/ep.mp3').slice(-2),
         ['--', 'http://evil.invalid/@127.0.0.1:1/x'])
+})
+
+test('resolved media hosts must not point at private addresses', async () => {
+    const publicDns = async () => [{address: '93.184.216.34', family: 4}]
+    assert.equal(await requireResolvedPublicHttpUrl('https://cdn.example/ep.mp3', {lookupImpl: publicDns}),
+        'https://cdn.example/ep.mp3')
+    await assert.rejects(
+        () => requireResolvedPublicHttpUrl('https://cdn.example/ep.mp3', {
+            lookupImpl: async () => [{address: '169.254.169.254', family: 4}],
+        }),
+        /private address/,
+    )
+    await assert.rejects(
+        () => requireResolvedPublicHttpUrl('https://cdn.example/ep.mp3', {
+            lookupImpl: async () => [{address: '::1', family: 6}],
+        }),
+        /private address/,
+    )
 })
 
 test('audio for a PAID show is uploaded private', () => {
