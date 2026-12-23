@@ -7,6 +7,7 @@ import de.pnnit.directwerk.modules.content.PublicationActions;
 import de.pnnit.directwerk.modules.core.RequiresModule;
 import de.pnnit.directwerk.modules.core.util.FeedUrls;
 import de.pnnit.directwerk.modules.core.util.PublicUrlBuilder;
+import de.pnnit.directwerk.modules.core.util.SlugNormalizer;
 import de.pnnit.directwerk.modules.podcast.PodcastModule;
 import de.pnnit.directwerk.modules.podcast.PodcastRssModule;
 import de.pnnit.directwerk.modules.podcast.entity.PodcastSeries;
@@ -271,7 +272,7 @@ public class SeriesController {
 
     public record CreateSeriesRequest(
             @NotBlank
-            @Pattern(regexp = "^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,62}[a-zA-Z0-9])?$")
+            @Pattern(regexp = SlugNormalizer.SLUG_REGEX)
             String slug,
             @NotBlank @Size(max = 255) String title,
             @Size(max = ContentTextLimits.DESCRIPTION_MAX) String description,
@@ -284,7 +285,7 @@ public class SeriesController {
     }
 
     public record UpdateSeriesRequest(
-            @Pattern(regexp = "^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,62}[a-zA-Z0-9])?$")
+            @Pattern(regexp = SlugNormalizer.SLUG_REGEX)
             String slug,
             @Size(max = 255) String title,
             @Size(max = ContentTextLimits.DESCRIPTION_MAX) String description,

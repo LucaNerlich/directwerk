@@ -3,6 +3,7 @@ package de.pnnit.directwerk.controller.tenant;
 import de.pnnit.directwerk.api.dto.ContentTextLimits;
 import de.pnnit.directwerk.api.response.Response;
 import de.pnnit.directwerk.modules.core.RequiresModule;
+import de.pnnit.directwerk.modules.core.util.SlugNormalizer;
 import de.pnnit.directwerk.modules.podcast.PodcastModule;
 import de.pnnit.directwerk.modules.podcast.entity.Format;
 import de.pnnit.directwerk.modules.podcast.service.FormatService;
@@ -111,7 +112,7 @@ public class TenantFormatController {
 
     public record CreateFormatRequest(
             @NotBlank
-            @Pattern(regexp = "^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,62}[a-zA-Z0-9])?$")
+            @Pattern(regexp = SlugNormalizer.SLUG_REGEX)
             String slug,
             @NotBlank @Size(max = 255) String name,
             @Size(max = ContentTextLimits.DESCRIPTION_MAX) String description,
@@ -122,7 +123,7 @@ public class TenantFormatController {
     }
 
     public record UpdateFormatRequest(
-            @Pattern(regexp = "^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,62}[a-zA-Z0-9])?$")
+            @Pattern(regexp = SlugNormalizer.SLUG_REGEX)
             String slug,
             @Size(max = 255) String name,
             @Size(max = ContentTextLimits.DESCRIPTION_MAX) String description,

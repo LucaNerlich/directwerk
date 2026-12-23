@@ -2,6 +2,7 @@ package de.pnnit.directwerk.controller.tenant;
 
 import de.pnnit.directwerk.api.response.Response;
 import de.pnnit.directwerk.modules.core.RequiresModule;
+import de.pnnit.directwerk.modules.core.util.SlugNormalizer;
 import de.pnnit.directwerk.modules.subscription.SubscriptionModule;
 import de.pnnit.directwerk.modules.subscription.entity.BillingInterval;
 import de.pnnit.directwerk.modules.subscription.entity.OfferingType;
@@ -172,7 +173,7 @@ public class TenantSubscriptionProductController {
 
     public record CreateProductRequest(
             @NotBlank
-            @Pattern(regexp = "^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,62}[a-zA-Z0-9])?$")
+            @Pattern(regexp = SlugNormalizer.SLUG_REGEX)
             String slug,
             @NotBlank @Size(max = 255) String title,
             @Min(0) Integer sortOrder,

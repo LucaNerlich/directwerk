@@ -3,6 +3,7 @@ package de.pnnit.directwerk.controller.newsletter;
 import de.pnnit.directwerk.api.response.Response;
 import de.pnnit.directwerk.modules.core.FeatureModuleKeys;
 import de.pnnit.directwerk.modules.core.RequiresModule;
+import de.pnnit.directwerk.modules.core.util.SlugNormalizer;
 import de.pnnit.directwerk.modules.email.EmailNotifyModule;
 import de.pnnit.directwerk.modules.newsletter.entity.NewsletterList;
 import de.pnnit.directwerk.modules.newsletter.entity.NewsletterListStatus;
@@ -166,7 +167,7 @@ public class NewsletterListController {
 
     public record CreateNewsletterListRequest(
             @NotBlank
-            @Pattern(regexp = "^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,62}[a-zA-Z0-9])?$")
+            @Pattern(regexp = SlugNormalizer.SLUG_REGEX)
             String slug,
             @NotBlank @Size(max = 255) String name,
             @Size(max = 4000) String description
@@ -174,7 +175,7 @@ public class NewsletterListController {
     }
 
     public record UpdateNewsletterListRequest(
-            @Pattern(regexp = "^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,62}[a-zA-Z0-9])?$")
+            @Pattern(regexp = SlugNormalizer.SLUG_REGEX)
             String slug,
             @Size(max = 255) String name,
             @Size(max = 4000) String description,

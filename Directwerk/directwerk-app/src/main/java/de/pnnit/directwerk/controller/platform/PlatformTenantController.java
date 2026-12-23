@@ -14,6 +14,7 @@ import de.pnnit.directwerk.modules.core.service.TenantManagementService.TenantCr
 import de.pnnit.directwerk.modules.core.service.TenantManagementService.TenantDetailView;
 import de.pnnit.directwerk.modules.core.service.TenantManagementService.TenantListItemView;
 import de.pnnit.directwerk.modules.core.service.TenantUploadLimits;
+import de.pnnit.directwerk.modules.core.util.SlugNormalizer;
 import java.util.Map;
 import java.util.List;
 import org.springframework.http.HttpStatus;
@@ -215,7 +216,7 @@ public class PlatformTenantController {
     public record CreateTenantRequest(
             @NotBlank @Size(max = 255) String name,
             @NotBlank
-            @Pattern(regexp = "^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,62}[a-zA-Z0-9])?$")
+            @Pattern(regexp = SlugNormalizer.SLUG_REGEX)
             String slug,
             String primaryDomain,
             String modulePreset,
@@ -226,7 +227,7 @@ public class PlatformTenantController {
 
     public record UpdateTenantRequest(
             @Size(max = 255) String name,
-            @Pattern(regexp = "^$|^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,62}[a-zA-Z0-9])?$")
+            @Pattern(regexp = "^$|" + SlugNormalizer.SLUG_REGEX)
             String slug,
             /** Absent leaves unchanged; blank string clears. */
             @Email @Size(max = 255) String contactEmail
