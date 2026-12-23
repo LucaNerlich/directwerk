@@ -163,6 +163,22 @@ describe('TenantProductsPanel', () => {
         expect(screen.queryByText('No products')).not.toBeInTheDocument()
     })
 
+    it('keeps the empty state after a failed product creation', async () => {
+        listTenantProducts.mockResolvedValue([])
+        postTenantData.mockRejectedValueOnce(new Error('unavailable'))
+        const user = userEvent.setup()
+        render(<TenantProductsPanel sessionKey={0} tenant={viewedTenant()} />)
+
+        expect(await screen.findByText('No products')).toBeInTheDocument()
+
+        await user.type(screen.getByLabelText('Slug'), 'pro')
+        await user.type(screen.getByLabelText('Title'), 'Pro')
+        await user.click(screen.getByRole('button', {name: 'Create'}))
+
+        expect(await screen.findByText('Could not create product.')).toBeInTheDocument()
+        expect(screen.getByText('No products')).toBeInTheDocument()
+    })
+
     it('retries loading products after a failure', async () => {
         listTenantProducts.mockRejectedValueOnce(new Error('unavailable'))
         const user = userEvent.setup()

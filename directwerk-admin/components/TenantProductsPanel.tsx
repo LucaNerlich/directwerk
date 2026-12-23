@@ -99,6 +99,7 @@ export default function TenantProductsPanel({
     const rulesRequestId = useRef(0)
     const [grants, setGrants] = useState<SubscriptionGrant[]>([])
     const [error, setError] = useState<string | null>(null)
+    const [productsLoadError, setProductsLoadError] = useState(false)
     const [status, setStatus] = useState<string | null>(null)
     const [isLoading, setIsLoading] = useState(false)
 
@@ -181,6 +182,7 @@ export default function TenantProductsPanel({
         setIsLoading(true)
         setError(null)
         productsLoadFailed.current = false
+        setProductsLoadError(false)
         // Drop previous-tenant data synchronously so it never flashes while
         // the new tenant's products load.
         setProducts([])
@@ -228,6 +230,7 @@ export default function TenantProductsPanel({
                     setError('Tenant session expired. Sign in again.')
                     return
                 }
+                setProductsLoadError(true)
                 setError('Could not load products (is SUBSCRIPTION enabled?).')
             })
             .finally(() => {
@@ -657,7 +660,7 @@ export default function TenantProductsPanel({
                 title="Products"
             />
             {products.length === 0 ? (
-                !isLoading && error === null ? (
+                !isLoading && !productsLoadError ? (
                     <EmptyState
                         description="Create the first product to sell or grant access."
                         title="No products"
