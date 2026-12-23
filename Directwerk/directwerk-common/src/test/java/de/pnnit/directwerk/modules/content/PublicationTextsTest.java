@@ -31,6 +31,15 @@ class PublicationTextsTest {
     }
 
     @Test
+    void htmlExcerptDoesNotSplitSurrogatePairAtCut() {
+        String longText = "<p>" + "x".repeat(276) + "\uD83D\uDE00" + "y".repeat(10) + "</p>";
+
+        String excerpt = PublicationTexts.htmlExcerpt(longText);
+
+        assertThat(excerpt).isEqualTo("x".repeat(276) + "...");
+    }
+
+    @Test
     void blankHtmlTreatsEntityOnlyWhitespaceAsBlank() {
         org.assertj.core.api.Assertions.assertThat(PublicationTexts.isBlankHtml("<p>&#160;</p>")).isTrue();
         org.assertj.core.api.Assertions.assertThat(PublicationTexts.isBlankHtml("<p>&nbsp;&ensp;</p>")).isTrue();

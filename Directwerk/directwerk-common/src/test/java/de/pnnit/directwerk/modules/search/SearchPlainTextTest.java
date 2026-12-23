@@ -22,6 +22,22 @@ class SearchPlainTextTest {
     }
 
     @Test
+    void fromHtmlDoesNotSplitSurrogatePairAtCap() {
+        String plain = SearchPlainText.fromHtml("x".repeat(SearchPlainText.MAX_CHARS - 1)
+                + "\uD83D\uDE00" + "y".repeat(10));
+
+        assertThat(plain).isEqualTo("x".repeat(SearchPlainText.MAX_CHARS - 1));
+    }
+
+    @Test
+    void excerptDoesNotSplitSurrogatePairAtClip() {
+        String text = "x".repeat(SearchPlainText.EXCERPT_CHARS - 1) + "\uD83D\uDE00" + "y".repeat(10);
+
+        assertThat(SearchPlainText.authorExcerpt(text))
+                .isEqualTo("x".repeat(SearchPlainText.EXCERPT_CHARS - 1));
+    }
+
+    @Test
     void excerptPrefersAuthorTextThenBodyPrefix() {
         assertThat(SearchPlainText.excerpt("<em>Teaser</em>", "full body")).isEqualTo("Teaser");
         assertThat(SearchPlainText.excerpt("  ", "x".repeat(200))).hasSize(SearchPlainText.EXCERPT_CHARS);

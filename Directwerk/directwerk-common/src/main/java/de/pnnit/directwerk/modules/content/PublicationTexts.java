@@ -21,7 +21,8 @@ public final class PublicationTexts {
         if (textOnly.length() <= EXCERPT_MAX_LENGTH) {
             return textOnly;
         }
-        return textOnly.substring(0, EXCERPT_MAX_LENGTH - ELLIPSIS.length()) + ELLIPSIS;
+        return SearchPlainText.truncateAtCodePointBoundary(textOnly, EXCERPT_MAX_LENGTH - ELLIPSIS.length())
+                + ELLIPSIS;
     }
 
     /** Author-provided excerpt if present; otherwise derived from the body HTML. */
