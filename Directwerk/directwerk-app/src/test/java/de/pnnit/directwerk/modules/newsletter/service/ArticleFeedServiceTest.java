@@ -267,6 +267,50 @@ class ArticleFeedServiceTest {
     }
 
     @Test
+    void updateCustomFeedTranslatesCustomTitleConstraintRaceToDuplicateError() {
+        ArticleFeed custom = feed(10L, 12L);
+        custom.setDefaultFeed(false);
+        when(articleFeedRepository.findByIdAndTenantIdAndUserId(12L, 10L, 99L))
+                .thenReturn(Optional.of(custom));
+        when(articleFeedRepository.existsByTenantIdAndUserIdAndDefaultFeedFalseAndIdNotAndTitleIgnoreCase(
+                10L, 99L, 12L, "Nur Bonus"
+        )).thenReturn(false);
+        when(articleFeedRepository.saveAndFlush(custom)).thenThrow(
+                new DataIntegrityViolationException(
+                        "duplicate title",
+                        new ConstraintViolationException(
+                                "duplicate key value violates unique constraint",
+                                new SQLException("duplicate key"),
+                                "uq_article_feeds_custom_title"
+                        )
+                )
+        );
+
+        assertThatThrownBy(() -> articleFeedService.updateCustomFeed(10L, 99L, 12L, "Nur Bonus", null))
+                .isInstanceOf(ArticleFeedBuilderException.class)
+                .extracting(ex -> ((ArticleFeedBuilderException) ex).getCode())
+                .isEqualTo("FEED_TITLE_DUPLICATE");
+        verify(articleRssFeedRefreshScheduler, never()).requestRefreshAfterCommit(any());
+    }
+
+    @Test
+    void updateCustomFeedPersistsTitleAndRequestsRefresh() {
+        ArticleFeed custom = feed(10L, 12L);
+        custom.setDefaultFeed(false);
+        when(articleFeedRepository.findByIdAndTenantIdAndUserId(12L, 10L, 99L))
+                .thenReturn(Optional.of(custom));
+        when(articleFeedRepository.existsByTenantIdAndUserIdAndDefaultFeedFalseAndIdNotAndTitleIgnoreCase(
+                10L, 99L, 12L, "Nur Bonus"
+        )).thenReturn(false);
+        when(articleFeedRepository.saveAndFlush(custom)).thenReturn(custom);
+
+        ArticleFeed updated = articleFeedService.updateCustomFeed(10L, 99L, 12L, "  Nur Bonus  ", null);
+
+        assertThat(updated.getTitle()).isEqualTo("Nur Bonus");
+        verify(articleRssFeedRefreshScheduler).requestRefreshAfterCommit(10L);
+    }
+
+    @Test
     void deleteCustomFeedRejectsDefaultFeed() {
         ArticleFeed defaultFeed = feed(10L, 1L);
         when(articleFeedRepository.findByIdAndTenantIdAndUserId(1L, 10L, 99L))

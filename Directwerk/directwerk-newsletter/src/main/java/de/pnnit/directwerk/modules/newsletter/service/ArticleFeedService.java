@@ -249,9 +249,16 @@ public class ArticleFeedService {
             feed.getCategories().clear();
             feed.getCategories().addAll(resolveActiveCategories(tenantId, categoryIds));
         }
-        ArticleFeed saved = articleFeedRepository.save(feed);
-        articleRssFeedRefreshScheduler.requestRefreshAfterCommit(tenantId);
-        return saved;
+        try {
+            ArticleFeed saved = articleFeedRepository.saveAndFlush(feed);
+            articleRssFeedRefreshScheduler.requestRefreshAfterCommit(tenantId);
+            return saved;
+        } catch (DataIntegrityViolationException ex) {
+            if (FeedProvisioningSupport.isUniqueConstraintViolation(ex, "uq_article_feeds_custom_title")) {
+                throw ArticleFeedBuilderException.conflict("FEED_TITLE_DUPLICATE", "A custom feed with this title already exists");
+            }
+            throw ex;
+        }
     }
 
     @Transactional
