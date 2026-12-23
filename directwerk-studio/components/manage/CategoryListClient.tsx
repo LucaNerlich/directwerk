@@ -13,6 +13,8 @@ import {Skeleton} from '@directwerk/ui/components/skeleton'
 import {useListViewMode} from '@directwerk/ui/hooks/use-list-view-mode'
 
 import {listCategories} from '@/lib/api/catalogApi'
+import {isTenantAdminRole} from '@/lib/api/studioHelpers'
+import {useOptionalMe} from '@/lib/auth/MeProvider'
 import type {CategorySummary} from '@directwerk/api/types'
 
 import {useAuthedQuery} from '@directwerk/api/client/useAuthedQuery'
@@ -20,6 +22,8 @@ import {useAuthedQuery} from '@directwerk/api/client/useAuthedQuery'
 export default function CategoryListClient(): React.JSX.Element {
     const dict = useDictionary()
     const m = dict.manage
+    const me = useOptionalMe()
+    const isTenantAdmin = me !== null && isTenantAdminRole(me.roles)
     const {viewMode, setViewMode} = useListViewMode()
     const {data: categories, error: errorMessage, isLoading, reload} = useAuthedQuery<
         CategorySummary[]
@@ -31,7 +35,7 @@ export default function CategoryListClient(): React.JSX.Element {
         categories?.map((category) => ({
             id: category.id,
             title: category.name,
-            href: `/manage/categories/${category.id}`,
+            href: isTenantAdmin ? `/manage/categories/${category.id}` : undefined,
             description: (
                 <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs">
                     {category.slug}
@@ -47,9 +51,11 @@ export default function CategoryListClient(): React.JSX.Element {
                 title={m.categoriesTitle}
                 description={m.optionaleThemenTagsFolgenBeitraegeGetrennt}
                 actions={
-                    <Button nativeButton={false} render={<LocaleLink href="/manage/categories/new" />} size="lg">
-                        {m.neueKategorie}
-                    </Button>
+                    isTenantAdmin ? (
+                        <Button nativeButton={false} render={<LocaleLink href="/manage/categories/new" />} size="lg">
+                            {m.neueKategorie}
+                        </Button>
+                    ) : undefined
                 }
             />
 
@@ -75,9 +81,11 @@ export default function CategoryListClient(): React.JSX.Element {
                     title={m.keineKategorien}
                     description={m.kategorienOptionalIhnenSortierstBeitraege}
                     action={
-                        <Button nativeButton={false} render={<LocaleLink href="/manage/categories/new" />}>
-                            {m.createFirstCategory}
-                        </Button>
+                        isTenantAdmin ? (
+                            <Button nativeButton={false} render={<LocaleLink href="/manage/categories/new" />}>
+                                {m.createFirstCategory}
+                            </Button>
+                        ) : undefined
                     }
                 />
             ) : null}

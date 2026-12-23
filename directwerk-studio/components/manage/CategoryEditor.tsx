@@ -1,6 +1,7 @@
 'use client'
 
 import SelectControl from '@/components/studio/SelectControl'
+import TenantAdminGuard from '@/components/studio/TenantAdminGuard'
 import {suggestSlug} from '@/lib/api/studioHelpers'
 
 import {Alert, AlertDescription} from '@directwerk/ui/components/alert'
@@ -59,6 +60,14 @@ function parseOptionalId(value: string): number | undefined {
 }
 
 export default function CategoryEditor({categoryId}: CategoryEditorProps): React.JSX.Element {
+    return (
+        <TenantAdminGuard>
+            <CategoryEditorForm categoryId={categoryId} />
+        </TenantAdminGuard>
+    )
+}
+
+function CategoryEditorForm({categoryId}: CategoryEditorProps): React.JSX.Element {
     const dict = useDictionary()
     const {
         entity: category,
