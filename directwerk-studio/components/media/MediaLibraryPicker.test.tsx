@@ -347,6 +347,32 @@ describe('media library picker groups + search (#825)', () => {
         expect(trigger).toHaveFocus()
     })
 
+    it('restores focus to the trigger on Escape when the catalog is empty', async () => {
+        listAllMediaMock.mockResolvedValue([])
+        listMediaFoldersMock.mockResolvedValue([])
+
+        renderWithLocale(
+            <MediaLibraryPicker
+                assetType="IMAGE"
+                label="Titelbild aus Mediathek"
+                onAuthRequired={() => {}}
+                onSelect={() => {}}
+                requirePublic
+                selectedId={null}
+            />,
+        )
+
+        const trigger = await screen.findByRole('button', {name: 'Titelbild aus Mediathek'})
+        await userEvent.click(trigger)
+        expect(await screen.findByText('Für diesen Filter gibt es keine Treffer.')).toBeInTheDocument()
+        expect(trigger).toBeEnabled()
+
+        await userEvent.keyboard('{Escape}')
+
+        expect(screen.queryByPlaceholderText('Dateiname suchen…')).not.toBeInTheDocument()
+        expect(trigger).toHaveFocus()
+    })
+
     it('portals the open panel outside a clipping Card ancestor', async () => {
         listAllMediaMock.mockResolvedValue([
             asset({id: 1, originalFilename: 'cover.jpg', folderId: null}),

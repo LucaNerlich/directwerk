@@ -263,7 +263,7 @@ export default function MediaLibraryPicker({
                 ? dict.media.mediathekWaehlen
                 : dict.media.keinePassendenMedien
 
-    const controlsDisabled = disabled || (hasLoaded && !isLoading && assets.length === 0)
+    const controlsDisabled = disabled || (!open && hasLoaded && !isLoading && assets.length === 0)
 
     function onPanelKeyDown(event: React.KeyboardEvent<HTMLDivElement>): void {
         if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') {
