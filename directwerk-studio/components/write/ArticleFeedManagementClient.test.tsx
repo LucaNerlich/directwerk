@@ -1,10 +1,11 @@
 import {screen, waitFor} from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import {afterEach, describe, expect, it, vi} from 'vitest'
 import {cleanup} from '@testing-library/react'
 
 import ArticleFeedManagementClient from '@/components/write/ArticleFeedManagementClient'
 import {renderWithLocale} from '@/lib/i18n/testUtils'
-import type {Me, SiteConfig} from '@directwerk/api/types'
+import type {ArticleFeedAdminView, Me, SiteConfig} from '@directwerk/api/types'
 import {MeProvider} from '@/lib/auth/MeProvider'
 import {SiteConfigProvider} from '@/lib/site/SiteConfigProvider'
 
@@ -72,6 +73,19 @@ const feed = {
     updatedAt: '2026-07-20T12:00:00Z',
 }
 
+function makeFeed(
+    id: number,
+    overrides: Partial<ArticleFeedAdminView> = {},
+): ArticleFeedAdminView {
+    return {
+        ...feed,
+        id,
+        title: `Feed ${id}`,
+        isDefault: id === 41,
+        ...overrides,
+    }
+}
+
 function page<T>(content: T[]) {
     return {content, totalElements: content.length, page: 0, size: 100}
 }
@@ -120,5 +134,50 @@ describe('ArticleFeedManagementClient', () => {
         expect(
             screen.queryByRole('button', {name: /Aktivieren|Deaktivieren/}),
         ).not.toBeInTheDocument()
+    })
+
+    it('ignores a second toggle while the first request is pending', async () => {
+        const first = makeFeed(41)
+        const second = makeFeed(43)
+        let resolveFirst: (value: ArticleFeedAdminView) => void = () => {}
+        listArticleFeedsMock.mockResolvedValue(page([first, second]))
+        setArticleFeedEnabledMock
+            .mockImplementationOnce(
+                () => new Promise<ArticleFeedAdminView>((resolve) => {
+                    resolveFirst = resolve
+                }),
+            )
+            .mockResolvedValueOnce({...second, enabled: false})
+
+        renderWithLocale(
+            <MeProvider me={adminMe}>
+                <SiteConfigProvider config={config()}>
+                    <ArticleFeedManagementClient />
+                </SiteConfigProvider>
+            </MeProvider>,
+        )
+
+        await waitFor(() =>
+            expect(screen.getAllByText('sub@example.test')).toHaveLength(2),
+        )
+        const buttons = screen.getAllByRole('button', {name: 'Deaktivieren'})
+        await userEvent.click(buttons[0])
+        await waitFor(() =>
+            expect(setArticleFeedEnabledMock).toHaveBeenCalledWith(41, false),
+        )
+        await userEvent.click(buttons[1])
+
+        expect(setArticleFeedEnabledMock).toHaveBeenCalledTimes(1)
+
+        resolveFirst({...first, enabled: false})
+        await waitFor(() =>
+            expect(screen.getByRole('button', {name: 'Aktivieren'})).toBeInTheDocument(),
+        )
+        await userEvent.click(screen.getByRole('button', {name: 'Deaktivieren'}))
+
+        await waitFor(() =>
+            expect(setArticleFeedEnabledMock).toHaveBeenLastCalledWith(43, false),
+        )
+        expect(setArticleFeedEnabledMock).toHaveBeenCalledTimes(2)
     })
 })

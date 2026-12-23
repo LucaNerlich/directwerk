@@ -99,6 +99,9 @@ export default function ArticleFeedManagementClient(): React.JSX.Element {
     async function handleToggleFeed(
         feed: ArticleFeedAdminView,
     ): Promise<void> {
+        if (busyFeedId !== null) {
+            return
+        }
         setBusyFeedId(feed.id)
         setErrorMessage(null)
         try {
