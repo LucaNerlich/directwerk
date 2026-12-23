@@ -49,6 +49,8 @@ test('HTTP entry answers on ::1 instead of crashing on URL parsing', async (t) =
         cwd: packageDir,
         env: {
             ...process.env,
+            // http.ts prefers PORT over DIRECTWERK_MCP_PORT; pin it so an inherited PORT can't bind elsewhere.
+            PORT: String(port),
             DIRECTWERK_API_BASE_URL: 'http://127.0.0.1:9',
             DIRECTWERK_API_KEY: 'dwk_test',
             DIRECTWERK_TENANT_HOST: 'example.test',
@@ -58,7 +60,7 @@ test('HTTP entry answers on ::1 instead of crashing on URL parsing', async (t) =
         stdio: ['ignore', 'ignore', 'pipe'],
     })
     t.after(async () => {
-        if (child.exitCode !== null) return
+        if (child.exitCode !== null || child.signalCode !== null) return
         await new Promise<void>((resolve) => {
             child.once('exit', () => resolve())
             child.kill('SIGTERM')
@@ -67,13 +69,24 @@ test('HTTP entry answers on ::1 instead of crashing on URL parsing', async (t) =
 
     let stderr = ''
     await new Promise<void>((resolve, reject) => {
+        const timer = setTimeout(() => {
+            child.kill('SIGTERM')
+            reject(new Error(`server not ready within 10s: ${stderr}`))
+        }, 10_000)
+        const settle = (error?: Error) => {
+            clearTimeout(timer)
+            if (error === undefined) resolve()
+            else reject(error)
+        }
         child.stderr.on('data', (chunk: Buffer) => {
             stderr += chunk.toString()
-            if (stderr.includes(`http://[::1]:${port}/mcp`)) resolve()
+            // Resolve on any listening log so a bad URL format fails fast at fetch instead of hanging.
+            if (stderr.includes('(Streamable HTTP) on ')) settle()
         })
         child.once('exit', (code) => {
-            reject(new Error(`server exited before ready (${code}): ${stderr}`))
+            settle(new Error(`server exited before ready (${code}): ${stderr}`))
         })
+        child.once('error', (error) => settle(error))
     })
 
     const response = await fetch(`http://[::1]:${port}/mcp`, {
@@ -92,4 +105,8 @@ test('HTTP entry answers on ::1 instead of crashing on URL parsing', async (t) =
     })
     assert.equal(response.status, 200)
     assert.equal(child.exitCode, null)
+    assert.ok(
+        stderr.includes(`(Streamable HTTP) on http://[::1]:${port}/mcp`),
+        `expected bracketed IPv6 URL in startup log, got: ${stderr}`,
+    )
 })
