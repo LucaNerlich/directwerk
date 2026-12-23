@@ -10,11 +10,14 @@ import {Input} from '@directwerk/ui/components/input'
 import {Label} from '@directwerk/ui/components/label'
 
 import {
-    clearTenantTokens,
     getTenantSessionHostSafe,
     subscribeToTenantTokenStore,
 } from '@/lib/auth/tenantTokenStore'
-import {loginTenantSession} from '@/lib/auth/tenantSession'
+import {
+    clearTenantSessionTokens,
+    invalidatePendingTenantRefresh,
+    loginTenantSession,
+} from '@/lib/auth/tenantSession'
 import {parseTenantHost} from '@directwerk/api/proxy'
 
 interface TenantSessionPanelProps {
@@ -81,6 +84,9 @@ export default function TenantSessionPanel({
         // Revoke and clear the httpOnly tenant cookies too, not just sessionStorage:
         // otherwise /api/auth/tenant-refresh could mint a new tenant token afterwards.
         void (async () => {
+            // Abort any in-flight tenant refresh before the server clears the cookies:
+            // a late response would otherwise restore the rotated refresh cookie and tokens.
+            invalidatePendingTenantRefresh()
             let cleared = false
             try {
                 const response = await fetch('/api/auth/tenant-logout', {
@@ -97,7 +103,7 @@ export default function TenantSessionPanel({
                 setError('Tenant session could not be cleared. Sign out and in again.')
                 return
             }
-            clearTenantTokens()
+            clearTenantSessionTokens()
             setConnectedHost(null)
             setStatus('Tenant session cleared.')
             setError(null)
