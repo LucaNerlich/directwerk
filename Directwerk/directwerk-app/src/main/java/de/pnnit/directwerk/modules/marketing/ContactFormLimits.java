@@ -13,6 +13,7 @@ public final class ContactFormLimits {
     /** Upper bound for {@code POST /api/v1/public/contact} before JSON deserialization. */
     // The field limits are UTF-16 code units, but the pre-deserialization gate compares raw JSON
     // bytes. JSON Unicode escapes take six bytes per code unit, so size text fields for that case.
+    // Altcha is expected to be ASCII base64 and is budgeted at two bytes per character.
     public static final int MAX_REQUEST_BODY_BYTES =
             512 + 6 * (NAME_MAX + EMAIL_MAX + MESSAGE_MAX) + 2 * ALTCHA_PAYLOAD_MAX;
 
