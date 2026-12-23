@@ -365,6 +365,28 @@ class PublicationWorkflowServiceTest {
     }
 
     @Test
+    void unpublishAppliesWorkingDraftForUnpublishBeforeReturningToDraft() {
+        Episode episode = draftEpisode();
+        episode.setStatus(EpisodeStatus.PUBLISHED);
+        episode.setPublishedAt(Instant.parse("2026-01-01T00:00:00Z"));
+        episode.setWorkingDraft(java.util.Map.of("title", "Staged title"));
+        when(episodeService.requireEpisode(10L, 55L)).thenReturn(episode);
+        org.mockito.Mockito.doAnswer(invocation -> {
+            Episode target = invocation.getArgument(1);
+            target.setTitle("Staged title");
+            target.setWorkingDraft(null);
+            return null;
+        }).when(episodeService).applyWorkingDraftForUnpublish(eq(10L), eq(episode));
+
+        Episode unpublished = publicationWorkflowService.unpublish(10L, 55L);
+
+        assertThat(unpublished.getStatus()).isEqualTo(EpisodeStatus.DRAFT);
+        assertThat(unpublished.getTitle()).isEqualTo("Staged title");
+        assertThat(unpublished.getWorkingDraft()).isNull();
+        verify(episodeService).applyWorkingDraftForUnpublish(10L, episode);
+    }
+
+    @Test
     void unpublishDemotesPublicAudioBackToPrivate() {
         Episode episode = draftEpisode();
         episode.setStatus(EpisodeStatus.PUBLISHED);

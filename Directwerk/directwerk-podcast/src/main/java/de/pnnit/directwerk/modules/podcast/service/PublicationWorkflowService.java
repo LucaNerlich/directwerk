@@ -265,6 +265,11 @@ public class PublicationWorkflowService extends PublicationWorkflow<Episode, Epi
     }
 
     @Override
+    protected void applyWorkingDraftForUnpublish(Long tenantId, Episode episode) {
+        episodeService.applyWorkingDraftForUnpublish(tenantId, episode);
+    }
+
+    @Override
     protected void validateAndPrepareForPublish(Long tenantId, Episode episode) {
         requirePublishedSeries(episode);
         if (episode.getTitle() == null || episode.getTitle().isBlank()) {
