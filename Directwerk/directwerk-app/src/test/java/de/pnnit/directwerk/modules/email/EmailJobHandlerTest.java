@@ -1,10 +1,13 @@
 package de.pnnit.directwerk.modules.email;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import de.pnnit.directwerk.config.DirectwerkConfig;
+import de.pnnit.directwerk.modules.email.sender.EmailDeliveryException;
 import de.pnnit.directwerk.modules.queue.JobStatus;
 import de.pnnit.directwerk.modules.queue.QueueJob;
 import de.pnnit.directwerk.modules.queue.QueueNames;
@@ -31,12 +34,36 @@ class EmailJobHandlerTest {
     @Mock
     private EmailLinkBuilder linkBuilder;
 
+    @Mock
+    private DirectwerkConfig directwerkConfig;
+
     private final ObjectMapper objectMapper = new ObjectMapper();
     private EmailJobHandler handler;
 
     @BeforeEach
     void setUp() {
-        handler = new EmailJobHandler(transactionalEmailService, objectMapper, emailTokenProtector, linkBuilder);
+        lenient().when(directwerkConfig.isEmailEnabled()).thenReturn(true);
+        handler = new EmailJobHandler(
+                transactionalEmailService,
+                objectMapper,
+                emailTokenProtector,
+                linkBuilder,
+                directwerkConfig);
+    }
+
+    @Test
+    void failsInsteadOfCompletingNoOpWhenEmailDeliveryIsDisabled() {
+        when(directwerkConfig.isEmailEnabled()).thenReturn(false);
+
+        assertThatThrownBy(() -> handler.handle(job("PASSWORD_RESET", node -> {
+            node.put("to", "a@example.com");
+            node.putObject("variables").put("expiresIn", "1 hour");
+            node.put("token", "encrypted-reset");
+        })))
+                .isInstanceOf(EmailDeliveryException.class)
+                .hasMessage("Email delivery is disabled");
+
+        verifyNoInteractions(transactionalEmailService);
     }
 
     @Test
