@@ -462,6 +462,41 @@ class UploadServiceTest {
     }
 
     @Test
+    void confirmUploadDerivesFinalKeyExtensionFromMimeTypeAfterPendingRename() {
+        // Regression: rename on a PENDING asset can rewrite originalFilename to an active
+        // extension; the final key must keep the MIME-derived extension.
+        when(directwerkConfig.isStorageEnabled()).thenReturn(true);
+        when(directwerkConfig.storage()).thenReturn(storageProps());
+        when(tenantRepository.requireById(10L)).thenReturn(tenant);
+
+        MediaAsset pending = new MediaAsset();
+        pending.setId(55L);
+        pending.setTenant(tenant);
+        pending.setS3Key("alpha-show-a/staging/sess/evil.png");
+        pending.setVisibility(AssetVisibility.PUBLIC);
+        pending.setScope(AssetScope.TENANT_PUBLIC);
+        pending.setAssetType(AssetType.IMAGE);
+        pending.setStatus(AssetStatus.PENDING);
+        pending.setMimeType("image/png");
+        pending.setSizeBytes(1024L);
+        pending.setOriginalFilename("evil.html");
+        when(mediaAssetRepository.findById(55L)).thenReturn(Optional.of(pending));
+        when(mediaAssetRepository.findByIdForUpdate(55L)).thenReturn(Optional.of(pending));
+        when(mediaAssetRepository.saveAndFlush(any(MediaAsset.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(s3Client.headObject(any(HeadObjectRequest.class))).thenReturn(
+                HeadObjectResponse.builder().contentLength(1024L).contentType("image/png").build()
+        );
+
+        UploadApi.ConfirmUploadResult result = uploadService.confirmUpload(new UploadApi.ConfirmUploadCommand(55L));
+
+        assertThat(result.s3Key()).isEqualTo("alpha-show-a/public/images/asset-55_evil.png");
+        ArgumentCaptor<CopyObjectRequest> copyCaptor = ArgumentCaptor.forClass(CopyObjectRequest.class);
+        verify(s3Client).copyObject(copyCaptor.capture());
+        assertThat(copyCaptor.getValue().destinationKey())
+                .isEqualTo("alpha-show-a/public/images/asset-55_evil.png");
+    }
+
+    @Test
     void confirmUploadEnqueuesCleanupWhenS3DeleteFails() {
         when(directwerkConfig.isStorageEnabled()).thenReturn(true);
         when(directwerkConfig.storage()).thenReturn(storageProps());
