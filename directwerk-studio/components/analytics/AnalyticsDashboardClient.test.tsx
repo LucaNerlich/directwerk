@@ -1,4 +1,4 @@
-import {cleanup, screen, waitFor} from '@testing-library/react'
+import {act, cleanup, screen, waitFor} from '@testing-library/react'
 import {afterEach, describe, expect, it, vi} from 'vitest'
 
 import AnalyticsDashboardClient from '@/components/analytics/AnalyticsDashboardClient'
@@ -6,8 +6,9 @@ import {renderWithLocale} from '@/lib/i18n/testUtils'
 
 vi.mock('next/navigation', () => ({useRouter: () => ({replace: vi.fn()})}))
 vi.mock('@directwerk/api/tenant', () => ({getClientTenantHost: () => 'tenant.test'}))
+const {authRedirectMock} = vi.hoisted(() => ({authRedirectMock: () => false}))
 vi.mock('@directwerk/api/auth/useAuthRequired', () => ({
-    useAuthRequired: () => () => false,
+    useAuthRequired: () => authRedirectMock,
 }))
 
 const listArticlesMock = vi.fn()
@@ -215,6 +216,72 @@ describe('AnalyticsDashboardClient', () => {
         await waitFor(() =>
             expect(screen.getByText(/DIRECTWERK_ANALYTICS_UMAMI_USERNAME/)).toBeInTheDocument(),
         )
+    })
+
+    it('shows loading instead of an error while Umami stats are pending', async () => {
+        listArticlesMock.mockResolvedValue([])
+        listEpisodesMock.mockResolvedValue([])
+        listSeriesMock.mockResolvedValue([])
+        const stats = {
+            range: '30d',
+            stats: {
+                pageviews: 100,
+                visitors: 40,
+                visits: 50,
+                bounces: 10,
+                totaltime: 3600,
+                comparison: null,
+            },
+            pageviews: [{t: '2026-08-01T00:00:00Z', y: 5}],
+            sessions: [{t: '2026-08-01T00:00:00Z', y: 2}],
+        }
+        let resolveFirst!: (value: typeof stats) => void
+        let resolveSecond!: (value: typeof stats) => void
+        const first = new Promise<typeof stats>((resolve) => { resolveFirst = resolve })
+        const second = new Promise<typeof stats>((resolve) => { resolveSecond = resolve })
+        getUmamiStatsMock.mockImplementation((range: unknown) =>
+            range === '7d' ? second : first,
+        )
+
+        renderWithLocale(
+            <AnalyticsDashboardClient
+                analytics={{
+                    umamiWebsiteId: 'website-1',
+                    umamiHostUrl: 'https://umami.example.com',
+                    umamiScriptUrl: 'https://umami.example.com/script.js',
+                }}
+                analyticsModuleEnabled={true}
+                desks={['PODCAST']}
+                subscriptionEnabled={false}
+            />,
+        )
+
+        await waitFor(() =>
+            expect(screen.getByRole('status')).toHaveTextContent(
+                'Live-Kennzahlen werden geladen…',
+            ),
+        )
+        expect(
+            screen.queryByText('Live-Kennzahlen konnten nicht geladen werden.'),
+        ).not.toBeInTheDocument()
+
+        await act(async () => {
+            resolveFirst(stats)
+        })
+        expect(await screen.findByText('Besucher')).toBeInTheDocument()
+
+        screen.getByRole('button', {name: '7 Tage'}).click()
+        expect(await screen.findByRole('status')).toHaveTextContent(
+            'Live-Kennzahlen werden geladen…',
+        )
+        expect(
+            screen.queryByText('Live-Kennzahlen konnten nicht geladen werden.'),
+        ).not.toBeInTheDocument()
+
+        await act(async () => {
+            resolveSecond({...stats, range: '7d'})
+        })
+        expect(await screen.findByText('Besucher')).toBeInTheDocument()
     })
 
     it('hides audience stats gracefully when billing is forbidden', async () => {
