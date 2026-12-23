@@ -1,4 +1,4 @@
-import {AUTH_REQUIRED, AUTH_TRANSIENT} from '../constants'
+import {AUTH_REQUIRED} from '../constants'
 import type {AssetType, MediaAsset} from '../types'
 import {isRecord, parseMediaAssetEnvelope} from '../validation'
 import {
@@ -72,12 +72,13 @@ export async function uploadMediaFileBrowser(
     try {
         accessToken = await config.getAccessToken()
     } catch (error) {
-        if (error instanceof Error && error.message === AUTH_TRANSIENT) {
-            // transient: refresh failed (timeout/network/upstream 5xx); session is still intact
-            throw new Error('Der Server ist derzeit nicht erreichbar.')
+        if (error instanceof Error && error.message === AUTH_REQUIRED) {
+            config.onAuthRequired()
+            throw new Error(AUTH_REQUIRED)
         }
-        config.onAuthRequired()
-        throw new Error(AUTH_REQUIRED)
+        // Only a definitive auth failure may clear the session; transient and
+        // unexpected token errors leave it intact (mirrors createAuthedRequest).
+        throw new Error('Der Server ist derzeit nicht erreichbar.')
     }
 
     const uploadPath = config.uploadPath ?? '/api/media/upload'
