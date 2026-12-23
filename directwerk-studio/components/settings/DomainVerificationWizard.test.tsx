@@ -117,6 +117,127 @@ describe('DomainVerificationWizard', () => {
         ).toBeInTheDocument()
     })
 
+    it('ignores a late verification response after backing out and adding another host', async () => {
+        let resolveFirstCheck!: (value: unknown) => void
+        addDomain.mockImplementation(async ({host}: {host: string}) => ({
+            host,
+            primary: false,
+            verified: false,
+        }))
+        getDomainVerification.mockImplementation(async (host: string) => ({
+            host,
+            token: `tok-${host}`,
+            dnsTxtValue: `directwerk-verify=${host}`,
+            dnsNameHint: `_directwerk-challenge.${host}`,
+        }))
+        verifyDomain.mockImplementation((host: string) => {
+            if (host === 'a.beispiel.de') {
+                return new Promise((resolve) => {
+                    resolveFirstCheck = resolve
+                })
+            }
+            return Promise.resolve({host, primary: false, verified: true})
+        })
+
+        const onComplete = vi.fn()
+        renderWithLocale(
+            <DomainVerificationWizard
+                onAuthError={() => false}
+                onCancel={vi.fn()}
+                onComplete={onComplete}
+            />,
+        )
+
+        fireEvent.change(screen.getByLabelText('Host'), {
+            target: {value: 'a.beispiel.de'},
+        })
+        fireEvent.click(screen.getByRole('button', {name: 'Weiter zu DNS'}))
+        await screen.findByText('_directwerk-challenge.a.beispiel.de')
+
+        fireEvent.click(screen.getByRole('button', {name: 'Einmal prüfen'}))
+        await waitFor(() => {
+            expect(verifyDomain).toHaveBeenCalledWith('a.beispiel.de')
+        })
+
+        fireEvent.click(screen.getByRole('button', {name: 'Zurück'}))
+        fireEvent.click(screen.getByRole('button', {name: 'Zurück'}))
+        fireEvent.change(screen.getByLabelText('Host'), {
+            target: {value: 'b.beispiel.de'},
+        })
+        fireEvent.click(screen.getByRole('button', {name: 'Weiter zu DNS'}))
+        await screen.findByText('_directwerk-challenge.b.beispiel.de')
+
+        await act(async () => {
+            resolveFirstCheck({host: 'a.beispiel.de', primary: false, verified: true})
+        })
+
+        expect(screen.queryByText('Domain verifiziert')).not.toBeInTheDocument()
+        expect(screen.getByText('_directwerk-challenge.b.beispiel.de')).toBeInTheDocument()
+        expect(screen.queryByText('_directwerk-challenge.a.beispiel.de')).not.toBeInTheDocument()
+
+        fireEvent.click(screen.getByRole('button', {name: 'Einmal prüfen'}))
+        await screen.findByText('Domain verifiziert')
+        fireEvent.click(screen.getByRole('button', {name: 'Fertig'}))
+        expect(onComplete).toHaveBeenCalledWith('b.beispiel.de')
+    })
+
+    it('ignores a late challenge response after backing out and adding another host', async () => {
+        let resolveFirstChallenge!: (value: unknown) => void
+        addDomain.mockImplementation(async ({host}: {host: string}) => ({
+            host,
+            primary: false,
+            verified: false,
+        }))
+        getDomainVerification.mockImplementation((host: string) => {
+            if (host === 'a.beispiel.de') {
+                return new Promise((resolve) => {
+                    resolveFirstChallenge = resolve
+                })
+            }
+            return Promise.resolve({
+                host,
+                token: `tok-${host}`,
+                dnsTxtValue: `directwerk-verify=${host}`,
+                dnsNameHint: `_directwerk-challenge.${host}`,
+            })
+        })
+
+        renderWithLocale(
+            <DomainVerificationWizard
+                onAuthError={() => false}
+                onCancel={vi.fn()}
+                onComplete={vi.fn()}
+            />,
+        )
+
+        fireEvent.change(screen.getByLabelText('Host'), {
+            target: {value: 'a.beispiel.de'},
+        })
+        fireEvent.click(screen.getByRole('button', {name: 'Weiter zu DNS'}))
+        await waitFor(() => {
+            expect(getDomainVerification).toHaveBeenCalledWith('a.beispiel.de')
+        })
+
+        fireEvent.click(screen.getByRole('button', {name: 'Zurück'}))
+        fireEvent.change(screen.getByLabelText('Host'), {
+            target: {value: 'b.beispiel.de'},
+        })
+        fireEvent.click(screen.getByRole('button', {name: 'Weiter zu DNS'}))
+        await screen.findByText('_directwerk-challenge.b.beispiel.de')
+
+        await act(async () => {
+            resolveFirstChallenge({
+                host: 'a.beispiel.de',
+                token: 'tok-a.beispiel.de',
+                dnsTxtValue: 'directwerk-verify=tok-a.beispiel.de',
+                dnsNameHint: '_directwerk-challenge.a.beispiel.de',
+            })
+        })
+
+        expect(screen.getByText('_directwerk-challenge.b.beispiel.de')).toBeInTheDocument()
+        expect(screen.queryByText('_directwerk-challenge.a.beispiel.de')).not.toBeInTheDocument()
+    })
+
     it('shows waiting state when DNS is not visible yet and keeps polling', async () => {
         getDomainVerification.mockResolvedValue({
             host: 'open.beispiel.de',
