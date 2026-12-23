@@ -113,6 +113,85 @@ class FlywaySchemaValidationIntegrationTest {
     }
 
     @Test
+    void clearStaleAcceptedAtMigrationOnlyClearsPendingInvitations() {
+        long tenantId = 92_010L;
+        jdbcTemplate.update(
+                """
+                INSERT INTO tenants (id, slug, name)
+                VALUES (?, 'accepted-at-migration', 'Accepted at migration')
+                """,
+                tenantId
+        );
+        long invitedUserId = 92_011L;
+        long invitedNullUserId = 92_012L;
+        long disabledUserId = 92_013L;
+        long activeUserId = 92_014L;
+        jdbcTemplate.update(
+                """
+                INSERT INTO users (id, email, status)
+                VALUES
+                    (?, 'invited-stale@example.test', 'PENDING_VERIFICATION'),
+                    (?, 'invited-clean@example.test', 'PENDING_VERIFICATION'),
+                    (?, 'disabled-stale@example.test', 'ACTIVE'),
+                    (?, 'active-stale@example.test', 'ACTIVE')
+                """,
+                invitedUserId,
+                invitedNullUserId,
+                disabledUserId,
+                activeUserId
+        );
+        jdbcTemplate.update(
+                """
+                INSERT INTO tenant_memberships (user_id, tenant_id, status, accepted_at)
+                VALUES
+                    (?, ?, 'INVITED', NOW()),
+                    (?, ?, 'INVITED', NULL),
+                    (?, ?, 'DISABLED', NOW()),
+                    (?, ?, 'ACTIVE', NOW())
+                """,
+                invitedUserId,
+                tenantId,
+                invitedNullUserId,
+                tenantId,
+                disabledUserId,
+                tenantId,
+                activeUserId,
+                tenantId
+        );
+
+        ResourceDatabasePopulator populator = new ResourceDatabasePopulator();
+        populator.addScript(new ClassPathResource(
+                "db/migration/V91__clear_stale_accepted_at_on_invited.sql"
+        ));
+        populator.execute(dataSource);
+
+        assertThat(jdbcTemplate.queryForObject(
+                "SELECT accepted_at FROM tenant_memberships WHERE user_id = ? AND tenant_id = ?",
+                java.sql.Timestamp.class,
+                invitedUserId,
+                tenantId
+        )).isNull();
+        assertThat(jdbcTemplate.queryForObject(
+                "SELECT accepted_at FROM tenant_memberships WHERE user_id = ? AND tenant_id = ?",
+                java.sql.Timestamp.class,
+                invitedNullUserId,
+                tenantId
+        )).isNull();
+        assertThat(jdbcTemplate.queryForObject(
+                "SELECT accepted_at FROM tenant_memberships WHERE user_id = ? AND tenant_id = ?",
+                java.sql.Timestamp.class,
+                disabledUserId,
+                tenantId
+        )).isNotNull();
+        assertThat(jdbcTemplate.queryForObject(
+                "SELECT accepted_at FROM tenant_memberships WHERE user_id = ? AND tenant_id = ?",
+                java.sql.Timestamp.class,
+                activeUserId,
+                tenantId
+        )).isNotNull();
+    }
+
+    @Test
     void localDevSeedSqlIsIdempotentAgainstCurrentSchema() {
         ResourceDatabasePopulator populator = new ResourceDatabasePopulator();
         populator.addScript(new ClassPathResource(LocalDevSeedRunner.SEED_SCRIPT));
