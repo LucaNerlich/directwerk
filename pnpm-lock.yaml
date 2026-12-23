@@ -100,6 +100,9 @@ importers:
       vue:
         specifier: ^3.5.44
         version: 3.5.44(typescript@5.9.3)
+      vue-api-playground:
+        specifier: ^2.6.0
+        version: 2.6.0(vue@3.5.44(typescript@5.9.3))
 
   directwerk-studio:
     dependencies:
