@@ -215,11 +215,13 @@ export default function MediaLibraryPicker({
                 return
             }
             setOpen(false)
+            triggerRef.current?.focus()
         }
 
         function onKeyDown(event: KeyboardEvent): void {
             if (event.key === 'Escape') {
                 setOpen(false)
+                triggerRef.current?.focus()
             }
         }
 
@@ -263,6 +265,31 @@ export default function MediaLibraryPicker({
 
     const controlsDisabled = disabled || (hasLoaded && !isLoading && assets.length === 0)
 
+    function onPanelKeyDown(event: React.KeyboardEvent<HTMLDivElement>): void {
+        if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') {
+            return
+        }
+        const options = Array.from(
+            panelRef.current?.querySelectorAll<HTMLButtonElement>(
+                '[role="option"]:not(:disabled)',
+            ) ?? [],
+        )
+        if (options.length === 0) {
+            return
+        }
+        event.preventDefault()
+        const currentIndex = options.indexOf(document.activeElement as HTMLButtonElement)
+        const nextIndex =
+            currentIndex === -1
+                ? event.key === 'ArrowDown'
+                    ? 0
+                    : options.length - 1
+                : event.key === 'ArrowDown'
+                  ? Math.min(currentIndex + 1, options.length - 1)
+                  : Math.max(currentIndex - 1, 0)
+        options[nextIndex].focus()
+    }
+
     return (
         <div className="grid gap-2">
             <div className="grid gap-2 text-sm font-medium">
@@ -290,6 +317,7 @@ export default function MediaLibraryPicker({
                               <div
                                   ref={panelRef}
                                   className="fixed z-50 grid gap-2 rounded-lg border bg-popover p-2 text-popover-foreground shadow-md ring-1 ring-foreground/10"
+                                  onKeyDown={onPanelKeyDown}
                                   role="presentation"
                                   style={{
                                       top: panelStyle.top,
@@ -342,6 +370,7 @@ export default function MediaLibraryPicker({
                                                                               onClick={() => {
                                                                                   onSelect(asset)
                                                                                   setOpen(false)
+                                                                                  triggerRef.current?.focus()
                                                                               }}
                                                                               role="option"
                                                                               type="button"
