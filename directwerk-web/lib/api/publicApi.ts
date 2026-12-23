@@ -30,11 +30,11 @@ const parsePublicSeriesListEnvelope = publicParsers.parsePublicSeriesListEnvelop
 const parsePublicEpisodeListEnvelope = publicParsers.parsePublicEpisodeListEnvelope
 
 export async function listPublicArticles(): Promise<PublicArticleListItem[]> {
-    return envelopeResult(
+    return (await collectAllPages(async (offset, limit) => envelopeResult(
         parsePublicArticleListEnvelope,
-        await jsonRequest('/api/proxy/public/articles'),
+        await jsonRequest(`/api/proxy/public/articles?limit=${limit}&offset=${offset}`),
         'The server returned an invalid article list.',
-    ).data.map(projectArticleListRow)
+    ).data, CATALOG_PAGE_SIZE)).map(projectArticleListRow)
 }
 
 const CATALOG_PAGE_SIZE = 200
@@ -52,13 +52,14 @@ export async function listPublicSeries(
     ).data, CATALOG_PAGE_SIZE)
 }
 
+/** Same paging rule as {@link listPublicSeries}: the episode list defaults to 50 rows. */
 export async function listPublicEpisodes(
 ): Promise<PublicEpisode[]> {
-    return envelopeResult(
+    return collectAllPages(async (offset, limit) => envelopeResult(
         parsePublicEpisodeListEnvelope,
-        await jsonRequest('/api/proxy/public/episodes'),
+        await jsonRequest(`/api/proxy/public/episodes?limit=${limit}&offset=${offset}`),
         'The server returned an invalid episode list.',
-    ).data
+    ).data, CATALOG_PAGE_SIZE)
 }
 
 export async function listPublicLevels(
