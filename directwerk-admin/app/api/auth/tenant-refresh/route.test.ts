@@ -1,6 +1,7 @@
 import {describe, expect, it, vi} from 'vitest'
 
 import {POST} from './route'
+import {signTenantHostBinding} from '@/lib/server/tenantHostBinding'
 
 vi.mock('server-only', () => ({}))
 
@@ -53,7 +54,7 @@ describe('tenant refresh route replay-scope binding (#1550)', () => {
 
         const response = await POST(
             refreshRequest(
-                'dw_admin_tenant_refresh=tenant-rt; dw_admin_tenant_host=acme.test',
+                `dw_admin_tenant_refresh=tenant-rt; dw_admin_tenant_host=${signTenantHostBinding('acme.test')}`,
             ),
         )
 
@@ -61,14 +62,32 @@ describe('tenant refresh route replay-scope binding (#1550)', () => {
         expect(requestTenantRefresh).not.toHaveBeenCalled()
     })
 
-    it('refreshes when the binding cookie matches the requested host', async () => {
+    it('rejects a forged binding cookie matching the requested host', async () => {
         requestTenantRefresh.mockResolvedValue(
             Response.json({access_token: 'access'}, {status: 200}),
         )
 
         const response = await POST(
             refreshRequest(
-                'dw_admin_tenant_refresh=tenant-rt; dw_admin_tenant_host=other-tenant.example',
+                'dw_admin_tenant_refresh=stolen-tenant-rt; dw_admin_tenant_host=other-tenant.example',
+            ),
+        )
+
+        expect(response.status).toBe(401)
+        expect(await response.json()).toEqual({
+            error: 'Tenant session does not match this host.',
+        })
+        expect(requestTenantRefresh).not.toHaveBeenCalled()
+    })
+
+    it('refreshes when the signed binding cookie matches the requested host', async () => {
+        requestTenantRefresh.mockResolvedValue(
+            Response.json({access_token: 'access'}, {status: 200}),
+        )
+
+        const response = await POST(
+            refreshRequest(
+                `dw_admin_tenant_refresh=tenant-rt; dw_admin_tenant_host=${signTenantHostBinding('other-tenant.example')}`,
             ),
         )
 

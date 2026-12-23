@@ -15,6 +15,7 @@ import {
     TENANT_REFRESH_COOKIE,
 } from '@/lib/server/api'
 import {storeSealedRefreshCookie} from '@/lib/server/platform'
+import {verifyTenantHostBinding} from '@/lib/server/tenantHostBinding'
 import {validateLoginInput} from '@/lib/validation'
 
 const UPSTREAM_TIMEOUT_MS = 10000
@@ -108,7 +109,9 @@ function loginErrorMessage(status: number): string {
 async function clearTenantIdentity(): Promise<void> {
     const cookieStore = await cookies()
     const refreshToken = cookieStore.get(TENANT_REFRESH_COOKIE)?.value
-    const tenantHost = cookieStore.get(TENANT_HOST_COOKIE)?.value
+    const tenantHost = verifyTenantHostBinding(
+        cookieStore.get(TENANT_HOST_COOKIE)?.value ?? null
+    )
     if (refreshToken !== undefined && tenantHost !== undefined) {
         // Never block a successful login for the transport's full 10s timeout.
         const revoke = revokeTenantRefreshToken(refreshToken, tenantHost).catch(() => undefined)

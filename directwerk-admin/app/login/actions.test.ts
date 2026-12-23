@@ -52,6 +52,7 @@ vi.mock('@directwerk/api/server', () => ({
 const fetchMock = vi.fn()
 
 import {loginAction} from './actions'
+import {signTenantHostBinding} from '@/lib/server/tenantHostBinding'
 
 function formData(email = 'admin@example.com', password = 'secret'): FormData {
     const data = new FormData()
@@ -76,7 +77,7 @@ describe('loginAction identity-switch cleanup', () => {
         vi.clearAllMocks()
         cookiesStore.clear()
         cookiesStore.set('dw_admin_tenant_refresh', 'tenant-rt')
-        cookiesStore.set('dw_admin_tenant_host', 'tenant.example')
+        cookiesStore.set('dw_admin_tenant_host', signTenantHostBinding('tenant.example'))
         vi.stubGlobal('fetch', fetchMock)
         fetchMock.mockResolvedValue(new Response('{}', {status: 200}))
         successfulSeal()
@@ -139,7 +140,9 @@ describe('loginAction identity-switch cleanup', () => {
         expect(state.error).toBe('Login failed. Check your credentials.')
         expect(revokeTenantRefreshToken).not.toHaveBeenCalled()
         expect(cookiesStore.get('dw_admin_tenant_refresh')).toBe('tenant-rt')
-        expect(cookiesStore.get('dw_admin_tenant_host')).toBe('tenant.example')
+        expect(cookiesStore.get('dw_admin_tenant_host')).toBe(
+            signTenantHostBinding('tenant.example')
+        )
     })
 })
 
