@@ -213,6 +213,27 @@ class StripeSubscriptionSyncServiceTest {
     }
 
     @Test
+    void firstUpsertOfANewActiveSubscriptionPublishesActivationEvent() {
+        User user = user();
+        when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
+        when(subscriptionProductService.requireProduct(TENANT_ID, PRODUCT_ID)).thenReturn(product());
+        when(subscriptionRepository.findByTenantIdAndExternalSubscriptionIdForUpdate(TENANT_ID, "sub_first"))
+                .thenReturn(Optional.empty());
+        when(subscriptionRepository.findByTenantIdAndUserIdAndProductIdForUpdate(TENANT_ID, USER_ID, PRODUCT_ID))
+                .thenReturn(Optional.empty());
+        when(subscriptionRepository.save(any(Subscription.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+
+        Subscription result = service.upsertStripeSubscription(
+                TENANT_ID, USER_ID, PRODUCT_ID, "sub_first", "cus_1",
+                SubscriptionStatus.ACTIVE, null, null);
+
+        assertThat(result.getStatus()).isEqualTo(SubscriptionStatus.ACTIVE);
+        verify(eventPublisher).publishEvent(any(TenantEntitlementsChangedEvent.class));
+        verify(eventPublisher).publishEvent(any(SubscriptionMembershipActivatedEvent.class));
+    }
+
+    @Test
     void aOneTimeCheckoutWithoutSubscriptionIdReactivatesACanceledRow() {
         User user = user();
         when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
