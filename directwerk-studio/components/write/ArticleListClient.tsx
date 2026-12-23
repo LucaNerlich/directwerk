@@ -32,17 +32,20 @@ export default function ArticleListClient() {
     const w = dict.write
     const authRedirect = useAuthRequired()
     const [categories, setCategories] = useState<CategorySummary[]>([])
+    const [categoriesError, setCategoriesError] = useState<string | null>(null)
 
     const loadCategories = useCallback(async (): Promise<void> => {
         try {
             setCategories(await listCategories())
+            setCategoriesError(null)
         } catch (error: unknown) {
             if (authRedirect(error)) {
                 return
             }
             setCategories([])
+            setCategoriesError(dict.manage.kategorienKonntenGeladen)
         }
-    }, [authRedirect])
+    }, [authRedirect, dict.manage.kategorienKonntenGeladen])
 
     // Shared PublicationListSection reads coverImageUrl (episode field name).
     const mapItems = useCallback(
@@ -127,10 +130,14 @@ export default function ArticleListClient() {
             )}
             bulkEdit={{
                 categories,
+                categoriesError,
                 onOpen: () => {
                     if (categories.length === 0) {
                         void loadCategories()
                     }
+                },
+                onRetryCategories: () => {
+                    void loadCategories()
                 },
                 onApply: async ({operation, eligible, runBulkEdit}) => {
                     const apply = (id: number): Promise<ArticleDetail> => {

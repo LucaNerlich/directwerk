@@ -517,6 +517,42 @@ describe('ArticleListClient', () => {
         })
     })
 
+    it('shows a retryable error when categories fail to load in bulk edit', async () => {
+        const user = userEvent.setup()
+        vi.mocked(listArticles).mockResolvedValue(mockArticles)
+        vi.mocked(listCategories)
+            .mockRejectedValueOnce(new Error('500'))
+            .mockResolvedValueOnce([
+                {id: 21, slug: 'news', name: 'News', parentId: null, active: true},
+            ])
+
+        renderWithLocale(<ArticleListClient />)
+
+        await waitFor(() => {
+            expect(screen.getByText('Draft Post')).toBeInTheDocument()
+        })
+
+        await user.click(screen.getByRole('checkbox', {name: '„Draft Post“ auswählen'}))
+        await waitFor(() => {
+            expect(screen.getByText('1 ausgewählt')).toBeInTheDocument()
+        })
+
+        await user.click(screen.getByRole('button', {name: 'Bearbeiten…'}))
+
+        expect(await screen.findByRole('dialog')).toBeInTheDocument()
+        expect(await screen.findByRole('alert')).toHaveTextContent(
+            'Kategorien konnten nicht geladen werden.',
+        )
+        expect(screen.queryByRole('radio', {name: 'Kategorien'})).not.toBeInTheDocument()
+
+        await user.click(screen.getByRole('button', {name: 'Erneut versuchen'}))
+
+        expect(await screen.findByRole('radio', {name: 'Kategorien'})).toBeInTheDocument()
+        await waitFor(() => {
+            expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+        })
+    })
+
     it('offers bulk edit for published-only selections but disables apply', async () => {        const user = userEvent.setup()
         vi.mocked(listArticles).mockResolvedValue(mockArticles)
         vi.mocked(listCategories).mockResolvedValue([

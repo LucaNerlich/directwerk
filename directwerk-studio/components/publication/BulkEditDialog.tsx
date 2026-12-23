@@ -2,6 +2,7 @@
 
 import {useEffect, useState} from 'react'
 
+import {Alert, AlertDescription} from '@directwerk/ui/components/alert'
 import {Button} from '@directwerk/ui/components/button'
 import {
     Dialog,
@@ -34,8 +35,10 @@ interface BulkEditDialogProps {
     draftCount: number
     formats?: FormatSummary[]
     categories: CategorySummary[]
+    categoriesError?: string | null
     busy: boolean
     onApply: (operation: BulkEditOperation) => void
+    onRetryCategories?: () => void
 }
 
 
@@ -47,8 +50,10 @@ export default function BulkEditDialog({
     draftCount,
     formats,
     categories,
+    categoriesError = null,
     busy,
     onApply,
+    onRetryCategories,
 }: BulkEditDialogProps): React.JSX.Element {
     const dict = useDictionary()
     const [kind, setKind] = useState<BulkEditKind>('accessPolicy')
@@ -159,6 +164,23 @@ export default function BulkEditDialog({
                         Entwürfe — veröffentlichte {contentLabelPlural} werden
                         übersprungen.
                     </p>
+                ) : null}
+                {categoriesError !== null ? (
+                    <Alert variant="destructive">
+                        <AlertDescription>
+                            {categoriesError}{' '}
+                            {onRetryCategories !== undefined ? (
+                                <Button
+                                    onClick={onRetryCategories}
+                                    size="sm"
+                                    type="button"
+                                    variant="outline"
+                                >
+                                    {dict.common.retry}
+                                </Button>
+                            ) : null}
+                        </AlertDescription>
+                    </Alert>
                 ) : null}
                 <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
                     <legend className="text-sm font-medium">Änderung</legend>
