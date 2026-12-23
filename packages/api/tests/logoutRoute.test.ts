@@ -1,6 +1,7 @@
-import {describe, expect, it, vi} from 'vitest'
+import {afterEach, describe, expect, it, vi} from 'vitest'
 
 import {createLogoutRoute, createTenantRefreshTokenRevoker} from '../src/server/authRoutes'
+import {createDirectwerkServerClient} from '../src/server/upstream'
 
 describe('createLogoutRoute', () => {
     it('clears the configured cookies and answers 204 with no-store', async () => {
@@ -73,6 +74,44 @@ describe('createLogoutRoute', () => {
 })
 
 describe('createTenantRefreshTokenRevoker', () => {
+    afterEach(() => {
+        vi.unstubAllEnvs()
+    })
+
+    it('revokes through the real upstream client on logout', async () => {
+        vi.stubEnv('DIRECTWERK_API_URL', 'https://api.example')
+        vi.stubEnv('OAUTH_CLIENT_ID', 'client')
+        vi.stubEnv('OAUTH_CLIENT_SECRET', 'secret')
+        const transport = vi.fn(async () => new Response(null, {status: 200}))
+        const client = createDirectwerkServerClient({transport})
+        const POST = createLogoutRoute({
+            clearCookies: ['dw_refresh'],
+            revoke: [
+                createTenantRefreshTokenRevoker({
+                    directwerkFetch: client.fetch,
+                    refreshCookie: 'dw_refresh',
+                }),
+            ],
+        })
+
+        const response = await POST(
+            new Request('http://localhost/api/auth/logout', {
+                method: 'POST',
+                headers: {cookie: 'dw_refresh=rt-1', 'x-tenant-host': 'acme.test'},
+            }),
+        )
+
+        expect(response.status).toBe(204)
+        expect(transport).toHaveBeenCalledWith({
+            targetUrl: new URL('https://api.example/oauth2/revoke'),
+            tenantHost: 'acme.test',
+            method: 'POST',
+            authorization: `Basic ${Buffer.from('client:secret').toString('base64')}`,
+            body: 'token=rt-1&token_type_hint=refresh_token',
+            contentType: 'application/x-www-form-urlencoded',
+        })
+    })
+
     it('posts the refresh token to /oauth2/revoke with the tenant host', async () => {
         const directwerkFetch = vi.fn().mockResolvedValue(new Response(null, {status: 200}))
         const revoke = createTenantRefreshTokenRevoker({
