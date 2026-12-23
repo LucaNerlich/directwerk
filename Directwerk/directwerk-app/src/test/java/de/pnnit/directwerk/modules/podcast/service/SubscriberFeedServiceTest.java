@@ -31,6 +31,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.SimpleTransactionStatus;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 @ExtendWith(MockitoExtension.class)
 @org.mockito.junit.jupiter.MockitoSettings(strictness = org.mockito.quality.Strictness.LENIENT)
@@ -235,17 +237,45 @@ class SubscriberFeedServiceTest {
     }
 
     @Test
-    void deleteCustomFeedWithdrawsThenDeletes() {
+    void deleteCustomFeedDefersSnapshotWithdrawalUntilAfterCommit() {
         SubscriberFeed custom = feed(10L, 12L);
         custom.setDefaultFeed(false);
         when(subscriberFeedRepository.findByIdAndTenantIdAndUserId(12L, 10L, 99L))
                 .thenReturn(Optional.of(custom));
 
-        subscriberFeedService.deleteCustomFeed(10L, 99L, 12L);
+        TransactionSynchronizationManager.initSynchronization();
+        try {
+            subscriberFeedService.deleteCustomFeed(10L, 99L, 12L);
 
-        verify(rssFeedSnapshotService).withdrawPrivateFeed(custom.getTenant(), 12L);
-        verify(subscriberFeedRepository).delete(custom);
-        verify(rssFeedRefreshScheduler).requestRefreshAfterCommit(10L);
+            verify(rssFeedSnapshotService, never()).withdrawPrivateFeed(any(), any());
+            verify(subscriberFeedRepository).delete(custom);
+            verify(rssFeedRefreshScheduler).requestRefreshAfterCommit(10L);
+
+            TransactionSynchronizationManager.getSynchronizations()
+                    .forEach(TransactionSynchronization::afterCommit);
+            verify(rssFeedSnapshotService).withdrawPrivateFeed(custom.getTenant(), 12L);
+        } finally {
+            TransactionSynchronizationManager.clearSynchronization();
+        }
+    }
+
+    @Test
+    void deleteCustomFeedLeavesSnapshotUntouchedOnRollback() {
+        SubscriberFeed custom = feed(10L, 12L);
+        custom.setDefaultFeed(false);
+        when(subscriberFeedRepository.findByIdAndTenantIdAndUserId(12L, 10L, 99L))
+                .thenReturn(Optional.of(custom));
+
+        TransactionSynchronizationManager.initSynchronization();
+        try {
+            subscriberFeedService.deleteCustomFeed(10L, 99L, 12L);
+            TransactionSynchronizationManager.getSynchronizations()
+                    .forEach(sync -> sync.afterCompletion(TransactionSynchronization.STATUS_ROLLED_BACK));
+
+            verify(rssFeedSnapshotService, never()).withdrawPrivateFeed(any(), any());
+        } finally {
+            TransactionSynchronizationManager.clearSynchronization();
+        }
     }
 
     @Test

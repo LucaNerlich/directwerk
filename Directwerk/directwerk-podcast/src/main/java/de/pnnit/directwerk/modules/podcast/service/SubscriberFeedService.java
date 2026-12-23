@@ -35,6 +35,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 @Service
@@ -267,8 +269,8 @@ public class SubscriberFeedService {
                 "DEFAULT_FEED_NOT_DELETABLE",
                 "The default private feed cannot be deleted"
         );
-        withdrawSnapshot(feed);
         subscriberFeedRepository.delete(feed);
+        withdrawSnapshotAfterCommit(feed);
         rssFeedRefreshScheduler.requestRefreshAfterCommit(tenantId);
         return feed;
     }
@@ -391,6 +393,15 @@ public class SubscriberFeedService {
         } catch (StorageNotConfiguredException | IllegalStateException ignored) {
             // Local/dev without object storage still deletes the row.
         }
+    }
+
+    private void withdrawSnapshotAfterCommit(SubscriberFeed feed) {
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                withdrawSnapshot(feed);
+            }
+        });
     }
 
     private SubscriberFeed createDefaultFeed(Long tenantId, Long userId) {
