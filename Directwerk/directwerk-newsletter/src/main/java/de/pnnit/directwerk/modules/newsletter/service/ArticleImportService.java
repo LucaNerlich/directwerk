@@ -253,7 +253,7 @@ public class ArticleImportService {
         Matcher matcher = IMG_SRC.matcher(body);
         Map<String, String> srcReplacements = new LinkedHashMap<>();
         LinkedHashSet<String> seenSources = new LinkedHashSet<>();
-        while (matcher.find() && srcReplacements.size() < MAX_INLINE_IMAGES) {
+        while (matcher.find() && seenSources.size() < MAX_INLINE_IMAGES) {
             String source = matcher.group(1);
             if (source == null || source.isBlank() || !seenSources.add(source)) {
                 continue;
