@@ -89,7 +89,9 @@ export async function loginAction(
 }
 
 function loginErrorMessage(status: number): string {
-    if (status === 400 || status === 401) {
+    // The token endpoint reports bad credentials as 400 invalid_grant; 401 means
+    // the BFF's own OAuth client was rejected (misconfigured/revoked client).
+    if (status === 400) {
         return 'Login failed. Check your credentials.'
     }
     if (status === 429) {
