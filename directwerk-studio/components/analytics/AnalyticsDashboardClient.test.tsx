@@ -160,6 +160,19 @@ describe('AnalyticsDashboardClient', () => {
         expect(screen.getByText('Seitenaufrufe')).toBeInTheDocument()
         expect(screen.getByText('+100 % ggü. Vorperiode')).toBeInTheDocument()
         expect(screen.getByText('Aufrufe pro Tag')).toBeInTheDocument()
+        expect(screen.getByRole('group', {name: 'Zeitraum'})).toBeInTheDocument()
+        expect(screen.getByRole('button', {name: '30 Tage'})).toHaveAttribute(
+            'aria-pressed',
+            'true',
+        )
+        expect(screen.getByRole('button', {name: '7 Tage'})).toHaveAttribute(
+            'aria-pressed',
+            'false',
+        )
+        expect(screen.getByRole('button', {name: '12 Monate'})).toHaveAttribute(
+            'aria-pressed',
+            'false',
+        )
         expect(screen.getByRole('button', {name: 'In Umami öffnen'})).toHaveAttribute(
             'href',
             'https://umami.example.com/websites/website-1',
