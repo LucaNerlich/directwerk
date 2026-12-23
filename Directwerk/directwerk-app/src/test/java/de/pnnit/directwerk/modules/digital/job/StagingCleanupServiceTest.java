@@ -272,6 +272,28 @@ class StagingCleanupServiceTest {
         verify(bulkObjectDeleter, never()).deleteQuietly(any(), any());
     }
 
+    @Test
+    void cleanupExpiredStagingArchivesPendingAssetsWithoutStagingObjects() {
+        when(directwerkConfig.isStorageEnabled()).thenReturn(true);
+        when(directwerkConfig.storage()).thenReturn(storageProps());
+        when(tenantRepository.findAll()).thenReturn(List.of(tenant));
+        when(s3Client.listObjectsV2(any(ListObjectsV2Request.class))).thenReturn(
+                ListObjectsV2Response.builder()
+                        .isTruncated(false)
+                        .contents(List.of())
+                        .build()
+        );
+
+        Instant earliestCutoff = Instant.now().minus(24, ChronoUnit.HOURS).minusSeconds(1);
+        stagingCleanupService.cleanupExpiredStaging();
+        Instant latestCutoff = Instant.now().minus(24, ChronoUnit.HOURS).plusSeconds(1);
+
+        ArgumentCaptor<Instant> cutoffCaptor = ArgumentCaptor.forClass(Instant.class);
+        verify(mediaAssetRepository).archivePendingStagingCreatedBefore(
+                eq(10L), eq("alpha-show-a/staging/"), cutoffCaptor.capture());
+        assertThat(cutoffCaptor.getValue()).isBetween(earliestCutoff, latestCutoff);
+    }
+
     private static DirectwerkProperties.Storage storageProps() {
         return new DirectwerkProperties.Storage(
                 true,

@@ -24,7 +24,11 @@ import de.pnnit.directwerk.multitenancy.TenantMismatchException;
 import de.pnnit.directwerk.security.DirectwerkUserPrincipal;
 import de.pnnit.directwerk.security.RoleConstants;
 import jakarta.persistence.EntityManager;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.hibernate.Session;
 import org.junit.jupiter.api.AfterEach;
@@ -287,6 +291,64 @@ class MediaAssetIsolationIT {
         } finally {
             TenantContext.clear();
         }
+    }
+
+    @Test
+    void archivePendingStagingCreatedBeforeArchivesOnlyAbandonedStagingRows() {
+        // #1561: abandoned uploads never get an S3 object, so only the row's created_at can expire it.
+        Tenant tenant = saveTenant("sweep-" + suffix());
+        Tenant other = saveTenant("sweep-other-" + suffix());
+        Instant old = Instant.now().minus(48, ChronoUnit.HOURS);
+        Instant cutoff = Instant.now().minus(24, ChronoUnit.HOURS);
+
+        Map<String, Long> ids = new HashMap<>();
+        transactionTemplate.executeWithoutResult(status -> {
+            TenantContext.setTenantId(tenant.getId());
+            ids.put("abandoned", saveAsset(tenant,
+                    tenant.getSlug() + "/staging/sess/never-uploaded.mp3", AssetStatus.PENDING, old));
+            ids.put("fresh", saveAsset(tenant,
+                    tenant.getSlug() + "/staging/sess/fresh.mp3", AssetStatus.PENDING, null));
+            ids.put("nonStaging", saveAsset(tenant,
+                    tenant.getSlug() + "/public/images/pending.jpg", AssetStatus.PENDING, old));
+            ids.put("ready", saveAsset(tenant,
+                    tenant.getSlug() + "/staging/sess/confirmed.mp3", AssetStatus.READY, old));
+        });
+        transactionTemplate.executeWithoutResult(status -> {
+            TenantContext.setTenantId(other.getId());
+            ids.put("otherAbandoned", saveAsset(other,
+                    other.getSlug() + "/staging/sess/never-uploaded.mp3", AssetStatus.PENDING, old));
+        });
+
+        Integer archived = transactionTemplate.execute(status -> {
+            TenantContext.setTenantId(tenant.getId());
+            return mediaAssetRepository.archivePendingStagingCreatedBefore(
+                    tenant.getId(), tenant.getSlug() + "/staging/", cutoff);
+        });
+
+        assertThat(archived).isEqualTo(1);
+        assertThat(statusOf(tenant, ids.get("abandoned"))).isEqualTo(AssetStatus.ARCHIVED);
+        assertThat(statusOf(tenant, ids.get("fresh"))).isEqualTo(AssetStatus.PENDING);
+        assertThat(statusOf(tenant, ids.get("nonStaging"))).isEqualTo(AssetStatus.PENDING);
+        assertThat(statusOf(tenant, ids.get("ready"))).isEqualTo(AssetStatus.READY);
+        assertThat(statusOf(other, ids.get("otherAbandoned"))).isEqualTo(AssetStatus.PENDING);
+    }
+
+    private Long saveAsset(Tenant tenant, String s3Key, AssetStatus status, Instant createdAt) {
+        Long id = mediaAssetRepository.saveAndFlush(assetWithStatus(tenant, s3Key, status)).getId();
+        if (createdAt != null) {
+            entityManager.createNativeQuery("update media_assets set created_at = :createdAt where id = :id")
+                    .setParameter("createdAt", createdAt)
+                    .setParameter("id", id)
+                    .executeUpdate();
+        }
+        return id;
+    }
+
+    private AssetStatus statusOf(Tenant tenant, Long id) {
+        return transactionTemplate.execute(status -> {
+            TenantContext.setTenantId(tenant.getId());
+            return mediaAssetRepository.findById(id).orElseThrow().getStatus();
+        });
     }
 
     private Tenant saveTenant(String slug) {
