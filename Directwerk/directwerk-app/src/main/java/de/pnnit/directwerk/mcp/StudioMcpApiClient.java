@@ -4,14 +4,19 @@ import de.pnnit.directwerk.config.DirectwerkConfig;
 import io.modelcontextprotocol.common.McpTransportContext;
 import io.modelcontextprotocol.spec.McpSchema;
 import java.net.URI;
+import java.net.http.HttpClient;
+import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.concurrent.Semaphore;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.env.Environment;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 import org.springframework.web.client.RestClient;
@@ -34,21 +39,58 @@ public class StudioMcpApiClient {
     static final String CTX_AUTHORIZATION = "authorization";
     static final String CTX_TENANT_HOST = "tenantHost";
 
-    private final RestClient.Builder restClientBuilder;
+    private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(5);
+    private static final Duration READ_TIMEOUT = Duration.ofSeconds(30);
+    private static final int DEFAULT_TOMCAT_MAX_THREADS = 200;
+
+    private final RestClient restClient;
     private final Environment environment;
     private final ObjectMapper objectMapper;
     private final DirectwerkConfig directwerkConfig;
+    private final Semaphore inFlight;
 
+    @Autowired
     public StudioMcpApiClient(
             RestClient.Builder restClientBuilder,
             Environment environment,
             ObjectMapper objectMapper,
             DirectwerkConfig directwerkConfig
     ) {
-        this.restClientBuilder = restClientBuilder;
+        this(loopbackClient(restClientBuilder), environment, objectMapper, directwerkConfig);
+    }
+
+    StudioMcpApiClient(
+            RestClient restClient,
+            Environment environment,
+            ObjectMapper objectMapper,
+            DirectwerkConfig directwerkConfig
+    ) {
+        this.restClient = restClient;
         this.environment = environment;
         this.objectMapper = objectMapper;
         this.directwerkConfig = directwerkConfig;
+        this.inFlight = new Semaphore(maxConcurrentCalls(environment), true);
+    }
+
+    private static RestClient loopbackClient(RestClient.Builder restClientBuilder) {
+        HttpClient httpClient = HttpClient.newBuilder()
+                .connectTimeout(CONNECT_TIMEOUT)
+                .build();
+        JdkClientHttpRequestFactory requestFactory = new JdkClientHttpRequestFactory(httpClient);
+        requestFactory.setReadTimeout(READ_TIMEOUT);
+        // clone() keeps the auto-configured builder untouched while inheriting its converters.
+        return restClientBuilder.clone().requestFactory(requestFactory).build();
+    }
+
+    /**
+     * Each admitted MCP call can occupy a Tomcat worker while its loopback request waits for
+     * another. Keep admitted calls well below half the pool so inner requests and normal API
+     * traffic always have workers available.
+     */
+    static int maxConcurrentCalls(Environment environment) {
+        int maxThreads = environment.getProperty(
+                "server.tomcat.threads.max", Integer.class, DEFAULT_TOMCAT_MAX_THREADS);
+        return Math.max(1, maxThreads / 3);
     }
 
     public McpSchema.CallToolResult request(
@@ -58,13 +100,18 @@ public class StudioMcpApiClient {
             Object body,
             Map<String, ?> query
     ) {
+        // Reject immediately instead of waiting: a queued outer request still holds a Tomcat
+        // worker, so blocking here would re-create pool saturation under a burst.
+        if (!inFlight.tryAcquire()) {
+            return error(429, "Too many concurrent MCP tool calls; retry shortly");
+        }
         try {
             String authorization = requireContext(context, CTX_AUTHORIZATION);
             String tenantHost = requireContext(context, CTX_TENANT_HOST);
             URI uri = buildUri(path, query);
             // Prefer issuer host (BFF path + X-Tenant-Host); else tenant Host (direct traffic).
             String routingHost = platformApiHost() != null ? platformApiHost() : tenantHost;
-            RestClient.RequestBodySpec spec = restClientBuilder.build()
+            RestClient.RequestBodySpec spec = restClient
                     .method(org.springframework.http.HttpMethod.valueOf(method))
                     .uri(uri)
                     .accept(MediaType.APPLICATION_JSON)
@@ -86,6 +133,8 @@ public class StudioMcpApiClient {
             return error(ex.getStatusCode().value(), ex.getResponseBodyAsString());
         } catch (RuntimeException ex) {
             return error(0, ex.getMessage() == null ? ex.getClass().getSimpleName() : ex.getMessage());
+        } finally {
+            inFlight.release();
         }
     }
 
