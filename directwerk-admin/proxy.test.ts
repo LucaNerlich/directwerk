@@ -32,6 +32,17 @@ describe('proxy', () => {
         expect(response.headers.get('cache-control')).toBe('private, no-store')
     })
 
+    it('preserves query filters in next and drops them from the login URL', () => {
+        const response = proxy(requestFor('/jobs?status=FAILED&tenantId=7'))
+        expect(response.status).toBe(307)
+        const location = new URL(response.headers.get('location') ?? '')
+        expect(location.pathname).toBe('/login')
+        expect([...location.searchParams.keys()]).toEqual(['next'])
+        expect(location.searchParams.get('next')).toBe(
+            '/jobs?status=FAILED&tenantId=7',
+        )
+    })
+
     it('keeps the page-only matcher', () => {
         expect(config).toEqual({
             matcher: [
