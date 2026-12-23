@@ -6,7 +6,6 @@ import java.util.Map;
 import java.util.Set;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Mirrors {@code EpisodeDownloadAnalyticsService} (directwerk-podcast) for articles. Articles
@@ -36,12 +35,10 @@ public class ArticleViewAnalyticsService {
         this.tenantEventTracker = tenantEventTracker;
     }
 
-    @Transactional(readOnly = true)
     public void trackArticleView(Long tenantId, Article article, String source, String hostname) {
         trackArticleView(tenantId, article, source, hostname, null, null);
     }
 
-    @Transactional(readOnly = true)
     public void trackArticleView(
             Long tenantId,
             Article article,

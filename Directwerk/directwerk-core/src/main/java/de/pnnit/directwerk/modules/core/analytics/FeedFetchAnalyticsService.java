@@ -7,7 +7,6 @@ import java.util.Map;
 import java.util.Set;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Counts RSS feed XML fetches (podcast + article, public + private). Enclosure / article-view
@@ -31,7 +30,6 @@ public class FeedFetchAnalyticsService {
         this.tenantEventTracker = tenantEventTracker;
     }
 
-    @Transactional(readOnly = true)
     public void trackFeedFetch(
             Long tenantId,
             String feedKind,
@@ -41,7 +39,6 @@ public class FeedFetchAnalyticsService {
         trackFeedFetch(tenantId, feedKind, visibility, hostname, null);
     }
 
-    @Transactional(readOnly = true)
     public void trackFeedFetch(
             Long tenantId,
             String feedKind,
@@ -52,7 +49,6 @@ public class FeedFetchAnalyticsService {
         trackFeedFetch(tenantId, feedKind, visibility, hostname, clientUserAgent, null);
     }
 
-    @Transactional(readOnly = true)
     public void trackFeedFetch(
             Long tenantId,
             String feedKind,

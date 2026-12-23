@@ -12,7 +12,6 @@ import java.util.Set;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Podcast consumption analytics. Event-specific validation and dimension building stay here; the
@@ -38,7 +37,6 @@ public class EpisodeDownloadAnalyticsService {
         this.tenantEventTracker = tenantEventTracker;
     }
 
-    @Transactional(readOnly = true)
     public void trackEpisodeDownload(
             Long tenantId,
             Episode episode,
