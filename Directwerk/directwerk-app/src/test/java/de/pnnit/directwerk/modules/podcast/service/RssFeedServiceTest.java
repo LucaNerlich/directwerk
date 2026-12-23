@@ -269,6 +269,51 @@ class RssFeedServiceTest {
     }
 
     @Test
+    void publicFeedCapAppliesAfterDroppingIneligibleEpisodes() {
+        Tenant tenant = tenant();
+        PodcastSeries series = series(tenant);
+        MediaAsset pending = publicAudio(999L);
+        pending.setStatus(AssetStatus.PENDING);
+        Episode ineligible = episode(tenant, series, 999L, "Ineligible Episode", AccessPolicy.FREE, pending);
+        List<Episode> published = new java.util.ArrayList<>();
+        published.add(ineligible);
+        for (long id = 1; id <= 300; id++) {
+            published.add(episode(tenant, series, id, "Episode " + id, AccessPolicy.FREE, publicAudio(id)));
+        }
+
+        when(publicPodcastQueryService.listPublishedEpisodes(10L, null)).thenReturn(published);
+
+        String xml = rssFeedService.buildPublicFeed(tenant, null, "http", "alpha.example.test", 8080);
+
+        assertThat(xml).doesNotContain("Ineligible Episode");
+        assertThat(xml).contains("urn:directwerk:episode:alpha:300");
+        assertThat(xml.split("urn:directwerk:episode:", -1).length - 1).isEqualTo(300);
+    }
+
+    @Test
+    void privateFeedCapAppliesAfterDroppingIneligibleEpisodes() {
+        Tenant tenant = tenant();
+        PodcastSeries series = series(tenant);
+        MediaAsset pending = privateAudio(999L);
+        pending.setStatus(AssetStatus.PENDING);
+        Episode ineligible = episode(tenant, series, 999L, "Ineligible Episode", AccessPolicy.PAID, pending);
+        List<Episode> entitled = new java.util.ArrayList<>();
+        entitled.add(ineligible);
+        for (long id = 1; id <= 300; id++) {
+            entitled.add(episode(tenant, series, id, "Episode " + id, AccessPolicy.PAID, privateAudio(id)));
+        }
+        SubscriberFeed feed = feed(tenant);
+
+        when(subscriberFeedAccess.listEntitledEpisodes(10L, 99L, feed)).thenReturn(entitled);
+
+        String xml = rssFeedService.buildPrivateFeed(tenant, feed, "http", "alpha.example.test", 8080);
+
+        assertThat(xml).doesNotContain("Ineligible Episode");
+        assertThat(xml).contains("urn:directwerk:episode:alpha:300");
+        assertThat(xml.split("urn:directwerk:episode:", -1).length - 1).isEqualTo(300);
+    }
+
+    @Test
     void privateFeedUsesStableTokenizedEnclosureForPaid() {
         Tenant tenant = tenant();
         PodcastSeries series = series(tenant);
