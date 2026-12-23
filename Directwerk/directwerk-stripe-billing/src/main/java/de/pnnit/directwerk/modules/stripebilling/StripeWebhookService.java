@@ -172,18 +172,17 @@ public class StripeWebhookService {
             }
             return;
         }
+        TenantStripeAccount account = resolveAccount(event);
+        if (account == null) {
+            log.warn("Ignoring Stripe event type={} without a mapped Connect account", event.type());
+            return;
+        }
         if (!event.dataObjectDeserialized() && requiresEventData(event.type())) {
             // #1541: do not commit the processed marker for an event we could not deserialize,
             // or Stripe's retry would be suppressed and the event silently lost.
             throw new IllegalStateException(
                     "Stripe event " + event.eventId() + " type=" + event.type()
                             + " has an un-deserializable data object");
-        }
-
-        TenantStripeAccount account = resolveAccount(event);
-        if (account == null) {
-            log.warn("Ignoring Stripe event type={} without a mapped Connect account", event.type());
-            return;
         }
         Long tenantId = account.getTenant().getId();
         TenantContext.setTenantId(tenantId);
