@@ -87,6 +87,16 @@ export default function ApiKeysClient({mcpUrl}: {mcpUrl: string}): React.JSX.Ele
         }
     }, [reload, authRedirect, s.apiKeysLoadError])
 
+    function handleCreateOpenChange(open: boolean): void {
+        // The secret is returned once; only the deliberate "Fertig" action may
+        // discard it, not Escape, the backdrop, the X (#1090) or Cancel.
+        if (creating || created !== null) return
+        setCreateOpen(open)
+        if (!open) {
+            setErrorMessage(null)
+        }
+    }
+
     function openCreate(): void {
         setErrorMessage(null)
         setStatusMessage(null)
@@ -320,18 +330,7 @@ export default function ApiKeysClient({mcpUrl}: {mcpUrl: string}): React.JSX.Ele
                 </CardContent>
             </Card>
 
-            <Dialog
-                open={createOpen}
-                onOpenChange={(open) => {
-                    // The secret is returned once; only the deliberate "Fertig" action may
-                    // discard it, not Escape, the backdrop or the X (#1090).
-                    if (creating || created !== null) return
-                    setCreateOpen(open)
-                    if (!open) {
-                        setErrorMessage(null)
-                    }
-                }}
-            >
+            <Dialog open={createOpen} onOpenChange={handleCreateOpenChange}>
                 <DialogContent
                     className="sm:max-w-md"
                     closeLabel={dict.common.close}
@@ -422,7 +421,7 @@ export default function ApiKeysClient({mcpUrl}: {mcpUrl: string}): React.JSX.Ele
                                     type="button"
                                     variant="outline"
                                     disabled={creating}
-                                    onClick={() => setCreateOpen(false)}
+                                    onClick={() => handleCreateOpenChange(false)}
                                 >
                                     {s.apiKeysCancel}
                                 </Button>
