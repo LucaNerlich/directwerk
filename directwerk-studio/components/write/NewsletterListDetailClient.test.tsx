@@ -163,4 +163,39 @@ describe('NewsletterListDetailClient', () => {
         expect(archiveNewsletterList).not.toHaveBeenCalled()
         expect(removeNewsletterSubscription).not.toHaveBeenCalled()
     })
+
+    it('gives each subscriber removal button an accessible name with the row email', async () => {
+        vi.mocked(listNewsletterLists).mockResolvedValue([list])
+        vi.mocked(listNewsletterSubscriptions).mockResolvedValue([
+            {
+                id: 7,
+                email: 'one@example.test',
+                status: 'ACTIVE',
+                confirmedAt: null,
+                unsubscribedAt: null,
+                createdAt: '2026-01-01T00:00:00Z',
+            },
+            {
+                id: 8,
+                email: 'two@example.test',
+                status: 'PENDING',
+                confirmedAt: null,
+                unsubscribedAt: null,
+                createdAt: '2026-01-01T00:00:00Z',
+            },
+        ])
+
+        renderDetail(adminMe)
+
+        expect(
+            await screen.findByRole('button', {
+                name: 'Abonnement entfernen: one@example.test',
+            }),
+        ).toBeInTheDocument()
+        expect(
+            screen.getByRole('button', {
+                name: 'Abonnement entfernen: two@example.test',
+            }),
+        ).toBeInTheDocument()
+    })
 })

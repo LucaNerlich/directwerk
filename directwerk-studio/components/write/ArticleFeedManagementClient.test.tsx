@@ -112,6 +112,9 @@ describe('ArticleFeedManagementClient', () => {
         )
         expect(screen.getByText('Abonnenten-Feeds')).toBeInTheDocument()
         expect(screen.getAllByText('sub@example.test')).toHaveLength(1)
+        expect(
+            screen.getByRole('button', {name: 'Deaktivieren: sub@example.test'}),
+        ).toBeInTheDocument()
         expect(listArticleFeedsMock).toHaveBeenCalledWith(0, 100)
     })
 
@@ -160,7 +163,7 @@ describe('ArticleFeedManagementClient', () => {
         await waitFor(() =>
             expect(screen.getAllByText('sub@example.test')).toHaveLength(2),
         )
-        const buttons = screen.getAllByRole('button', {name: 'Deaktivieren'})
+        const buttons = screen.getAllByRole('button', {name: /^Deaktivieren: /})
         await userEvent.click(buttons[0])
         await waitFor(() =>
             expect(setArticleFeedEnabledMock).toHaveBeenCalledWith(41, false),
@@ -171,9 +174,9 @@ describe('ArticleFeedManagementClient', () => {
 
         resolveFirst({...first, enabled: false})
         await waitFor(() =>
-            expect(screen.getByRole('button', {name: 'Aktivieren'})).toBeInTheDocument(),
+            expect(screen.getByRole('button', {name: /^Aktivieren: /})).toBeInTheDocument(),
         )
-        await userEvent.click(screen.getByRole('button', {name: 'Deaktivieren'}))
+        await userEvent.click(screen.getByRole('button', {name: /^Deaktivieren: /}))
 
         await waitFor(() =>
             expect(setArticleFeedEnabledMock).toHaveBeenLastCalledWith(43, false),

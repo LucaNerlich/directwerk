@@ -226,6 +226,7 @@ export default function NewsletterListDetailClient(): React.JSX.Element {
                             </span>
                             {isTenantAdmin && row.status !== 'UNSUBSCRIBED' ? (
                                 <Button
+                                    aria-label={`Abonnement entfernen: ${row.email}`}
                                     disabled={busy}
                                     onClick={() => {
                                         void (async () => {

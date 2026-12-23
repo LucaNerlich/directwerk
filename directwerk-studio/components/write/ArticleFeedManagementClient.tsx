@@ -158,6 +158,7 @@ export default function ArticleFeedManagementClient(): React.JSX.Element {
         ],
         actions: (
             <Button
+                aria-label={`${feed.enabled ? 'Deaktivieren' : 'Aktivieren'}: ${feed.userEmail}`}
                 disabled={busyFeedId === feed.id}
                 onClick={() => {
                     void handleToggleFeed(feed)
