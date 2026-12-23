@@ -5,6 +5,8 @@ import PodcastDeskClient from '@/components/podcast/PodcastDeskClient'
 import {renderWithLocale} from '@/lib/i18n/testUtils'
 import {listEpisodes, listSeries} from '@/lib/api/podcastApi'
 import {listFormats} from '@/lib/api/catalogApi'
+import type {Me} from '@directwerk/api/types'
+import {MeProvider} from '@/lib/auth/MeProvider'
 
 vi.mock('next/link', () => ({
     default: ({children, href, ...props}: {children?: React.ReactNode; href: string; [key: string]: unknown}) => (
@@ -21,6 +23,22 @@ vi.mock('@/lib/api/podcastApi', () => ({
 vi.mock('@/lib/api/catalogApi', () => ({
     listFormats: vi.fn().mockResolvedValue([]),
 }))
+
+const adminMe: Me = {
+    userId: 1,
+    email: 'admin@example.test',
+    name: 'Admin',
+    roles: ['TENANT_ADMIN'],
+    tenantId: 1,
+}
+
+const editorMe: Me = {
+    userId: 2,
+    email: 'editor@example.test',
+    name: 'Editor',
+    roles: ['EDITOR'],
+    tenantId: 1,
+}
 
 describe('PodcastDeskClient', () => {
     it('guides first-run setup toward creating a series', async () => {
@@ -53,5 +71,25 @@ describe('PodcastDeskClient', () => {
                 'href', '/de/podcast/import',
             ),
         )
+    })
+
+    it('offers the admin-only format creation step to TENANT_ADMIN', async () => {
+        renderWithLocale(
+            <MeProvider me={adminMe}>
+                <PodcastDeskClient />
+            </MeProvider>,
+        )
+        const createButtons = await screen.findAllByRole('button', {name: 'Formate anlegen'})
+        expect(createButtons[0]).toHaveAttribute('href', '/de/podcast/formats/new')
+    })
+
+    it('hides the admin-only format creation step from EDITOR', async () => {
+        renderWithLocale(
+            <MeProvider me={editorMe}>
+                <PodcastDeskClient />
+            </MeProvider>,
+        )
+        expect(await screen.findByRole('heading', {name: 'Inhalte erstellen'})).toBeInTheDocument()
+        expect(screen.queryByRole('button', {name: 'Formate anlegen'})).not.toBeInTheDocument()
     })
 })
