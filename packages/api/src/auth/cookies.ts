@@ -52,9 +52,24 @@ export async function sealRefreshToken(
         return response
     }
 
-    const payload: unknown = await response.json().catch(() => null)
+    const bodyText = await response.text().catch(() => null)
+    let payload: unknown = null
+    if (bodyText !== null) {
+        try {
+            payload = JSON.parse(bodyText)
+        } catch {
+            payload = null
+        }
+    }
     if (payload === null || typeof payload !== 'object' || Array.isArray(payload)) {
-        return response
+        return new Response(
+            response.status === 204 || response.status === 205 ? null : bodyText,
+            {
+                status: response.status,
+                statusText: response.statusText,
+                headers: response.headers,
+            },
+        )
     }
 
     const record = payload as Record<string, unknown>
