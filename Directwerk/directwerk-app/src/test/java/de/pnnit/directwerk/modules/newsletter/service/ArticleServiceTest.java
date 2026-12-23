@@ -2,6 +2,7 @@ package de.pnnit.directwerk.modules.newsletter.service;
 
 import static de.pnnit.directwerk.testsupport.RbacTestFixtures.override;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
@@ -44,8 +45,10 @@ import de.pnnit.directwerk.modules.newsletter.repository.ArticleRepository;
 import de.pnnit.directwerk.modules.search.SearchIndex;
 import de.pnnit.directwerk.security.DirectwerkUserPrincipal;
 import java.util.Arrays;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.LongConsumer;
 import org.junit.jupiter.api.AfterEach;
 import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
@@ -356,26 +359,53 @@ class ArticleServiceTest {
         Category inactive = new Category();
         inactive.setId(42L);
         inactive.setActive(false);
+        Category active = new Category();
+        active.setId(44L);
+        active.setActive(true);
         NewsletterList archived = new NewsletterList();
         archived.setId(43L);
         archived.setStatus(NewsletterListStatus.ARCHIVED);
+        NewsletterList activeList = new NewsletterList();
+        activeList.setId(45L);
+        activeList.setStatus(NewsletterListStatus.ACTIVE);
         published.setWorkingDraft(java.util.Map.of(
                 "slug", "claimed-slug",
                 "title", "Staged title",
-                "categoryIds", List.of(42L),
-                "newsletterListIds", List.of(43L)));
+                "categoryIds", List.of(42L, 44L),
+                "newsletterListIds", List.of(43L, 45L)));
         when(articleRepository.existsByTenantIdAndSlugAndIdNot(TENANT_ID, "claimed-slug", ARTICLE_ID))
                 .thenReturn(true);
-        when(categoryService.resolveActiveCategories(eq(TENANT_ID), eq(Set.of(42L)), any()))
-                .thenReturn(Set.of(inactive));
+        java.util.concurrent.atomic.AtomicReference<LongConsumer> onInactive = new java.util.concurrent.atomic.AtomicReference<>();
+        when(categoryService.resolveActiveCategories(eq(TENANT_ID), eq(Set.of(42L, 44L)), any()))
+                .thenAnswer(invocation -> {
+                    onInactive.set(invocation.getArgument(2));
+                    return new LinkedHashSet<>(List.of(inactive, active));
+                });
         when(newsletterListService.findList(TENANT_ID, 43L)).thenReturn(Optional.of(archived));
+        when(newsletterListService.findList(TENANT_ID, 45L)).thenReturn(Optional.of(activeList));
 
         articleService.applyWorkingDraftForUnpublish(TENANT_ID, published);
 
+        assertThatCode(() -> onInactive.get().accept(42L)).doesNotThrowAnyException();
         assertThat(published.getTitle()).isEqualTo("Staged title");
         assertThat(published.getSlug()).isEqualTo("live-slug");
-        assertThat(published.getCategories()).isEmpty();
-        assertThat(published.getNewsletterLists()).isEmpty();
+        assertThat(published.getCategories()).containsExactly(active);
+        assertThat(published.getNewsletterLists()).containsExactly(activeList);
+        assertThat(published.getWorkingDraft()).isNull();
+    }
+
+    @Test
+    void applyWorkingDraftForUnpublishAppliesUnclaimedSlug() {
+        Article published = draftArticle();
+        published.setStatus(ArticleStatus.PUBLISHED);
+        published.setSlug("live-slug");
+        published.setWorkingDraft(java.util.Map.of("slug", "fresh-slug"));
+        when(articleRepository.existsByTenantIdAndSlugAndIdNot(TENANT_ID, "fresh-slug", ARTICLE_ID))
+                .thenReturn(false);
+
+        articleService.applyWorkingDraftForUnpublish(TENANT_ID, published);
+
+        assertThat(published.getSlug()).isEqualTo("fresh-slug");
         assertThat(published.getWorkingDraft()).isNull();
     }
 
