@@ -18,10 +18,14 @@ import {
     deleteTenantData,
     getTenantData,
     getTenantEnvelope,
+    getTenantPage,
     postTenantData,
     putTenantData,
 } from '@/lib/api/tenantClient'
-import {parseProductListEnvelope} from '@directwerk/api/validation/catalog'
+import {
+    parseProductListEnvelope,
+    parseSubscriptionGrantPage,
+} from '@directwerk/api/validation/catalog'
 import {AUTH_REQUIRED, CONFLICT, REQUEST_FAILED} from '@directwerk/api/constants'
 import type {
     OfferingType,
@@ -48,6 +52,28 @@ interface TenantProductsPanelProps {
  */
 function normalizeHost(host: string): string {
     return host.trim().toLowerCase().split(':')[0] ?? ''
+}
+
+const GRANT_PAGE_SIZE = 100
+
+/** Loads every manual grant page so grants beyond the first page stay reachable. */
+async function loadAllGrants(): Promise<SubscriptionGrant[]> {
+    const first = await getTenantPage(
+        `tenant/subscriptions?page=0&size=${GRANT_PAGE_SIZE}`,
+        parseSubscriptionGrantPage,
+        'Could not load grants.',
+    )
+    const grants = [...first.content]
+    const pageCount = Math.ceil(first.totalElements / first.size)
+    for (let page = 1; page < pageCount; page += 1) {
+        const next = await getTenantPage(
+            `tenant/subscriptions?page=${page}&size=${GRANT_PAGE_SIZE}`,
+            parseSubscriptionGrantPage,
+            'Could not load grants.',
+        )
+        grants.push(...next.content)
+    }
+    return grants
 }
 
 /**
@@ -90,6 +116,8 @@ export default function TenantProductsPanel({
     // Guards against slow responses for a previous tenant session
     // overwriting the current one (see audit page pattern).
     const latestRequestId = useRef(0)
+    const grantsRequestId = useRef(0)
+    const productsLoadFailed = useRef(false)
     const productsSession = useRef<{host: string; sessionKey: number} | null>(null)
     const sessionIdentity = useRef({
         generation: 0,
@@ -152,6 +180,7 @@ export default function TenantProductsPanel({
         setSessionHost(host)
         setIsLoading(true)
         setError(null)
+        productsLoadFailed.current = false
         // Drop previous-tenant data synchronously so it never flashes while
         // the new tenant's products load.
         setProducts([])
@@ -189,6 +218,7 @@ export default function TenantProductsPanel({
                 if (latestRequestId.current !== requestId) {
                     return
                 }
+                productsLoadFailed.current = true
                 if (
                     requestError instanceof Error &&
                     requestError.message === AUTH_REQUIRED
@@ -205,6 +235,30 @@ export default function TenantProductsPanel({
                     return
                 }
                 setIsLoading(false)
+            })
+
+        const grantRequestId = ++grantsRequestId.current
+        loadAllGrants()
+            .then((loadedGrants) => {
+                if (
+                    latestRequestId.current !== requestId ||
+                    grantsRequestId.current !== grantRequestId
+                ) {
+                    return
+                }
+                setGrants(loadedGrants)
+            })
+            .catch(() => {
+                if (
+                    latestRequestId.current !== requestId ||
+                    grantsRequestId.current !== grantRequestId
+                ) {
+                    return
+                }
+                if (productsLoadFailed.current) {
+                    return
+                }
+                setError('Could not load grants.')
             })
     }, [sessionKey])
 
@@ -406,6 +460,7 @@ export default function TenantProductsPanel({
             if (!isCurrentSession(requestSession)) {
                 return
             }
+            grantsRequestId.current += 1
             setGrants((current) => [grant, ...current])
             setGrantEmail('')
             setStatus(`Granted ${grant.email} → ${grant.productTitle}`)
@@ -439,6 +494,7 @@ export default function TenantProductsPanel({
             if (!isCurrentSession(requestSession)) {
                 return
             }
+            grantsRequestId.current += 1
             setGrants((current) =>
                 current.map((grant) =>
                     grant.id === subscriptionId ? revoked : grant
