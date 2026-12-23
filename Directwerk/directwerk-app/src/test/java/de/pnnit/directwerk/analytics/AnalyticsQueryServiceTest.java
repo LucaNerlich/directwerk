@@ -213,8 +213,9 @@ class AnalyticsQueryServiceTest {
     }
 
     @Test
-    void doesNotReuseCachedTokenAcrossUmamiHosts() {
+    void reusesCachedTokensPerUmamiHostIndependently() {
         when(tenantBrandingService.getBranding(10L)).thenReturn(
+                branding("https://8.8.8.8"), branding("https://1.1.1.1"),
                 branding("https://8.8.8.8"), branding("https://1.1.1.1"));
         when(directwerkConfig.analytics()).thenReturn(new DirectwerkProperties.Analytics(
                 true, "", null, "", List.of("8.8.8.8", "1.1.1.1"), "user", "pass"));
@@ -231,6 +232,8 @@ class AnalyticsQueryServiceTest {
         };
         AnalyticsQueryService service = service(sender);
 
+        service.query(10L, AnalyticsRange.SEVEN_DAYS);
+        service.query(10L, AnalyticsRange.SEVEN_DAYS);
         service.query(10L, AnalyticsRange.SEVEN_DAYS);
         service.query(10L, AnalyticsRange.SEVEN_DAYS);
 

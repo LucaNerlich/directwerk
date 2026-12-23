@@ -61,7 +61,8 @@ public class AnalyticsQueryService {
     private final ObjectMapper objectMapper;
     private final RequestSender requestSender;
 
-    private volatile CachedToken cachedToken;
+    private final java.util.concurrent.ConcurrentMap<String, CachedToken> cachedTokens =
+            new java.util.concurrent.ConcurrentHashMap<>();
 
     @Autowired
     public AnalyticsQueryService(
@@ -180,18 +181,17 @@ public class AnalyticsQueryService {
         if (analytics == null || !analytics.hasUmamiApiCredentials()) {
             throw missingCredentials();
         }
-        CachedToken cached = this.cachedToken;
+        CachedToken cached = cachedTokens.get(base);
         if (!forceRelogin
                 && cached != null
-                && cached.baseUrl().equals(base)
                 && Instant.now().isBefore(cached.expiresAt())) {
             return cached.token();
         }
         if (forceRelogin) {
-            this.cachedToken = null;
+            cachedTokens.remove(base);
         }
         String token = login(base, analytics);
-        this.cachedToken = new CachedToken(base, token, Instant.now().plus(TOKEN_TTL));
+        cachedTokens.put(base, new CachedToken(token, Instant.now().plus(TOKEN_TTL)));
         return token;
     }
 
@@ -207,7 +207,7 @@ public class AnalyticsQueryService {
         }
         HttpResult response = send(URI.create(base + "/api/auth/login"), body, null);
         if (isAuthFailure(response)) {
-            this.cachedToken = null;
+            cachedTokens.remove(base);
             throw new AnalyticsQueryException(
                     "UMAMI_UNAUTHORIZED",
                     HttpStatus.BAD_GATEWAY,
@@ -352,7 +352,7 @@ public class AnalyticsQueryService {
     public record StatsView(String range, long startAt, long endAt, JsonNode stats, JsonNode pageviews) {
     }
 
-    private record CachedToken(String baseUrl, String token, Instant expiresAt) {
+    private record CachedToken(String token, Instant expiresAt) {
     }
 
     record HttpResult(int status, String body) {
