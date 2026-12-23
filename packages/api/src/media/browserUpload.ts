@@ -71,9 +71,14 @@ export async function uploadMediaFileBrowser(
     let accessToken: string
     try {
         accessToken = await config.getAccessToken()
-    } catch {
-        config.onAuthRequired()
-        throw new Error(AUTH_REQUIRED)
+    } catch (error) {
+        if (error instanceof Error && error.message === AUTH_REQUIRED) {
+            config.onAuthRequired()
+            throw new Error(AUTH_REQUIRED)
+        }
+        // Only a definitive auth failure may clear the session; transient and
+        // unexpected token errors leave it intact (mirrors createAuthedRequest).
+        throw new Error('Der Server ist derzeit nicht erreichbar.')
     }
 
     const uploadPath = config.uploadPath ?? '/api/media/upload'

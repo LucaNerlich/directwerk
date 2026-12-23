@@ -49,4 +49,52 @@ describe('uploadMediaFileBrowser', () => {
         expect(confirmUpload).toHaveBeenCalledWith(7)
         expect(xhr.send).toHaveBeenCalledTimes(1)
     })
+
+    it('preserves the session when the token refresh fails transiently', async () => {
+        const onAuthRequired = vi.fn()
+        await expect(
+            uploadMediaFileBrowser(
+                config({
+                    getAccessToken: async () => {
+                        throw new Error('AUTH_TRANSIENT')
+                    },
+                    onAuthRequired,
+                }),
+            ),
+        ).rejects.toThrow('Der Server ist derzeit nicht erreichbar.')
+
+        expect(onAuthRequired).not.toHaveBeenCalled()
+    })
+
+    it('preserves the session on unexpected token errors', async () => {
+        const onAuthRequired = vi.fn()
+        await expect(
+            uploadMediaFileBrowser(
+                config({
+                    getAccessToken: async () => {
+                        throw new Error('storage unavailable')
+                    },
+                    onAuthRequired,
+                }),
+            ),
+        ).rejects.toThrow('Der Server ist derzeit nicht erreichbar.')
+
+        expect(onAuthRequired).not.toHaveBeenCalled()
+    })
+
+    it('clears the session on a definitive auth failure', async () => {
+        const onAuthRequired = vi.fn()
+        await expect(
+            uploadMediaFileBrowser(
+                config({
+                    getAccessToken: async () => {
+                        throw new Error('AUTH_REQUIRED')
+                    },
+                    onAuthRequired,
+                }),
+            ),
+        ).rejects.toThrow('AUTH_REQUIRED')
+
+        expect(onAuthRequired).toHaveBeenCalledOnce()
+    })
 })
