@@ -24,8 +24,9 @@ export const POST = createPlatformRefreshRoute({
         }
 
         // Replay-scope binding: the refresh cookie was issued for the login host.
+        // Fail closed when the binding cookie is missing — the client controls its cookie jar.
         const boundHost = readRequestCookie(request, TENANT_HOST_COOKIE)
-        if (boundHost !== null && boundHost !== tenantHost) {
+        if (boundHost === null || boundHost !== tenantHost) {
             return jsonError('Tenant session does not match this host.', 401)
         }
 
