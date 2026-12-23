@@ -85,6 +85,7 @@ class StripeWebhookJobPayloadTest {
         StripeOperations.StripeWebhookPayload restored = legacy.toStripeWebhookPayload();
 
         assertEquals("paid", restored.paymentStatus());
+        assertTrue(restored.dataObjectDeserialized());
     }
 
     @Test
