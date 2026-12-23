@@ -128,7 +128,7 @@ Do not send MDX or raw `<script>`: disallowed tags are stripped on write.
 
 `import_podcast_manifest` imports a whole show from local files through the same REST endpoints Studio uses (upload-url → S3 PUT → confirm → create episode → attach audio/cover → formats → publish). It is idempotent: READY assets are reused by `originalFilename`, and episodes are matched by slug, so a failed run can simply be repeated.
 
-Manifest schema (JSON on disk; file paths are resolved relative to the manifest directory or `sourceDir`, and must stay inside it after symlink resolution):
+Manifest schema (JSON on disk; file paths and an optional `sourceDir` are resolved relative to the manifest directory and must stay inside it after symlink resolution — absolute or `../` escapes are rejected):
 
 ```json
 {

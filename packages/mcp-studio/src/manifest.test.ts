@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {mkdtemp, rm, writeFile} from 'node:fs/promises'
+import {mkdir, mkdtemp, rm, writeFile} from 'node:fs/promises'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {test} from 'node:test'
@@ -28,14 +28,20 @@ function manifestTools(media: unknown[] = []) {
     return {tools, media}
 }
 
-async function withManifest<T>(manifest: unknown, run: (path: string) => Promise<T>): Promise<T> {
-    const dir = await mkdtemp(join(tmpdir(), 'dw-manifest-'))
-    const manifestPath = join(dir, 'manifest.json')
+async function withManifest<T>(
+    manifest: unknown,
+    run: (path: string) => Promise<T>,
+    dir?: string,
+): Promise<T> {
+    const targetDir = dir ?? await mkdtemp(join(tmpdir(), 'dw-manifest-'))
+    const manifestPath = join(targetDir, 'manifest.json')
     await writeFile(manifestPath, JSON.stringify(manifest))
     try {
         return await run(manifestPath)
     } finally {
-        await rm(dir, {recursive: true, force: true})
+        if (!dir) {
+            await rm(targetDir, {recursive: true, force: true})
+        }
     }
 }
 
@@ -76,14 +82,14 @@ test('import_podcast_manifest uploads audio as PRIVATE and the cover as PUBLIC',
 
     try {
         await withManifest({
-            sourceDir: dir,
+            sourceDir: '.',
             series: {slug: 'show'},
             items: [{
                 n: 1,
                 slug: 'ep-1',
                 title: 'Episode 1',
-                mp3: {path: audioPath, filename: 'ep.mp3', mimeType: 'audio/mpeg', sizeBytes: 5},
-                cover: {path: coverPath, filename: 'cover.jpg', mimeType: 'image/jpeg', sizeBytes: 5},
+                mp3: {path: 'ep.mp3', filename: 'ep.mp3', mimeType: 'audio/mpeg', sizeBytes: 5},
+                cover: {path: 'cover.jpg', filename: 'cover.jpg', mimeType: 'image/jpeg', sizeBytes: 5},
             }],
         }, async (manifestPath) => {
             const {tools} = manifestTools()
@@ -95,7 +101,7 @@ test('import_podcast_manifest uploads audio as PRIVATE and the cover as PUBLIC',
                 uploads.map((upload) => [upload.assetType, upload.intendedVisibility]),
                 [['AUDIO', 'PRIVATE'], ['IMAGE', 'PUBLIC']],
             )
-        })
+        }, dir)
     } finally {
         globalThis.fetch = originalFetch
         await rm(dir, {recursive: true, force: true})
@@ -145,6 +151,56 @@ test('import_podcast_manifest refuses files outside the manifest/source director
     } finally {
         globalThis.fetch = originalFetch
         await rm(secretDir, {recursive: true, force: true})
+    }
+})
+
+test('import_podcast_manifest refuses a manifest sourceDir that escapes the manifest directory', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'dw-source-'))
+    const manifestDir = join(root, 'manifest')
+    const secretDir = join(root, 'secret')
+    await mkdir(manifestDir)
+    await mkdir(secretDir)
+    await writeFile(join(secretDir, 'id_rsa'), Buffer.from('secret!'))
+    const calls: string[] = []
+    const originalFetch = globalThis.fetch
+    globalThis.fetch = (async (input: string | URL | Request) => {
+        const url = new URL(String(input))
+        calls.push(url.pathname)
+        if (url.pathname === '/api/v1/series') {
+            return json({data: [{id: 1, slug: 'show'}]})
+        }
+        if (url.pathname === '/api/v1/episodes') {
+            return json({data: []})
+        }
+        if (url.pathname === '/api/v1/media') {
+            return json({data: []})
+        }
+        return json({data: {}})
+    }) as typeof fetch
+
+    try {
+        for (const [name, sourceDir] of [['abs.json', secretDir], ['rel.json', '../secret']] as const) {
+            const manifestPath = join(manifestDir, name)
+            await writeFile(manifestPath, JSON.stringify({
+                sourceDir,
+                series: {slug: 'show'},
+                items: [{
+                    n: 1,
+                    slug: 'ep-1',
+                    title: 'Episode 1',
+                    mp3: {path: 'id_rsa', filename: 'ep.mp3', mimeType: 'audio/mpeg', sizeBytes: 7},
+                }],
+            }))
+            const {tools} = manifestTools()
+            const result = await tools.import_podcast_manifest.handler({manifestPath}, {})
+            assert.equal(result.isError, true)
+            assert.match(result.content[0].text, /sourceDir not found or outside the manifest directory/)
+            assert.doesNotMatch(result.content[0].text, /size \d+/)
+        }
+        assert.equal(calls.some((p) => p.endsWith('/upload-url')), false)
+    } finally {
+        globalThis.fetch = originalFetch
+        await rm(root, {recursive: true, force: true})
     }
 })
 

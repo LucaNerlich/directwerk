@@ -1044,10 +1044,24 @@ export function createMcpServer(
             if (!manifest?.series?.slug || !Array.isArray(manifest.items)) {
                 throw new Error('manifest must contain series.slug and items[]')
             }
-            const sourceBase = typeof manifest.sourceDir === 'string' && manifest.sourceDir
-                ? path.resolve(manifestDir, manifest.sourceDir)
-                : manifestDir
-            const baseReal = await fs.realpath(sourceBase)
+            const manifestDirReal = await fs.realpath(manifestDir)
+            const sourceBase = path.resolve(
+                manifestDir,
+                typeof manifest.sourceDir === 'string' && manifest.sourceDir ? manifest.sourceDir : '.',
+            )
+            const rejectSourceDir = () => new Error('manifest sourceDir not found or outside the manifest directory')
+            if (sourceBase !== manifestDir && !sourceBase.startsWith(manifestDir + path.sep)) {
+                throw rejectSourceDir()
+            }
+            let baseReal: string
+            try {
+                baseReal = await fs.realpath(sourceBase)
+            } catch {
+                throw rejectSourceDir()
+            }
+            if (baseReal !== manifestDirReal && !baseReal.startsWith(manifestDirReal + path.sep)) {
+                throw rejectSourceDir()
+            }
             const seriesList = unwrap(await api('GET', 'api/v1/series')) as any[]
             const series = (seriesList ?? []).find(s => s.slug === manifest.series.slug)
             if (!series) {
