@@ -70,8 +70,10 @@ export interface PublicationListClientProps<T extends PublicationListEntity> {
     renderEmpty?: (ctx: PublicationListClientContext<T>) => ReactNode
     bulkEdit: {
         categories: CategorySummary[]
+        categoriesError?: string | null
         formats?: FormatSummary[]
         onOpen?: () => void
+        onRetryCategories?: () => void
         onApply: (args: {
             operation: BulkEditOperation
             eligible: T[]
@@ -176,8 +178,14 @@ export default function PublicationListClient<T extends PublicationListEntity>({
         [items, selectedIds],
     )
 
-    const {categories, formats, onOpen: onBulkEditOpen, onApply: onBulkEditApply} =
-        bulkEdit
+    const {
+        categories,
+        categoriesError,
+        formats,
+        onOpen: onBulkEditOpen,
+        onRetryCategories,
+        onApply: onBulkEditApply,
+    } = bulkEdit
 
     const handleBulkEditOpenChange = useCallback(
         (open: boolean): void => {
@@ -325,11 +333,13 @@ export default function PublicationListClient<T extends PublicationListEntity>({
                     <BulkEditDialog
                         busy={isBulkBusy}
                         categories={categories}
+                        categoriesError={categoriesError}
                         contentLabelPlural={contentLabelPlural}
                         draftCount={draftCount}
                         formats={formats}
                         onApply={(operation) => void handleBulkEditApply(operation)}
                         onOpenChange={handleBulkEditOpenChange}
+                        onRetryCategories={onRetryCategories}
                         open={isBulkEditOpen}
                         selectedCount={selectedIds.size}
                     />
