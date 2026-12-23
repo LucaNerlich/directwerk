@@ -322,6 +322,7 @@
         "siteConfigBody": "Every public frontend integration starts with branding and active modules.",
         "oauthShow": "Show OAuth token example",
         "oauthHide": "Hide OAuth example",
+        "oauthNote": "Note: Password grant is for local/dev only. Production uses Authorization Code. See the integration guide at /docs/api/integration.",
         "responseTitle": "Response format",
         "responseBodyBefore": "Unified JSON envelope; errors include structured",
         "responseBodyAfter": "fields for integrators.",

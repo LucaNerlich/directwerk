@@ -121,6 +121,7 @@ export default async function DevelopersPage({
                         copiedLabel={common.copied}
                         copyLabel={common.copy}
                         hideLabel={copy.oauthHide}
+                        note={copy.oauthNote}
                         showLabel={copy.oauthShow}
                     />
                 </div>
