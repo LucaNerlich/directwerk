@@ -28,12 +28,15 @@ import de.pnnit.directwerk.modules.digital.api.MediaAssetQueryApi;
 import de.pnnit.directwerk.modules.digital.entity.AccessPolicy;
 import de.pnnit.directwerk.modules.digital.entity.AssetStatus;
 import de.pnnit.directwerk.modules.digital.entity.AssetType;
+import de.pnnit.directwerk.modules.digital.entity.Category;
 import de.pnnit.directwerk.modules.digital.entity.MediaAsset;
 import de.pnnit.directwerk.modules.digital.exception.MediaAssetNotFoundException;
 import de.pnnit.directwerk.modules.digital.service.CategoryService;
 import de.pnnit.directwerk.modules.digital.service.HtmlSanitizer;
 import de.pnnit.directwerk.modules.newsletter.entity.Article;
 import de.pnnit.directwerk.modules.newsletter.entity.ArticleStatus;
+import de.pnnit.directwerk.modules.newsletter.entity.NewsletterList;
+import de.pnnit.directwerk.modules.newsletter.entity.NewsletterListStatus;
 import de.pnnit.directwerk.modules.newsletter.exception.ArticleNotFoundException;
 import de.pnnit.directwerk.modules.newsletter.exception.ArticleValidationException;
 import de.pnnit.directwerk.modules.newsletter.job.ArticleRssFeedRefreshJobProducer;
@@ -341,6 +344,38 @@ class ArticleServiceTest {
 
         assertThat(published.getTitle()).isEqualTo("Draft title");
         assertThat(published.getBody()).contains("Draft body");
+        assertThat(published.getWorkingDraft()).isNull();
+    }
+
+    @Test
+    void applyWorkingDraftForUnpublishDropsInactiveTaxonomyAndKeepsLiveSlug() {
+        Article published = draftArticle();
+        published.setStatus(ArticleStatus.PUBLISHED);
+        published.setTitle("Live title");
+        published.setSlug("live-slug");
+        Category inactive = new Category();
+        inactive.setId(42L);
+        inactive.setActive(false);
+        NewsletterList archived = new NewsletterList();
+        archived.setId(43L);
+        archived.setStatus(NewsletterListStatus.ARCHIVED);
+        published.setWorkingDraft(java.util.Map.of(
+                "slug", "claimed-slug",
+                "title", "Staged title",
+                "categoryIds", List.of(42L),
+                "newsletterListIds", List.of(43L)));
+        when(articleRepository.existsByTenantIdAndSlugAndIdNot(TENANT_ID, "claimed-slug", ARTICLE_ID))
+                .thenReturn(true);
+        when(categoryService.resolveActiveCategories(eq(TENANT_ID), eq(Set.of(42L)), any()))
+                .thenReturn(Set.of(inactive));
+        when(newsletterListService.findList(TENANT_ID, 43L)).thenReturn(Optional.of(archived));
+
+        articleService.applyWorkingDraftForUnpublish(TENANT_ID, published);
+
+        assertThat(published.getTitle()).isEqualTo("Staged title");
+        assertThat(published.getSlug()).isEqualTo("live-slug");
+        assertThat(published.getCategories()).isEmpty();
+        assertThat(published.getNewsletterLists()).isEmpty();
         assertThat(published.getWorkingDraft()).isNull();
     }
 

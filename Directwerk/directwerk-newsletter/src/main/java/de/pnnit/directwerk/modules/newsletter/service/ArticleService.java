@@ -37,6 +37,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
@@ -314,6 +315,20 @@ public class ArticleService {
     @Transactional
     @RequiresModule(ArticlesModule.KEY)
     public void applyWorkingDraft(Long tenantId, Article article) {
+        applyWorkingDraft(tenantId, article, true);
+    }
+
+    /**
+     * Unpublish must not be blocked by taxonomy/list/slug drift that happened after the draft
+     * was seeded: inactive references are dropped and a claimed draft slug keeps the live slug.
+     */
+    @Transactional
+    @RequiresModule(ArticlesModule.KEY)
+    public void applyWorkingDraftForUnpublish(Long tenantId, Article article) {
+        applyWorkingDraft(tenantId, article, false);
+    }
+
+    private void applyWorkingDraft(Long tenantId, Article article, boolean strict) {
         Map<String, Object> draft = article.getWorkingDraft();
         if (!WorkingDraftMaps.isPresent(draft)) {
             return;
@@ -321,9 +336,12 @@ public class ArticleService {
         if (WorkingDraftMaps.containsKey(draft, WorkingDraftMaps.SLUG)) {
             String slug = SlugNormalizer.normalize(WorkingDraftMaps.getString(draft, WorkingDraftMaps.SLUG));
             if (articleRepository.existsByTenantIdAndSlugAndIdNot(tenantId, slug, article.getId())) {
-                throw new ConflictException(ConflictCodes.ARTICLE_SLUG_EXISTS, "Article slug already exists: " + slug);
+                if (strict) {
+                    throw new ConflictException(ConflictCodes.ARTICLE_SLUG_EXISTS, "Article slug already exists: " + slug);
+                }
+            } else {
+                article.setSlug(slug);
             }
-            article.setSlug(slug);
         }
         if (WorkingDraftMaps.containsKey(draft, WorkingDraftMaps.TITLE)) {
             article.setTitle(TitleNormalizer.normalize(
@@ -357,15 +375,27 @@ public class ArticleService {
         if (WorkingDraftMaps.containsKey(draft, WorkingDraftMaps.CATEGORY_IDS)) {
             Set<Long> categoryIds = new LinkedHashSet<>(
                     WorkingDraftMaps.getLongList(draft, WorkingDraftMaps.CATEGORY_IDS));
+            Set<Category> categories = strict
+                    ? categoryService.resolveActiveCategories(tenantId, categoryIds,
+                            id -> { throw new ArticleValidationException("Category is inactive: " + id); })
+                    : categoryService.resolveActiveCategories(tenantId, categoryIds, id -> {}).stream()
+                            .filter(Category::isActive)
+                            .collect(Collectors.toCollection(LinkedHashSet::new));
             article.getCategories().clear();
-            article.getCategories().addAll(categoryService.resolveActiveCategories(tenantId, categoryIds,
-                    id -> { throw new ArticleValidationException("Category is inactive: " + id); }));
+            article.getCategories().addAll(categories);
         }
         if (WorkingDraftMaps.containsKey(draft, WorkingDraftMaps.NEWSLETTER_LIST_IDS)) {
+            Set<Long> listIds = new LinkedHashSet<>(
+                    WorkingDraftMaps.getLongList(draft, WorkingDraftMaps.NEWSLETTER_LIST_IDS));
+            List<NewsletterList> lists = strict
+                    ? resolveActiveNewsletterLists(tenantId, listIds)
+                    : listIds.stream()
+                            .map(id -> newsletterListService.findList(tenantId, id))
+                            .flatMap(Optional::stream)
+                            .filter(list -> list.getStatus() == NewsletterListStatus.ACTIVE)
+                            .toList();
             article.getNewsletterLists().clear();
-            article.getNewsletterLists().addAll(resolveActiveNewsletterLists(
-                    tenantId,
-                    new LinkedHashSet<>(WorkingDraftMaps.getLongList(draft, WorkingDraftMaps.NEWSLETTER_LIST_IDS))));
+            article.getNewsletterLists().addAll(lists);
         }
         article.setWorkingDraft(null);
     }
