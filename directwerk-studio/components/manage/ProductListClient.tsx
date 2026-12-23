@@ -22,9 +22,8 @@ import {useListViewMode} from '@directwerk/ui/hooks/use-list-view-mode'
 
 import {listProducts} from '@/lib/api/subscriptionApi'
 import type {SubscriptionProduct} from '@directwerk/api/types'
-import {useCachedTenantQuery} from '@directwerk/api/client/useCachedTenantQuery'
+import {useAuthedQuery} from '@directwerk/api/client/useAuthedQuery'
 import {formatMoney} from '@directwerk/api/format'
-import {getClientTenantHost} from '@directwerk/api/tenant'
 
 function ProductGroups({
     products,
@@ -125,15 +124,10 @@ function ProductGroups({
 export default function ProductListClient(): React.JSX.Element {
     const dict = useDictionary()
     const m = dict.manage
-    const tenantHost = getClientTenantHost()
     const {viewMode, setViewMode} = useListViewMode()
-    const {data: products, error: errorMessage, isLoading, reload} = useCachedTenantQuery(
-        (host) => listProducts(),
-        {
-            namespace: 'tenant-products',
-            tenantHost,
-            fallbackError: m.produkteKonntenGeladen,
-        },
+    const {data: products, error: errorMessage, isLoading, reload} = useAuthedQuery(
+        () => listProducts(),
+        {fallbackError: m.produkteKonntenGeladen},
     )
 
     return (
