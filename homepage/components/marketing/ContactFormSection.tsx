@@ -40,6 +40,8 @@ export default function ContactFormSection(): React.JSX.Element {
         const altchaPayload = formData.get('altcha')
 
         if (typeof altchaPayload !== 'string' || altchaPayload.length === 0) {
+            altchaWidget?.reset?.()
+            setCaptchaVerified(false)
             setStatus('error')
             setErrorMessage(copy.captchaRequired)
             return
@@ -77,6 +79,8 @@ export default function ContactFormSection(): React.JSX.Element {
             setCaptchaVerified(false)
             setStatus('success')
         } catch (error) {
+            altchaWidget?.reset?.()
+            setCaptchaVerified(false)
             setStatus('error')
             setErrorMessage(
                 error instanceof Error ? error.message : copy.errors.default,
