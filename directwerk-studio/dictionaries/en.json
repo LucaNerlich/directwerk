@@ -211,6 +211,8 @@
         "languageEn": "English",
         "logout": "Sign out",
         "openNav": "Open main navigation",
+        "mobileSidebarTitle": "Sidebar",
+        "mobileSidebarDescription": "Displays the mobile sidebar.",
         "accountActionsAria": "Theme and public site",
         "openPublicSite": "Open public site",
         "publicSiteUnavailable": "Public site URL is not configured yet",

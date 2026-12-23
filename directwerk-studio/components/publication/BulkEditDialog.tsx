@@ -144,7 +144,7 @@ export default function BulkEditDialog({
 
     return (
         <Dialog onOpenChange={onOpenChange} open={open}>
-            <DialogContent className="sm:max-w-md">
+            <DialogContent className="sm:max-w-md" closeLabel={dict.common.close}>
                 <DialogHeader>
                     <DialogTitle>{contentLabelPlural} bearbeiten</DialogTitle>
                     <DialogDescription>

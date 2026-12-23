@@ -44,7 +44,7 @@ export default function PublishConfirmDialog({
 
     return (
         <Dialog onOpenChange={onOpenChange} open={open}>
-            <DialogContent className="sm:max-w-md">
+            <DialogContent className="sm:max-w-md" closeLabel={dict.common.close}>
                 <DialogHeader>
                     <DialogTitle>{publicationLabel} veröffentlichen?</DialogTitle>
                     <DialogDescription>

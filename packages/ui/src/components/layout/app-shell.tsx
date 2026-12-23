@@ -43,6 +43,9 @@ export default function AppShell({
     skipLinkLabel = 'Zum Inhalt springen',
     collapseNavLabel = 'Navigation einklappen',
     expandNavLabel = 'Navigation ausklappen',
+    mobileSidebarTitle = 'Seitenleiste',
+    mobileSidebarDescription = 'Zeigt die mobile Seitenleiste.',
+    closeLabel = 'Schließen',
     mobileTitle,
     mobilePrimaryAction,
 }: {
@@ -54,6 +57,12 @@ export default function AppShell({
     skipLinkLabel?: string
     collapseNavLabel?: string
     expandNavLabel?: string
+    /** Title of the mobile navigation sheet. */
+    mobileSidebarTitle?: string
+    /** Description of the mobile navigation sheet. */
+    mobileSidebarDescription?: string
+    /** Accessible name of the mobile navigation sheet close button. */
+    closeLabel?: string
     /** Current section title shown in the sticky mobile bar. */
     mobileTitle?: string
     /** Optional primary CTA rendered on the right of the mobile bar. */
@@ -82,7 +91,12 @@ export default function AppShell({
                 >
                     {skipLinkLabel}
                 </a>
-                <Sidebar collapsible="icon">
+                <Sidebar
+                    closeLabel={closeLabel}
+                    collapsible="icon"
+                    mobileDescription={mobileSidebarDescription}
+                    mobileTitle={mobileSidebarTitle}
+                >
                     <SidebarHeader className="border-b p-4 group-data-[collapsible=icon]:p-2 max-md:pr-12">
                         {brand}
                     </SidebarHeader>

@@ -57,8 +57,22 @@ describe('ConfirmDialog', () => {
         ).toBeDisabled()
         expect(screen.getByRole('button', {name: 'Abbrechen'})).toBeDisabled()
 
-        fireEvent.click(screen.getByRole('button', {name: 'Close'}))
+        fireEvent.click(screen.getByRole('button', {name: 'Schließen'}))
         expect(onOpenChange).not.toHaveBeenCalled()
         expect(screen.getByRole('dialog')).toBeInTheDocument()
+    })
+
+    it('defaults the close button to German', () => {
+        renderDialog()
+
+        expect(
+            screen.getByRole('button', {name: 'Schließen'}),
+        ).toBeInTheDocument()
+    })
+
+    it('uses the close label passed by the caller', () => {
+        renderDialog({closeLabel: 'Close'})
+
+        expect(screen.getByRole('button', {name: 'Close'})).toBeInTheDocument()
     })
 })

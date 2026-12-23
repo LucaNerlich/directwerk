@@ -25,6 +25,7 @@ export default function SiteShell({
     skipLinkLabel = 'Zum Inhalt springen',
     navigationTriggerLabel = 'Menü öffnen',
     navigationLabel = 'Navigation',
+    closeLabel = 'Schließen',
     navigationCloseSignal,
     navigationOpen,
     onNavigationOpenChange,
@@ -43,6 +44,8 @@ export default function SiteShell({
     navigationTriggerLabel?: string
     /** Title of the mobile navigation sheet. */
     navigationLabel?: string
+    /** Accessible name of the mobile navigation sheet close button. */
+    closeLabel?: string
     /** When this value changes, the mobile sheet closes (e.g. pathname). */
     navigationCloseSignal?: string
     /** Controlled open state for the mobile sheet. */
@@ -104,7 +107,11 @@ export default function SiteShell({
                         >
                             <Menu />
                         </SheetTrigger>
-                        <SheetContent className="w-[min(22rem,88vw)]" side="right">
+                        <SheetContent
+                            className="w-[min(22rem,88vw)]"
+                            closeLabel={closeLabel}
+                            side="right"
+                        >
                             <div
                                 className="flex min-h-0 flex-1 flex-col gap-4"
                                 onClick={closeOnAnchorClick}

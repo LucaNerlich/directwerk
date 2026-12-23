@@ -76,6 +76,7 @@ export default function BulkDeletePublicationDialog({
         return (
             <ConfirmDialog
                 cancelLabel="Abbrechen"
+                closeLabel="Schließen"
                 confirmLabel={items.length === 1 ? 'Löschen' : `Alle ${items.length} löschen`}
                 description={
                     <>

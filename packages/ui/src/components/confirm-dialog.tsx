@@ -28,7 +28,7 @@ export default function ConfirmDialog({
     onConfirm,
     destructive = false,
     pending = false,
-    closeLabel = 'Close',
+    closeLabel = 'Schließen',
 }: {
     open: boolean
     onOpenChange: (open: boolean) => void

@@ -267,6 +267,7 @@ export default function SiteHeader({
             skipLinkLabel={dictionary.nav.skipToContent}
             navigationTriggerLabel={dictionary.nav.menuOpen}
             navigationLabel={dictionary.nav.navigation}
+            closeLabel={dictionary.common.close}
         >
             <HeaderSearchDialog />
             {children}

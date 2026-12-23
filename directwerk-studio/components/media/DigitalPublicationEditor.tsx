@@ -419,6 +419,7 @@ export default function DigitalPublicationEditor({
             </div>
             <ConfirmDialog
                 cancelLabel="Abbrechen"
+                closeLabel="Schließen"
                 confirmLabel="Löschen"
                 description={`„${publication?.title ?? title}“ wird endgültig gelöscht. Dieser Vorgang kann nicht rückgängig gemacht werden.`}
                 destructive

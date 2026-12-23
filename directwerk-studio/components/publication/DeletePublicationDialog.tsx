@@ -73,6 +73,7 @@ export default function DeletePublicationDialog({
         return (
             <ConfirmDialog
                 cancelLabel="Abbrechen"
+                closeLabel="Schließen"
                 confirmLabel="Löschen"
                 description={
                     <>

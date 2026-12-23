@@ -69,6 +69,11 @@ export default function Header({children}: {children: ReactNode}) {
         <AppShell
             navigationTriggerLabel="Open navigation"
             skipLinkLabel="Skip to content"
+            collapseNavLabel="Collapse navigation"
+            expandNavLabel="Expand navigation"
+            mobileSidebarTitle="Sidebar"
+            mobileSidebarDescription="Displays the mobile sidebar."
+            closeLabel="Close"
             footer={
                 <>
                 {hasToken ? (

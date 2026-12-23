@@ -164,7 +164,7 @@ export default function MediaInlinePickerDialog({
 
     return (
         <Dialog onOpenChange={onOpenChange} open={open}>
-            <DialogContent className="sm:max-w-2xl">
+            <DialogContent className="sm:max-w-2xl" closeLabel="Schließen">
                 <DialogHeader>
                     <DialogTitle>Medium aus Mediathek einfügen</DialogTitle>
                     <DialogDescription>

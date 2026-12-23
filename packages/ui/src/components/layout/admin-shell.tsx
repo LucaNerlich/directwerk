@@ -20,6 +20,11 @@ export default function AdminShell({
             navigation={navigation}
             navigationTriggerLabel="Open navigation"
             skipLinkLabel="Skip to content"
+            collapseNavLabel="Collapse navigation"
+            expandNavLabel="Expand navigation"
+            mobileSidebarTitle="Sidebar"
+            mobileSidebarDescription="Displays the mobile sidebar."
+            closeLabel="Close"
         >
             {children}
         </AppShell>
