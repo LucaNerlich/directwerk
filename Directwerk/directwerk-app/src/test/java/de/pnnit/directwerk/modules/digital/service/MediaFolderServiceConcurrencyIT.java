@@ -72,6 +72,50 @@ class MediaFolderServiceConcurrencyIT {
     }
 
     @Test
+    void renameFolderWaitsForMutationLockAndKeepsConcurrentMove() throws Exception {
+        TenantFixture tenant = insertTenant("folder-rename-lock-");
+        long parentP1 = insertFolder(tenant.id(), "P1");
+        long parentP2 = insertFolder(tenant.id(), "P2");
+        long folderId = insertFolder(tenant.id(), "F", parentP1);
+
+        long renamedId = runWhileDeletionLockIsHeld(
+                tenant.id(),
+                () -> jdbcTemplate.update(
+                        "UPDATE media_folders SET parent_id = ? WHERE id = ?", parentP2, folderId),
+                () -> mediaFolderApi.renameFolder(tenant.id(), folderId, "Renamed").getId());
+
+        assertThat(renamedId).isEqualTo(folderId);
+        assertThat(jdbcTemplate.queryForObject(
+                "SELECT name FROM media_folders WHERE id = ?", String.class, folderId))
+                .isEqualTo("Renamed");
+        assertThat(jdbcTemplate.queryForObject(
+                "SELECT parent_id FROM media_folders WHERE id = ?", Long.class, folderId))
+                .isEqualTo(parentP2);
+    }
+
+    @Test
+    void moveFolderWaitsForMutationLockAndKeepsConcurrentRename() throws Exception {
+        TenantFixture tenant = insertTenant("folder-move-lock-");
+        long parentP1 = insertFolder(tenant.id(), "P1");
+        long parentP2 = insertFolder(tenant.id(), "P2");
+        long folderId = insertFolder(tenant.id(), "F", parentP1);
+
+        long movedId = runWhileDeletionLockIsHeld(
+                tenant.id(),
+                () -> jdbcTemplate.update(
+                        "UPDATE media_folders SET name = ? WHERE id = ?", "RenamedByA", folderId),
+                () -> mediaFolderApi.moveFolder(tenant.id(), folderId, parentP2).getId());
+
+        assertThat(movedId).isEqualTo(folderId);
+        assertThat(jdbcTemplate.queryForObject(
+                "SELECT name FROM media_folders WHERE id = ?", String.class, folderId))
+                .isEqualTo("RenamedByA");
+        assertThat(jdbcTemplate.queryForObject(
+                "SELECT parent_id FROM media_folders WHERE id = ?", Long.class, folderId))
+                .isEqualTo(parentP2);
+    }
+
+    @Test
     void assetMovementWaitsForConcurrentDeletionLock() throws Exception {
         TenantFixture tenant = insertTenant("folder-move-lock-");
         long folderId = insertFolder(tenant.id(), "Target");
@@ -102,6 +146,11 @@ class MediaFolderServiceConcurrencyIT {
     }
 
     private <T> T runWhileDeletionLockIsHeld(Long tenantId, Callable<T> operation) throws Exception {
+        return runWhileDeletionLockIsHeld(tenantId, () -> { }, operation);
+    }
+
+    private <T> T runWhileDeletionLockIsHeld(
+            Long tenantId, Runnable whileLockHeld, Callable<T> operation) throws Exception {
         ExecutorService executor = Executors.newSingleThreadExecutor();
         AtomicReference<Future<T>> futureReference = new AtomicReference<>();
         CountDownLatch started = new CountDownLatch(1);
@@ -112,6 +161,7 @@ class MediaFolderServiceConcurrencyIT {
                         resultSet -> { },
                         MEDIA_FOLDER_LOCK_NAMESPACE,
                         tenantId.intValue());
+                whileLockHeld.run();
                 Future<T> future = executor.submit(() -> {
                     TenantContext.setTenantId(tenantId);
                     // The folders API is RBAC-gated and the gate fails closed (#303), so this
@@ -172,6 +222,15 @@ class MediaFolderServiceConcurrencyIT {
                 Long.class,
                 tenantId,
                 name);
+    }
+
+    private long insertFolder(long tenantId, String name, Long parentId) {
+        return jdbcTemplate.queryForObject(
+                "INSERT INTO media_folders (tenant_id, name, parent_id) VALUES (?, ?, ?) RETURNING id",
+                Long.class,
+                tenantId,
+                name,
+                parentId);
     }
 
     private long insertAsset(TenantFixture tenant, String filename) {

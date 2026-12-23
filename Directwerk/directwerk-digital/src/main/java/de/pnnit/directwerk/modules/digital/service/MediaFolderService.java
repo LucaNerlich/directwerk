@@ -87,6 +87,7 @@ public class MediaFolderService implements MediaFolderApi {
     @Transactional
     @RequiresModule(DigitalContentModule.KEY)
     public MediaFolder renameFolder(Long tenantId, Long folderId, String name) {
+        acquireTenantFolderLock(tenantId);
         MediaFolder folder = requireFolder(tenantId, folderId);
         permissionService.requireMediaFolderAccess(ContentOperation.UPDATE, folder.getCreatedBy());
         String normalized = normalizeName(name);
@@ -99,12 +100,12 @@ public class MediaFolderService implements MediaFolderApi {
     @Transactional
     @RequiresModule(DigitalContentModule.KEY)
     public MediaFolder moveFolder(Long tenantId, Long folderId, Long newParentId) {
+        acquireTenantFolderLock(tenantId);
         MediaFolder folder = requireFolder(tenantId, folderId);
         if (newParentId != null && newParentId.equals(folderId)) {
             throw new IllegalArgumentException("Folder cannot be its own parent");
         }
         permissionService.requireMediaFolderAccess(ContentOperation.MOVE, folder.getCreatedBy());
-        acquireTenantFolderLock(tenantId);
         MediaFolder newParent = resolveParent(tenantId, newParentId);
         assertNoCycle(newParent, folderId);
         // The moved subtree keeps its shape: the deepest leaf ends up at
