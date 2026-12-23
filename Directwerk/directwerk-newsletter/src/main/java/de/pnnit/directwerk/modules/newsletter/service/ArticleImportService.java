@@ -204,12 +204,12 @@ public class ArticleImportService {
             );
             return new ImportedArticle(article, false);
         } catch (DataIntegrityViolationException ex) {
-            var importedByOther = articleRepository.findByTenantIdAndImportIdentity(tenantId, identity);
-            if (importedByOther.isPresent()) {
-                discardIngestedAssets(cleanupClaims);
-                return new ImportedArticle(importedByOther.get(), true);
-            }
             try {
+                var importedByOther = articleRepository.findByTenantIdAndImportIdentity(tenantId, identity);
+                if (importedByOther.isPresent()) {
+                    discardIngestedAssets(cleanupClaims);
+                    return new ImportedArticle(importedByOther.get(), true);
+                }
                 String retrySlug = uniqueSlug(tenantId, command.slug(), command.title());
                 try {
                     Article article = articleService.createImportedDraft(
