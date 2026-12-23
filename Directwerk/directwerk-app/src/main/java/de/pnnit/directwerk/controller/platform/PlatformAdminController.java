@@ -25,6 +25,7 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 
 @RestController
@@ -115,7 +116,10 @@ public class PlatformAdminController {
         return ResponseEntity.ok(Response.ok(platformAdminManagementService.revokeAdmin(userId)));
     }
 
-    public record InvitePlatformAdminRequest(@NotBlank @Email String email, String name) {
+    public record InvitePlatformAdminRequest(
+            @NotBlank @Email @Size(max = 255) String email,
+            @Size(max = 255) String name
+    ) {
     }
 
     public record PlatformAdminInvitationResponse(

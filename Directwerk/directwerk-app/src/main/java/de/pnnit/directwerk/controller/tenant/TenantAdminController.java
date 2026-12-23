@@ -347,13 +347,13 @@ public class TenantAdminController {
             @Size(max = 255) String siteTitle,
             @Pattern(regexp = "^\\s*$|^#[0-9A-Fa-f]{6}$") String primaryColor,
             @Pattern(regexp = "^\\s*$|^#[0-9A-Fa-f]{6}$") String secondaryColor,
-            String logoUrl,
-            String faviconUrl,
+            @Size(max = 512) String logoUrl,
+            @Size(max = 512) String faviconUrl,
             // Null leaves the stored value untouched; blank/whitespace clears. Non-blank must be
             // 8–64 chars of [a-zA-Z0-9-] (covers numeric ids and real Umami website UUIDs).
             // Website id alone is valid (platform Umami host fallback); host without id is rejected.
             @Pattern(regexp = "^\\s*$|^[a-zA-Z0-9-]{8,64}$") String umamiWebsiteId,
-            @Pattern(regexp = "^\\s*$|^https://[^/\\s?#@]+/?$") String umamiHostUrl
+            @Pattern(regexp = "^\\s*$|^https://[^/\\s?#@]+/?$") @Size(max = 512) String umamiHostUrl
     ) {
     }
 
@@ -381,8 +381,8 @@ public class TenantAdminController {
     }
 
     public record InviteRequest(
-            @NotBlank @Email String email,
-            String name,
+            @NotBlank @Email @Size(max = 255) String email,
+            @Size(max = 255) String name,
             @NotBlank String role
     ) {
     }

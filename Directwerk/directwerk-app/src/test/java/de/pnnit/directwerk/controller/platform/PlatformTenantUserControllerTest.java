@@ -2,6 +2,7 @@ package de.pnnit.directwerk.controller.platform;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -65,6 +66,17 @@ class PlatformTenantUserControllerTest extends PlatformAdminApiTestSupport {
         membership.setRoles(EnumSet.of(Role.EDITOR));
         membership.setStatus(MembershipStatus.ACTIVE);
         tenantMembershipRepository.save(membership);
+    }
+
+    @Test
+    void inviteUserRejectsOverlongName() throws Exception {
+        mockMvc.perform(post("/api/v1/platform/tenants/{tenantId}/users/invite", tenantId)
+                        .with(asPlatformAdmin())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"new-user@example.com\",\"name\":\"" + "a".repeat(256)
+                                + "\",\"role\":\"EDITOR\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors[0].code").value("VALIDATION_ERROR"));
     }
 
     @Test

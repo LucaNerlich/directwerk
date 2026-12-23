@@ -208,8 +208,8 @@ public class PlatformTenantUserController {
     }
 
     public record InviteTenantUserRequest(
-            @NotBlank @Email String email,
-            String name,
+            @NotBlank @Email @Size(max = 255) String email,
+            @Size(max = 255) String name,
             @NotBlank String role
     ) {
     }
