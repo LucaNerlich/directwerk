@@ -4,11 +4,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import com.sun.net.httpserver.HttpServer;
 import de.pnnit.directwerk.config.DirectwerkConfig;
 import de.pnnit.directwerk.config.DirectwerkProperties;
 import io.modelcontextprotocol.common.McpTransportContext;
 import io.modelcontextprotocol.spec.McpSchema;
+import java.net.InetSocketAddress;
 import java.net.URI;
+import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
@@ -121,6 +124,47 @@ class StudioMcpApiClientTest {
         assertThat(capturedHeaders.get().getFirst(HttpHeaders.HOST)).isEqualTo("api.directwerk.org");
         assertThat(capturedHeaders.get().getFirst("X-Tenant-Host")).isEqualTo("show.example.com");
         assertThat(capturedHeaders.get().getFirst(HttpHeaders.AUTHORIZATION)).isEqualTo("Bearer dwk_test_secret");
+    }
+
+    @Test
+    void productionLoopbackClientPreservesIssuerHostOnWire() throws Exception {
+        AtomicReference<String> receivedHost = new AtomicReference<>();
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/api/v1/articles", exchange -> {
+            receivedHost.set(exchange.getRequestHeaders().getFirst("Host"));
+            byte[] body = "{\"data\":[]}".getBytes(StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().add("Content-Type", "application/json");
+            exchange.sendResponseHeaders(200, body.length);
+            exchange.getResponseBody().write(body);
+            exchange.close();
+        });
+        server.start();
+        try {
+            DirectwerkConfig config = mock(DirectwerkConfig.class);
+            DirectwerkProperties.Security security = mock(DirectwerkProperties.Security.class);
+            when(config.security()).thenReturn(security);
+            when(security.issuer()).thenReturn("https://api.directwerk.org");
+            MockEnvironment environment = new MockEnvironment()
+                    .withProperty("local.server.port", String.valueOf(server.getAddress().getPort()));
+
+            StudioMcpApiClient productionClient = new StudioMcpApiClient(
+                    RestClient.builder(),
+                    environment,
+                    new ObjectMapper(),
+                    config
+            );
+            McpTransportContext ctx = McpTransportContext.create(Map.of(
+                    StudioMcpApiClient.CTX_AUTHORIZATION, "Bearer dwk_test_secret",
+                    StudioMcpApiClient.CTX_TENANT_HOST, "show.example.com"
+            ));
+
+            var result = productionClient.get(ctx, "/api/v1/articles", Map.of());
+
+            assertThat(result.isError()).isFalse();
+            assertThat(receivedHost.get()).isEqualTo("api.directwerk.org");
+        } finally {
+            server.stop(0);
+        }
     }
 
     @Test
