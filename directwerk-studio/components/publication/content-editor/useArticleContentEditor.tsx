@@ -92,7 +92,6 @@ export function useArticleContentEditor(
     })
     const [heroAssetId, setHeroAssetId] = useState<number | null>(null)
     const [heroPreviewUrl, setHeroPreviewUrl] = useState<string | null>(null)
-    const mountedRef = useRef(true)
     const [isLoading, setIsLoading] = useState(articleId !== undefined)
     const [loadError, setLoadError] = useState(false)
     const [availableCategories, setAvailableCategories] = useState<CategorySummary[]>([])
@@ -289,7 +288,6 @@ export function useArticleContentEditor(
     })
 
     useEffect(() => {
-        mountedRef.current = true
         let active = true
         let idleHandle: number | undefined
         let timeoutHandle: ReturnType<typeof setTimeout> | undefined
@@ -346,7 +344,6 @@ export function useArticleContentEditor(
             setIsLoading(false)
             return () => {
                 active = false
-                mountedRef.current = false
                 if (idleHandle !== undefined && typeof cancelIdleCallback === 'function') {
                     cancelIdleCallback(idleHandle)
                 }
@@ -413,7 +410,6 @@ export function useArticleContentEditor(
 
         return () => {
             active = false
-            mountedRef.current = false
             if (idleHandle !== undefined && typeof cancelIdleCallback === 'function') {
                 cancelIdleCallback(idleHandle)
             }

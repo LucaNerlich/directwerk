@@ -20,7 +20,6 @@ import {parseOptionalInt} from '@/lib/publication/parsePositiveInt'
 import {useOptionalMe} from '@/lib/auth/MeProvider'
 import {HTML_SLUG_PATTERN} from '@directwerk/api/constants'
 import {formatDuration} from '@directwerk/api/format/duration'
-import {getClientTenantHost} from '@directwerk/api/tenant'
 import {useAuthRequired} from '@directwerk/api/auth/useAuthRequired'
 import type {
     FormatSummary,
@@ -544,7 +543,6 @@ function SeriesStep({
         setErrorMessage(null)
         setBusy(true)
         let unreferencedCoverAssetId: number | null = null
-        let host: string | null = null
         try {
             if (seriesMode === 'existing') {
                 if (selectedSeriesId == null) {
@@ -555,7 +553,6 @@ function SeriesStep({
                 chrome.setStep('formats')
                 return
             }
-            host = getClientTenantHost()
             let coverAssetId: number | undefined
             if (importSeriesCover && preview.channel.imageUrl) {
                 const cover = await ingestRemoteAssetWithProgress(
@@ -591,7 +588,7 @@ function SeriesStep({
             unreferencedCoverAssetId = null
             chrome.setStep('formats')
         } catch (error) {
-            if (unreferencedCoverAssetId !== null && host !== null) {
+            if (unreferencedCoverAssetId !== null) {
                 try {
                     await deleteMedia(unreferencedCoverAssetId)
                 } catch {
@@ -895,7 +892,6 @@ function FormatsStep({
                     alreadyImportedCount={bulkAlreadyImportedCount}
                     itemNounPlural="Folgen"
                     busy={busy}
-                    disabled={false}
                     onBulkImport={() => void handleBulkImport()}
                 >
                     <AccessPolicyFields
