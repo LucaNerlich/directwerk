@@ -3,6 +3,8 @@ import {describe, expect, it, vi} from 'vitest'
 
 import {usePublicationEditorWorkflow} from '@/lib/publication/usePublicationEditorWorkflow'
 
+const mockReplace = vi.fn((href: string) => window.history.replaceState(null, '', href))
+
 type Draft = {id: number; status: 'DRAFT'}
 
 const draft: Draft = {id: 1, status: 'DRAFT'}
@@ -282,6 +284,48 @@ describe('usePublicationEditorWorkflow history navigation guard (#1547)', () => 
         expect(window.location.pathname).toBe('/write/articles/new')
 
         unmount()
+        confirmSpy.mockRestore()
+    })
+
+    it('replaces the editor entry with the destination when confirming an in-app link', async () => {
+        mockReplace.mockClear()
+        window.history.replaceState(null, '', '/previous')
+        window.history.pushState({page: 'editor'}, '', '/write/articles/new')
+        const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true)
+        const link = document.createElement('a')
+        link.href = '/list'
+        link.textContent = 'Liste'
+        document.body.appendChild(link)
+        const {result, unmount} = renderHook(() =>
+            usePublicationEditorWorkflow<Draft>({
+                publicationId: undefined,
+                publication: null,
+                saveImpl: vi.fn().mockResolvedValue(null),
+                authRedirect: () => false,
+                replaceLocation: mockReplace,
+            }),
+        )
+
+        act(() => {
+            result.current.markDirty()
+        })
+        await waitFor(() =>
+            expect(window.history.state).toMatchObject({__directwerkDirtyGuard: true}),
+        )
+
+        const click = new MouseEvent('click', {bubbles: true, cancelable: true, button: 0})
+        act(() => {
+            link.dispatchEvent(click)
+        })
+        expect(click.defaultPrevented).toBe(true)
+        await waitFor(() => expect(window.location.pathname).toBe('/list'))
+        expect(mockReplace).toHaveBeenCalledWith('/list')
+
+        unmount()
+        window.history.back()
+        await waitFor(() => expect(window.location.pathname).toBe('/previous'))
+
+        link.remove()
         confirmSpy.mockRestore()
     })
 

@@ -278,6 +278,7 @@ export function useArticleContentEditor(
         },
         autosaveBlocked: heroUpload.isUploading,
         authRedirect,
+        replaceLocation: (href) => routerRef.current.replace(href),
     })
 
     useEffect(() => {

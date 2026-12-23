@@ -308,6 +308,7 @@ export function useEpisodeContentEditor(
         },
         autosaveBlocked: isUploading,
         authRedirect,
+        replaceLocation: (href) => router.replace(href),
     })
 
     const handleAuthError = useCallback(

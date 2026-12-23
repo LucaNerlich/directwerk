@@ -34,6 +34,7 @@ export function usePublicationEditorWorkflow<T extends {
     onWorkflowComplete,
     autosaveBlocked = false,
     authRedirect,
+    replaceLocation,
 }: {
     publicationId?: number
     publication: T | null
@@ -46,6 +47,7 @@ export function usePublicationEditorWorkflow<T extends {
     onWorkflowComplete?: (next: T) => void
     autosaveBlocked?: boolean
     authRedirect: (error: unknown) => boolean
+    replaceLocation?: (href: string) => void
 }): PublicationEditorWorkflowState<T> {
     const [isSaving, setIsSaving] = useState(false)
     const [isAutosaving, setIsAutosaving] = useState(false)
@@ -53,12 +55,14 @@ export function usePublicationEditorWorkflow<T extends {
     const [saveHint, setSaveHint] = useState<string | null>(null)
     const [isDirty, setIsDirty] = useState(false)
     const [dirtyRevision, setDirtyRevision] = useState(0)
+    const replaceLocationRef = useRef(replaceLocation)
     const publicationRef = useRef(publication)
     // Refs are written in a layout effect, not during render: a discarded concurrent render must
     // not publish its props, and React Compiler can then optimise the editor (#1087).
     useLayoutEffect(() => {
+        replaceLocationRef.current = replaceLocation
         publicationRef.current = publication
-    }, [publication])
+    }, [publication, replaceLocation])
 
     // DRAFT writes live columns; PUBLISHED stages a working-draft overlay. Pure so the render
     // output never reads the layout-effect ref (#1087 review).
@@ -78,7 +82,15 @@ export function usePublicationEditorWorkflow<T extends {
         generation: number
         sentinelHref: string | null
         leaving: boolean
-    }>({generation: 0, sentinelHref: null, leaving: false})
+        ignorePopState: boolean
+        pendingHref: string | null
+    }>({
+        generation: 0,
+        sentinelHref: null,
+        leaving: false,
+        ignorePopState: false,
+        pendingHref: null,
+    })
     // One in-flight write at a time, regardless of who started it.
     const writeInFlightRef = useRef<Promise<T | null> | null>(null)
     const writeAuthFailedRef = useRef(false)
@@ -94,6 +106,31 @@ export function usePublicationEditorWorkflow<T extends {
         setDirtyRevision((current) => current + 1)
         setSaveHint('Ungespeicherte Änderungen')
     }, [isEditablePublication])
+
+    const replaceLocationNow = useCallback((href: string): void => {
+        if (replaceLocationRef.current !== undefined) {
+            replaceLocationRef.current(href)
+            return
+        }
+        window.location.replace(href)
+    }, [])
+
+    const navigateReplacingGuard = useCallback((href: string): void => {
+        const guardState = historyGuardRef.current
+        if (
+            guardState.sentinelHref !== null &&
+            !guardState.leaving &&
+            window.location.href === guardState.sentinelHref
+        ) {
+            guardState.leaving = true
+            guardState.sentinelHref = null
+            guardState.pendingHref = href
+            guardState.ignorePopState = true
+            window.history.back()
+            return
+        }
+        replaceLocationNow(href)
+    }, [replaceLocationNow])
 
     const save = useCallback(
         async (options?: {
@@ -246,21 +283,27 @@ export function usePublicationEditorWorkflow<T extends {
             if (href === null || href.startsWith('#') || anchor.target === '_blank') {
                 return
             }
-            if (new URL(anchor.href, window.location.href).origin !== window.location.origin) {
+            const url = new URL(anchor.href, window.location.href)
+            if (url.origin !== window.location.origin) {
                 return
             }
             if (!window.confirm('Ungespeicherte Änderungen verwerfen?')) {
                 event.preventDefault()
                 event.stopPropagation()
             } else {
-                guardState.leaving = true
-                guardState.sentinelHref = null
+                event.preventDefault()
+                event.stopPropagation()
+                navigateReplacingGuard(`${url.pathname}${url.search}${url.hash}`)
             }
         }
-        let ignorePopState = false
         const onPopState = (event: PopStateEvent): void => {
-            if (ignorePopState) {
-                ignorePopState = false
+            if (guardState.ignorePopState) {
+                guardState.ignorePopState = false
+                const pendingHref = guardState.pendingHref
+                guardState.pendingHref = null
+                if (pendingHref !== null) {
+                    replaceLocationNow(pendingHref)
+                }
                 return
             }
             const state = event.state as {__directwerkDirtyGuard?: boolean} | null
@@ -270,7 +313,7 @@ export function usePublicationEditorWorkflow<T extends {
             guardState.sentinelHref = null
             if (window.confirm('Ungespeicherte Änderungen verwerfen?')) {
                 guardState.leaving = true
-                ignorePopState = true
+                guardState.ignorePopState = true
                 window.history.back()
                 return
             }
@@ -295,7 +338,7 @@ export function usePublicationEditorWorkflow<T extends {
                 }
             })
         }
-    }, [isDirty])
+    }, [isDirty, navigateReplacingGuard, replaceLocationNow])
 
     useDraftAutosave({
         enabled: publicationId !== undefined && isEditableStatus(publication?.status),
