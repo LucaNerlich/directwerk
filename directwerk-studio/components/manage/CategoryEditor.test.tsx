@@ -1,4 +1,4 @@
-import {screen, waitFor} from '@testing-library/react'
+import {fireEvent, screen, waitFor, within} from '@testing-library/react'
 import {renderWithLocale} from '@/lib/i18n/testUtils'
 import userEvent from '@testing-library/user-event'
 import {beforeEach, describe, expect, it, vi} from 'vitest'
@@ -24,11 +24,14 @@ const createCategory = vi.fn().mockResolvedValue({
     parentId: null,
     active: true,
 })
+const updateCategory = vi.fn()
+const deactivateCategory = vi.fn()
+const listCategories = vi.fn().mockResolvedValue([])
 vi.mock('@/lib/api/catalogApi', () => ({
     createCategory: (...args: unknown[]) => createCategory(...args),
-    updateCategory: vi.fn(),
-    deactivateCategory: vi.fn(),
-    listCategories: vi.fn().mockResolvedValue([]),
+    updateCategory: (...args: unknown[]) => updateCategory(...args),
+    deactivateCategory: (...args: unknown[]) => deactivateCategory(...args),
+    listCategories: (...args: unknown[]) => listCategories(...args),
 }))
 
 const adminMe: Me = {
@@ -107,6 +110,53 @@ describe('CategoryEditor', () => {
                 name: 'Interviews',
                 parentId: undefined,
             }),
+        )
+    })
+
+    it('waits for confirmation before deactivating and can reactivate via the active field', async () => {
+        const user = userEvent.setup()
+        listCategories.mockResolvedValue([
+            {id: 2, slug: 'news', name: 'News', parentId: null, active: true},
+        ])
+        deactivateCategory.mockResolvedValue({
+            id: 2,
+            slug: 'news',
+            name: 'News',
+            parentId: null,
+            active: false,
+        })
+        updateCategory.mockResolvedValue({
+            id: 2,
+            slug: 'news',
+            name: 'News',
+            parentId: null,
+            active: true,
+        })
+        renderWithLocale(
+            <MeProvider me={adminMe}>
+                <CategoryEditor categoryId={2} />
+            </MeProvider>,
+        )
+
+        await user.click(await screen.findByRole('button', {name: 'Deaktivieren'}))
+        expect(deactivateCategory).not.toHaveBeenCalled()
+
+        const dialog = await screen.findByRole('dialog')
+        await user.click(
+            within(dialog).getByRole('button', {name: 'Kategorie deaktivieren'}),
+        )
+        await waitFor(() => expect(deactivateCategory).toHaveBeenCalledWith(2))
+
+        const active = await screen.findByRole('checkbox', {name: /Aktiv/})
+        expect(active).not.toBeChecked()
+        fireEvent.click(active)
+        await user.click(screen.getByRole('button', {name: /Speichern/}))
+
+        await waitFor(() =>
+            expect(updateCategory).toHaveBeenCalledWith(
+                2,
+                expect.objectContaining({active: true, name: 'News'}),
+            ),
         )
     })
 })

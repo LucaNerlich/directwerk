@@ -27,6 +27,7 @@ import SelectControl from '@/components/studio/SelectControl'
 import MemberRightsEditor from '@/components/team/MemberRightsEditor'
 import {listAllTenantEditors} from '@/lib/api/listAllTenantEditors'
 import {deactivateTenantUser, inviteTenantUser, listTenantUsers, reactivateTenantUser} from '@/lib/api/tenantSettingsApi'
+import {useTwoStepConfirm} from '@/lib/hooks/useTwoStepConfirm'
 import {
     TENANT_INVITABLE_ROLES,
     type TenantInvitableRole,
@@ -118,6 +119,8 @@ export default function TeamClient(): React.JSX.Element {
     const [busyUserId, setBusyUserId] = useState<number | null>(null)
     const [rightsUserId, setRightsUserId] = useState<number | null>(null)
     const [reloadToken, setReloadToken] = useState(0)
+    const {pending: pendingDeactivateId, arm: armDeactivate, reset: resetDeactivate} =
+        useTwoStepConfirm<number>()
     const {viewMode, setViewMode} = useListViewMode()
 
     useEffect(() => {
@@ -257,6 +260,9 @@ export default function TeamClient(): React.JSX.Element {
     )
 
     async function toggleMembership(user: TenantUser): Promise<void> {
+        if (user.status !== 'DISABLED' && !armDeactivate(user.userId)) {
+            return
+        }
         setBusyUserId(user.userId)
         setActionError(null)
         try {
@@ -282,6 +288,7 @@ export default function TeamClient(): React.JSX.Element {
             )
         } finally {
             setBusyUserId(null)
+            resetDeactivate()
         }
     }
 
@@ -339,21 +346,38 @@ export default function TeamClient(): React.JSX.Element {
             ),
             actions:
                 !isSelf ? (
-                    <Button
-                        disabled={busyUserId === user.userId}
-                        onClick={() => {
-                            void toggleMembership(user)
-                        }}
-                        size="sm"
-                        type="button"
-                        variant="outline"
-                    >
-                        {busyUserId === user.userId
-                            ? 'Arbeiten…'
-                            : user.status === 'DISABLED'
-                              ? 'Reaktivieren'
-                              : 'Deaktivieren'}
-                    </Button>
+                    <div className="flex flex-wrap gap-2">
+                        <Button
+                            disabled={busyUserId === user.userId}
+                            onClick={() => {
+                                void toggleMembership(user)
+                            }}
+                            size="sm"
+                            type="button"
+                            variant={
+                                pendingDeactivateId === user.userId ? 'destructive' : 'outline'
+                            }
+                        >
+                            {busyUserId === user.userId
+                                ? 'Arbeiten…'
+                                : user.status === 'DISABLED'
+                                  ? 'Reaktivieren'
+                                  : pendingDeactivateId === user.userId
+                                    ? 'Wirklich deaktivieren'
+                                    : 'Deaktivieren'}
+                        </Button>
+                        {pendingDeactivateId === user.userId ? (
+                            <Button
+                                disabled={busyUserId === user.userId}
+                                onClick={() => resetDeactivate()}
+                                size="sm"
+                                type="button"
+                                variant="ghost"
+                            >
+                                Abbrechen
+                            </Button>
+                        ) : null}
+                    </div>
                 ) : undefined,
         }
     })
