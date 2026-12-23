@@ -6,6 +6,7 @@ import de.pnnit.directwerk.modules.core.repository.TenantRepository;
 import de.pnnit.directwerk.modules.core.service.ModuleGateService;
 import de.pnnit.directwerk.modules.core.service.ModuleNotEnabledException;
 import de.pnnit.directwerk.modules.core.service.FeedTokenProtector;
+import de.pnnit.directwerk.modules.core.transaction.TransactionAfterCommit;
 import de.pnnit.directwerk.modules.podcast.FeedBuilderModule;
 import de.pnnit.directwerk.modules.core.repository.UserRepository;
 import de.pnnit.directwerk.modules.digital.exception.StorageNotConfiguredException;
@@ -35,8 +36,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.support.TransactionSynchronization;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 @Service
@@ -396,12 +395,13 @@ public class SubscriberFeedService {
     }
 
     private void withdrawSnapshotAfterCommit(SubscriberFeed feed) {
-        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-            @Override
-            public void afterCommit() {
-                withdrawSnapshot(feed);
-            }
-        });
+        // afterCommit still runs on the already-committed connection; a fresh transaction is
+        // required for the presence-row cleanup to actually commit. TransactionAfterCommit catches
+        // failures so they cannot abort the queued refresh registered after this callback.
+        TransactionAfterCommit.run(() -> inNewTransaction(() -> {
+            withdrawSnapshot(feed);
+            return null;
+        }));
     }
 
     private SubscriberFeed createDefaultFeed(Long tenantId, Long userId) {

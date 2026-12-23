@@ -1,8 +1,11 @@
 package de.pnnit.directwerk.modules.podcast.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -30,6 +33,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.SimpleTransactionStatus;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
@@ -273,6 +277,60 @@ class SubscriberFeedServiceTest {
                     .forEach(sync -> sync.afterCompletion(TransactionSynchronization.STATUS_ROLLED_BACK));
 
             verify(rssFeedSnapshotService, never()).withdrawPrivateFeed(any(), any());
+        } finally {
+            TransactionSynchronizationManager.clearSynchronization();
+        }
+    }
+
+    @Test
+    void deleteCustomFeedWithdrawalFailureDoesNotPropagateOrSkipLaterAfterCommitCallbacks() {
+        SubscriberFeed custom = feed(10L, 12L);
+        custom.setDefaultFeed(false);
+        when(subscriberFeedRepository.findByIdAndTenantIdAndUserId(12L, 10L, 99L))
+                .thenReturn(Optional.of(custom));
+        doThrow(new RuntimeException("transient S3 failure"))
+                .when(rssFeedSnapshotService).withdrawPrivateFeed(any(), any());
+        boolean[] refreshCallbackRan = {false};
+        doAnswer(invocation -> {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    refreshCallbackRan[0] = true;
+                }
+            });
+            return null;
+        }).when(rssFeedRefreshScheduler).requestRefreshAfterCommit(10L);
+
+        TransactionSynchronizationManager.initSynchronization();
+        try {
+            subscriberFeedService.deleteCustomFeed(10L, 99L, 12L);
+
+            assertThatCode(() -> TransactionSynchronizationManager.getSynchronizations()
+                    .forEach(TransactionSynchronization::afterCommit))
+                    .doesNotThrowAnyException();
+            assertThat(refreshCallbackRan[0]).isTrue();
+        } finally {
+            TransactionSynchronizationManager.clearSynchronization();
+        }
+    }
+
+    @Test
+    void deleteCustomFeedAfterCommitWithdrawalRunsInNewTransaction() {
+        SubscriberFeed custom = feed(10L, 12L);
+        custom.setDefaultFeed(false);
+        when(subscriberFeedRepository.findByIdAndTenantIdAndUserId(12L, 10L, 99L))
+                .thenReturn(Optional.of(custom));
+
+        TransactionSynchronizationManager.initSynchronization();
+        try {
+            subscriberFeedService.deleteCustomFeed(10L, 99L, 12L);
+
+            TransactionSynchronizationManager.getSynchronizations()
+                    .forEach(TransactionSynchronization::afterCommit);
+
+            verify(transactionManager).getTransaction(org.mockito.ArgumentMatchers.argThat(
+                    definition -> definition.getPropagationBehavior() == TransactionDefinition.PROPAGATION_REQUIRES_NEW));
+            verify(transactionManager).commit(any());
         } finally {
             TransactionSynchronizationManager.clearSynchronization();
         }
