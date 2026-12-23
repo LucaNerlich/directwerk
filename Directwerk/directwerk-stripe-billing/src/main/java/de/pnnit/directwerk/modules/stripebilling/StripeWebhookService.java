@@ -252,7 +252,7 @@ public class StripeWebhookService {
                 tenantId,
                 event,
                 shouldSkipReactivation,
-                "Skipping checkout-completed for canceled local row")) {
+                "Skipping checkout-completed for guarded local row")) {
             return;
         }
         stripeSubscriptionSyncService.upsertStripeSubscription(
@@ -517,7 +517,7 @@ public class StripeWebhookService {
      * here so a concurrent {@code customer.subscription.deleted} cannot commit between the check
      * and the upsert (issue #547).</p>
      *
-     * @return {@code true} when the ACTIVE-mapped event must be ignored
+     * @return {@code true} when the event must be ignored
      */
     private boolean applyReactivationGuard(
             Long tenantId,
