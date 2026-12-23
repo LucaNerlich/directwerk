@@ -2,6 +2,8 @@ import {cleanup, render, screen, waitFor} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import {afterEach, describe, expect, it, vi} from 'vitest'
 
+import {CONFLICT, REQUEST_FAILED} from '@directwerk/api/constants'
+
 import TenantModulesPanel from '@/components/TenantModulesPanel'
 
 const loadTenantModulesPanelData = vi.fn()
@@ -101,6 +103,48 @@ describe('TenantModulesPanel', () => {
             expect(screen.getByRole('status')).toHaveTextContent('Activated PODCAST_RSS.')
             expect(screen.getAllByText('Enabled')).toHaveLength(3)
         })
+    })
+
+    it('reports a conflict as a dependency problem', async () => {
+        const user = userEvent.setup()
+        loadTenantModulesPanelData.mockResolvedValue({
+            catalog: mockModulesCatalog,
+            enabledModules: new Set(['CORE_AUTH', 'PODCAST']),
+            activations: [],
+        })
+        activateTenantModule.mockRejectedValue(new Error(CONFLICT))
+
+        render(<TenantModulesPanel tenantId="1" />)
+
+        await waitFor(() => {
+            expect(screen.getByRole('button', {name: 'Activate'})).toBeInTheDocument()
+        })
+        await user.click(screen.getByRole('button', {name: 'Activate'}))
+
+        expect(
+            await screen.findByText('Module update failed. Check dependencies or try again.'),
+        ).toBeInTheDocument()
+    })
+
+    it('reports a request failure as unavailability', async () => {
+        const user = userEvent.setup()
+        loadTenantModulesPanelData.mockResolvedValue({
+            catalog: mockModulesCatalog,
+            enabledModules: new Set(['CORE_AUTH', 'PODCAST']),
+            activations: [],
+        })
+        activateTenantModule.mockRejectedValue(new Error(REQUEST_FAILED))
+
+        render(<TenantModulesPanel tenantId="1" />)
+
+        await waitFor(() => {
+            expect(screen.getByRole('button', {name: 'Activate'})).toBeInTheDocument()
+        })
+        await user.click(screen.getByRole('button', {name: 'Activate'}))
+
+        expect(
+            await screen.findByText('Module update is unavailable. Try again later.'),
+        ).toBeInTheDocument()
     })
 
     it('deactivates an active non-core module when clicking Deactivate', async () => {
