@@ -1,7 +1,25 @@
 import assert from 'node:assert/strict'
+import {spawn} from 'node:child_process'
+import {createServer as createNetServer} from 'node:net'
 import {test} from 'node:test'
+import {fileURLToPath} from 'node:url'
 
 import {loopbackTransportOptions} from './http.js'
+
+const packageDir = fileURLToPath(new URL('..', import.meta.url))
+const httpEntry = fileURLToPath(new URL('./http.ts', import.meta.url))
+
+function freeIpv6Port(): Promise<number | null> {
+    return new Promise((resolve) => {
+        const probe = createNetServer()
+        probe.once('error', () => resolve(null))
+        probe.listen(0, '::1', () => {
+            const address = probe.address()
+            const port = typeof address === 'object' && address !== null ? address.port : 0
+            probe.close(() => resolve(port > 0 ? port : null))
+        })
+    })
+}
 
 test('loopback transport rejects a rebinding Host or Origin', () => {
     const options = loopbackTransportOptions(3100)
@@ -18,4 +36,60 @@ test('loopback transport rejects a rebinding Host or Origin', () => {
         'http://localhost:3100',
         'http://[::1]:3100',
     ])
+})
+
+test('HTTP entry answers on ::1 instead of crashing on URL parsing', async (t) => {
+    const port = await freeIpv6Port()
+    if (port === null) {
+        t.skip('IPv6 loopback unavailable')
+        return
+    }
+
+    const child = spawn(process.execPath, ['--import', 'tsx', httpEntry], {
+        cwd: packageDir,
+        env: {
+            ...process.env,
+            DIRECTWERK_API_BASE_URL: 'http://127.0.0.1:9',
+            DIRECTWERK_API_KEY: 'dwk_test',
+            DIRECTWERK_TENANT_HOST: 'example.test',
+            DIRECTWERK_MCP_HOST: '::1',
+            DIRECTWERK_MCP_PORT: String(port),
+        },
+        stdio: ['ignore', 'ignore', 'pipe'],
+    })
+    t.after(async () => {
+        if (child.exitCode !== null) return
+        await new Promise<void>((resolve) => {
+            child.once('exit', () => resolve())
+            child.kill('SIGTERM')
+        })
+    })
+
+    let stderr = ''
+    await new Promise<void>((resolve, reject) => {
+        child.stderr.on('data', (chunk: Buffer) => {
+            stderr += chunk.toString()
+            if (stderr.includes(`http://[::1]:${port}/mcp`)) resolve()
+        })
+        child.once('exit', (code) => {
+            reject(new Error(`server exited before ready (${code}): ${stderr}`))
+        })
+    })
+
+    const response = await fetch(`http://[::1]:${port}/mcp`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json', Accept: 'application/json, text/event-stream'},
+        body: JSON.stringify({
+            jsonrpc: '2.0',
+            id: 1,
+            method: 'initialize',
+            params: {
+                protocolVersion: '2025-03-26',
+                capabilities: {},
+                clientInfo: {name: 'test', version: '0'},
+            },
+        }),
+    })
+    assert.equal(response.status, 200)
+    assert.equal(child.exitCode, null)
 })

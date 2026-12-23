@@ -12,6 +12,10 @@ import {createMcpServer} from './server.js'
 
 const LOOPBACK_HOSTS = new Set(['127.0.0.1', '::1', 'localhost'])
 
+function httpOrigin(host: string): string {
+    return `http://${host.includes(':') ? `[${host}]` : host}`
+}
+
 /**
  * Transport options for the loopback HTTP entry. A malicious page can DNS-rebind to loopback
  * and become same-origin; this entry has no request auth and holds the tenant API key, so the
@@ -45,27 +49,38 @@ async function main(): Promise<void> {
         )
     }
 
+    const origin = httpOrigin(host)
     const httpServer = createServer(async (req, res) => {
-        const url = new URL(req.url ?? '/', `http://${host}`)
-        if (url.pathname !== '/mcp') {
-            res.writeHead(404, {'Content-Type': 'text/plain'}).end('Not Found')
-            return
-        }
-        // Stateless: one transport + server per request (mirrors API-hosted mode).
-        // No filesystemTools — HTTP must not expose import_podcast_manifest.
-        const transport = new StreamableHTTPServerTransport(loopbackTransportOptions(port))
-        const server = createMcpServer(client)
-        await server.connect(transport)
         try {
-            await transport.handleRequest(req, res)
-        } finally {
-            await transport.close().catch(() => undefined)
-            await server.close().catch(() => undefined)
+            const url = new URL(req.url ?? '/', origin)
+            if (url.pathname !== '/mcp') {
+                res.writeHead(404, {'Content-Type': 'text/plain'}).end('Not Found')
+                return
+            }
+            // Stateless: one transport + server per request (mirrors API-hosted mode).
+            // No filesystemTools — HTTP must not expose import_podcast_manifest.
+            const transport = new StreamableHTTPServerTransport(loopbackTransportOptions(port))
+            const server = createMcpServer(client)
+            try {
+                await server.connect(transport)
+                await transport.handleRequest(req, res)
+            } finally {
+                await transport.close().catch(() => undefined)
+                await server.close().catch(() => undefined)
+            }
+        } catch (error: unknown) {
+            console.error(error instanceof Error ? error.message : String(error))
+            if (!res.headersSent) {
+                res.writeHead(500, {'Content-Type': 'text/plain'})
+            }
+            if (!res.writableEnded) {
+                res.end('Internal Server Error')
+            }
         }
     })
 
     httpServer.listen(port, host, () => {
-        console.error(`directwerk-studio MCP (Streamable HTTP) on http://${host}:${port}/mcp`)
+        console.error(`directwerk-studio MCP (Streamable HTTP) on ${origin}:${port}/mcp`)
     })
 }
 
