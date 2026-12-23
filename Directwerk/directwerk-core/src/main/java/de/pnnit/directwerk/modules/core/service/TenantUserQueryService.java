@@ -24,18 +24,6 @@ public class TenantUserQueryService {
     private final TenantRepository tenantRepository;
 
     /**
-     * Lists every membership for a tenant. Prefer {@link #listTenantUsers(Long, int, int, String)}
-     * for directory UIs — unbounded lists grow linearly with tenant size (#561).
-     */
-    @Transactional(readOnly = true)
-    public List<TenantUserView> listTenantUsers(Long tenantId) {
-        tenantRepository.requireById(tenantId);
-        return tenantMembershipRepository.findByTenantId(tenantId).stream()
-                .map(this::toView)
-                .toList();
-    }
-
-    /**
      * One page of tenant members, optionally filtered by email/name (#561).
      *
      * @param page  zero-based page index
