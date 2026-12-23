@@ -160,7 +160,7 @@ public final class RemoteUrlValidator {
             pending = RESOLVER_EXECUTOR.submit(resolver);
         } catch (RejectedExecutionException ex) {
             throw new UploadValidationException(
-                    "REMOTE_URL_FORBIDDEN",
+                    "REMOTE_URL_RESOLUTION_FAILED",
                     "sourceUrl host resolution capacity is exhausted",
                     ex
             );
@@ -169,16 +169,16 @@ public final class RemoteUrlValidator {
             addresses = pending.get(deadlineMillis, TimeUnit.MILLISECONDS);
         } catch (TimeoutException ex) {
             pending.cancel(true);
-            throw new UploadValidationException("REMOTE_URL_FORBIDDEN", "sourceUrl host could not be resolved in time", ex);
+            throw new UploadValidationException("REMOTE_URL_RESOLUTION_FAILED", "sourceUrl host could not be resolved in time", ex);
         } catch (InterruptedException ex) {
             Thread.currentThread().interrupt();
             pending.cancel(true);
-            throw new UploadValidationException("REMOTE_URL_FORBIDDEN", "sourceUrl host resolution was interrupted", ex);
+            throw new UploadValidationException("REMOTE_URL_RESOLUTION_FAILED", "sourceUrl host resolution was interrupted", ex);
         } catch (ExecutionException ex) {
-            throw new UploadValidationException("REMOTE_URL_FORBIDDEN", "sourceUrl host could not be resolved", ex.getCause());
+            throw new UploadValidationException("REMOTE_URL_RESOLUTION_FAILED", "sourceUrl host could not be resolved", ex.getCause());
         }
         if (addresses.length == 0) {
-            throw new UploadValidationException("REMOTE_URL_FORBIDDEN", "sourceUrl host could not be resolved");
+            throw new UploadValidationException("REMOTE_URL_RESOLUTION_FAILED", "sourceUrl host could not be resolved");
         }
         for (InetAddress address : addresses) {
             if (isBlockedAddress(address)) {
