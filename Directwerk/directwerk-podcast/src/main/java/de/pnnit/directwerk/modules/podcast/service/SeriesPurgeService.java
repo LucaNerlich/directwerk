@@ -22,6 +22,8 @@ import de.pnnit.directwerk.modules.subscription.repository.ProductAccessRuleRepo
 import de.pnnit.directwerk.security.DirectwerkUserPrincipal;
 import de.pnnit.directwerk.security.SecurityUtils;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -56,14 +58,24 @@ public class SeriesPurgeService {
         return buildPreview(tenantId, series);
     }
 
+    /**
+     * Validates the destructive purge on the request path without deleting anything; the
+     * queued job performs the deletion in the background.
+     */
+    @Transactional(readOnly = true)
+    @RequiresModule(PodcastModule.KEY)
+    public void validatePurge(Long tenantId, Long seriesId, String confirmSlug) {
+        PodcastSeries series = requireOwnedSeries(tenantId, seriesId);
+        permissionService.requireSeriesAccess(ContentOperation.DELETE, series.getCreatedBy());
+        requireConfirmSlug(series, confirmSlug);
+    }
+
     @Transactional
     @RequiresModule(PodcastModule.KEY)
     public SeriesPurgeResult purge(Long tenantId, Long seriesId, String confirmSlug) {
         PodcastSeries series = requireOwnedSeries(tenantId, seriesId);
         permissionService.requireSeriesAccess(ContentOperation.DELETE, series.getCreatedBy());
-        if (confirmSlug == null || !series.getSlug().equals(confirmSlug.trim())) {
-            throw new SeriesPurgeConfirmException();
-        }
+        requireConfirmSlug(series, confirmSlug);
 
         List<Episode> episodes = episodeRepository.findByTenantIdAndSeriesId(tenantId, seriesId);
         for (Episode episode : episodes) {
@@ -112,6 +124,12 @@ public class SeriesPurgeService {
         );
     }
 
+    private static void requireConfirmSlug(PodcastSeries series, String confirmSlug) {
+        if (confirmSlug == null || !series.getSlug().equals(confirmSlug.trim())) {
+            throw new SeriesPurgeConfirmException();
+        }
+    }
+
     private SeriesPurgePreview buildPreview(Long tenantId, PodcastSeries series) {
         List<Episode> episodes = episodeRepository.findByTenantIdAndSeriesId(tenantId, series.getId());
         Set<Long> episodeIds = new LinkedHashSet<>();
@@ -127,19 +145,41 @@ public class SeriesPurgeService {
             candidates.addAll(mediaAssetRepository.findIdsByEpisodeIdIn(episodeIds));
         }
 
+        List<Long> candidateIds = List.copyOf(candidates);
+        Map<Long, MediaAsset> assetsById = new HashMap<>();
+        Map<Long, List<Object[]>> referencesByAsset = new HashMap<>();
+        Set<Long> draftReferencedAssetIds = new HashSet<>();
+        if (!candidateIds.isEmpty()) {
+            for (MediaAsset asset : mediaAssetRepository.findAllWithTenantByIdIn(candidateIds)) {
+                assetsById.put(asset.getId(), asset);
+            }
+            for (Object[] row : mediaAssetRepository.findAttachedReferencesByAssetIds(candidateIds)) {
+                if (row == null || row.length < 3 || row[0] == null) {
+                    continue;
+                }
+                referencesByAsset.computeIfAbsent(((Number) row[0]).longValue(), id -> new ArrayList<>())
+                        .add(new Object[] {row[1], row[2]});
+            }
+            draftReferencedAssetIds.addAll(
+                    mediaAssetRepository.findWorkingDraftReferencedIdsOutsideSeries(
+                            tenantId, series.getId(), candidateIds));
+        }
+
         List<PurgedAsset> toDelete = new ArrayList<>();
         List<PurgedAsset> retained = new ArrayList<>();
-        for (Long assetId : candidates) {
-            MediaAsset asset = mediaAssetRepository.findById(assetId).orElse(null);
+        for (Long assetId : candidateIds) {
+            MediaAsset asset = assetsById.get(assetId);
             if (asset == null || asset.getTenant() == null || !tenantId.equals(asset.getTenant().getId())) {
                 continue;
             }
             PurgedAsset view = new PurgedAsset(asset.getId(), asset.getOriginalFilename());
             if (asset.getStatus() == AssetStatus.ARCHIVED
                     || asset.getStatus() == AssetStatus.PENDING_DELETE
-                    || referencedOutsideSeries(assetId, series.getId(), episodeIds)
-                    || mediaAssetRepository.hasWorkingDraftReferenceOutsideSeries(
-                            tenantId, series.getId(), assetId)) {
+                    || referencedOutsideSeries(
+                            series.getId(),
+                            episodeIds,
+                            referencesByAsset.getOrDefault(assetId, List.of()))
+                    || draftReferencedAssetIds.contains(assetId)) {
                 retained.add(view);
             } else {
                 toDelete.add(view);
@@ -159,12 +199,12 @@ public class SeriesPurgeService {
                 accessRuleCount,
                 List.copyOf(toDelete),
                 List.copyOf(retained),
-                List.copyOf(candidates)
+                candidateIds
         );
     }
 
-    private boolean referencedOutsideSeries(Long assetId, Long seriesId, Set<Long> episodeIds) {
-        for (Object[] row : mediaAssetRepository.findAttachedReferences(assetId)) {
+    private boolean referencedOutsideSeries(Long seriesId, Set<Long> episodeIds, List<Object[]> references) {
+        for (Object[] row : references) {
             if (row == null || row.length < 2 || row[0] == null || row[1] == null) {
                 continue;
             }

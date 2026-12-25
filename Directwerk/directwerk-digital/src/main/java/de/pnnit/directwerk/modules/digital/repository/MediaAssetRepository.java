@@ -48,6 +48,13 @@ public interface MediaAssetRepository extends JpaRepository<MediaAsset, Long> {
     List<Object[]> findAttachedReferences(@Param("id") Long id);
 
     /**
+     * Bulk variant of {@link #findAttachedReferences}. Each row is
+     * {@code [assetId, kind, entityId]}.
+     */
+    @Query(value = MediaAssetReferenceSql.FIND_ATTACHED_REFERENCES_BY_ASSET_IDS, nativeQuery = true)
+    List<Object[]> findAttachedReferencesByAssetIds(@Param("assetIds") Collection<Long> assetIds);
+
+    /**
      * True when another series' episode draft, or any article draft, still names this asset.
      * Live foreign keys are covered by {@link #hasAttachedReferences}.
      */
@@ -56,6 +63,14 @@ public interface MediaAssetRepository extends JpaRepository<MediaAsset, Long> {
             @Param("tenantId") Long tenantId,
             @Param("seriesId") Long seriesId,
             @Param("assetId") Long assetId
+    );
+
+    /** Bulk variant of {@link #hasWorkingDraftReferenceOutsideSeries}: ids that are still named. */
+    @Query(value = MediaAssetReferenceSql.FIND_WORKING_DRAFT_REFERENCED_IDS_OUTSIDE_SERIES, nativeQuery = true)
+    List<Long> findWorkingDraftReferencedIdsOutsideSeries(
+            @Param("tenantId") Long tenantId,
+            @Param("seriesId") Long seriesId,
+            @Param("assetIds") Collection<Long> assetIds
     );
 
     /** True when any remaining episode or article draft names this asset. */

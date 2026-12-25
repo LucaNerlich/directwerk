@@ -302,12 +302,9 @@ export interface SeriesPurgePreview {
     assetsRetained: SeriesPurgeAsset[]
 }
 
-export interface SeriesPurgeResult {
+export interface SeriesPurgeQueued {
+    jobId: string
     seriesId: number
-    deletedEpisodeCount: number
-    deletedAccessRuleCount: number
-    deletedAssetIds: number[]
-    retainedAssetIds: number[]
 }
 
 export interface CreateArticleInput {
