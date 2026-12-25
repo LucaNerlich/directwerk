@@ -80,7 +80,7 @@ export interface ResourceEditorState<Entity, Values> {
     setField: <K extends keyof Values>(field: K, value: Values[K]) => void
     setValues: Dispatch<SetStateAction<Values>>
     /** Applies an entity returned outside `handleSubmit` (e.g. a workflow action). */
-    applyEntity: (entity: Entity) => void
+    applyEntity: (entity: Entity, options?: {resetValues?: boolean}) => void
     /** The id currently being edited (given id or the id created this session). */
     effectiveId?: number
     isNew: boolean
@@ -162,9 +162,11 @@ export function useResourceEditor<
         [],
     )
 
-    const applyEntity = useCallback((next: Entity) => {
+    const applyEntity = useCallback((next: Entity, options?: {resetValues?: boolean}) => {
         setEntity(next)
-        setValues(configRef.current.toValues(next))
+        if (options?.resetValues !== false) {
+            setValues(configRef.current.toValues(next))
+        }
     }, [])
 
     const reload = useCallback(() => {

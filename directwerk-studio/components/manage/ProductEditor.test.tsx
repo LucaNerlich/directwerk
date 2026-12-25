@@ -3,7 +3,7 @@ import {renderWithLocale} from '@/lib/i18n/testUtils'
 import {describe, expect, it, vi} from 'vitest'
 
 import ProductEditor from '@/components/manage/ProductEditor'
-import {createProduct, deactivateProduct, listProducts, updateProduct} from '@/lib/api/subscriptionApi'
+import {createProduct, deactivateProduct, listProducts, syncProductStripe, updateProduct} from '@/lib/api/subscriptionApi'
 import type {SubscriptionProduct} from '@directwerk/api/types'
 
 // Stable across renders, like the real Next.js useRouter().
@@ -181,5 +181,36 @@ describe('ProductEditor slug autofill', () => {
                 expect.objectContaining({slug: 'fan-club', title: 'Fan Club'}),
             ),
         )
+    })
+})
+
+describe('ProductEditor Stripe sync', () => {
+    it('keeps unsaved form drafts when syncing with Stripe', async () => {
+        const persisted = {
+            id: 7,
+            title: 'Supporter',
+            slug: 'supporter',
+            sortOrder: 1,
+            offeringType: 'LEVEL',
+            description: '',
+            priceCents: 1490,
+            currency: 'EUR',
+            billingInterval: 'MONTH',
+            active: true,
+            stripePriceId: null,
+            stripeProductId: null,
+        } as unknown as SubscriptionProduct
+        vi.mocked(listProducts).mockResolvedValueOnce([persisted])
+        vi.mocked(syncProductStripe).mockClear()
+        vi.mocked(syncProductStripe).mockResolvedValue(persisted)
+        renderWithLocale(<ProductEditor productId={7} />)
+
+        const price = await screen.findByLabelText('Preis')
+        fireEvent.change(price, {target: {value: '12,50'}})
+        fireEvent.click(screen.getByRole('button', {name: 'Mit Stripe synchronisieren'}))
+
+        await waitFor(() => expect(syncProductStripe).toHaveBeenCalledWith(7))
+        expect(await screen.findByRole('status')).toBeInTheDocument()
+        expect(screen.getByLabelText('Preis')).toHaveValue('12,50')
     })
 })
