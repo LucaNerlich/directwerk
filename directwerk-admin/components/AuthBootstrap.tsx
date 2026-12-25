@@ -1,4 +1,5 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import {usePathname, useRouter} from 'next/navigation'
 import {useEffect, useState} from 'react'
@@ -83,7 +84,7 @@ export default function AuthBootstrap({
             <main
                 aria-busy="true"
                 aria-live="polite"
-                className="grid min-h-screen place-items-center text-sm text-muted-foreground"
+                className={style({display: 'grid', minHeight: 'screen', placeItems: 'center', fontSize: 'body-sm', color: 'neutral-subdued'})}
             >
                 Loading administration…
             </main>

@@ -3,8 +3,8 @@
     "version": "0.8.3",
     "private": true,
     "scripts": {
-        "dev": "next dev --port 3004",
-        "build": "next build",
+        "dev": "next dev --port 3004 --webpack",
+        "build": "next build --webpack",
         "start": "next start --port 3004",
         "test": "vitest run",
         "typecheck": "tsc --noEmit"
@@ -33,7 +33,7 @@
         "vitest": "^4.1.12"
     },
     "engines": {
-        "node": "24",
+        "node": ">=24",
         "pnpm": "10.33.2"
     }
 }

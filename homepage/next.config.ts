@@ -2,6 +2,7 @@ import path from 'node:path'
 import {fileURLToPath} from 'node:url'
 
 import type { NextConfig } from 'next'
+import macros from 'unplugin-parcel-macros'
 
 import {directwerkSecurityHeaders} from '../packages/next-config/createDirectwerkNextConfig'
 import {extraOptimizePackageImports} from '../packages/next-config/optimizePackageImports'
@@ -33,6 +34,10 @@ try {
 
 const nextConfig: NextConfig = {
     reactCompiler: true,
+    webpack(config) {
+        config.plugins.push(macros.webpack())
+        return config
+    },
     transpilePackages: ['@directwerk/ui'],
     outputFileTracingRoot: monorepoRoot,
     experimental: {

@@ -1,28 +1,46 @@
-"use client"
+'use client'
 
-import { Checkbox as CheckboxPrimitive } from "@base-ui/react/checkbox"
+import { Checkbox as S2Checkbox } from '@react-spectrum/s2/Checkbox'
+import type { ReactNode } from 'react'
 
-import { cn } from "#lib/utils"
-import { CheckIcon, MinusIcon } from "lucide-react"
+type Props = {
+  checked?: boolean
+  defaultChecked?: boolean
+  indeterminate?: boolean
+  disabled?: boolean
+  className?: string
+  children?: ReactNode
+  onCheckedChange?: (checked: boolean) => void
+  'aria-label'?: string
+  id?: string
+  name?: string
+  value?: string
+  required?: boolean
+}
 
-function Checkbox({ className, ...props }: CheckboxPrimitive.Root.Props) {
+function Checkbox({
+  checked,
+  defaultChecked,
+  indeterminate,
+  disabled,
+  className,
+  children,
+  onCheckedChange,
+  ...props
+}: Props) {
   return (
-    <CheckboxPrimitive.Root
-      data-slot="checkbox"
-      className={cn(
-        "peer relative flex size-4 shrink-0 items-center justify-center rounded-[4px] border border-input transition-colors outline-none group-has-disabled/field:opacity-50 after:absolute after:-inset-x-3 after:-inset-y-2 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 aria-invalid:aria-checked:border-primary dark:bg-input/30 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 data-checked:border-primary data-checked:bg-primary data-checked:text-primary-foreground dark:data-checked:bg-primary",
-        className
-      )}
-      {...props}
+    <S2Checkbox
+      UNSAFE_className={className}
+      defaultSelected={defaultChecked}
+      isDisabled={disabled}
+      isIndeterminate={indeterminate}
+      isSelected={checked}
+      aria-disabled={disabled ? true : undefined}
+      onChange={onCheckedChange}
+      {...(props as Record<string, unknown>)}
     >
-      <CheckboxPrimitive.Indicator
-        data-slot="checkbox-indicator"
-        className="group/checkbox-indicator grid place-content-center text-current transition-none [&>svg]:size-3.5"
-      >
-        <CheckIcon className="group-data-[indeterminate]/checkbox-indicator:hidden" />
-        <MinusIcon className="hidden group-data-[indeterminate]/checkbox-indicator:block" />
-      </CheckboxPrimitive.Indicator>
-    </CheckboxPrimitive.Root>
+      {children}
+    </S2Checkbox>
   )
 }
 

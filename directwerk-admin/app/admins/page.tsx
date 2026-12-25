@@ -1,4 +1,5 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import {useState} from 'react'
 
@@ -74,7 +75,7 @@ export default function PlatformAdminsPage() {
                     <Alert variant="destructive">
                         <AlertDescription>{error}</AlertDescription>
                     </Alert>
-                    <div className="mt-2">
+                    <div className={style({marginTop: 8})}>
                         <Button onClick={() => loadAdmins()} type="button" variant="outline">
                             Retry
                         </Button>
@@ -108,11 +109,11 @@ export default function PlatformAdminsPage() {
                     )}
                     {!error && !isLoading && adminsPage ? (
                         <>
-                            <p aria-live="polite" className="text-sm text-muted-foreground">
+                            <p aria-live="polite" className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
                                 Showing {adminsPage.content.length} of {adminsPage.totalElements}{' '}
                                 admins (page {adminsPage.page + 1}, size {adminsPage.size}).
                             </p>
-                            <div className="flex flex-wrap items-center gap-2">
+                            <div className={style({display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8})}>
                                 <Button
                                     aria-label="Previous platform admin page"
                                     disabled={!hasPreviousPage}

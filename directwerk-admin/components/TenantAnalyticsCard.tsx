@@ -1,4 +1,5 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import {Badge} from '@directwerk/ui/components/badge'
 import {Button} from '@directwerk/ui/components/button'
@@ -34,10 +35,10 @@ export default function TenantAnalyticsCard({tenantId}: {tenantId: string}): Rea
             <CardContent>
                 {error ? (
                     <>
-                        <p className="text-sm text-destructive" role="alert">
+                        <p className={style({fontSize: 'body-sm', color: 'negative'})} role="alert">
                             {error}
                         </p>
-                        <div className="mt-2">
+                        <div className={style({marginTop: 8})}>
                             <Button onClick={() => reload()} type="button" variant="outline">
                                 Retry
                             </Button>
@@ -46,23 +47,23 @@ export default function TenantAnalyticsCard({tenantId}: {tenantId: string}): Rea
                 ) : null}
                 {!error && isLoading ? (
                     <>
-                        <div aria-hidden="true" className="grid gap-4 sm:grid-cols-2">
-                            <div className="space-y-2">
-                                <Skeleton className="h-4 w-24" />
-                                <Skeleton className="h-5 w-40" />
+                        <div aria-hidden="true" className={style({display: 'grid', gap: 16, gridTemplateColumns: {default: 'auto', sm: 'repeat(2, 1fr)'}})}>
+                            <div className={style({display: 'flex', flexDirection: 'column', gap: 8})}>
+                                <Skeleton className={style({height: 16, width: 96})} />
+                                <Skeleton className={style({height: 20, width: 160})} />
                             </div>
-                            <div className="space-y-2">
-                                <Skeleton className="h-4 w-24" />
-                                <Skeleton className="h-5 w-40" />
+                            <div className={style({display: 'flex', flexDirection: 'column', gap: 8})}>
+                                <Skeleton className={style({height: 16, width: 96})} />
+                                <Skeleton className={style({height: 20, width: 160})} />
                             </div>
                         </div>
-                        <p aria-live="polite" className="mt-2 text-sm text-muted-foreground">
+                        <p aria-live="polite" className={style({marginTop: 8, fontSize: 'body-sm', color: 'neutral-subdued'})}>
                             Loading…
                         </p>
                     </>
                 ) : null}
                 {branding ? (
-                    <dl className="grid gap-4 sm:grid-cols-2 [&_dd]:mt-1 [&_dt]:text-sm [&_dt]:font-medium [&_dt]:text-muted-foreground">
+                    <dl className={style({display: 'grid', gap: 16, gridTemplateColumns: {default: '1fr', sm: 'repeat(2, 1fr)'}}) + ' dw-dl'}>
                         <div>
                             <dt>Website ID</dt>
                             <dd>{branding.umamiWebsiteId ?? '—'}</dd>
@@ -82,7 +83,7 @@ export default function TenantAnalyticsCard({tenantId}: {tenantId: string}): Rea
                     </dl>
                 ) : null}
                 {branding && !trackingEnabled ? (
-                    <p className="mt-3 text-sm text-muted-foreground">
+                    <p className={style({marginTop: 12, fontSize: 'body-sm', color: 'neutral-subdued'})}>
                         Tracking is disabled. Tenant admins enable it in
                         directwerk-studio under Branding.
                     </p>

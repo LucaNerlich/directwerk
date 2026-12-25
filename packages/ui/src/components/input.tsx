@@ -1,18 +1,62 @@
-import * as React from "react"
-import { Input as InputPrimitive } from "@base-ui/react/input"
+'use client'
 
-import { cn } from "#lib/utils"
+import { TextField } from '@react-spectrum/s2/TextField'
+import { style } from '@react-spectrum/s2/style' with {type: 'macro'}
+import type { ChangeEvent, ComponentProps } from 'react'
 
-function Input({ className, type, ...props }: React.ComponentProps<"input">) {
+const nativeInput = style({
+  width: 'full',
+  minWidth: 0,
+  boxSizing: 'border-box',
+  borderRadius: 'default',
+  borderWidth: 1,
+  borderStyle: 'solid',
+  borderColor: 'gray-300',
+  paddingX: 12,
+  paddingY: 8,
+  font: 'ui-sm',
+  backgroundColor: 'gray-25',
+  color: 'neutral',
+})
+
+type Props = Omit<ComponentProps<'input'>, 'onChange' | 'value' | 'defaultValue' | 'size'> & {
+  className?: string
+  value?: string | number | readonly string[]
+  defaultValue?: string | number | readonly string[]
+  onChange?: (event: ChangeEvent<HTMLInputElement>) => void
+  type?: string
+}
+
+function Input({ className, onChange, value, defaultValue, type, ...props }: Props) {
+  if (type === 'file' || type === 'radio' || type === 'checkbox' || type === 'hidden' || type === 'color' || type === 'range') {
+    return (
+      <input
+        className={type === 'hidden' ? className : nativeInput + (className ? ` ${className}` : '')}
+        onChange={onChange}
+        type={type}
+        {...(props as ComponentProps<'input'>)}
+        {...(value === undefined ? {} : {value})}
+        {...(defaultValue === undefined ? {} : {defaultValue})}
+      />
+    )
+  }
   return (
-    <InputPrimitive
-      type={type}
-      data-slot="input"
-      className={cn(
-        "h-8 w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 py-1 text-base transition-colors outline-none file:inline-flex file:h-6 file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm dark:bg-input/30 dark:disabled:bg-input/80 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40",
-        className
-      )}
-      {...props}
+    <TextField
+      UNSAFE_className={className}
+      defaultValue={defaultValue === undefined ? undefined : String(defaultValue)}
+      isDisabled={(props as { disabled?: boolean }).disabled}
+      isInvalid={(props as { 'aria-invalid'?: boolean | 'true' | 'false' })['aria-invalid'] === true || (props as { 'aria-invalid'?: boolean | 'true' | 'false' })['aria-invalid'] === 'true'}
+      isReadOnly={(props as { readOnly?: boolean }).readOnly}
+      isRequired={(props as { required?: boolean }).required}
+      onChange={(next) => {
+        onChange?.({
+          target: { value: next, name: props.name },
+          currentTarget: { value: next, name: props.name },
+        } as unknown as ChangeEvent<HTMLInputElement>)
+      }}
+      type={type as 'text' | undefined}
+      value={value === undefined ? undefined : String(value)}
+      {...(props as Record<string, unknown>)}
     />
   )
 }

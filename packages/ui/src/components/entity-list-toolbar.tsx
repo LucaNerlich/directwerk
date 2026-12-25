@@ -1,11 +1,26 @@
 'use client'
 
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 import type {ReactNode} from 'react'
 
 import {Checkbox} from '#components/checkbox'
 import {Label} from '#components/label'
 import {ViewModeToggle, type ViewMode} from '#components/view-mode-toggle'
-import {cn} from '#lib/utils'
+
+const toolbar = style({
+    display: 'flex',
+    flexDirection: {default: 'column', sm: 'row'},
+    alignItems: {default: 'start', sm: 'center'},
+    justifyContent: 'space-between',
+    gap: 12,
+    padding: 16,
+    borderRadius: 'xl',
+    backgroundColor: 'layer-1',
+    borderWidth: 1,
+    borderStyle: 'solid',
+    borderColor: 'gray-200',
+})
+const selection = style({display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12})
 
 interface EntityListToolbarCommonProps {
     selectionSummaryLabel?: string
@@ -38,14 +53,9 @@ interface EntityListToolbarWithoutSelectionProps {
 }
 
 export type EntityListToolbarProps = EntityListToolbarCommonProps &
-    (
-        | EntityListToolbarSelectionProps
-        | EntityListToolbarWithoutSelectionProps
-    )
+    (EntityListToolbarSelectionProps | EntityListToolbarWithoutSelectionProps)
 
-export function EntityListToolbar(
-    props: EntityListToolbarProps,
-): React.JSX.Element | null {
+export function EntityListToolbar(props: EntityListToolbarProps): React.JSX.Element | null {
     const {
         selectionSummaryLabel,
         disabled = false,
@@ -58,11 +68,9 @@ export function EntityListToolbar(
         className,
     } = props
     const showSelection = props.showSelection !== false
-
     if (!showSelection && !showViewToggle) {
         return null
     }
-
     const selectedCount = showSelection ? props.selectedCount : 0
     const summary = showSelection
         ? selectionSummaryLabel ??
@@ -70,17 +78,10 @@ export function EntityListToolbar(
         : null
 
     return (
-        <div
-            className={cn(
-                'flex flex-col gap-3 rounded-xl border bg-card p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between',
-                !showSelection && showViewToggle && 'sm:justify-end',
-                className,
-            )}
-            data-dw-surface="panel"
-        >
+        <div className={toolbar + (className ? ` ${className}` : '')} data-dw-surface="panel">
             {showSelection ? (
-                <div className="flex flex-wrap items-center gap-3">
-                    <Label className="cursor-pointer">
+                <div className={selection}>
+                    <Label>
                         <Checkbox
                             checked={props.allSelected}
                             disabled={disabled}
@@ -94,9 +95,7 @@ export function EntityListToolbar(
                         <span className="sr-only">{props.selectAllLabel}</span>
                         <span aria-hidden="true">{summary}</span>
                     </Label>
-                    {selectedCount > 0 && props.bulkActions !== undefined
-                        ? props.bulkActions
-                        : null}
+                    {selectedCount > 0 && props.bulkActions !== undefined ? props.bulkActions : null}
                 </div>
             ) : null}
             {showViewToggle && viewMode !== undefined && onViewModeChange !== undefined ? (

@@ -1,4 +1,5 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import Link from 'next/link'
 import {usePathname, useRouter} from 'next/navigation'
@@ -77,14 +78,14 @@ export default function Header({children}: {children: ReactNode}) {
             footer={
                 <>
                 {hasToken ? (
-                    <div className="space-y-2">
+                    <div className={style({display: 'flex', flexDirection: 'column', gap: 8})}>
                         {logoutError ? (
-                            <p className="text-xs text-destructive" role="alert">
+                            <p className={style({fontSize: 'ui-xs', color: 'negative'})} role="alert">
                                 Log out failed. Please try again.
                             </p>
                         ) : null}
                         <Button
-                            className="w-full justify-start"
+                            className={style({width: 'full', justifyContent: 'start'})}
                             disabled={isLoggingOut}
                             onClick={() => {
                                 void logout()
@@ -97,7 +98,7 @@ export default function Header({children}: {children: ReactNode}) {
                     </div>
                 ) : (
                     <Button
-                        className="w-full justify-start"
+                        className={style({width: 'full', justifyContent: 'start'})}
                         onClick={goToLogin}
                         type="button"
                         variant="outline"
@@ -105,20 +106,20 @@ export default function Header({children}: {children: ReactNode}) {
                         Log in
                     </Button>
                 )}
-                <nav aria-label="Legal" className="flex gap-4 px-1 pt-1 text-xs text-muted-foreground">
-                    <Link className="hover:text-foreground hover:underline" href="/imprint">
+                <nav aria-label="Legal" className={style({display: 'flex', gap: 16, paddingX: 4, paddingTop: 4, fontSize: 'ui-xs', color: 'neutral-subdued'})}>
+                    <Link className={style({textDecoration: 'underline'})} href="/imprint">
                         Imprint
                     </Link>
-                    <Link className="hover:text-foreground hover:underline" href="/privacy">
+                    <Link className={style({textDecoration: 'underline'})} href="/privacy">
                         Privacy
                     </Link>
                 </nav>
                 </>
             }
             brand={
-                <Link className="block min-w-0" href="/">
-                    <span className="block truncate text-sm font-semibold">Directwerk</span>
-                    <span className="block text-xs text-muted-foreground">
+                <Link className={style({display: 'block', minWidth: 0})} href="/">
+                    <span className={style({display: 'block', truncate: true, fontSize: 'body-sm', fontWeight: 'bold'})}>Directwerk</span>
+                    <span className={style({display: 'block', fontSize: 'ui-xs', color: 'neutral-subdued'})}>
                         Platform Admin
                     </span>
                 </Link>

@@ -1,4 +1,5 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import Form from 'next/form'
 import {useActionState, useEffect, useRef} from 'react'
@@ -51,8 +52,8 @@ export default function TenantEditForm({
                 </CardDescription>
             </CardHeader>
             <CardContent>
-            <Form action={formAction} className="space-y-4" key={`${tenant.id}:${tenant.name}:${tenant.slug}`}>
-                <div className="space-y-2">
+            <Form action={formAction} className={style({display: 'flex', flexDirection: 'column', gap: 16})} key={`${tenant.id}:${tenant.name}:${tenant.slug}`}>
+                <div className={style({display: 'flex', flexDirection: 'column', gap: 8})}>
                     <Label htmlFor="tenant-edit-name">Name</Label>
                     <Input
                         defaultValue={tenant.name}
@@ -62,7 +63,7 @@ export default function TenantEditForm({
                         type="text"
                     />
                 </div>
-                <div className="space-y-2">
+                <div className={style({display: 'flex', flexDirection: 'column', gap: 8})}>
                     <Label htmlFor="tenant-edit-slug">Slug</Label>
                     <Input
                         defaultValue={tenant.slug}

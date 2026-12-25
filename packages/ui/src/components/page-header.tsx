@@ -1,12 +1,27 @@
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 import type {ReactNode} from 'react'
 
-import {cn} from '#lib/utils'
+const header = style({
+    display: 'flex',
+    flexDirection: {default: 'column', sm: 'row'},
+    alignItems: {default: 'start', sm: 'end'},
+    justifyContent: 'space-between',
+    gap: 16,
+    paddingBottom: 24,
+    borderBottomWidth: 1,
+    borderStyle: 'solid',
+    borderColor: 'gray-200',
+})
+const eyebrow = style({font: 'detail-sm', fontWeight: 'bold', color: 'neutral-subdued', textTransform: 'uppercase'})
+const title = style({font: 'heading-2xl'})
+const description = style({font: 'body', color: 'neutral-subdued', maxWidth: 672})
+const actions = style({display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, flexShrink: 0})
 
 export default function PageHeader({
-    eyebrow,
-    title,
-    description,
-    actions,
+    eyebrow: eyebrowText,
+    title: titleText,
+    description: descriptionText,
+    actions: actionNodes,
     className,
 }: {
     eyebrow?: string
@@ -16,30 +31,17 @@ export default function PageHeader({
     className?: string
 }): React.JSX.Element {
     return (
-        <header
-            className={cn(
-                'flex flex-col gap-4 border-b border-border/70 pb-6 sm:flex-row sm:items-end sm:justify-between',
-                className,
-            )}
-        >
-            <div className="min-w-0">
-                {eyebrow !== undefined ? (
-                    <p className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-                        {eyebrow}
-                    </p>
+        <header className={header + (className ? ` ${className}` : '')}>
+            <div>
+                {eyebrowText !== undefined ? (
+                    <p className={eyebrow}>{eyebrowText}</p>
                 ) : null}
-                <h1 className="text-pretty text-3xl font-semibold tracking-tight sm:text-4xl">
-                    {title}
-                </h1>
-                {description !== undefined ? (
-                    <div className="mt-2 max-w-2xl text-pretty text-sm leading-6 text-muted-foreground sm:text-base">
-                        {description}
-                    </div>
+                <h1 className={title}>{titleText}</h1>
+                {descriptionText !== undefined ? (
+                    <div className={description}>{descriptionText}</div>
                 ) : null}
             </div>
-            {actions !== undefined ? (
-                <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>
-            ) : null}
+            {actionNodes !== undefined ? <div className={actions}>{actionNodes}</div> : null}
         </header>
     )
 }

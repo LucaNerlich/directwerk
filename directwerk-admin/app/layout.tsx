@@ -5,6 +5,8 @@ import AuthBootstrap from '@/components/AuthBootstrap'
 import Header from '@/components/Header'
 import UmamiAnalytics from '@directwerk/ui/components/umami-analytics'
 
+import {ClientProvider} from './provider'
+
 import './globals.css'
 
 export const metadata: Metadata = {
@@ -23,10 +25,12 @@ export default async function RootLayout({
     return (
         <html lang="en">
             <body>
-                <UmamiAnalytics />
-                <AuthBootstrap>
-                    <Header>{children}</Header>
-                </AuthBootstrap>
+                <ClientProvider>
+                    <UmamiAnalytics />
+                    <AuthBootstrap>
+                        <Header>{children}</Header>
+                    </AuthBootstrap>
+                </ClientProvider>
             </body>
         </html>
     )

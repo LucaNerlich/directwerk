@@ -1,4 +1,5 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import {useEffect, useState} from 'react'
 
@@ -167,7 +168,7 @@ export default function TenantModulesPanel({tenantId}: TenantModulesPanelProps) 
                     also deactivates its dependents.
                 </CardDescription>
             </CardHeader>
-            <CardContent className="space-y-5">
+            <CardContent className={style({display: 'flex', flexDirection: 'column', gap: 20})}>
 
             {error ? (
                 <>
@@ -180,23 +181,23 @@ export default function TenantModulesPanel({tenantId}: TenantModulesPanelProps) 
                 </>
             ) : null}
             {status ? (
-                <p aria-live="polite" role="status" className="text-sm text-muted-foreground">
+                <p aria-live="polite" role="status" className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
                     {status}
                 </p>
             ) : null}
 
             {isLoading ? (
                 <>
-                    <div aria-hidden="true" className="space-y-2">
+                    <div aria-hidden="true" className={style({display: 'flex', flexDirection: 'column', gap: 8})}>
                         {[0, 1, 2].map((index) => (
-                            <div className="flex items-center gap-4 rounded-xl border p-4" key={index}>
-                                <Skeleton className="h-4 w-1/4" />
-                                <Skeleton className="h-4 w-1/3" />
-                                <Skeleton className="ml-auto h-8 w-24 shrink-0" />
+                            <div className={style({display: 'flex', alignItems: 'center', gap: 16, borderRadius: 'xl', borderWidth: 1, borderStyle: 'solid', borderColor: 'gray-300', padding: 16})} key={index}>
+                                <Skeleton className={style({height: 16, width: '25%'})} />
+                                <Skeleton className={style({height: 16, width: '33.333%'})} />
+                                <Skeleton className={style({marginStart: 'auto', height: 32, width: 96, flexShrink: 0})} />
                             </div>
                         ))}
                     </div>
-                    <p aria-live="polite" className="text-sm text-muted-foreground">Loading modules…</p>
+                    <p aria-live="polite" className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>Loading modules…</p>
                 </>
             ) : null}
 
@@ -232,16 +233,16 @@ export default function TenantModulesPanel({tenantId}: TenantModulesPanelProps) 
 
                                 return (
                                     <TableRow key={module.moduleKey}>
-                                        <TableCell className="whitespace-normal">
+                                        <TableCell className={style({whiteSpace: 'normal'})}>
                                             <strong>{module.moduleKey}</strong>
-                                            <span className="block text-sm">{module.name}</span>
+                                            <span className={style({display: 'block', fontSize: 'body-sm'})}>{module.name}</span>
                                             {module.description ? (
-                                                <span className="block text-sm text-muted-foreground">
+                                                <span className={style({display: 'block', fontSize: 'body-sm', color: 'neutral-subdued'})}>
                                                     {module.description}
                                                 </span>
                                             ) : null}
                                             {module.core ? (
-                                                <Badge className="mt-1" variant="outline">Core</Badge>
+                                                <Badge className={style({marginTop: 4})} variant="outline">Core</Badge>
                                             ) : null}
                                         </TableCell>
                                         <TableCell>
@@ -253,13 +254,13 @@ export default function TenantModulesPanel({tenantId}: TenantModulesPanelProps) 
                                             <Badge variant={isEnabled ? 'default' : 'outline'}>{isEnabled ? 'Enabled' : 'Off'}</Badge>
                                             {!isEnabled &&
                                             missingDeps.length > 0 ? (
-                                                <span className="mt-1 block text-xs text-muted-foreground">
+                                                <span className={style({marginTop: 4, display: 'block', fontSize: 'ui-xs', color: 'neutral-subdued'})}>
                                                     Needs:{' '}
                                                     {missingDeps.join(', ')}
                                                 </span>
                                             ) : null}
                                             {module.core ? (
-                                                <span className="mt-1 block text-xs text-muted-foreground">
+                                                <span className={style({marginTop: 4, display: 'block', fontSize: 'ui-xs', color: 'neutral-subdued'})}>
                                                     Always on.
                                                 </span>
                                             ) : null}
@@ -315,7 +316,7 @@ export default function TenantModulesPanel({tenantId}: TenantModulesPanelProps) 
                         description="Presets activate a set of modules (dependencies first). They never deactivate modules outside the preset."
                         title="Apply preset"
                     />
-                    <div className="flex flex-wrap gap-2">
+                    <div className={style({display: 'flex', flexWrap: 'wrap', gap: 8})}>
                         {MODULE_PRESETS.map((preset) => (
                             <Button
                                     disabled={isBusy}

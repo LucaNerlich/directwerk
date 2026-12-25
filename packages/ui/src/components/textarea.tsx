@@ -1,16 +1,31 @@
-import * as React from "react"
+'use client'
 
-import { cn } from "#lib/utils"
+import { TextArea } from '@react-spectrum/s2/TextArea'
+import type { ChangeEvent, ComponentProps } from 'react'
 
-function Textarea({ className, ...props }: React.ComponentProps<"textarea">) {
+type Props = Omit<ComponentProps<'textarea'>, 'onChange' | 'value' | 'defaultValue'> & {
+  className?: string
+  value?: string | number | readonly string[]
+  defaultValue?: string | number | readonly string[]
+  onChange?: (event: ChangeEvent<HTMLTextAreaElement>) => void
+}
+
+function Textarea({ className, onChange, value, defaultValue, ...props }: Props) {
   return (
-    <textarea
-      data-slot="textarea"
-      className={cn(
-        "flex field-sizing-content min-h-16 w-full rounded-lg border border-input bg-transparent px-2.5 py-2 text-base transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm dark:bg-input/30 dark:disabled:bg-input/80 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40",
-        className
-      )}
-      {...props}
+    <TextArea
+      UNSAFE_className={className}
+      defaultValue={defaultValue === undefined ? undefined : String(defaultValue)}
+      isDisabled={(props as { disabled?: boolean }).disabled}
+      isReadOnly={(props as { readOnly?: boolean }).readOnly}
+      isRequired={(props as { required?: boolean }).required}
+      onChange={(next) => {
+        onChange?.({
+          target: { value: next, name: props.name },
+          currentTarget: { value: next, name: props.name },
+        } as unknown as ChangeEvent<HTMLTextAreaElement>)
+      }}
+      value={value === undefined ? undefined : String(value)}
+      {...(props as Record<string, unknown>)}
     />
   )
 }

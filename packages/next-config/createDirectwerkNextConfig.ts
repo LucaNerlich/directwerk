@@ -1,4 +1,5 @@
 import path from 'node:path'
+import macros from 'unplugin-parcel-macros'
 import {fileURLToPath} from 'node:url'
 
 import {extraOptimizePackageImports} from './optimizePackageImports'
@@ -66,6 +67,24 @@ export function directwerkSecurityHeaders(): {key: string; value: string}[] {
 export function createDirectwerkNextConfig() {
     return {
         reactCompiler: true,
+        webpack(config: {plugins: unknown[]; optimization: {splitChunks?: {cacheGroups?: Record<string, unknown>}}}) {
+            config.plugins.push(macros.webpack())
+            config.optimization.splitChunks ||= {}
+            config.optimization.splitChunks.cacheGroups ||= {}
+            config.optimization.splitChunks.cacheGroups.s2 = {
+                name: 's2-styles',
+                test(module: {type?: string; identifier?: () => string}) {
+                    return (
+                        (module.type === 'css/mini-extract' &&
+                            module.identifier?.().includes('@react-spectrum/s2')) ||
+                        /macro-(.*?)\.css/.test(module.identifier?.() ?? '')
+                    )
+                },
+                chunks: 'all',
+                enforce: true,
+            }
+            return config
+        },
         transpilePackages: [...directwerkTranspilePackages],
         outputFileTracingRoot: monorepoRoot,
         experimental: {

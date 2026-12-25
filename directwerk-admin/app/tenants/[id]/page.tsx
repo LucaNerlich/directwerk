@@ -1,11 +1,13 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import Link from 'next/link'
 import {use, useState} from 'react'
 
 import {Alert, AlertDescription} from '@directwerk/ui/components/alert'
 import {Badge} from '@directwerk/ui/components/badge'
-import {Button, buttonVariants} from '@directwerk/ui/components/button'
+import {LinkButton} from '@react-spectrum/s2/LinkButton'
+import {Button} from '@directwerk/ui/components/button'
 import {Card, CardContent, CardDescription, CardHeader, CardTitle} from '@directwerk/ui/components/card'
 import EmptyState from '@directwerk/ui/components/empty-state'
 import {EntityListSection} from '@directwerk/ui/components/entity-list-section'
@@ -232,7 +234,7 @@ export default function TenantPage({params}: TenantPageProps) {
                 {data ? (
                     <>
                         <PageHeader
-                            actions={<Link className={buttonVariants()} href={`/tenants/${id}/storage`}>Storage</Link>}
+                            actions={<LinkButton href={`/tenants/${id}/storage`} variant="secondary">Storage</LinkButton>}
                             description={`Tenant slug: ${data.tenant.slug}`}
                             eyebrow="Tenant"
                             title={data.tenant.name}
@@ -244,7 +246,7 @@ export default function TenantPage({params}: TenantPageProps) {
                                     Identity, lifecycle status, and content totals.
                                 </CardDescription>
                             </CardHeader>
-                            <CardContent><dl className="grid gap-4 sm:grid-cols-2 [&_dd]:mt-1 [&_dt]:text-sm [&_dt]:font-medium [&_dt]:text-muted-foreground">
+                            <CardContent><dl className={style({display: 'grid', gap: 16, gridTemplateColumns: {default: '1fr', sm: 'repeat(2, 1fr)'}}) + ' dw-dl'}>
                             <div>
                                 <dt>Slug</dt>
                                 <dd>{data.tenant.slug}</dd>
@@ -321,12 +323,12 @@ export default function TenantPage({params}: TenantPageProps) {
                                     reactivating restores it.
                                 </CardDescription>
                             </CardHeader>
-                            <CardContent className="space-y-4">
+                            <CardContent className={style({display: 'flex', flexDirection: 'column', gap: 16})}>
                             {lifecycleError ? (
                                 <Alert aria-live="polite" variant="destructive"><AlertDescription>{lifecycleError}</AlertDescription></Alert>
                             ) : null}
                             {lifecycleStatus ? (
-                                <p aria-live="polite" role="status" className="text-sm text-muted-foreground">
+                                <p aria-live="polite" role="status" className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
                                     {lifecycleStatus}
                                 </p>
                             ) : null}
@@ -428,7 +430,7 @@ export default function TenantPage({params}: TenantPageProps) {
                                 title="No users"
                             />
                         )}
-                        <div className="flex flex-wrap items-center gap-2">
+                        <div className={style({display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8})}>
                             <Button
                                 aria-label="Previous member page"
                                 disabled={memberPage === 0}

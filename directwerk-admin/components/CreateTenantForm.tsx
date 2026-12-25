@@ -1,4 +1,5 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import Form from 'next/form'
 import {useActionState, useEffect, useRef} from 'react'
@@ -48,8 +49,8 @@ export default function CreateTenantForm({onCreated}: CreateTenantFormProps) {
                 </CardDescription>
             </CardHeader>
             <CardContent>
-            <Form action={formAction} className="grid gap-4 md:grid-cols-2">
-                <div className="space-y-2">
+            <Form action={formAction} className={style({display: 'grid', gap: 16, gridTemplateColumns: {default: 'auto', md: 'repeat(2, 1fr)'}})}>
+                <div className={style({display: 'flex', flexDirection: 'column', gap: 8})}>
                     <Label htmlFor="create-tenant-name">Name</Label>
                     <Input
                         id="create-tenant-name"
@@ -59,7 +60,7 @@ export default function CreateTenantForm({onCreated}: CreateTenantFormProps) {
                         type="text"
                     />
                 </div>
-                <div className="space-y-2">
+                <div className={style({display: 'flex', flexDirection: 'column', gap: 8})}>
                     <Label htmlFor="create-tenant-slug">Slug</Label>
                     <Input
                         id="create-tenant-slug"
@@ -70,7 +71,7 @@ export default function CreateTenantForm({onCreated}: CreateTenantFormProps) {
                         type="text"
                     />
                 </div>
-                <div className="space-y-2">
+                <div className={style({display: 'flex', flexDirection: 'column', gap: 8})}>
                     <Label htmlFor="create-tenant-domain">Primary domain</Label>
                     <Input
                         id="create-tenant-domain"
@@ -80,10 +81,10 @@ export default function CreateTenantForm({onCreated}: CreateTenantFormProps) {
                         type="text"
                     />
                 </div>
-                <div className="space-y-2">
+                <div className={style({display: 'flex', flexDirection: 'column', gap: 8})}>
                     <Label htmlFor="create-tenant-preset">Module preset</Label>
-                    <select
-                        className="native-select"
+                    <select className="dw-select"
+                        
                         defaultValue=""
                         id="create-tenant-preset"
                         name="modulePreset"
@@ -96,7 +97,7 @@ export default function CreateTenantForm({onCreated}: CreateTenantFormProps) {
                         ))}
                     </select>
                 </div>
-                <div className="space-y-2">
+                <div className={style({display: 'flex', flexDirection: 'column', gap: 8})}>
                     <Label htmlFor="create-tenant-admin-email">
                         Admin email
                     </Label>
@@ -108,7 +109,7 @@ export default function CreateTenantForm({onCreated}: CreateTenantFormProps) {
                         type="email"
                     />
                 </div>
-                <div className="space-y-2">
+                <div className={style({display: 'flex', flexDirection: 'column', gap: 8})}>
                     <Label htmlFor="create-tenant-admin-name">Admin name</Label>
                     <Input
                         id="create-tenant-admin-name"
@@ -118,17 +119,17 @@ export default function CreateTenantForm({onCreated}: CreateTenantFormProps) {
                     />
                 </div>
                 {state.error ? (
-                    <Alert aria-live="polite" className="md:col-span-2" variant="destructive">
+                    <Alert aria-live="polite" className={style({gridColumn: {default: 'auto', md: 'span 2 / span 2'}})} variant="destructive">
                         <AlertDescription>{state.error}</AlertDescription>
                     </Alert>
                 ) : null}
                 {state.success ? (
-                    <p aria-live="polite" className="text-sm text-muted-foreground md:col-span-2" role="status">
+                    <p aria-live="polite" className={style({fontSize: 'body-sm', color: 'neutral-subdued', gridColumn: {default: 'auto', md: 'span 2 / span 2'}})} role="status">
                         {state.success}
                     </p>
                 ) : null}
                 {state.inviteToken && process.env.NODE_ENV !== 'production' ? (
-                    <div className="space-y-2 md:col-span-2">
+                    <div className={style({display: 'flex', flexDirection: 'column', gap: 8, gridColumn: {default: 'auto', md: 'span 2 / span 2'}})}>
                         <Label htmlFor="create-tenant-invite-token">
                             Dev invite token
                         </Label>
@@ -140,7 +141,7 @@ export default function CreateTenantForm({onCreated}: CreateTenantFormProps) {
                         />
                     </div>
                 ) : null}
-                <Button className="w-fit md:col-span-2" disabled={pending} type="submit">
+                <Button className={style({width: 'fit', gridColumn: {default: 'auto', md: 'span 2 / span 2'}})} disabled={pending} type="submit">
                     {pending ? 'Creating…' : 'Create tenant'}
                 </Button>
             </Form>

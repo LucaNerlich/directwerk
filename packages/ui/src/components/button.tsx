@@ -1,7 +1,13 @@
-import { Button as ButtonPrimitive } from "@base-ui/react/button"
-import { cva, type VariantProps } from "class-variance-authority"
+'use client'
 
-import { cn } from "#lib/utils"
+import { Button as S2Button } from '@react-spectrum/s2/Button'
+import { LinkButton } from '@react-spectrum/s2/LinkButton'
+import { Button as ButtonPrimitive } from '@base-ui/react/button'
+import { cva } from 'class-variance-authority'
+import { useCallback } from 'react'
+import type { ComponentProps, ReactElement, ReactNode, Ref } from 'react'
+
+import { cn } from '#lib/utils'
 
 const buttonVariants = cva(
   "group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
@@ -40,18 +46,156 @@ const buttonVariants = cva(
   }
 )
 
+type LegacyVariant = 'default' | 'outline' | 'secondary' | 'ghost' | 'destructive' | 'link'
+type LegacySize = 'default' | 'xs' | 'sm' | 'lg' | 'icon' | 'icon-xs' | 'icon-sm' | 'icon-lg'
+
+type S2ButtonVariant = 'primary' | 'secondary' | 'accent' | 'negative' | 'premium' | 'genai'
+
+const VARIANT_MAP: Record<LegacyVariant, {variant: S2ButtonVariant; fillStyle?: 'fill' | 'outline'}> = {
+  default: { variant: 'primary' },
+  outline: { variant: 'secondary', fillStyle: 'outline' },
+  secondary: { variant: 'secondary' },
+  ghost: { variant: 'secondary', fillStyle: 'outline' },
+  destructive: { variant: 'negative', fillStyle: 'outline' },
+  link: { variant: 'secondary', fillStyle: 'outline' },
+}
+
+const SIZE_MAP: Record<LegacySize, 'S' | 'M' | 'L'> = {
+  default: 'M',
+  xs: 'S',
+  sm: 'S',
+  lg: 'L',
+  icon: 'M',
+  'icon-xs': 'S',
+  'icon-sm': 'S',
+  'icon-lg': 'L',
+}
+
+type Props = Omit<ComponentProps<'button'>, 'onClick' | 'disabled'> & {
+  variant?: LegacyVariant | S2ButtonVariant
+  size?: LegacySize
+  fillStyle?: 'fill' | 'outline'
+  disabled?: boolean
+  isDisabled?: boolean
+  isPending?: boolean
+  pending?: boolean
+  onClick?: ComponentProps<'button'>['onClick']
+  onPress?: (event: unknown) => void
+  render?: ReactElement<Record<string, unknown>>
+  nativeButton?: boolean
+  children?: ReactNode
+  className?: string
+  title?: string
+  ref?: Ref<HTMLButtonElement>
+}
+
+/**
+ * App button wrapper. New code should import S2 Button directly; remaining
+ * call sites keep the legacy variant names while delegating to Spectrum S2.
+ */
 function Button({
+  variant = 'default',
+  size = 'default',
+  fillStyle,
+  disabled,
+  isDisabled,
+  pending,
+  isPending,
+  onClick,
+  onPress,
+  render,
+  nativeButton,
   className,
-  variant = "default",
-  size = "default",
-  ...props
-}: ButtonPrimitive.Props & VariantProps<typeof buttonVariants>) {
+  children,
+  ref,
+  ...rest
+}: Props) {
+  const setRef = useCallback(
+    (node: unknown) => {
+      const element =
+        node && typeof node === 'object'
+          ? 'UNSAFE_getDOMNode' in node && typeof (node as {UNSAFE_getDOMNode?: unknown}).UNSAFE_getDOMNode === 'function'
+            ? (node as {UNSAFE_getDOMNode: () => HTMLButtonElement}).UNSAFE_getDOMNode()
+            : 'element' in node
+              ? (node as {element: HTMLButtonElement}).element
+              : node instanceof HTMLButtonElement
+                ? node
+                : null
+          : (node as HTMLButtonElement | null)
+      if (typeof ref === 'function') {
+        ref(element)
+      } else if (ref) {
+        ref.current = element
+      }
+    },
+    [ref],
+  )
+  // Transitional fallback for localized/router link buttons rendered via base-ui's
+  // `render` prop and custom ARIA roles (e.g. tabs) that S2 Button does not forward.
+  // Migrated apps and the final cleanup remove this path.
+  if (render !== undefined || (rest.role !== undefined && rest.role !== 'button')) {
+    return (
+      <ButtonPrimitive
+        className={cn(buttonVariants({ variant: variant as LegacyVariant, size: size as LegacySize, className }))}
+        disabled={disabled}
+        onClick={onClick}
+        ref={ref as never}
+        render={render}
+        role="button"
+        {...(rest as Record<string, unknown>)}
+      >
+        {children}
+      </ButtonPrimitive>
+    )
+  }
+
+  const isS2Variant = variant in VARIANT_MAP
+  const mapped = isS2Variant
+    ? VARIANT_MAP[variant as LegacyVariant]
+    : { variant: variant as S2ButtonVariant, fillStyle }
+  const common = {
+    variant: mapped.variant,
+    fillStyle: fillStyle ?? mapped.fillStyle,
+    size: SIZE_MAP[size],
+    isDisabled: isDisabled ?? disabled,
+    isPending: isPending ?? pending,
+    UNSAFE_className: className,
+    onPress:
+      onClick !== undefined || onPress !== undefined
+        ? (event: unknown) => {
+            onPress?.(event)
+            onClick?.(event as ComponentProps<'button'>['onClick'] extends (e: infer E) => unknown ? E : never)
+          }
+        : undefined,
+  }
+
+  if (typeof (rest as { href?: unknown }).href === 'string') {
+    return (
+      <LinkButton href={(rest as { href: string }).href} {...(rest as Record<string, unknown>)} {...common}>
+        {children}
+      </LinkButton>
+    )
+  }
+
+  if (nativeButton === false) {
+    return (
+      <ButtonPrimitive
+        className={cn(buttonVariants({ variant: variant as LegacyVariant, size: size as LegacySize, className }))}
+        disabled={disabled}
+        onClick={onClick}
+        ref={ref as never}
+        role="button"
+        {...(rest as Record<string, unknown>)}
+      >
+        {children}
+      </ButtonPrimitive>
+    )
+  }
+
   return (
-    <ButtonPrimitive
-      data-slot="button"
-      className={cn(buttonVariants({ variant, size, className }))}
-      {...props}
-    />
+    <S2Button {...(rest as Record<string, unknown>)} {...common} ref={ref ? (setRef as never) : undefined}>
+      {children}
+    </S2Button>
   )
 }
 

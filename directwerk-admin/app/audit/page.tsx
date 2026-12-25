@@ -1,4 +1,5 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import Link from 'next/link'
 import {useState} from 'react'
@@ -110,14 +111,14 @@ export default function AuditPage(): React.JSX.Element {
                 </CardHeader>
                 <CardContent>
                     <form
-                        className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
+                        className={style({display: 'grid', gap: 16, gridTemplateColumns: {default: 'auto', sm: 'repeat(2, 1fr)', lg: 'repeat(4, 1fr)'}})}
                         key={JSON.stringify(query)}
                         onSubmit={(event) => {
                             event.preventDefault()
                             applyFilters(new FormData(event.currentTarget))
                         }}
                     >
-                        <div className="space-y-2">
+                        <div className={style({display: 'flex', flexDirection: 'column', gap: 8})}>
                             <Label htmlFor="audit-tenant-id">Tenant ID</Label>
                             <Input
                                 defaultValue={query.tenantId ?? ''}
@@ -127,7 +128,7 @@ export default function AuditPage(): React.JSX.Element {
                                 type="number"
                             />
                         </div>
-                        <div className="space-y-2">
+                        <div className={style({display: 'flex', flexDirection: 'column', gap: 8})}>
                             <Label htmlFor="audit-action">Action</Label>
                             <Input
                                 defaultValue={query.action ?? ''}
@@ -137,7 +138,7 @@ export default function AuditPage(): React.JSX.Element {
                                 type="text"
                             />
                         </div>
-                        <div className="space-y-2">
+                        <div className={style({display: 'flex', flexDirection: 'column', gap: 8})}>
                             <Label htmlFor="audit-actor-email">Actor email</Label>
                             <Input
                                 defaultValue={query.actorEmail ?? ''}
@@ -146,7 +147,7 @@ export default function AuditPage(): React.JSX.Element {
                                 type="email"
                             />
                         </div>
-                        <div className="space-y-2">
+                        <div className={style({display: 'flex', flexDirection: 'column', gap: 8})}>
                             <Label htmlFor="audit-size">Page size</Label>
                             <Input
                                 defaultValue={query.size ?? 50}
@@ -160,13 +161,13 @@ export default function AuditPage(): React.JSX.Element {
                         {filterError ? (
                             <Alert
                                 aria-live="polite"
-                                className="sm:col-span-2 lg:col-span-4"
+                                className={style({gridColumn: {default: 'auto', sm: 'span 2 / span 2', lg: 'span 4 / span 4'}})}
                                 variant="destructive"
                             >
                                 <AlertDescription>{filterError}</AlertDescription>
                             </Alert>
                         ) : null}
-                        <div className="flex flex-wrap gap-2 sm:col-span-2 lg:col-span-4">
+                        <div className={style({display: 'flex', flexWrap: 'wrap', gap: 8, gridColumn: {default: 'auto', sm: 'span 2 / span 2', lg: 'span 4 / span 4'}})}>
                             <Button type="submit">
                                 Apply filters
                             </Button>
@@ -200,7 +201,7 @@ export default function AuditPage(): React.JSX.Element {
 
             {!error && !isLoading && page ? (
                 <>
-                    <p aria-live="polite" className="text-sm text-muted-foreground">
+                    <p aria-live="polite" className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
                         Showing {page.content.length} of {page.totalElements} events
                         (page {page.page + 1}, size {page.size}).
                     </p>
@@ -220,7 +221,7 @@ export default function AuditPage(): React.JSX.Element {
                                 <TableBody>
                                     {page.content.map((event) => (
                                         <TableRow key={event.id}>
-                                            <TableCell className="whitespace-nowrap text-sm">
+                                            <TableCell className={style({whiteSpace: 'nowrap', fontSize: 'body-sm'})}>
                                                 {new Date(event.createdAt).toLocaleString()}
                                             </TableCell>
                                             <TableCell>
@@ -236,7 +237,7 @@ export default function AuditPage(): React.JSX.Element {
                                             <TableCell>
                                                 {event.tenantId !== null ? (
                                                     <Link
-                                                        className="underline-offset-4 hover:underline"
+                                                        
                                                         href={`/tenants/${event.tenantId}`}
                                                     >
                                                         {event.tenantId}
@@ -263,7 +264,7 @@ export default function AuditPage(): React.JSX.Element {
                                                         : 'Show'}
                                                 </Button>
                                                 {expandedId === event.id ? (
-                                                    <pre className="mt-2 max-w-xl overflow-x-auto rounded-md bg-muted p-3 text-xs">
+                                                    <pre className={style({marginTop: 8, maxWidth: 576, overflowX: 'auto', borderRadius: 'default', backgroundColor: 'neutral-subtle', padding: 12, fontSize: 'ui-xs'})}>
                                                         {formatDetails(event.details)}
                                                     </pre>
                                                 ) : null}
@@ -280,7 +281,7 @@ export default function AuditPage(): React.JSX.Element {
                         />
                     )}
 
-                    <div className="flex flex-wrap items-center gap-2">
+                    <div className={style({display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8})}>
                         <Button
                             aria-label="Previous audit page"
                             disabled={!hasPreviousPage}
