@@ -18,7 +18,7 @@ import {join, resolve} from 'node:path'
 import {realpathSync} from 'node:fs'
 import {pathToFileURL} from 'node:url'
 
-import {allocateSlug, audioVisibility, downloadToFile, fetchFeed, day, draftTitlesOf, mediaFile, parseFeedDate, publishThenVerify, publicAudioEpisodes, storedDay} from './feed-utils.mjs'
+import {allocateSlug, audioVisibility, createApiClient, createEpisode, downloadToFile, fetchFeed, day, draftTitlesOf, mediaFile, parseFeedDate, publishThenVerify, publicAudioEpisodes, scheduleThenVerify, storedDay, storedTitle, titleKey} from './feed-utils.mjs'
 
 let skippedItems = 0
 const MAX_DESCRIPTION = 90000
@@ -35,30 +35,7 @@ const baseUrl = env('DIRECTWERK_API_BASE_URL', 'https://api.directwerk.org').rep
 const apiKey = env('DIRECTWERK_API_KEY')
 const tenantHost = env('DIRECTWERK_TENANT_HOST')
 
-async function api(method, path, body, retries = 3) {
-    for (let attempt = 0; attempt < retries; attempt++) {
-        const response = await fetch(baseUrl + path, {
-            method,
-            headers: {
-                Authorization: `Bearer ${apiKey}`,
-                'X-Tenant-Host': tenantHost,
-                Accept: 'application/json',
-                ...(body === undefined ? {} : {'Content-Type': 'application/json'}),
-            },
-            body: body === undefined ? undefined : JSON.stringify(body),
-        })
-        const text = await response.text()
-        if (response.ok) {
-            return text ? JSON.parse(text) : {}
-        }
-        if ([429, 500, 502, 503, 504].includes(response.status) && attempt < retries - 1) {
-            await sleep(1500 * (attempt + 1))
-            continue
-        }
-        throw new Error(`${method} ${path} -> ${response.status}: ${text.slice(0, 400)}`)
-    }
-    throw new Error(`${method} ${path} failed`)
-}
+const api = createApiClient({baseUrl, apiKey, tenantHost})
 
 function sleep(ms) {
     return new Promise(resolve => setTimeout(resolve, ms))
@@ -74,10 +51,6 @@ function decodeXml(value) {
         .replace(/&quot;/g, '"')
         .replace(/&#39;|&apos;/g, "'")
         .replace(/&amp;/g, '&')
-}
-
-function cleanTitle(value) {
-    return (value ?? '').replace(/\s+/g, ' ').trim()
 }
 
 function tag(block, name) {
@@ -124,11 +97,11 @@ function parseFeed(xml) {
         const publishedAt = parseFeedDate(tag(block, 'pubDate'))
         if (publishedAt === null) {
             skippedItems++
-            console.warn(`   skipping item without a valid pubDate: ${cleanTitle(tag(block, 'title'))}`)
+            console.warn(`   skipping item without a valid pubDate: ${storedTitle(tag(block, 'title'))}`)
             continue
         }
         items.push({
-            title: cleanTitle(tag(block, 'title')),
+            title: storedTitle(tag(block, 'title')),
             guid: tag(block, 'guid') ?? url,
             description: tag(block, 'content:encoded') ?? tag(block, 'description') ?? '',
             publishedAt,
@@ -234,7 +207,7 @@ async function syncShow(show, options, tenantSlugs) {
     const xml = await fetchFeed(show.feedUrl)
     const items = parseFeed(xml)
     const existingEpisodes = await listAllEpisodes(show.seriesId)
-    const seen = new Set(existingEpisodes.map(episode => `${cleanTitle(episode.title).toLowerCase()}|${storedDay(episode)}`))
+    const seen = new Set(existingEpisodes.map(episode => `${titleKey(episode.title)}|${storedDay(episode)}`))
     // A draft with the same title counts as already imported, so a re-run does not create a
     // duplicate next to the draft (#1301).
     const draftTitles = draftTitlesOf(existingEpisodes)
@@ -287,7 +260,7 @@ async function syncShow(show, options, tenantSlugs) {
     }
 
     let pending = items.filter(item => {
-        const keyTitle = cleanTitle(item.title).toLowerCase()
+        const keyTitle = titleKey(item.title)
         return !seen.has(`${keyTitle}|${day(item.publishedAt)}`) && !draftTitles.has(keyTitle)
     })
     if (options.limit) {
@@ -336,7 +309,7 @@ async function syncShow(show, options, tenantSlugs) {
             const body = {
                 seriesId: show.seriesId,
                 slug,
-                title: item.title.slice(0, 255),
+                title: item.title,
                 description: (item.description || '').slice(0, MAX_DESCRIPTION) || undefined,
                 audioAssetId,
                 coverAssetId,
@@ -347,13 +320,14 @@ async function syncShow(show, options, tenantSlugs) {
                 episodeNumber: show.numbering === 'sequence' ? nextNumber++ : undefined,
                 ...(show.categoryIds?.length ? {categoryIds: show.categoryIds} : {}),
             }
-            const created = (await api('POST', '/api/v1/episodes', body)).data
+            const created = await createEpisode(api, show.seriesId, body, listAllEpisodes,
+                message => console.warn(`    ${message}`))
             const publishedAt = item.publishedAt
             if (new Date(publishedAt).getTime() > Date.now()) {
-                await api('POST', `/api/v1/episodes/${created.id}/schedule`, {
+                await scheduleThenVerify(api, created.id, {
                     scheduledAt: publishedAt,
                     notifySubscribers: false,
-                })
+                }, message => console.warn(`    ${message}`))
             } else {
                 await publishThenVerify(api, created.id, {
                     notifySubscribers: false,

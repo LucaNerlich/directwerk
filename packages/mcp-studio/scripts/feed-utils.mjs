@@ -211,6 +211,18 @@ export function parseFeedDate(value) {
     return Number.isNaN(parsed.getTime()) ? null : parsed.toISOString()
 }
 
+export const MAX_TITLE_LENGTH = 255
+
+/** Normalizes a feed episode title to the form the API stores (255 chars max). */
+export function storedTitle(value) {
+    return (value ?? '').replace(/\s+/g, ' ').trim().slice(0, MAX_TITLE_LENGTH).trim()
+}
+
+/** Dedupe key matching a stored title, case-insensitively. */
+export function titleKey(value) {
+    return storedTitle(value).toLowerCase()
+}
+
 /**
  * Titles (normalized the way the sync compares them) of episodes that exist as a DRAFT.
  * A feed item with one of these titles counts as already imported (#1301).
@@ -221,7 +233,7 @@ export function draftTitlesOf(episodes) {
         if (episode?.status !== 'DRAFT') {
             continue
         }
-        titles.add((episode.title ?? '').replace(/\s+/g, ' ').trim().toLowerCase())
+        titles.add(titleKey(episode.title))
     }
     return titles
 }
@@ -319,6 +331,33 @@ export async function publishThenVerify(api, episodeId, body, warn = () => {}) {
     }
 }
 
+/**
+ * Schedules an episode and tolerates an API that commits before answering an error.
+ *
+ * <p>Mirrors `publishThenVerify`: a failed schedule may still have committed, so
+ * check the stored status and only delete the fresh draft when it did not.</p>
+ *
+ * @returns 'scheduled' when the call succeeded, 'recovered' when it committed despite the error
+ */
+export async function scheduleThenVerify(api, episodeId, body, warn = () => {}) {
+    try {
+        await api('POST', `/api/v1/episodes/${episodeId}/schedule`, body)
+        return 'scheduled'
+    } catch (error) {
+        const stored = (await api('GET', `/api/v1/episodes/${episodeId}`)).data
+        if (stored.status !== 'SCHEDULED') {
+            try {
+                await api('DELETE', `/api/v1/episodes/${episodeId}`, {})
+            } catch (cleanupError) {
+                warn(`could not remove draft ${episodeId}: ${cleanupError.message}`)
+            }
+            throw error
+        }
+        warn(`schedule answered with an error, episode is SCHEDULED: ${error.message}`)
+        return 'recovered'
+    }
+}
+
 /** ASCII slug used for episode URLs (mirrors the server's rule). */
 export function slugify(text) {
     const ascii = text.normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
@@ -341,6 +380,91 @@ export function allocateSlug(usedSlugs, title) {
     }
     usedSlugs.add(slug)
     return slug
+}
+
+const IDEMPOTENT_METHODS = new Set(['GET', 'HEAD', 'PUT', 'DELETE', 'OPTIONS'])
+const RETRYABLE_STATUSES = new Set([429, 500, 502, 503, 504])
+
+/**
+ * Builds the JSON API helper used by the feed sync. Only idempotent methods are
+ * retried, so a committed POST create/upload-url is not resubmitted after a
+ * gateway timeout or 5xx.
+ */
+export function createApiClient({
+    baseUrl,
+    apiKey,
+    tenantHost,
+    fetchImpl = globalThis.fetch,
+    sleepImpl = ms => new Promise(resolve => setTimeout(resolve, ms)),
+    retries = 3,
+}) {
+    return async function api(method, path, body, attempts = retries) {
+        for (let attempt = 0; attempt < attempts; attempt++) {
+            const response = await fetchImpl(baseUrl + path, {
+                method,
+                headers: {
+                    Authorization: `Bearer ${apiKey}`,
+                    'X-Tenant-Host': tenantHost,
+                    Accept: 'application/json',
+                    ...(body === undefined ? {} : {'Content-Type': 'application/json'}),
+                },
+                body: body === undefined ? undefined : JSON.stringify(body),
+            })
+            const text = await response.text()
+            if (response.ok) {
+                return text ? JSON.parse(text) : {}
+            }
+            if (IDEMPOTENT_METHODS.has(String(method).toUpperCase())
+                && RETRYABLE_STATUSES.has(response.status) && attempt < attempts - 1) {
+                await sleepImpl(1500 * (attempt + 1))
+                continue
+            }
+            const error = new Error(`${method} ${path} -> ${response.status}: ${text.slice(0, 400)}`)
+            error.status = response.status
+            throw error
+        }
+        throw new Error(`${method} ${path} failed`)
+    }
+}
+
+function isAmbiguousCreateError(error) {
+    if (typeof error?.status !== 'number') {
+        return true
+    }
+    return error.status === 408 || error.status === 429 || error.status >= 500
+}
+
+/**
+ * Creates an episode without blind retries. When the error is ambiguous (network
+ * failure, timeout, 429, or 5xx), look up the episode by slug and asset and return
+ * the committed draft so the caller publishes it instead of failing forever.
+ * Deterministic 4xx failures (slug conflict, validation) are rethrown immediately.
+ */
+export async function createEpisode(api, seriesId, body, listEpisodes, warn = () => {},
+    {attempts = 3, sleepImpl = ms => new Promise(resolve => setTimeout(resolve, ms))} = {}) {
+    try {
+        return (await api('POST', '/api/v1/episodes', body)).data
+    } catch (error) {
+        if (!isAmbiguousCreateError(error)) {
+            throw error
+        }
+        for (let attempt = 0; attempt < attempts; attempt++) {
+            if (attempt > 0) {
+                await sleepImpl(1000 * attempt)
+            }
+            let existing
+            try {
+                existing = (await listEpisodes(seriesId)).find(episode => episode.slug === body.slug)
+            } catch {
+                continue
+            }
+            if (existing && existing.audioAssetId === body.audioAssetId) {
+                warn(`create answered with an error, episode ${body.slug} exists: ${error.message}`)
+                return existing
+            }
+        }
+        throw error
+    }
 }
 
 /**

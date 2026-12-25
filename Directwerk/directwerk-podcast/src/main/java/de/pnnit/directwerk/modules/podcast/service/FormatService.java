@@ -11,6 +11,7 @@ import de.pnnit.directwerk.modules.digital.entity.MediaAsset;
 import de.pnnit.directwerk.modules.podcast.PodcastModule;
 import de.pnnit.directwerk.modules.podcast.entity.EpisodeStatus;
 import de.pnnit.directwerk.modules.podcast.entity.Format;
+import de.pnnit.directwerk.modules.podcast.entity.SeriesStatus;
 import de.pnnit.directwerk.modules.podcast.job.RssFeedRefreshJobProducer;
 import de.pnnit.directwerk.modules.podcast.exception.FormatNotFoundException;
 import de.pnnit.directwerk.modules.podcast.repository.EpisodeRepository;
@@ -49,14 +50,12 @@ public class FormatService {
         return formatRepository.findByTenantIdOrderBySortOrderAscIdAsc(tenantId);
     }
 
-    /** Page bound with an offset for the anonymous catalog (#1194). */
+    /** Public feed-builder catalog bound to a page: active formats with published episodes. */
     @Transactional(readOnly = true)
-    public List<Format> listFormats(Long tenantId, boolean activeOnly, int limit, int offset) {
+    public List<Format> listPublicFormats(Long tenantId, int limit, int offset) {
         Pageable page = OffsetLimitPageRequest.of(limit, offset);
-        if (activeOnly) {
-            return formatRepository.findByTenantIdAndActiveTrueOrderBySortOrderAscIdAsc(tenantId, page);
-        }
-        return formatRepository.findByTenantIdOrderBySortOrderAscIdAsc(tenantId, page);
+        return formatRepository.findPublicFormatsByTenantId(
+                tenantId, EpisodeStatus.PUBLISHED, SeriesStatus.PUBLISHED, page);
     }
 
     @Transactional(readOnly = true)

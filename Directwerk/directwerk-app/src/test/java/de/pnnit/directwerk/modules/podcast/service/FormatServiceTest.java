@@ -12,6 +12,7 @@ import de.pnnit.directwerk.modules.core.entity.Tenant;
 import de.pnnit.directwerk.modules.core.repository.TenantRepository;
 import de.pnnit.directwerk.modules.podcast.entity.EpisodeStatus;
 import de.pnnit.directwerk.modules.podcast.entity.Format;
+import de.pnnit.directwerk.modules.podcast.entity.SeriesStatus;
 import de.pnnit.directwerk.modules.podcast.exception.FormatNotFoundException;
 import de.pnnit.directwerk.modules.podcast.job.RssFeedRefreshJobProducer;
 import de.pnnit.directwerk.modules.podcast.repository.EpisodeRepository;
@@ -131,16 +132,22 @@ class FormatServiceTest {
     }
 
     @Test
-    void listFormatsPagedPassesTheOffsetToTheRepository() {
-        when(formatRepository.findByTenantIdAndActiveTrueOrderBySortOrderAscIdAsc(
-                eq(10L), any(Pageable.class)))
+    void listPublicFormatsPassesTheOffsetToTheRepository() {
+        when(formatRepository.findPublicFormatsByTenantId(
+                eq(10L),
+                eq(EpisodeStatus.PUBLISHED),
+                eq(SeriesStatus.PUBLISHED),
+                any(Pageable.class)))
                 .thenReturn(List.of());
         ArgumentCaptor<Pageable> page = ArgumentCaptor.forClass(Pageable.class);
 
-        formatService.listFormats(10L, true, 25, 30);
+        formatService.listPublicFormats(10L, 25, 30);
 
-        verify(formatRepository).findByTenantIdAndActiveTrueOrderBySortOrderAscIdAsc(
-                eq(10L), page.capture());
+        verify(formatRepository).findPublicFormatsByTenantId(
+                eq(10L),
+                eq(EpisodeStatus.PUBLISHED),
+                eq(SeriesStatus.PUBLISHED),
+                page.capture());
         assertThat(page.getValue().getPageSize()).isEqualTo(25);
         assertThat(page.getValue().getOffset()).isEqualTo(30);
     }
