@@ -165,10 +165,10 @@ describe('ArticleListClient', () => {
         expect(screen.getByRole('button', {name: 'Veröffentlichen'})).toBeInTheDocument()
         expect(
             screen.getByRole('checkbox', {name: '„Scheduled Post“ auswählen'}),
-        ).toHaveAttribute('aria-disabled', 'true')
+        ).toBeDisabled()
         expect(
             screen.getByRole('checkbox', {name: '„Archived Post“ auswählen'}),
-        ).toHaveAttribute('aria-disabled', 'true')
+        ).toBeDisabled()
     })
 
     it('renders public hero thumbs the same way episode covers appear', async () => {
@@ -440,7 +440,7 @@ describe('ArticleListClient', () => {
         await waitFor(() => {
             expect(screen.getByText('Noch keine Beiträge')).toBeInTheDocument()
             expect(
-                screen.getByRole('button', {name: 'Ersten Beitrag schreiben'}),
+                screen.getByRole('link', {name: 'Ersten Beitrag schreiben'}),
             ).toBeInTheDocument()
         })
     })

@@ -1,4 +1,6 @@
 'use client'
+import LocaleButtonLink from '@/components/i18n/LocaleButtonLink'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import LocaleLink from '@/components/i18n/LocaleLink'
 
@@ -7,7 +9,6 @@ import {useDictionary} from '@/components/i18n/LocaleProvider'
 import {useRouter} from 'next/navigation'
 import {useEffect, useState} from 'react'
 
-import {Button} from '@directwerk/ui/components/button'
 import type {EntityListViewItem} from '@directwerk/ui/components/entity-list-view'
 import {useListViewMode} from '@directwerk/ui/hooks/use-list-view-mode'
 
@@ -73,7 +74,7 @@ export default function WriteDeskClient(): React.JSX.Element {
 
     if (isLoading) {
         return (
-            <p className="text-sm text-muted-foreground" role="status">
+            <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">
                 {w.overviewLoading}
             </p>
         )
@@ -129,13 +130,13 @@ export default function WriteDeskClient(): React.JSX.Element {
     return (
         <DeskLanding
             actions={
-                <div className="flex flex-wrap gap-2">
-                    <Button nativeButton={false} render={<LocaleLink href="/write/import" />} size="lg" variant="outline">
+                <div className={style({display: 'flex', flexWrap: 'wrap', gap: 8})}>
+                    <LocaleButtonLink size="lg" variant="outline" href={"/write/import"}>
                         {w.importRss}
-                    </Button>
-                    <Button nativeButton={false} render={<LocaleLink href="/write/articles/new" />} size="lg">
+                    </LocaleButtonLink>
+                    <LocaleButtonLink size="lg" href={"/write/articles/new"}>
                         {dict.shell.home.newArticle}
-                    </Button>
+                    </LocaleButtonLink>
                 </div>
             }
             activatePrimary

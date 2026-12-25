@@ -1,4 +1,5 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import LocaleLink from '@/components/i18n/LocaleLink'
 import {useState} from 'react'
@@ -43,8 +44,8 @@ export default function NewsletterListClient(): React.JSX.Element {
             title: list.name,
             href: `/write/lists/${list.id}`,
             description: (
-                <span className="text-sm text-muted-foreground">
-                    <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs">{list.slug}</code>
+                <span className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
+                    <code className={style({borderRadius: 'default', backgroundColor: 'neutral-subtle', paddingX: 4, paddingY: 2, fontFamily: 'code', fontSize: 'ui-xs'})}>{list.slug}</code>
                     {' · '}
                     {list.activeCount} aktiv · {list.pendingCount} ausstehend
                     {list.status === 'ARCHIVED' ? ' · archiviert' : ''}
@@ -80,13 +81,13 @@ export default function NewsletterListClient(): React.JSX.Element {
 
             {isTenantAdmin ? (
                 <form
-                    className="grid max-w-xl gap-3 rounded-lg border p-4"
+                    className={style({display: 'grid', maxWidth: 576, gap: 12, borderRadius: 'lg', borderWidth: 1, borderStyle: 'solid', borderColor: 'gray-300', padding: 16})}
                     onSubmit={(event) => {
                         event.preventDefault()
                         void handleCreate()
                     }}
                 >
-                    <label className="grid gap-1 text-sm font-medium">
+                    <label className={style({display: 'grid', gap: 4, fontSize: 'body-sm', fontWeight: 'medium'})}>
                         Name
                         <Input
                             disabled={busy}
@@ -100,7 +101,7 @@ export default function NewsletterListClient(): React.JSX.Element {
                             value={name}
                         />
                     </label>
-                    <label className="grid gap-1 text-sm font-medium">
+                    <label className={style({display: 'grid', gap: 4, fontSize: 'body-sm', fontWeight: 'medium'})}>
                         Slug
                         <Input
                             disabled={busy}
@@ -132,8 +133,8 @@ export default function NewsletterListClient(): React.JSX.Element {
                 </Alert>
             ) : null}
             {isLoading && !errorMessage ? (
-                <div className="grid gap-3" aria-busy="true">
-                    <Skeleton className="h-16 w-full" />
+                <div className={style({display: 'grid', gap: 12})} aria-busy="true">
+                    <Skeleton className={style({height: 64, width: 'full'})} />
                 </div>
             ) : null}
             {lists && lists.length === 0 ? (

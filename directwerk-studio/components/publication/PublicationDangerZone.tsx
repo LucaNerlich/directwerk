@@ -1,4 +1,5 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import {useState} from 'react'
 
@@ -64,8 +65,8 @@ export default function PublicationDangerZone({
 
     return (
         <section aria-labelledby="publication-danger-zone-heading">
-            <Card className="border-destructive/40">
-                <CardContent className="flex flex-col gap-3 pt-(--card-spacing)">
+            <Card className={style({borderColor: 'negative'})}>
+                <CardContent className={style({display: 'flex', flexDirection: 'column', gap: 12, paddingTop: 16})}>
                     <SectionHeader
                         description={dict.publication.endgueltigUnwiderruflichInclAllerVeroeffentl}
                         id="publication-danger-zone-heading"
@@ -76,7 +77,7 @@ export default function PublicationDangerZone({
                             <AlertDescription>{errorMessage}</AlertDescription>
                         </Alert>
                     ) : null}
-                    <div className="flex flex-wrap gap-2">
+                    <div className={style({display: 'flex', flexWrap: 'wrap', gap: 8})}>
                         <Button
                             disabled={pending}
                             onClick={() => setDialogOpen(true)}

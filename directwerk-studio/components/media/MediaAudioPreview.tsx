@@ -1,4 +1,5 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import {useEffect, useRef, useState} from 'react'
 
@@ -173,9 +174,9 @@ export default function MediaAudioPreview({
 
     if (src !== null) {
         return (
-            <div className="w-full" ref={rootRef}>
+            <div className={style({width: 'full'})} ref={rootRef}>
                 <audio
-                    className="w-full max-w-full"
+                    className={style({width: 'full', maxWidth: 'full'})}
                     controls
                     preload="metadata"
                     src={src}
@@ -187,18 +188,18 @@ export default function MediaAudioPreview({
     }
 
     return (
-        <div className="flex w-full flex-col gap-2" ref={rootRef}>
-            <div className="flex aspect-video items-center justify-center rounded-md bg-muted text-xs font-medium uppercase tracking-wide text-muted-foreground">
+        <div className={style({display: 'flex', width: 'full', flexDirection: 'column', gap: 8})} ref={rootRef}>
+            <div className={style({display: 'flex', aspectRatio: 'video', alignItems: 'center', justifyContent: 'center', borderRadius: 'default', backgroundColor: 'neutral-subtle', fontSize: 'ui-xs', fontWeight: 'medium', textTransform: 'uppercase', color: 'neutral-subdued'})}>
                 AUDIO
             </div>
             {status === 'READY' ? (
                 isLoading ? (
-                    <p className="text-xs text-muted-foreground" role="status">
+                    <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})} role="status">
                         Vorschau wird geladen…
                     </p>
                 ) : errorMessage !== null ? (
-                    <div className="flex flex-col gap-2">
-                        <p className="text-xs text-muted-foreground" role="alert">
+                    <div className={style({display: 'flex', flexDirection: 'column', gap: 8})}>
+                        <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})} role="alert">
                             {errorMessage}
                         </p>
                         <Button
@@ -225,7 +226,7 @@ export default function MediaAudioPreview({
                     </Button>
                 )
             ) : (
-                <p className="text-xs text-muted-foreground" role="status">
+                <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})} role="status">
                     Audio noch nicht bereit.
                 </p>
             )}

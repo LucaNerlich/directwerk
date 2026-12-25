@@ -5,6 +5,7 @@ import {connection} from 'next/server'
 import UmamiAnalytics from '@directwerk/ui/components/umami-analytics'
 
 import {LocaleProvider} from '@/components/i18n/LocaleProvider'
+import StudioSpectrumProvider from '@/components/spectrum-provider'
 import {ThemeProvider} from '@/components/theme-provider'
 import {assertLocale, getDictionary, locales} from '@/lib/i18n'
 import {resolveStudioSiteContext} from '@/lib/site/requireSiteConfig'
@@ -66,12 +67,14 @@ export default async function LangLayout({
                     dangerouslySetInnerHTML={{__html: themeInitScript()}}
                 />
             </head>
-            <body className="min-h-svh bg-background text-foreground antialiased">
+            <body>
                 <UmamiAnalytics />
                 <ThemeProvider>
-                    <LocaleProvider dictionary={dictionary} lang={lang}>
-                        {children}
-                    </LocaleProvider>
+                    <StudioSpectrumProvider lang={lang}>
+                        <LocaleProvider dictionary={dictionary} lang={lang}>
+                            {children}
+                        </LocaleProvider>
+                    </StudioSpectrumProvider>
                 </ThemeProvider>
             </body>
         </html>

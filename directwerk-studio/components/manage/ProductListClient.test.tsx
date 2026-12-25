@@ -59,7 +59,7 @@ describe('ProductListClient', () => {
     it('renders loaded products', async () => {
         renderWithLocale(<ProductListClient />)
         await waitFor(() => expect(screen.getByText('Supporter')).toBeInTheDocument())
-        expect(screen.getByRole('button', {name: /Neues Produkt/})).toHaveAttribute(
+        expect(screen.getByRole('link', {name: /Neues Produkt/})).toHaveAttribute(
             'href', '/de/manage/products/new',
         )
     })
@@ -70,7 +70,7 @@ describe('ProductListClient', () => {
         await waitFor(() =>
             expect(screen.getByText('Noch keine Produkte')).toBeInTheDocument(),
         )
-        expect(screen.getByRole('button', {name: /Erstes Produkt anlegen/})).toHaveAttribute(
+        expect(screen.getByRole('link', {name: /Erstes Produkt anlegen/})).toHaveAttribute(
             'href', '/de/manage/products/new',
         )
     })

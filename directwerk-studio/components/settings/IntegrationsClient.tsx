@@ -1,4 +1,5 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import LocaleLink from '@/components/i18n/LocaleLink'
 import {useDictionary} from '@/components/i18n/LocaleProvider'
@@ -159,7 +160,7 @@ export default function IntegrationsClient(): React.JSX.Element {
                     title={s.deliveryTitle}
                     description={s.deliveryDescription}
                 />
-                <Skeleton className="h-32 w-full" />
+                <Skeleton className={style({height: 128, width: 'full'})} />
             </PageStack>
         )
     }
@@ -194,14 +195,14 @@ export default function IntegrationsClient(): React.JSX.Element {
                         {email?.platformProvider ?? '—'})
                     </CardDescription>
                 </CardHeader>
-                <CardContent className="flex flex-col gap-3 text-sm">
+                <CardContent className={style({display: 'flex', flexDirection: 'column', gap: 12, fontSize: 'body-sm'})}>
                     <p>
                         Eigene Vorlagen: {email?.customTemplateCount ?? 0}.{' '}
-                        <LocaleLink className="underline" href="/settings/email">
+                        <LocaleLink className={style({textDecoration: 'underline'})} href="/settings/email">
                             {dict.nav.verwaltung.emailTemplates}
                         </LocaleLink>
                         {' · '}
-                        <LocaleLink className="underline" href="/write/lists">
+                        <LocaleLink className={style({textDecoration: 'underline'})} href="/write/lists">
                             {dict.nav.write.lists}
                         </LocaleLink>
                     </p>
@@ -210,20 +211,20 @@ export default function IntegrationsClient(): React.JSX.Element {
                             Mailgun verbunden: {mailgun.domain} ({mailgun.fromEmail}, {mailgun.region})
                         </p>
                     ) : (
-                        <p className="text-muted-foreground">
+                        <p className={style({color: 'neutral-subdued'})}>
                             Noch kein Mailgun verbunden — Versand läuft über die Plattform.
                         </p>
                     )}
                 </CardContent>
             </Card>
 
-            <section className="flex flex-col gap-4">
+            <section className={style({display: 'flex', flexDirection: 'column', gap: 16})}>
                 <SectionHeader
                     title={s.mailgunVerbinden}
                     description={s.apiSchluesselVerschluesseltGespeichertDanach}
                 />
-                <div className="grid gap-3 sm:grid-cols-2">
-                    <div className="grid gap-2">
+                <div className={style({display: 'grid', gap: 12, gridTemplateColumns: {default: 'auto', sm: 'repeat(2, 1fr)'}})}>
+                    <div className={style({display: 'grid', gap: 8})}>
                         <Label htmlFor="mg-domain">Sending-Domain</Label>
                         <Input
                             disabled={isSaving}
@@ -233,7 +234,7 @@ export default function IntegrationsClient(): React.JSX.Element {
                             value={domain}
                         />
                     </div>
-                    <div className="grid gap-2">
+                    <div className={style({display: 'grid', gap: 8})}>
                         <Label htmlFor="mg-from">Absender-E-Mail</Label>
                         <Input
                             disabled={isSaving}
@@ -244,7 +245,7 @@ export default function IntegrationsClient(): React.JSX.Element {
                             value={fromEmail}
                         />
                     </div>
-                    <div className="grid gap-2">
+                    <div className={style({display: 'grid', gap: 8})}>
                         <Label htmlFor="mg-name">Absendername</Label>
                         <Input
                             disabled={isSaving}
@@ -253,7 +254,7 @@ export default function IntegrationsClient(): React.JSX.Element {
                             value={fromName}
                         />
                     </div>
-                    <label className="grid gap-1.5 text-sm">
+                    <label className={style({display: 'grid', gap: 4, fontSize: 'body-sm'})}>
                         <span>Region</span>
                         <SelectControl
                             disabled={isSaving}
@@ -265,7 +266,7 @@ export default function IntegrationsClient(): React.JSX.Element {
                             <option value="US">US</option>
                         </SelectControl>
                     </label>
-                    <div className="grid gap-2 sm:col-span-2">
+                    <div className={style({display: 'grid', gap: 8, gridColumn: {default: 'auto', sm: 'span 2 / span 2'}})}>
                         <Label htmlFor="mg-key">API-Schlüssel</Label>
                         <Input
                             disabled={isSaving}
@@ -277,7 +278,7 @@ export default function IntegrationsClient(): React.JSX.Element {
                         />
                     </div>
                 </div>
-                <div className="flex flex-wrap gap-2">
+                <div className={style({display: 'flex', flexWrap: 'wrap', gap: 8})}>
                     <Button disabled={isSaving || isTesting || apiKey.trim().length === 0} onClick={() => void handleConnect()} type="button">
                         Mailgun speichern
                     </Button>

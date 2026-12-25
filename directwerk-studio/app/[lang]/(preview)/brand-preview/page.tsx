@@ -1,3 +1,4 @@
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 import {notFound} from 'next/navigation'
 
 import BrandTheme from '@directwerk/ui/components/brand-theme'
@@ -20,26 +21,26 @@ export default function BrandPreviewPage(): React.JSX.Element {
 
     return (
         <BrandTheme
-            className="dw-brand min-h-svh"
+            className={style({minHeight: 'screen'}) + 'dw-brand'}
             primaryHex="#c45c26"
             secondaryHex="#2f5d50"
         >
             <AppShell
                 brand={
-                    <div className="flex min-w-0 flex-col gap-1">
-                        <p className="truncate text-sm font-semibold">Wellenwerk</p>
-                        <p className="text-xs text-muted-foreground">Directwerk Studio</p>
+                    <div className={style({display: 'flex', minWidth: 0, flexDirection: 'column', gap: 4})}>
+                        <p className={style({truncate: true, fontSize: 'body-sm', fontWeight: 'bold'})}>Wellenwerk</p>
+                        <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})}>Directwerk Studio</p>
                     </div>
                 }
-                footer={<p className="px-2 text-xs text-muted-foreground">Abmelden</p>}
+                footer={<p className={style({paddingX: 8, fontSize: 'ui-xs', color: 'neutral-subdued'})}>Abmelden</p>}
                 navigation={
-                    <nav aria-label="Vorschau" className="flex flex-col gap-1 px-2">
-                        <span className="rounded-md bg-sidebar-accent px-3 py-2 text-sm font-medium">
+                    <nav aria-label="Vorschau" className={style({display: 'flex', flexDirection: 'column', gap: 4, paddingX: 8})}>
+                        <span className={style({borderRadius: 'default', backgroundColor: 'neutral-subtle', paddingX: 12, paddingY: 8, fontSize: 'body-sm', fontWeight: 'medium'})}>
                             Übersicht
                         </span>
-                        <span className="px-3 py-2 text-sm text-muted-foreground">Artikel</span>
-                        <span className="px-3 py-2 text-sm text-muted-foreground">Podcast</span>
-                        <span className="px-3 py-2 text-sm text-muted-foreground">Medien</span>
+                        <span className={style({paddingX: 12, paddingY: 8, fontSize: 'body-sm', color: 'neutral-subdued'})}>Artikel</span>
+                        <span className={style({paddingX: 12, paddingY: 8, fontSize: 'body-sm', color: 'neutral-subdued'})}>Podcast</span>
+                        <span className={style({paddingX: 12, paddingY: 8, fontSize: 'body-sm', color: 'neutral-subdued'})}>Medien</span>
                     </nav>
                 }
                 navigationTriggerLabel="Navigation öffnen"
@@ -51,12 +52,12 @@ export default function BrandPreviewPage(): React.JSX.Element {
                         eyebrow="Design preview"
                         title="Studio Übersicht"
                     />
-                    <section className="grid gap-4 sm:grid-cols-3">
+                    <section className={style({display: 'grid', gap: 16, gridTemplateColumns: {default: 'auto', sm: 'repeat(3, 1fr)'}})}>
                         <StatCard hint="diese Woche" label="Entwürfe" value={4} />
                         <StatCard hint="bereit" label="Episoden" value={12} />
                         <StatCard hint="aktiv" label="Abos" value={86} />
                     </section>
-                    <section className="grid gap-4 sm:grid-cols-2">
+                    <section className={style({display: 'grid', gap: 16, gridTemplateColumns: {default: 'auto', sm: 'repeat(2, 1fr)'}})}>
                         <FeatureCard
                             description="Artikel und Listen aus dem Artikel-Desk."
                             eyebrow="Artikel"
@@ -77,14 +78,14 @@ export default function BrandPreviewPage(): React.JSX.Element {
                     <ListPanel aria-label="Warteschlange">
                         <ListPanelRow>
                             <div>
-                                <p className="font-medium">Draft: Frühlingsthema</p>
-                                <p className="text-sm text-muted-foreground">Artikel · Entwurf</p>
+                                <p className={style({fontWeight: 'medium'})}>Draft: Frühlingsthema</p>
+                                <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>Artikel · Entwurf</p>
                             </div>
                         </ListPanelRow>
                         <ListPanelRow>
                             <div>
-                                <p className="font-medium">Episode 42 — Schnitt</p>
-                                <p className="text-sm text-muted-foreground">Podcast · In Arbeit</p>
+                                <p className={style({fontWeight: 'medium'})}>Episode 42 — Schnitt</p>
+                                <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>Podcast · In Arbeit</p>
                             </div>
                         </ListPanelRow>
                     </ListPanel>

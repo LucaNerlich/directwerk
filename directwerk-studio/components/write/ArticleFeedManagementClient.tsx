@@ -1,4 +1,5 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import {useCallback, useEffect, useState} from 'react'
 
@@ -120,7 +121,7 @@ export default function ArticleFeedManagementClient(): React.JSX.Element {
     }
 
     if (isLoading) {
-        return <p className="text-sm text-muted-foreground">Feeds werden geladen…</p>
+        return <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>Feeds werden geladen…</p>
     }
 
     const generalFeedItems: EntityListViewItem[] =
@@ -195,7 +196,7 @@ export default function ArticleFeedManagementClient(): React.JSX.Element {
             ) : null}
 
             {generalFeedItems.length > 0 ? (
-                <section className="flex flex-col gap-4">
+                <section className={style({display: 'flex', flexDirection: 'column', gap: 16})}>
                     <SectionHeader title="Allgemeiner Feed" />
                     <EntityListView
                         ariaLabel="Allgemeiner Feed"
@@ -206,7 +207,7 @@ export default function ArticleFeedManagementClient(): React.JSX.Element {
             ) : null}
 
             {showArticleFeeds ? (
-                <section className="flex flex-col gap-4">
+                <section className={style({display: 'flex', flexDirection: 'column', gap: 16})}>
                     <SectionHeader title={dict.common.subscriberFeeds} />
                     {articleFeedItems.length === 0 ? (
                         <EmptyState
@@ -220,14 +221,14 @@ export default function ArticleFeedManagementClient(): React.JSX.Element {
                             viewMode="list"
                         />
                     )}
-                    <p className="text-sm text-muted-foreground" aria-live="polite">
+                    <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} aria-live="polite">
                         {t(dict.common.feedsPageSummary, {
                             page: feedPage + 1,
                             shown: articleFeedItems.length,
                             total: feedTotal,
                         })}
                     </p>
-                    <div className="flex flex-wrap items-center gap-2">
+                    <div className={style({display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8})}>
                         <Button
                             aria-label={dict.common.previousPage}
                             disabled={feedPage === 0}

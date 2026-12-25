@@ -1,4 +1,5 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import {listPublicLevels} from '@/lib/api/subscriptionApi'
 import type {LevelSummary} from '@directwerk/api/types'
@@ -49,9 +50,9 @@ export default function LevelSelect({
     const selectedLevelLabel = t(levelsDict.stufeSelectedvalue, {selectedValue})
 
     return (
-        <span className="grid gap-1.5">
+        <span className={style({display: 'grid', gap: 4})}>
         <select
-            className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50"
+            className={style({display: 'flex', height: 36, width: 'full', borderRadius: 'default', borderWidth: 1, borderStyle: 'solid', borderColor: 'gray-400', backgroundColor: 'transparent', paddingX: 12, fontSize: 'body-sm', boxShadow: 'elevated', outlineStyle: 'none'})}
             disabled={disabled || state === 'loading' || state === 'error'}
             id={id}
             onChange={(event) => {
@@ -85,7 +86,7 @@ export default function LevelSelect({
             )}
         </select>
         {state === 'error' ? (
-            <span className="text-xs text-destructive" role="alert">
+            <span className={style({fontSize: 'ui-xs', color: 'negative'})} role="alert">
                 {levelsDict.keepSelection}
             </span>
         ) : null}

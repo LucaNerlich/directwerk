@@ -1,4 +1,6 @@
 'use client'
+import LocaleButtonLink from '@/components/i18n/LocaleButtonLink'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import {useEffect, useId, useMemo, useState} from 'react'
 
@@ -16,7 +18,6 @@ import {Input} from '@directwerk/ui/components/input'
 import {Skeleton} from '@directwerk/ui/components/skeleton'
 import EmptyState from '@directwerk/ui/components/empty-state'
 
-import LocaleLink from '@/components/i18n/LocaleLink'
 
 import {AUTH_REQUIRED} from '@directwerk/api/constants'
 import {isPubliclyRenderable} from '@directwerk/api/media/readiness'
@@ -72,7 +73,7 @@ export default function MediaInlinePickerDialog({
 }: MediaInlinePickerDialogProps): React.JSX.Element {
     const [assets, setAssets] = useState<MediaAsset[]>([])
     const [folders, setFolders] = useState<MediaFolder[]>([])
-    const [isLoading, setIsLoading] = useState(false)
+    const [isLoading, setIsLoading] = useState(open)
     const [errorMessage, setErrorMessage] = useState<string | null>(null)
     const [reloadToken, setReloadToken] = useState(0)
     const [typeFilter, setTypeFilter] = useState<EmbeddableAssetFilter>(initialFilter)
@@ -164,7 +165,7 @@ export default function MediaInlinePickerDialog({
 
     return (
         <Dialog onOpenChange={onOpenChange} open={open}>
-            <DialogContent className="sm:max-w-2xl" closeLabel="Schließen">
+            <DialogContent className={style({maxWidth: {sm: 672}})} closeLabel="Schließen">
                 <DialogHeader>
                     <DialogTitle>Medium aus Mediathek einfügen</DialogTitle>
                     <DialogDescription>
@@ -173,8 +174,8 @@ export default function MediaInlinePickerDialog({
                         veröffentlichten Text.
                     </DialogDescription>
                 </DialogHeader>
-                <div className="grid gap-3">
-                    <div className="flex flex-wrap gap-1" role="group" aria-label="Medientyp filtern">
+                <div className={style({display: 'grid', gap: 12})}>
+                    <div className={style({display: 'flex', flexWrap: 'wrap', gap: 4})} role="group" aria-label="Medientyp filtern">
                         {(
                             [
                                 ['ALL', 'Alle'],
@@ -196,7 +197,7 @@ export default function MediaInlinePickerDialog({
                             </Button>
                         ))}
                     </div>
-                    <label className="grid gap-2 text-sm font-medium" htmlFor={searchId}>
+                    <label className={style({display: 'grid', gap: 8, fontSize: 'body-sm', fontWeight: 'medium'})} htmlFor={searchId}>
                         <span className="sr-only">Mediathek durchsuchen</span>
                         <Input
                             id={searchId}
@@ -207,10 +208,10 @@ export default function MediaInlinePickerDialog({
                         />
                     </label>
                     {folderOptions.length > 0 ? (
-                        <label className="grid gap-2 text-sm font-medium" htmlFor={folderId}>
+                        <label className={style({display: 'grid', gap: 8, fontSize: 'body-sm', fontWeight: 'medium'})} htmlFor={folderId}>
                             <span>Ordner</span>
                             <select
-                                className="native-select"
+                                
                                 id={folderId}
                                 onChange={(event) =>
                                     setFolderFilter(
@@ -231,16 +232,16 @@ export default function MediaInlinePickerDialog({
                         </label>
                     ) : null}
                     {isLoading ? (
-                        <div className="grid gap-2" aria-hidden="true">
+                        <div className={style({display: 'grid', gap: 8})} aria-hidden="true">
                             {[0, 1, 2].map((index) => (
-                                <Skeleton className="h-16 w-full" key={index} />
+                                <Skeleton className={style({height: 64, width: 'full'})} key={index} />
                             ))}
                         </div>
                     ) : errorMessage !== null ? (
                         <Alert variant="destructive">
                             <AlertDescription>{errorMessage}</AlertDescription>
                             <Button
-                                className="mt-3"
+                                className={style({marginTop: 12})}
                                 onClick={() => setReloadToken((value) => value + 1)}
                                 type="button"
                                 variant="outline"
@@ -257,13 +258,13 @@ export default function MediaInlinePickerDialog({
                                     : 'Für diesen Filter gibt es keine Treffer.'
                             }
                             action={
-                                <Button nativeButton={false} render={<LocaleLink href="/media" />} variant="outline">
+                                <LocaleButtonLink variant="outline" href={"/media"}>
                                     Zur Mediathek
-                                </Button>
+                                </LocaleButtonLink>
                             }
                         />
                     ) : (
-                        <ul className="grid max-h-80 gap-2 overflow-y-auto pr-1">
+                        <ul className={style({display: 'grid', maxHeight: 320, gap: 8, overflowY: 'auto', paddingEnd: 4})}>
                             {visible.map((asset) => {
                                 const src =
                                     asset.assetType === 'IMAGE'
@@ -272,29 +273,29 @@ export default function MediaInlinePickerDialog({
                                 const kind = inlineInsertKind(asset)
                                 return (
                                     <li
-                                        className="flex items-center gap-3 rounded-lg border p-2"
+                                        className={style({display: 'flex', alignItems: 'center', gap: 12, borderRadius: 'lg', borderWidth: 1, borderStyle: 'solid', borderColor: 'gray-300', padding: 8})}
                                         key={asset.id}
                                     >
                                         {src !== null ? (
                                             <img
                                                 alt=""
-                                                className="size-14 shrink-0 rounded-md object-cover"
+                                                className={style({size: 56, flexShrink: 0, borderRadius: 'default', objectFit: 'cover'})}
                                                 loading="lazy"
                                                 src={src}
                                             />
                                         ) : (
                                             <span
                                                 aria-hidden="true"
-                                                className="flex size-14 shrink-0 items-center justify-center rounded-md bg-muted text-[0.65rem] font-semibold uppercase text-muted-foreground"
+                                                className={style({display: 'flex', size: 56, flexShrink: 0, alignItems: 'center', justifyContent: 'center', borderRadius: 'default', backgroundColor: 'neutral-subtle', fontSize: 'ui-xs', fontWeight: 'bold', textTransform: 'uppercase', color: 'neutral-subdued'})}
                                             >
                                                 {asset.assetType}
                                             </span>
                                         )}
-                                        <span className="min-w-0 flex-1">
-                                            <span className="block truncate text-sm font-medium">
+                                        <span className={style({minWidth: 0, flexGrow: 1, flexBasis: 0})}>
+                                            <span className={style({display: 'block', truncate: true, fontSize: 'body-sm', fontWeight: 'medium'})}>
                                                 {asset.originalFilename ?? `Asset #${asset.id}`}
                                             </span>
-                                            <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+                                            <span className={style({marginTop: 2, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 4, fontSize: 'ui-xs', color: 'neutral-subdued'})}>
                                                 <Badge variant="secondary">
                                                     {assetTypeLabel(asset.assetType)}
                                                 </Badge>
@@ -326,7 +327,7 @@ export default function MediaInlinePickerDialog({
                         </ul>
                     )}
                     {!isLoading && errorMessage === null && privateCount > 0 ? (
-                        <p className="text-xs text-muted-foreground" role="note">
+                        <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})} role="note">
                             {privateCount} private Datei(en) ausgeblendet — nur
                             öffentliche Dateien mit stabiler URL können eingebettet
                             werden.

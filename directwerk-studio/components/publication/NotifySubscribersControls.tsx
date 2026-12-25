@@ -1,4 +1,8 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
+
+const statusFailed = style({color: 'negative'})
+const statusMuted = style({color: 'neutral-subdued'})
 
 import {Button} from '@directwerk/ui/components/button'
 import {Checkbox} from '@directwerk/ui/components/checkbox'
@@ -77,12 +81,12 @@ export default function NotifySubscribersControls({
     const showRetry = mode === 'published' && preview?.canRetry === true && onRetry !== undefined
 
     return (
-        <div className="space-y-2 text-sm">
+        <div className={style({display: 'flex', flexDirection: 'column', gap: 8, fontSize: 'body-sm'})}>
             {mode === 'draft' ? (
-                <label className="flex cursor-pointer items-start gap-2 font-normal">
+                <label className={style({display: 'flex', cursor: 'pointer', alignItems: 'start', gap: 8, fontWeight: 'normal'})}>
                     <Checkbox
                         checked={notifySubscribers}
-                        className="mt-0.5"
+                        className={style({marginTop: 2})}
                         disabled={disabled}
                         onCheckedChange={(checked) => onNotifyChange(checked === true)}
                     />
@@ -91,28 +95,26 @@ export default function NotifySubscribersControls({
                         {recipients !== null && recipients.length > 0 ? (
                             <>
                                 <br />
-                                <span className="text-muted-foreground">{recipients}</span>
+                                <span className={style({color: 'neutral-subdued'})}>{recipients}</span>
                             </>
                         ) : null}
                     </span>
                 </label>
             ) : (
-                <div className="space-y-1">
-                    <p className="font-medium">{pub.abonnentenBenachrichtigen}</p>
+                <div className={style({display: 'flex', flexDirection: 'column', gap: 4})}>
+                    <p className={style({fontWeight: 'medium'})}>{pub.abonnentenBenachrichtigen}</p>
                     {recipients !== null && recipients.length > 0 ? (
-                        <p className="text-muted-foreground">{recipients}</p>
+                        <p className={style({color: 'neutral-subdued'})}>{recipients}</p>
                     ) : null}
                     {lastSent !== null ? (
-                        <p className="text-muted-foreground">
+                        <p className={style({color: 'neutral-subdued'})}>
                             {pub.notifyLastSent.replace('${when}', lastSent)}
                         </p>
                     ) : null}
                     {statusLabel !== null ? (
                         <p
                             className={
-                                preview?.jobStatus === 'FAILED'
-                                    ? 'text-destructive'
-                                    : 'text-muted-foreground'
+                                preview?.jobStatus === 'FAILED' ? statusFailed : statusMuted
                             }
                             role={preview?.jobStatus === 'FAILED' ? 'alert' : 'status'}
                         >
@@ -125,7 +127,7 @@ export default function NotifySubscribersControls({
                         </p>
                     ) : null}
                     {preview?.notifyAvailable === false ? (
-                        <p className="text-muted-foreground">{pub.notifyUnavailable}</p>
+                        <p className={style({color: 'neutral-subdued'})}>{pub.notifyUnavailable}</p>
                     ) : null}
                     {showRetry ? (
                         <Button

@@ -1,4 +1,5 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import HubSubnav from '@/components/studio/HubSubnav'
 import {useDictionary} from '@/components/i18n/LocaleProvider'
@@ -24,7 +25,7 @@ export default function ManageHubNav({
             return <>{children}</>
         }
         return (
-            <div className="flex flex-col gap-6">
+            <div className={style({display: 'flex', flexDirection: 'column', gap: 24})}>
                 <HubSubnav ariaLabel={dict.nav.verwaltung.mediaHub} items={mediaItems} />
                 {children}
             </div>
@@ -32,7 +33,7 @@ export default function ManageHubNav({
     }
 
     return (
-        <div className="flex flex-col gap-6">
+        <div className={style({display: 'flex', flexDirection: 'column', gap: 24})}>
             <HubSubnav
                 ariaLabel={dict.nav.verwaltung.subscriptions}
                 items={buildManageHubItems(dict)}

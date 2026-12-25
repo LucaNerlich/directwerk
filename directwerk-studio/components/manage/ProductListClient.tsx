@@ -1,4 +1,6 @@
 'use client'
+import LocaleButtonLink from '@/components/i18n/LocaleButtonLink'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import LocaleLink from '@/components/i18n/LocaleLink'
 import {useDictionary} from '@/components/i18n/LocaleProvider'
@@ -58,7 +60,7 @@ function ProductGroups({
         ),
         href: `/manage/products/${product.id}`,
         leading: (
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-full border bg-muted text-xs font-bold tabular-nums">
+            <span className={style({display: 'flex', size: 32, flexShrink: 0, alignItems: 'center', justifyContent: 'center', borderRadius: 'full', borderWidth: 1, borderStyle: 'solid', borderColor: 'gray-300', backgroundColor: 'neutral-subtle', fontSize: 'ui-xs', fontWeight: 'bold'})}>
                 {index + 1}
             </span>
         ),
@@ -80,14 +82,14 @@ function ProductGroups({
     }))
 
     return (
-        <div className="flex flex-col gap-8">
+        <div className={style({display: 'flex', flexDirection: 'column', gap: 32})}>
             <EntityListToolbar
                 onViewModeChange={onViewModeChange}
                 showSelection={false}
                 viewMode={viewMode}
             />
             {levels.length > 0 ? (
-                <section aria-labelledby="product-levels-heading" className="flex flex-col gap-3">
+                <section aria-labelledby="product-levels-heading" className={style({display: 'flex', flexDirection: 'column', gap: 12})}>
                     <SectionHeader
                         id="product-levels-heading"
                         title={t(m.stufenLeiter, {'levels.length': levels.length})}
@@ -103,7 +105,7 @@ function ProductGroups({
             ) : null}
 
             {packages.length > 0 ? (
-                <section aria-labelledby="product-packages-heading" className="flex flex-col gap-3">
+                <section aria-labelledby="product-packages-heading" className={style({display: 'flex', flexDirection: 'column', gap: 12})}>
                     <SectionHeader
                         id="product-packages-heading"
                         title={t(m.pakete, {'packages.length': packages.length})}
@@ -137,9 +139,9 @@ export default function ProductListClient(): React.JSX.Element {
                 title={m.productsTitle}
                 description={m.stufenPaketeHoererinnenHoererKaufenFreischa}
                 actions={
-                    <Button nativeButton={false} render={<LocaleLink href="/manage/products/new" />} size="lg">
+                    <LocaleButtonLink size="lg" href={"/manage/products/new"}>
                         {m.neuesProdukt}
-                    </Button>
+                    </LocaleButtonLink>
                 }
             />
 
@@ -154,10 +156,10 @@ export default function ProductListClient(): React.JSX.Element {
                 </Alert>
             ) : null}
             {isLoading && !errorMessage ? (
-                <div className="flex flex-col gap-3" aria-busy="true">
-                    <p className="text-sm text-muted-foreground" role="status">{dict.common.loadingShort}</p>
-                    <Skeleton className="h-20 w-full" />
-                    <Skeleton className="h-20 w-full" />
+                <div className={style({display: 'flex', flexDirection: 'column', gap: 12})} aria-busy="true">
+                    <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">{dict.common.loadingShort}</p>
+                    <Skeleton className={style({height: 80, width: 'full'})} />
+                    <Skeleton className={style({height: 80, width: 'full'})} />
                 </div>
             ) : null}
             {products && products.length === 0 ? (
@@ -165,9 +167,9 @@ export default function ProductListClient(): React.JSX.Element {
                     title={m.keineProdukte}
                     description={m.legeZuerstAboProduktDanachKannst}
                     action={
-                        <Button nativeButton={false} render={<LocaleLink href="/manage/products/new" />}>
+                        <LocaleButtonLink href={"/manage/products/new"}>
                             {m.createFirstProduct}
-                        </Button>
+                        </LocaleButtonLink>
                     }
                 />
             ) : null}

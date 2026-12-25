@@ -1,15 +1,15 @@
 'use client'
+import LocaleButtonLink from '@/components/i18n/LocaleButtonLink'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import dynamic from 'next/dynamic'
 import {useCallback, useState} from 'react'
 
-import {Button} from '@directwerk/ui/components/button'
 import EmptyState from '@directwerk/ui/components/empty-state'
 import FeatureCard from '@directwerk/ui/components/feature-card'
 import PageHeader from '@directwerk/ui/components/page-header'
 import PageStack from '@directwerk/ui/components/page-stack'
 
-import LocaleLink from '@/components/i18n/LocaleLink'
 import {useDictionary} from '@/components/i18n/LocaleProvider'
 import OverviewQueue from '@/components/studio/OverviewQueue'
 import TenantSetupChecklist from '@/components/studio/TenantSetupChecklist'
@@ -43,27 +43,21 @@ export default function OverviewPage() {
             {!hasDesks ? (
                 <EmptyState title={home.noDeskTitle} description={home.noDeskDescription} />
             ) : (
-                <section aria-label={dict.shell.desksAria} className="grid gap-4 sm:grid-cols-2">
+                <section aria-label={dict.shell.desksAria} className={style({display: 'grid', gap: 16, gridTemplateColumns: {default: 'auto', sm: 'repeat(2, 1fr)'}})}>
                     {desks.has('WRITE') ? (
                         <FeatureCard
                             eyebrow={home.writeDeskEyebrow}
                             description={home.writeDescription}
                             title={home.writeDesk}
                         >
-                            <div className="flex flex-wrap gap-2">
-                                <Button
-                                    nativeButton={false}
-                                    render={<LocaleLink href="/write/articles/new" />}
-                                >
+                            <div className={style({display: 'flex', flexWrap: 'wrap', gap: 8})}>
+                                <LocaleButtonLink href={"/write/articles/new"}>
                                     {home.newArticle}
-                                </Button>
-                                <Button
-                                    nativeButton={false}
-                                    render={<LocaleLink href="/write" />}
-                                    variant="outline"
-                                >
+                                </LocaleButtonLink>
+                                <LocaleButtonLink
+                                    variant="outline" href={"/write"}>
                                     {home.writeOverview}
-                                </Button>
+                                </LocaleButtonLink>
                             </div>
                         </FeatureCard>
                     ) : null}
@@ -73,20 +67,14 @@ export default function OverviewPage() {
                             description={home.podcastDescription}
                             title={dict.desks.podcast}
                         >
-                            <div className="flex flex-wrap gap-2">
-                                <Button
-                                    nativeButton={false}
-                                    render={<LocaleLink href="/podcast/episodes/new" />}
-                                >
+                            <div className={style({display: 'flex', flexWrap: 'wrap', gap: 8})}>
+                                <LocaleButtonLink href={"/podcast/episodes/new"}>
                                     {home.newEpisode}
-                                </Button>
-                                <Button
-                                    nativeButton={false}
-                                    render={<LocaleLink href="/podcast" />}
-                                    variant="outline"
-                                >
+                                </LocaleButtonLink>
+                                <LocaleButtonLink
+                                    variant="outline" href={"/podcast"}>
                                     {home.podcastOverview}
-                                </Button>
+                                </LocaleButtonLink>
                             </div>
                         </FeatureCard>
                     ) : null}

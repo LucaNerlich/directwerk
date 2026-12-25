@@ -1,12 +1,13 @@
 'use client'
 
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 import {useState, type ReactNode} from 'react'
 
 import BrandTheme from '@directwerk/ui/components/brand-theme'
-import {Button} from '@directwerk/ui/components/button'
 import AppShell from '@directwerk/ui/components/layout/app-shell'
 import {usePathname} from 'next/navigation'
 
+import LocaleButtonLink from '@/components/i18n/LocaleButtonLink'
 import LocaleLink from '@/components/i18n/LocaleLink'
 import {useDictionary} from '@/components/i18n/LocaleProvider'
 import DeskSwitcher from '@/components/studio/DeskSwitcher'
@@ -23,6 +24,31 @@ function tenantHomeInitial(name: string): string {
     return trimmed.length > 0 ? trimmed.charAt(0).toUpperCase() : '?'
 }
 
+const brandBox = style({size: 20, flexShrink: 0, borderRadius: 'default'})
+const brandImage = style({objectFit: 'cover'})
+const brandFallback = style({
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'accent-subtle',
+    color: 'accent',
+    font: 'ui-xs',
+    fontWeight: 'bold',
+})
+const brandWrap = style({display: 'flex', minWidth: 0, flexDirection: 'column', gap: 12})
+const brandLink = style({
+    display: 'flex',
+    minWidth: 0,
+    alignItems: 'center',
+    gap: 8,
+    borderRadius: 'default',
+    outlineStyle: 'none',
+    textDecoration: 'none',
+})
+const brandCopy = style({minWidth: 0})
+const brandName = style({truncate: true, fontSize: 'body-sm', fontWeight: 'bold'})
+const brandMeta = style({fontSize: 'ui-xs', color: 'neutral-subdued'})
+
 function TenantBrandMark({
     branding,
     name,
@@ -31,35 +57,21 @@ function TenantBrandMark({
     name: string
 }): React.JSX.Element {
     const [imageFailed, setImageFailed] = useState(false)
-    const src = imageFailed
-        ? null
-        : tenantBrandImageSrc(branding.faviconUrl, branding.logoUrl)
-    // Expanded: 20px next to the name; collapsed icon rail: fill the 32px home hit target.
-    const box =
-        'size-5 group-data-[collapsible=icon]:size-8'
-    const text =
-        'text-[10px] group-data-[collapsible=icon]:text-sm'
-
+    const src = imageFailed ? null : tenantBrandImageSrc(branding.faviconUrl, branding.logoUrl)
     if (src !== null) {
         return (
             <img
                 alt=""
-                className={`${box} shrink-0 rounded-md object-cover`}
+                className={brandBox + ' ' + brandImage}
                 height={32}
-                onError={() => {
-                    setImageFailed(true)
-                }}
+                onError={() => setImageFailed(true)}
                 src={src}
                 width={32}
             />
         )
     }
-
     return (
-        <span
-            aria-hidden="true"
-            className={`flex ${box} shrink-0 items-center justify-center rounded-md bg-primary/10 ${text} font-semibold text-primary`}
-        >
+        <span aria-hidden="true" className={brandBox + ' ' + brandFallback}>
             {tenantHomeInitial(name)}
         </span>
     )
@@ -80,35 +92,26 @@ export default function StudioShell({
     return (
         <SiteConfigProvider config={config}>
             <BrandTheme
-                className="dw-brand min-h-svh"
+                className="dw-brand"
                 primaryHex={config.branding.primaryColor}
                 secondaryHex={config.branding.secondaryColor}
             >
                 <AppShell
                     brand={
-                        <div className="flex min-w-0 flex-col gap-3 group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:gap-2">
+                        <div className={brandWrap}>
                             <LocaleLink
                                 aria-label={config.tenant.name}
-                                className="flex min-w-0 items-center gap-2 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring group-data-[collapsible=icon]:size-8 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:gap-0"
+                                className={brandLink}
                                 href="/"
                                 title={config.tenant.name}
                             >
-                                <TenantBrandMark
-                                    branding={config.branding}
-                                    name={config.tenant.name}
-                                />
-                                <span className="min-w-0 group-data-[collapsible=icon]:hidden">
-                                    <p className="truncate text-sm font-semibold">
-                                        {config.tenant.name}
-                                    </p>
-                                    <p className="text-xs text-muted-foreground">
-                                        {dict.meta.productName}
-                                    </p>
+                                <TenantBrandMark branding={config.branding} name={config.tenant.name} />
+                                <span className={brandCopy}>
+                                    <p className={brandName}>{config.tenant.name}</p>
+                                    <p className={brandMeta}>{dict.meta.productName}</p>
                                 </span>
                             </LocaleLink>
-                            <div className="group-data-[collapsible=icon]:hidden">
-                                <DeskSwitcher config={config} />
-                            </div>
+                            <DeskSwitcher config={config} />
                         </div>
                     }
                     navigation={<SideNav config={config} />}
@@ -116,14 +119,13 @@ export default function StudioShell({
                     mobileTitle={mobile.title}
                     mobilePrimaryAction={
                         mobile.primaryHref !== null && mobile.primaryLabel !== null ? (
-                            <Button
-                                className="shrink-0"
-                                nativeButton={false}
-                                render={<LocaleLink href={mobile.primaryHref} />}
+                            <LocaleButtonLink
+                                className={style({flexShrink: 0})}
+                                href={mobile.primaryHref}
                                 size="sm"
                             >
                                 {mobile.primaryLabel}
-                            </Button>
+                            </LocaleButtonLink>
                         ) : undefined
                     }
                     navigationTriggerLabel={dict.shell.openNav}

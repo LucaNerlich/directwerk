@@ -1,7 +1,10 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import {Progress} from '@directwerk/ui/components/progress'
 import {useId} from 'react'
+
+const fallbackCard = style({borderRadius: 'xl', borderWidth: 1, borderStyle: 'solid', borderColor: 'gray-200', backgroundColor: 'layer-1', padding: 16})
 
 export default function StreamProgress({
     label,
@@ -20,13 +23,13 @@ export default function StreamProgress({
     return (
         <div
             aria-busy={percent === null || percent < 100}
-            className={className ?? 'rounded-xl border bg-card p-4'}
+            className={className ?? fallbackCard}
         >
-            <div className="mb-1 flex items-center justify-between gap-2 text-xs">
-                <span id={nameId} className="truncate font-medium">
+            <div className={style({marginBottom: 4, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, fontSize: 'ui-xs'})}>
+                <span id={nameId} className={style({truncate: true, fontWeight: 'medium'})}>
                     {label}
                 </span>
-                <span aria-hidden="true" className="shrink-0 text-muted-foreground">
+                <span aria-hidden="true" className={style({flexShrink: 0, color: 'neutral-subdued'})}>
                     {percent === null ? '…' : `${percent} %`}
                 </span>
             </div>
@@ -35,7 +38,7 @@ export default function StreamProgress({
                 aria-labelledby={nameId}
                 aria-valuetext={percent === null ? 'Unbekannter Fortschritt' : `${percent} Prozent`}
             />
-            <p className="mt-1 text-xs text-muted-foreground">{detail}</p>
+            <p className={style({marginTop: 4, fontSize: 'ui-xs', color: 'neutral-subdued'})}>{detail}</p>
         </div>
     )
 }

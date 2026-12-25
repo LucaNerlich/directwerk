@@ -1,4 +1,5 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import {useEffect, useId, useState} from 'react'
 
@@ -98,7 +99,7 @@ export default function MediaFolderDialog({
 
     return (
         <Dialog onOpenChange={onOpenChange} open={open}>
-            <DialogContent className="sm:max-w-md" closeLabel="Schließen">
+            <DialogContent className={style({maxWidth: {sm: 448}})} closeLabel="Schließen">
                 <DialogHeader>
                     <DialogTitle>
                         {mode === 'create' ? 'Neuer Ordner' : 'Ordner umbenennen'}
@@ -109,7 +110,7 @@ export default function MediaFolderDialog({
                             : `„${folder?.name ?? ''}“ umbenennen.`}
                     </DialogDescription>
                 </DialogHeader>
-                <label className="grid gap-2 text-sm font-medium" htmlFor={nameId}>
+                <label className={style({display: 'grid', gap: 8, fontSize: 'body-sm', fontWeight: 'medium'})} htmlFor={nameId}>
                     <span>Name</span>
                     <Input
                         aria-invalid={name.trim().length > 0 && (!nameValid || duplicate)}
@@ -123,19 +124,19 @@ export default function MediaFolderDialog({
                     />
                 </label>
                 {!nameValid && name.trim().length > 0 ? (
-                    <p className="text-xs text-destructive" role="alert">
+                    <p className={style({fontSize: 'ui-xs', color: 'negative'})} role="alert">
                         Der Name darf nicht leer sein (max. 255 Zeichen).
                     </p>
                 ) : duplicate ? (
-                    <p className="text-xs text-destructive" role="alert">
+                    <p className={style({fontSize: 'ui-xs', color: 'negative'})} role="alert">
                         An diesem Ort gibt es bereits einen Ordner mit diesem Namen.
                     </p>
                 ) : null}
                 {mode === 'create' ? (
-                    <label className="grid gap-2 text-sm font-medium" htmlFor={parentIdInput}>
+                    <label className={style({display: 'grid', gap: 8, fontSize: 'body-sm', fontWeight: 'medium'})} htmlFor={parentIdInput}>
                         <span>Ablageort</span>
                         <select
-                            className="native-select"
+                            
                             disabled={isSaving}
                             id={parentIdInput}
                             onChange={(event) => setParentId(event.target.value)}
@@ -151,7 +152,7 @@ export default function MediaFolderDialog({
                     </label>
                 ) : null}
                 {errorMessage !== null ? (
-                    <p className="text-sm text-destructive" role="alert">
+                    <p className={style({fontSize: 'body-sm', color: 'negative'})} role="alert">
                         {errorMessage}
                     </p>
                 ) : null}

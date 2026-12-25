@@ -1,4 +1,5 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import {usePathname} from 'next/navigation'
 
@@ -16,11 +17,34 @@ import type {SiteConfig, StudioDesk} from '@directwerk/api/types'
  * @param active - Whether the tab is currently active
  * @returns The CSS class string for the tab
  */
-function tabClassName(active: boolean): string {
-    return `flex min-h-9 items-center justify-center rounded-md px-2.5 py-2 text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-        active ? 'bg-background text-foreground shadow-xs font-semibold' : 'text-muted-foreground hover:text-foreground'
-    }`
-}
+const tabStyles = style({
+    display: 'flex',
+    minHeight: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 'default',
+    paddingX: 8,
+    paddingY: 8,
+    font: 'ui-xs',
+    fontWeight: {
+        default: 'medium',
+        isActive: 'bold',
+    },
+    textDecoration: 'none',
+    outlineStyle: 'none',
+    backgroundColor: {
+        default: 'transparent',
+        isActive: 'layer-1',
+    },
+    color: {
+        default: 'neutral-subdued',
+        isActive: 'neutral',
+    },
+    boxShadow: {
+        default: 'none',
+        isActive: 'elevated',
+    },
+})
 
 export default function DeskSwitcher({config}: {config: SiteConfig}): React.JSX.Element | null {
     const activeDesk = useActiveDesk(config)
@@ -42,11 +66,11 @@ export default function DeskSwitcher({config}: {config: SiteConfig}): React.JSX.
     return (
         <nav
             aria-label={dict.shell.desksAria}
-            className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1 text-xs font-medium"
+            className={style({display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 4, borderRadius: 'lg', backgroundColor: 'neutral-subtle', padding: 4, fontSize: 'ui-xs', fontWeight: 'medium'})}
         >
             <LocaleLink
                 aria-current={activeDesk === 'WRITE' ? 'page' : undefined}
-                className={tabClassName(activeDesk === 'WRITE')}
+                className={tabStyles({isActive: activeDesk === 'WRITE'})}
                 href={deskHome('WRITE')}
                 onClick={() => persistDesk('WRITE')}
             >
@@ -54,7 +78,7 @@ export default function DeskSwitcher({config}: {config: SiteConfig}): React.JSX.
             </LocaleLink>
             <LocaleLink
                 aria-current={activeDesk === 'PODCAST' ? 'page' : undefined}
-                className={tabClassName(activeDesk === 'PODCAST')}
+                className={tabStyles({isActive: activeDesk === 'PODCAST'})}
                 href={deskHome('PODCAST')}
                 onClick={() => persistDesk('PODCAST')}
             >
