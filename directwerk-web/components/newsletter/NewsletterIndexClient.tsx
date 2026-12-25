@@ -1,4 +1,5 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import Link from 'next/link'
 import {useEffect, useState} from 'react'
@@ -54,7 +55,7 @@ export default function NewsletterIndexClient({
 
     if (!emailNotify) {
         return (
-            <PageStack className="page-container">
+            <PageStack className="dw-page-container">
                 <PageHeader title={newsletter.title} description={newsletter.inactive} />
             </PageStack>
         )
@@ -62,19 +63,19 @@ export default function NewsletterIndexClient({
 
     if (lists === null && error === null) {
         return (
-            <PageStack className="page-container">
+            <PageStack className="dw-page-container">
                 <PageHeader
                     title={newsletter.subscribeTitle}
                     description={newsletter.confirmHint}
                 />
-                <Skeleton className="h-24 max-w-md w-full" />
+                <Skeleton className={style({height: 96, maxWidth: 448, width: 'full'})} />
             </PageStack>
         )
     }
 
     if (error !== null) {
         return (
-            <PageStack className="page-container">
+            <PageStack className="dw-page-container">
                 <PageHeader title={newsletter.title} description={error} />
             </PageStack>
         )
@@ -84,7 +85,7 @@ export default function NewsletterIndexClient({
 
     if (rows.length === 0) {
         return (
-            <PageStack className="page-container">
+            <PageStack className="dw-page-container">
                 <PageHeader
                     title={newsletter.title}
                     description={newsletter.noOpenListsDescription}
@@ -100,7 +101,7 @@ export default function NewsletterIndexClient({
     if (rows.length === 1) {
         const list = rows[0]
         return (
-            <PageStack className="page-container">
+            <PageStack className="dw-page-container">
                 <PageHeader
                     title={list.name}
                     description={list.description?.trim() || newsletter.confirmHint}
@@ -111,23 +112,23 @@ export default function NewsletterIndexClient({
     }
 
     return (
-        <PageStack className="page-container">
+        <PageStack className="dw-page-container">
             <PageHeader
                 title={newsletter.subscribeTitle}
                 description={newsletter.indexDescription}
             />
-            <ul className="grid max-w-xl gap-3">
+            <ul className={style({display: 'grid', maxWidth: 576, gap: 12})}>
                 {rows.map((list) => (
                     <li key={list.slug}>
                         <Link
-                            className="block rounded-lg border px-4 py-3 transition-colors hover:bg-muted/40"
+                            className={style({display: 'block', borderRadius: 'lg', borderWidth: 1, borderStyle: 'solid', borderColor: 'gray-300', paddingX: 16, paddingY: 12, transition: 'colors'})}
                             href={localizedPath(lang, `/newsletter/${encodeURIComponent(list.slug)}`)}
                         >
-                            <p className="font-medium text-foreground">{list.name}</p>
+                            <p className={style({fontWeight: 'medium', color: 'neutral'})}>{list.name}</p>
                             {list.description?.trim() ? (
-                                <p className="mt-1 text-sm text-muted-foreground">{list.description}</p>
+                                <p className={style({marginTop: 4, fontSize: 'body-sm', color: 'neutral-subdued'})}>{list.description}</p>
                             ) : (
-                                <p className="mt-1 text-sm text-muted-foreground">{newsletter.subscribe}</p>
+                                <p className={style({marginTop: 4, fontSize: 'body-sm', color: 'neutral-subdued'})}>{newsletter.subscribe}</p>
                             )}
                         </Link>
                     </li>

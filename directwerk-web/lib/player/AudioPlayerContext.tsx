@@ -1,4 +1,5 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import {
     createContext,
@@ -231,7 +232,7 @@ export function AudioPlayerProvider({
     return (
         <AudioPlayerContext.Provider value={value}>
             {/* Single site-wide media element — survives App Router navigations. */}
-            <audio ref={audioRef} preload="metadata" className="hidden" />
+            <audio ref={audioRef} preload="metadata" className={style({display: 'none'})} />
             {children}
         </AudioPlayerContext.Provider>
     )

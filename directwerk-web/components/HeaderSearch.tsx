@@ -1,4 +1,5 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import Link from 'next/link'
 import {useRouter} from 'next/navigation'
@@ -13,7 +14,6 @@ import {
     DialogTitle,
 } from '@directwerk/ui/components/dialog'
 import {Input} from '@directwerk/ui/components/input'
-import {cn} from '@directwerk/ui/lib/utils'
 
 import {useSubscriberAuth} from '@/lib/auth/useSubscriberAuth'
 import {useDictionary, useLocale} from '@/lib/i18n/LocaleProvider'
@@ -107,7 +107,7 @@ export function HeaderSearchButton({
         <Button
             type="button"
             variant="ghost"
-            className={cn(showLabel ? 'min-h-11 w-full justify-start gap-2' : 'size-11', className)}
+            className={(showLabel ? style({minHeight: 44, width: 'full', gap: 8}) : style({size: 44})) + (className ? ` ${className}` : '')}
             aria-label={dictionary.search.open}
             aria-expanded={expanded}
             aria-controls={SEARCH_LIST_ID}
@@ -254,7 +254,7 @@ export function HeaderSearchDialog(): React.JSX.Element {
                 setSearchOpen(next)
             }}
         >
-            <DialogContent className="sm:max-w-lg" closeLabel={dictionary.search.close}>
+            <DialogContent className={style({maxWidth: {sm: 512}})} closeLabel={dictionary.search.close}>
                 <DialogHeader>
                     <DialogTitle>{dictionary.search.open}</DialogTitle>
                     <DialogDescription className={trimmed.length === 0 ? undefined : 'sr-only'}>
@@ -285,7 +285,7 @@ export function HeaderSearchDialog(): React.JSX.Element {
                         id={SEARCH_LIST_ID}
                         role="listbox"
                         aria-label={dictionary.search.open}
-                        className="max-h-80 overflow-y-auto"
+                        className={style({maxHeight: 320, overflowY: 'auto'})}
                     >
                         {hits.map((hit, index) => {
                             const locked = searchHitLocked(hit)
@@ -297,17 +297,28 @@ export function HeaderSearchDialog(): React.JSX.Element {
                                         role="option"
                                         aria-selected={selected}
                                         href={localizedPath(lang, hit.hrefPath)}
-                                        className={cn(
-                                            'flex min-h-11 items-center justify-between gap-3 rounded-lg px-3 py-2',
-                                            selected && 'bg-muted',
-                                        )}
+                                        className={style({
+                                            display: 'flex',
+                                            minHeight: 44,
+                                            alignItems: 'center',
+                                            justifyContent: 'space-between',
+                                            gap: 12,
+                                            borderRadius: 'lg',
+                                            paddingX: 12,
+                                            paddingY: 8,
+                                            textDecoration: 'none',
+                                            backgroundColor: {
+                                                default: 'transparent',
+                                                isSelected: 'neutral-subtle',
+                                            },
+                                        })({isSelected: selected})}
                                         onClick={() => {
                                             setSearchOpen(false)
                                         }}
                                     >
-                                        <span className="truncate">{hit.title}</span>
+                                        <span className={style({truncate: true})}>{hit.title}</span>
                                         {locked ? (
-                                            <span className="shrink-0 text-muted-foreground">
+                                            <span className={style({flexShrink: 0, color: 'neutral-subdued'})}>
                                                 {dictionary.search.locked}
                                             </span>
                                         ) : null}

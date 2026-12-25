@@ -1,7 +1,7 @@
 import Image from 'next/image'
 
 import {isAllowedFeedUrl} from '@directwerk/api/validation/primitives'
-import {cn} from '@directwerk/ui/lib/utils'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 /**
  * Tenant brand logo. Branding `logoUrl` is an arbitrary https URL (platform CDN
@@ -33,7 +33,7 @@ export default function BrandLogo({
     return (
         <Image
             alt={name}
-            className={cn('h-auto w-auto max-h-10 object-contain', className)}
+            className={style({height: 'auto', width: 'auto', maxHeight: 40, objectFit: 'contain'}) + (className ? ` ${className}` : '')}
             height={160}
             priority={priority}
             sizes="(max-width: 640px) 140px, 200px"

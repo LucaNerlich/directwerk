@@ -1,4 +1,5 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import Link from 'next/link'
 
@@ -27,11 +28,11 @@ export function PublicFeedStrip({
     return (
         <section
             aria-label={common.subscribeFeedAria}
-            className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border bg-card px-4 py-3 text-sm shadow-sm"
+            className={style({display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 12, rowGap: 8, borderRadius: 'xl', borderWidth: 1, borderStyle: 'solid', borderColor: 'gray-300', backgroundColor: 'layer-1', paddingX: 16, paddingY: 12, fontSize: 'body-sm', boxShadow: 'elevated'})}
         >
-            <span className="font-medium">{catalog.publicFeedTitle}</span>
+            <span className={style({fontWeight: 'medium'})}>{catalog.publicFeedTitle}</span>
             <span
-                className="min-w-0 flex-1 truncate font-mono text-xs text-muted-foreground"
+                className={style({minWidth: 0, flexGrow: 1, flexBasis: 0, truncate: true, fontFamily: 'code', fontSize: 'ui-xs', color: 'neutral-subdued'})}
                 title={publicFeedUrl}
             >
                 {publicFeedUrl}
@@ -39,7 +40,7 @@ export function PublicFeedStrip({
             <span className="sr-only">{label}</span>
             <CopyUrlButton context={label} url={publicFeedUrl} />
             <Link
-                className="font-medium underline-offset-4 hover:underline"
+                className={style({fontWeight: 'medium'})}
                 href={localizedPath(lang, '/feeds')}
             >
                 {nav.manageFeeds}

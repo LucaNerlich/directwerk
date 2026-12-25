@@ -1,11 +1,13 @@
 'use client'
+import ButtonLink from '@/components/ButtonLink'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import Link from 'next/link'
 import {useRouter, useSearchParams} from 'next/navigation'
 import {Suspense, useEffect, useState} from 'react'
 
 import {Alert, AlertDescription} from '@directwerk/ui/components/alert'
-import {buttonVariants, Button} from '@directwerk/ui/components/button'
+import {Button} from '@directwerk/ui/components/button'
 import PageHeader from '@directwerk/ui/components/page-header'
 import PageStack from '@directwerk/ui/components/page-stack'
 
@@ -122,7 +124,7 @@ function CheckoutSuccessContent(): React.JSX.Element {
     )
 
     return (
-        <PageStack className="page-container">
+        <PageStack className="dw-page-container">
             <PageHeader
                 title={billing.successTitle}
                 description={
@@ -133,12 +135,12 @@ function CheckoutSuccessContent(): React.JSX.Element {
                           : billing.successDescChecking
                 }
             />
-            <div role="status" aria-live="polite" aria-busy={phase === 'checking'} className="max-w-xl space-y-3 text-sm leading-6 text-muted-foreground">
+            <div role="status" aria-live="polite" aria-busy={phase === 'checking'} className={style({maxWidth: 576, display: 'flex', flexDirection: 'column', gap: 12, fontSize: 'body-sm', color: 'neutral-subdued'})}>
                 {phase === 'checking' ? (
-                    <p className="flex items-center gap-2 font-medium text-foreground">
+                    <p className={style({display: 'flex', alignItems: 'center', gap: 8, fontWeight: 'medium', color: 'neutral'})}>
                         <span
                             aria-hidden="true"
-                            className="size-4 shrink-0 animate-spin rounded-full border-2 border-current border-t-transparent motion-reduce:animate-none"
+                            className={style({size: 16, flexShrink: 0, borderRadius: 'full', borderWidth: 2, borderStyle: 'solid', borderColor: 'gray-300'}) + ' dw-spinner'}
                         />
                         {billing.successChecking}
                     </p>
@@ -151,13 +153,13 @@ function CheckoutSuccessContent(): React.JSX.Element {
                 {sessionId !== null ? (
                     <p>
                         {billing.orderReference}{' '}
-                        <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs text-foreground">
+                        <code className={style({borderRadius: 'default', backgroundColor: 'neutral-subtle', paddingX: 4, paddingY: 2, fontFamily: 'code', fontSize: 'ui-xs', color: 'neutral'})}>
                             {sessionId.slice(0, 16)}…
                         </code>
                     </p>
                 ) : null}
                 {phase === 'ready' && activeSubscriptions.length > 0 ? (
-                    <ul className="list-disc space-y-1 pl-5 text-foreground">
+                    <ul className={style({listStyleType: 'disc', display: 'flex', flexDirection: 'column', gap: 4, paddingStart: 20, color: 'neutral'})}>
                         {activeSubscriptions.map((item) => (
                             <li key={item.id}>
                                 {item.productTitle}
@@ -169,7 +171,7 @@ function CheckoutSuccessContent(): React.JSX.Element {
             </div>
             {error !== null ? (
                 <Alert variant="destructive" role="alert">
-                    <AlertDescription className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <AlertDescription className={style({display: 'flex', flexDirection: {default: 'column', sm: 'row'}, gap: 12, alignItems: {sm: 'center'}, justifyContent: {sm: 'space-between'}})}>
                         <span>{error}</span>
                         <Button type="button" variant="outline" size="sm" onClick={retry}>
                             {common.retryCheck}
@@ -179,7 +181,7 @@ function CheckoutSuccessContent(): React.JSX.Element {
             ) : null}
             {phase === 'waiting' ? (
                 <Alert role="status">
-                    <AlertDescription className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <AlertDescription className={style({display: 'flex', flexDirection: {default: 'column', sm: 'row'}, gap: 12, alignItems: {sm: 'center'}, justifyContent: {sm: 'space-between'}})}>
                         <span>{billing.successWaitingAlert}</span>
                         <Button type="button" variant="outline" size="sm" onClick={retry}>
                             {common.retryCheck}
@@ -190,29 +192,18 @@ function CheckoutSuccessContent(): React.JSX.Element {
             {showPrivateFeedOnboarding ? (
                 <PrivateFeedOnboarding enabled variant="full" />
             ) : null}
-            <div className="flex flex-wrap gap-3">
+            <div className={style({display: 'flex', flexWrap: 'wrap', gap: 12})}>
                 {showPrivateFeedOnboarding ? (
-                    <Link
-                        className={buttonVariants()}
-                        href={localizedPath(lang, '/feeds?setup=1')}
-                    >
+                    <ButtonLink href={localizedPath(lang, '/feeds?setup=1')}>
                         {billing.successOpenFeeds}
-                    </Link>
+                    </ButtonLink>
                 ) : null}
-                <Link
-                    className={buttonVariants({
-                        variant: showPrivateFeedOnboarding ? 'outline' : 'default',
-                    })}
-                    href={localizedPath(lang, '/account')}
-                >
+                <ButtonLink href={localizedPath(lang, '/account')} variant={showPrivateFeedOnboarding ? 'outline' : 'default'}>
                     {nav.toAccount}
-                </Link>
-                <Link
-                    className={buttonVariants({variant: 'outline'})}
-                    href={localizedPath(lang, '/downloads')}
-                >
+                </ButtonLink>
+                <ButtonLink href={localizedPath(lang, '/downloads')} variant={'outline'}>
                     {nav.downloads}
-                </Link>
+                </ButtonLink>
             </div>
         </PageStack>
     )
@@ -223,12 +214,12 @@ export default function CheckoutSuccessPage(): React.JSX.Element {
     return (
         <Suspense
             fallback={
-                <PageStack className="page-container">
+                <PageStack className="dw-page-container">
                     <PageHeader
                         title={billing.successTitle}
                         description={billing.successDescChecking}
                     />
-                    <p role="status" className="text-sm text-muted-foreground">
+                    <p role="status" className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
                         {common.checking}
                     </p>
                 </PageStack>

@@ -1,4 +1,5 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import Link from 'next/link'
 import {usePathname} from 'next/navigation'
@@ -119,17 +120,17 @@ export default function EpisodeDetailClient({
             }
         >
             {episode !== null ? (
-                <article className="max-w-3xl space-y-6">
-                    <div className="flex flex-col gap-6 sm:flex-row sm:items-start">
+                <article className={style({maxWidth: 768, display: 'flex', flexDirection: 'column', gap: 24})}>
+                    <div className={style({display: 'flex', flexDirection: {default: 'column', sm: 'row'}, gap: 24, alignItems: {sm: 'start'}})}>
                         <CatalogMediaThumb
                             alt={episode.title}
                             priority
                             size="lg"
                             src={episode.coverImageUrl}
                         />
-                        <div className="min-w-0 flex-1">
+                        <div className={style({minWidth: 0, flexGrow: 1, flexBasis: 0})}>
                             <PageHeader
-                                className="border-b-0 pb-0"
+                                className={style({borderBottomWidth: 0, paddingBottom: 0})}
                                 actions={
                                     <AccessPolicyBadge
                                         policy={episode.accessPolicy}
@@ -158,7 +159,7 @@ export default function EpisodeDetailClient({
                             />
                         </div>
                     </div>
-                    <section className="flex flex-col gap-3 rounded-xl border bg-card p-5">
+                    <section className={style({display: 'flex', flexDirection: 'column', gap: 12, borderRadius: 'xl', borderWidth: 1, borderStyle: 'solid', borderColor: 'gray-300', backgroundColor: 'layer-1', padding: 20})}>
                         <SectionHeader title={common.player} />
                         {playerTrack !== null ? (
                             <EpisodeAudioPlayer track={playerTrack} />
@@ -181,7 +182,7 @@ export default function EpisodeDetailClient({
                                 isAuthenticated={isAuthenticated}
                             />
                         ) : (
-                            <p className="text-sm text-muted-foreground">
+                            <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
                                 {catalog.noPublicAudioUrl}
                             </p>
                         )}

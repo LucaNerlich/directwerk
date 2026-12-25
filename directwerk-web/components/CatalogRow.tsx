@@ -1,10 +1,11 @@
 'use client'
+import ButtonLink from '@/components/ButtonLink'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import Link from 'next/link'
 import {usePathname} from 'next/navigation'
 import type {ReactNode} from 'react'
 
-import {buttonVariants} from '@directwerk/ui/components/button'
 
 import CatalogMediaThumb from '@/components/CatalogMediaThumb'
 import ContentMetaLine from '@/components/ContentMetaLine'
@@ -13,7 +14,7 @@ import {unlockHref} from '@/lib/catalog/unlock'
 import {useDictionary, useLocale} from '@/lib/i18n/LocaleProvider'
 
 /** Responsive catalog grid: 1 → 2 → 3 columns (matches downloads/pricing density). */
-export const CATALOG_GRID_CLASSNAME = 'grid gap-4 sm:grid-cols-2 lg:grid-cols-3'
+export const CATALOG_GRID_CLASSNAME = style({display: 'grid', gap: 16, gridTemplateColumns: {default: 'auto', sm: 'repeat(2, 1fr)', lg: 'repeat(3, 1fr)'}})
 
 /**
  * Locked-state CTA shared by episode and article cards: guests are sent to
@@ -29,15 +30,15 @@ export function LockedCatalogAction({
     const {common, nav} = useDictionary()
     if (!isAuthenticated) {
         return (
-            <Link className={buttonVariants({size: 'sm'})} href={loginHref(lang, pathname)}>
+            <ButtonLink href={loginHref(lang, pathname)} size={'sm'}>
                 {nav.login}
-            </Link>
+            </ButtonLink>
         )
     }
     return (
-        <Link className={buttonVariants({size: 'sm'})} href={unlockHref(lang)}>
+        <ButtonLink href={unlockHref(lang)} size={'sm'}>
             {common.unlock}
-        </Link>
+        </ButtonLink>
     )
 }
 
@@ -67,25 +68,25 @@ export default function CatalogRow({
 }): React.JSX.Element {
     return (
         <li
-            className="flex h-full flex-col gap-3 rounded-xl border bg-card p-4 shadow-sm"
+            className={style({display: 'flex', height: 'full', flexDirection: 'column', gap: 12, borderRadius: 'xl', borderWidth: 1, borderStyle: 'solid', borderColor: 'gray-300', backgroundColor: 'layer-1', padding: 16, boxShadow: 'elevated'})}
             data-dw-surface="panel"
         >
             <CatalogMediaThumb alt={imageAlt ?? ''} size="md" src={imageUrl} />
-            <div className="min-w-0 flex-1 space-y-1">
-                <div className="flex flex-wrap items-center gap-2">
-                    <Link className="font-medium hover:underline" href={href}>
+            <div className={style({minWidth: 0, flexGrow: 1, flexBasis: 0, display: 'flex', flexDirection: 'column', gap: 4})}>
+                <div className={style({display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8})}>
+                    <Link className={style({fontWeight: 'medium'})} href={href}>
                         {title}
                     </Link>
                     {badge}
                 </div>
                 <ContentMetaLine items={metaItems} />
                 {excerpt !== undefined && excerpt !== null && excerpt.length > 0 ? (
-                    <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">
+                    <p className={style({marginTop: 4, lineClamp: 2, fontSize: 'body-sm', color: 'neutral-subdued'})}>
                         {excerpt}
                     </p>
                 ) : null}
             </div>
-            <div className="mt-auto flex shrink-0 flex-wrap items-center gap-2">{action}</div>
+            <div className={style({marginTop: 'auto', display: 'flex', flexShrink: 0, flexWrap: 'wrap', alignItems: 'center', gap: 8})}>{action}</div>
         </li>
     )
 }

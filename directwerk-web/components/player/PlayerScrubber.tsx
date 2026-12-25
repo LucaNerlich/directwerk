@@ -1,4 +1,5 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import {formatPlaybackClock} from '@/lib/player/formatPlaybackClock'
 
@@ -22,8 +23,8 @@ export default function PlayerScrubber({
     const percent = max > 0 ? (value / max) * 100 : 0
 
     return (
-        <div className="flex w-full min-w-0 items-center gap-2">
-            <span className="w-10 shrink-0 tabular-nums text-xs text-muted-foreground">
+        <div className={style({display: 'flex', width: 'full', minWidth: 0, alignItems: 'center', gap: 8})}>
+            <span className={style({width: 40, flexShrink: 0, fontSize: 'ui-xs', color: 'neutral-subdued'})}>
                 {formatPlaybackClock(value)}
             </span>
             <input
@@ -31,7 +32,7 @@ export default function PlayerScrubber({
                 aria-valuemax={Math.round(max)}
                 aria-valuemin={0}
                 aria-valuenow={Math.round(value)}
-                className="dw-player-scrubber min-w-0 flex-1"
+                className={'dw-player-scrubber ' + style({minWidth: 0, flexGrow: 1, flexBasis: 0})}
                 max={max > 0 ? max : 1}
                 min={0}
                 onChange={(event) => {
@@ -42,7 +43,7 @@ export default function PlayerScrubber({
                 type="range"
                 value={value}
             />
-            <span className="w-10 shrink-0 text-right tabular-nums text-xs text-muted-foreground">
+            <span className={style({width: 40, flexShrink: 0, textAlign: 'end', fontSize: 'ui-xs', color: 'neutral-subdued'})}>
                 {formatPlaybackClock(max)}
             </span>
         </div>

@@ -1,4 +1,6 @@
 'use client'
+import ButtonLink from '@/components/ButtonLink'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import Link from 'next/link'
 import {useEffect, useState} from 'react'
@@ -67,7 +69,7 @@ export default function NewsletterSubscribePageClient({
 
     if (!emailNotify) {
         return (
-            <PageStack className="page-container">
+            <PageStack className="dw-page-container">
                 <PageHeader title={newsletter.title} description={newsletter.inactive} />
             </PageStack>
         )
@@ -75,23 +77,23 @@ export default function NewsletterSubscribePageClient({
 
     if (state.kind === 'loading') {
         return (
-            <PageStack className="page-container">
+            <PageStack className="dw-page-container">
                 <PageHeader title={newsletter.title} description={newsletter.listLoading} />
-                <Skeleton className="h-24 max-w-md w-full" />
+                <Skeleton className={style({height: 96, maxWidth: 448, width: 'full'})} />
             </PageStack>
         )
     }
 
     if (state.kind === 'missing') {
         return (
-            <PageStack className="page-container">
+            <PageStack className="dw-page-container">
                 <PageHeader
                     title={newsletter.listNotFoundTitle}
                     description={newsletter.listNotFoundDescription}
                     actions={
-                        <Button nativeButton={false} render={<Link href={localizedPath(lang, '/newsletter')} />} variant="outline">
+                        <ButtonLink variant="outline" href={localizedPath(lang, '/newsletter')}>
                             {newsletter.allLists}
-                        </Button>
+                        </ButtonLink>
                     }
                 />
             </PageStack>
@@ -105,14 +107,14 @@ export default function NewsletterSubscribePageClient({
             : newsletter.confirmHint
 
     return (
-        <PageStack className="page-container">
+        <PageStack className="dw-page-container">
             <PageHeader
                 title={title}
                 description={description}
                 actions={
-                    <Button nativeButton={false} render={<Link href={localizedPath(lang, '/newsletter')} />} variant="outline">
+                    <ButtonLink variant="outline" href={localizedPath(lang, '/newsletter')}>
                         {newsletter.allLists}
-                    </Button>
+                    </ButtonLink>
                 }
             />
             <NewsletterSubscribeForm listSlug={slug} />

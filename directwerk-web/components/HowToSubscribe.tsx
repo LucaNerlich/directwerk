@@ -1,4 +1,5 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import {useDictionary} from '@/lib/i18n/LocaleProvider'
 
@@ -24,12 +25,12 @@ interface HowToSubscribeProps {
 function PodcastBlock({showPrivate}: {showPrivate: boolean}): React.JSX.Element {
     const {feeds} = useDictionary()
     return (
-        <div className="space-y-4">
-            <div className="space-y-1">
-                <h2 className="text-lg font-semibold">{feeds.howToPodcastTitle}</h2>
-                <p className="text-sm text-muted-foreground">{feeds.howToPodcastIntro}</p>
+        <div className={style({display: 'flex', flexDirection: 'column', gap: 16})}>
+            <div className={style({display: 'flex', flexDirection: 'column', gap: 4})}>
+                <h2 className={style({fontSize: 'body-lg', fontWeight: 'bold'})}>{feeds.howToPodcastTitle}</h2>
+                <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>{feeds.howToPodcastIntro}</p>
             </div>
-            <ol className="list-decimal space-y-2 pl-5 text-sm leading-6 text-muted-foreground">
+            <ol className={style({listStyleType: 'decimal', display: 'flex', flexDirection: 'column', gap: 8, paddingStart: 20, fontSize: 'body-sm', color: 'neutral-subdued'})}>
                 <li>{feeds.howToPodcastStep1}</li>
                 <li>{feeds.howToPodcastStep2}</li>
                 <li>
@@ -47,12 +48,12 @@ function PodcastBlock({showPrivate}: {showPrivate: boolean}): React.JSX.Element 
 function ArticlesBlock(): React.JSX.Element {
     const {feeds} = useDictionary()
     return (
-        <div className="space-y-4">
-            <div className="space-y-1">
-                <h2 className="text-lg font-semibold">{feeds.howToArticlesTitle}</h2>
-                <p className="text-sm text-muted-foreground">{feeds.howToArticlesIntro}</p>
+        <div className={style({display: 'flex', flexDirection: 'column', gap: 16})}>
+            <div className={style({display: 'flex', flexDirection: 'column', gap: 4})}>
+                <h2 className={style({fontSize: 'body-lg', fontWeight: 'bold'})}>{feeds.howToArticlesTitle}</h2>
+                <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>{feeds.howToArticlesIntro}</p>
             </div>
-            <ol className="list-decimal space-y-2 pl-5 text-sm leading-6 text-muted-foreground">
+            <ol className={style({listStyleType: 'decimal', display: 'flex', flexDirection: 'column', gap: 8, paddingStart: 20, fontSize: 'body-sm', color: 'neutral-subdued'})}>
                 <li>{feeds.howToArticlesStep1}</li>
                 <li>{feeds.howToArticlesStep2}</li>
                 <li>
@@ -82,15 +83,15 @@ export default function HowToSubscribe({
     const body = (
         <>
             {podcast ? <PodcastBlock showPrivate={showPrivate} /> : null}
-            {podcast && articles ? <div aria-hidden="true" className="border-t" /> : null}
+            {podcast && articles ? <div aria-hidden="true" className={style({borderTopWidth: 1, borderStyle: 'solid', borderColor: 'gray-300'})} /> : null}
             {articles ? <ArticlesBlock /> : null}
         </>
     )
     if (!framed) {
-        return <div className="space-y-6">{body}</div>
+        return <div className={style({display: 'flex', flexDirection: 'column', gap: 24})}>{body}</div>
     }
     return (
-        <section className="space-y-6 rounded-xl border bg-card p-5 shadow-sm">
+        <section className={style({display: 'flex', flexDirection: 'column', gap: 24, borderRadius: 'xl', borderWidth: 1, borderStyle: 'solid', borderColor: 'gray-300', backgroundColor: 'layer-1', padding: 20, boxShadow: 'elevated'})}>
             {body}
         </section>
     )
