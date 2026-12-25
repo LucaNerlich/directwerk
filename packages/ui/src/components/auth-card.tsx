@@ -1,18 +1,36 @@
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 import type {ReactNode} from 'react'
 
-import {
-    Card,
-    CardContent,
-    CardDescription,
-    CardHeader,
-    CardTitle,
-} from '#components/card'
+const main = style({
+    display: 'grid',
+    placeItems: 'center',
+    minHeight: 'calc(100vh - 5rem)',
+    paddingX: 16,
+    paddingY: 48,
+})
+const card = style({
+    width: 'full',
+    maxWidth: 448,
+    display: 'flex',
+    flexDirection: 'column',
+    gap: 16,
+    padding: 24,
+    borderRadius: 'xl',
+    backgroundColor: 'layer-1',
+    borderWidth: 1,
+    borderStyle: 'solid',
+    borderColor: 'gray-200',
+    boxShadow: 'elevated',
+})
+const title = style({font: 'heading-xl'})
+const description = style({font: 'body-sm', color: 'neutral-subdued', marginTop: 4})
+const footer = style({font: 'body-sm', color: 'neutral-subdued', borderTopWidth: 1, borderStyle: 'solid', borderColor: 'gray-200', paddingTop: 16})
 
 export default function AuthCard({
-    title,
-    description,
+    title: titleText,
+    description: descriptionText,
     children,
-    footer,
+    footer: footerNode,
 }: {
     title: string
     description?: string
@@ -20,26 +38,17 @@ export default function AuthCard({
     footer?: ReactNode
 }): React.JSX.Element {
     return (
-        <main className="grid min-h-[calc(100vh-5rem)] place-items-center px-4 py-12">
-            <Card
-                className="w-full max-w-md shadow-lg shadow-foreground/5"
-                data-dw-surface="auth"
-            >
-                <CardHeader>
-                    <CardTitle className="text-2xl">{title}</CardTitle>
-                    {description !== undefined ? (
-                        <CardDescription>{description}</CardDescription>
-                    ) : null}
-                </CardHeader>
-                <CardContent className="space-y-5">
+        <main className={main}>
+            <div className={card} data-dw-surface="auth">
+                <div>
+                    <h1 className={title}>{titleText}</h1>
+                    {descriptionText !== undefined ? <p className={description}>{descriptionText}</p> : null}
+                </div>
+                <div className={style({display: 'flex', flexDirection: 'column', gap: 20})}>
                     {children}
-                    {footer !== undefined ? (
-                        <div className="border-t pt-4 text-sm text-muted-foreground">
-                            {footer}
-                        </div>
-                    ) : null}
-                </CardContent>
-            </Card>
+                    {footerNode !== undefined ? <div className={footer}>{footerNode}</div> : null}
+                </div>
+            </div>
         </main>
     )
 }

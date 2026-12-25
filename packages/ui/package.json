@@ -8,7 +8,8 @@
         "./components/*": "./src/components/*.tsx",
         "./components/layout/*": "./src/components/layout/*.tsx",
         "./hooks/*": "./src/hooks/*.ts",
-        "./lib/*": "./src/lib/*.ts"
+        "./lib/*": "./src/lib/*.ts",
+        "./base.css": "./src/styles/base.css"
     },
     "imports": {
         "#components/*": "./src/components/*.tsx",
@@ -22,6 +23,7 @@
     "dependencies": {
         "@base-ui/react": "latest",
         "@directwerk/legal": "workspace:*",
+        "@react-spectrum/s2": "1.9.0",
         "class-variance-authority": "latest",
         "clsx": "latest",
         "fuse.js": "^7.5.0",
@@ -39,9 +41,13 @@
         "@types/react-dom": "^19.2.4",
         "jsdom": "^26.1.0",
         "typescript": "^5.9.3",
+        "unplugin-parcel-macros": "^0.2.0",
         "vitest": "^4.1.10"
     },
     "peerDependencies": {
         "next": "^16.4.6"
+    },
+    "engines": {
+        "node": ">=24"
     }
 }

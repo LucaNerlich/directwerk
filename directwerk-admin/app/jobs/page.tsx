@@ -1,4 +1,5 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import Link from 'next/link'
 import {useEffect, useState} from 'react'
@@ -168,7 +169,7 @@ export default function JobsPage() {
                             hour are skipped.
                         </CardDescription>
                     </CardHeader>
-                    <CardContent className="flex flex-col gap-3">
+                    <CardContent className={style({display: 'flex', flexDirection: 'column', gap: 12})}>
                         <div>
                             <Button
                                 disabled={cleanupPending}
@@ -187,10 +188,10 @@ export default function JobsPage() {
                             </Alert>
                         ) : null}
                         {cleanupJobId ? (
-                            <p className="text-sm text-muted-foreground">
+                            <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
                                 Cleanup job queued:{' '}
                                 <Link
-                                    className="font-medium underline-offset-4 hover:underline"
+                                    className={style({fontWeight: 'medium'})}
                                     href={`/jobs/${cleanupJobId}`}
                                 >
                                     {cleanupJobId}
@@ -211,7 +212,7 @@ export default function JobsPage() {
                     </CardHeader>
                     <CardContent>
                     <form
-                        className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
+                        className={style({display: 'grid', gap: 16, gridTemplateColumns: {default: 'auto', sm: 'repeat(2, 1fr)', lg: 'repeat(4, 1fr)'}})}
                         // Remount on every filter change so Reset clears the uncontrolled
                         // selects too (the audit page uses the same key).
                         key={JSON.stringify(query)}
@@ -220,10 +221,10 @@ export default function JobsPage() {
                             applyFilters(new FormData(event.currentTarget))
                         }}
                     >
-                        <div className="space-y-2">
+                        <div className={style({display: 'flex', flexDirection: 'column', gap: 8})}>
                             <Label htmlFor="job-queue">Queue</Label>
-                            <select
-                                className="native-select"
+                            <select className="dw-select"
+                                
                                 defaultValue={query.queue ?? ''}
                                 id="job-queue"
                                 name="queue"
@@ -236,10 +237,10 @@ export default function JobsPage() {
                                 ))}
                             </select>
                         </div>
-                        <div className="space-y-2">
+                        <div className={style({display: 'flex', flexDirection: 'column', gap: 8})}>
                             <Label htmlFor="job-status">Status</Label>
-                            <select
-                                className="native-select"
+                            <select className="dw-select"
+                                
                                 defaultValue={query.status ?? ''}
                                 id="job-status"
                                 name="status"
@@ -252,7 +253,7 @@ export default function JobsPage() {
                                 ))}
                             </select>
                         </div>
-                        <div className="space-y-2">
+                        <div className={style({display: 'flex', flexDirection: 'column', gap: 8})}>
                             <Label htmlFor="job-offset">Offset</Label>
                             <Input
                                 id="job-offset"
@@ -263,7 +264,7 @@ export default function JobsPage() {
                                 defaultValue={query.offset ?? 0}
                             />
                         </div>
-                        <div className="space-y-2">
+                        <div className={style({display: 'flex', flexDirection: 'column', gap: 8})}>
                             <Label htmlFor="job-limit">Limit</Label>
                             <Input
                                 id="job-limit"
@@ -276,9 +277,9 @@ export default function JobsPage() {
                             />
                         </div>
                         {filterError ? (
-                            <Alert aria-live="polite" className="sm:col-span-2 lg:col-span-4" variant="destructive"><AlertDescription>{filterError}</AlertDescription></Alert>
+                            <Alert aria-live="polite" className={style({gridColumnStart: {default: 'auto', sm: 'span 2', lg: 'span 4'}, gridColumnEnd: {default: 'auto', sm: 'span 2', lg: 'span 4'}})} variant="destructive"><AlertDescription>{filterError}</AlertDescription></Alert>
                         ) : null}
-                        <div className="flex flex-wrap gap-2 sm:col-span-2 lg:col-span-4">
+                        <div className={style({display: 'flex', flexWrap: 'wrap', gap: 8, gridColumnStart: {default: 'auto', sm: 'span 2', lg: 'span 4'}, gridColumnEnd: {default: 'auto', sm: 'span 2', lg: 'span 4'}})}>
                             <Button type="submit">Apply filters</Button>
                             <Button onClick={resetFilters} type="button" variant="outline">Reset</Button>
                         </div>
@@ -305,7 +306,7 @@ export default function JobsPage() {
 
                 {page ? (
                     <>
-                        <p aria-live="polite" className="text-sm text-muted-foreground">
+                        <p aria-live="polite" className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
                             Showing {page.items.length} of {page.total} jobs
                             (offset {page.offset}, limit {page.limit}).
                         </p>
@@ -326,7 +327,7 @@ export default function JobsPage() {
                                     {page.items.map((job) => (
                                         <TableRow key={job.id}>
                                             <TableCell>
-                                                <Link className="font-medium underline-offset-4 hover:underline" href={`/jobs/${job.id}`}>
+                                                <Link className={style({fontWeight: 'medium'})} href={`/jobs/${job.id}`}>
                                                     {job.id}
                                                 </Link>
                                             </TableCell>
@@ -350,7 +351,7 @@ export default function JobsPage() {
                             />
                         )}
 
-                        <div className="flex flex-wrap gap-2">
+                        <div className={style({display: 'flex', flexWrap: 'wrap', gap: 8})}>
                             <Button
                                 aria-label="Previous jobs page"
                                 disabled={!hasPreviousPage}

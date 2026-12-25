@@ -1,24 +1,50 @@
 'use client'
 
-import {Menu} from 'lucide-react'
+import {Button} from '@react-spectrum/s2/Button'
+import MenuHamburger from '@react-spectrum/s2/icons/MenuHamburger'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 import {useEffect, useRef, useState, type ReactNode} from 'react'
 
-import {Button} from '#components/button'
 import {
-    Sheet,
-    SheetContent,
-    SheetDescription,
-    SheetHeader,
-    SheetTitle,
-    SheetTrigger,
-} from '#components/sheet'
-import {cn} from '#lib/utils'
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogHeader,
+    DialogTitle,
+} from '#components/dialog'
+
+const root = style({minHeight: 'screen'})
+const header = style({
+    position: 'sticky',
+    top: 0,
+    zIndex: 40,
+    borderBottomWidth: 1,
+    borderStyle: 'solid',
+    borderColor: 'gray-200',
+    backgroundColor: 'layer-1',
+})
+const headerInner = style({
+    display: 'flex',
+    alignItems: 'center',
+    gap: 16,
+    height: 64,
+    maxWidth: 1152,
+    marginX: 'auto',
+    paddingX: {default: 16, sm: 24},
+})
+const brand = style({flexShrink: 0, minWidth: 0})
+const nav = style({display: {default: 'none', md: 'flex'}, alignItems: 'center', gap: 4, flexGrow: 1, minWidth: 0})
+const actions = style({display: {default: 'none', md: 'flex'}, alignItems: 'center', gap: 8, marginStart: 'auto', flexShrink: 0})
+const mobileTrigger = style({marginStart: 'auto', display: {default: 'flex', md: 'none'}})
+const mobileBody = style({display: 'flex', flexDirection: 'column', gap: 16})
+const mobileNav = style({display: 'flex', flexDirection: 'column', gap: 4})
+const mobileActionsStyle = style({display: 'flex', flexDirection: 'column', gap: 8, borderTopWidth: 1, borderStyle: 'solid', borderColor: 'gray-200', paddingTop: 16})
 
 export default function SiteShell({
-    brand,
+    brand: brandNode,
     navigation,
     mobileNavigation,
-    actions,
+    actions: actionNodes,
     mobileActions,
     children,
     className,
@@ -34,21 +60,14 @@ export default function SiteShell({
     navigation: ReactNode
     mobileNavigation?: ReactNode
     actions?: ReactNode
-    /** Sheet footer actions; falls back to `actions` when omitted. */
     mobileActions?: ReactNode
     children: ReactNode
     className?: string
-    /** Visible-on-focus skip link text. */
     skipLinkLabel?: string
-    /** Accessible name of the mobile menu trigger. */
     navigationTriggerLabel?: string
-    /** Title of the mobile navigation sheet. */
     navigationLabel?: string
-    /** Accessible name of the mobile navigation sheet close button. */
     closeLabel?: string
-    /** When this value changes, the mobile sheet closes (e.g. pathname). */
     navigationCloseSignal?: string
-    /** Controlled open state for the mobile sheet. */
     navigationOpen?: boolean
     onNavigationOpenChange?: (open: boolean) => void
 }): React.JSX.Element {
@@ -56,7 +75,7 @@ export default function SiteShell({
     const controlled = onNavigationOpenChange !== undefined
     const open = controlled ? Boolean(navigationOpen) : uncontrolledOpen
     const setOpen = controlled ? onNavigationOpenChange : setUncontrolledOpen
-    const sheetActions = mobileActions ?? actions
+    const sheetActions = mobileActions ?? actionNodes
     const previousCloseSignal = useRef(navigationCloseSignal)
 
     useEffect(() => {
@@ -78,62 +97,52 @@ export default function SiteShell({
     }
 
     return (
-        <div className={cn('min-h-screen bg-background', className)}>
-            <a
-                className="sr-only z-50 rounded-md bg-primary px-4 py-2 text-primary-foreground focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
-                href="#main-content"
-            >
+        <div className={root + (className ? ` ${className}` : '')}>
+            <a className="dw-skip-link" href="#main-content">
                 {skipLinkLabel}
             </a>
-            <header className="sticky top-0 z-40 border-b bg-background/92 backdrop-blur-xl">
-                <div className="mx-auto flex h-16 max-w-6xl items-center gap-4 px-4 sm:px-6">
-                    <div className="min-w-0 shrink-0">{brand}</div>
-                    <nav className="hidden min-w-0 flex-1 items-center gap-1 md:flex">
-                        {navigation}
-                    </nav>
-                    <div className="ml-auto hidden shrink-0 items-center gap-2 md:flex">
-                        {actions}
+            <header className={header}>
+                <div className={headerInner}>
+                    <div className={brand}>{brandNode}</div>
+                    <nav className={nav}>{navigation}</nav>
+                    <div className={actions}>{actionNodes}</div>
+                    <div className={mobileTrigger}>
+                        <Button
+                            aria-label={navigationTriggerLabel}
+                            fillStyle="outline"
+                            onPress={() => setOpen(true)}
+                            size="S"
+                            variant="secondary"
+                        >
+                            <MenuHamburger />
+                        </Button>
                     </div>
-                    <Sheet open={open} onOpenChange={setOpen}>
-                        <SheetTrigger
-                            render={
-                                <Button
-                                    aria-label={navigationTriggerLabel}
-                                    className="ml-auto md:hidden"
-                                    size="icon"
-                                    variant="outline"
-                                />
-                            }
-                        >
-                            <Menu />
-                        </SheetTrigger>
-                        <SheetContent
-                            className="w-[min(22rem,88vw)]"
-                            closeLabel={closeLabel}
-                            side="right"
-                        >
-                            <div
-                                className="flex min-h-0 flex-1 flex-col gap-4"
-                                onClick={closeOnAnchorClick}
-                            >
-                                <SheetHeader>
-                                    <SheetTitle>{brand}</SheetTitle>
-                                    <SheetDescription>{navigationLabel}</SheetDescription>
-                                </SheetHeader>
-                                <nav className="flex flex-col gap-1 px-4">
-                                    {mobileNavigation ?? navigation}
-                                </nav>
-                                {sheetActions !== undefined ? (
-                                    <div className="mt-auto flex flex-col gap-2 border-t p-4">
-                                        {sheetActions}
-                                    </div>
-                                ) : null}
-                            </div>
-                        </SheetContent>
-                    </Sheet>
                 </div>
             </header>
-            <main id="main-content" tabIndex={-1}>{children}</main>
+            <main id="main-content" tabIndex={-1}>
+                {children}
+            </main>
+            <Dialog
+                open={open}
+                onOpenChange={(next) => {
+                    if (next !== open) {
+                        setOpen(next)
+                    }
+                }}
+            >
+                <DialogContent closeLabel={closeLabel}>
+                    <div className={mobileBody} onClick={closeOnAnchorClick}>
+                        <DialogHeader>
+                            <DialogTitle>{brandNode}</DialogTitle>
+                            <DialogDescription>{navigationLabel}</DialogDescription>
+                        </DialogHeader>
+                        <nav className={mobileNav}>{mobileNavigation ?? navigation}</nav>
+                        {sheetActions !== undefined ? (
+                            <div className={mobileActionsStyle}>{sheetActions}</div>
+                        ) : null}
+                    </div>
+                </DialogContent>
+            </Dialog>
         </div>
     )
 }

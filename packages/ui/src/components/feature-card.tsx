@@ -1,70 +1,74 @@
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 import type {ReactNode} from 'react'
 
-import {cn} from '#lib/utils'
+const base = style({
+    display: 'flex',
+    flexDirection: 'column',
+    gap: 16,
+    padding: 20,
+    borderRadius: 'xl',
+    backgroundColor: 'layer-1',
+    borderWidth: 1,
+    borderStyle: 'solid',
+    borderColor: 'gray-200',
+    boxShadow: 'elevated',
+})
+const withMedia = style({
+    display: 'grid',
+    gridTemplateColumns: {default: '1fr', sm: 'minmax(0, 1fr) auto'},
+    alignItems: 'center',
+    gap: 16,
+    padding: 20,
+    borderRadius: 'xl',
+    backgroundColor: 'layer-1',
+    borderWidth: 1,
+    borderStyle: 'solid',
+    borderColor: 'gray-200',
+    boxShadow: 'elevated',
+})
+const copyWrapper = style({display: 'flex', flexDirection: 'column', gap: 16, minWidth: 0})
+const eyebrow = style({font: 'detail-sm', fontWeight: 'bold', color: 'neutral-subdued', textTransform: 'uppercase', marginBottom: 8})
+const title = style({font: 'heading-lg'})
+const description = style({font: 'body-sm', color: 'neutral-subdued', marginTop: 4})
+const media = style({justifySelf: {default: 'start', sm: 'end'}})
 
 export default function FeatureCard({
-    eyebrow,
-    title,
-    description,
+    eyebrow: eyebrowText,
+    title: titleText,
+    description: descriptionText,
     children,
-    media,
+    media: mediaNode,
     className,
 }: {
     eyebrow?: ReactNode
     title: ReactNode
     description?: ReactNode
     children?: ReactNode
-    /** Optional side media (e.g. cover). Renders copy+actions left, media right from `sm` up. */
     media?: ReactNode
     className?: string
 }): React.JSX.Element {
     const copy = (
-        <div className="min-w-0">
-            {eyebrow !== undefined ? (
-                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-                    {eyebrow}
-                </p>
-            ) : null}
-            <h2
-                className={cn(
-                    'text-lg font-semibold tracking-tight',
-                    eyebrow !== undefined ? 'mt-2' : undefined,
-                )}
-            >
-                {title}
-            </h2>
-            {description !== undefined ? (
-                <p className="mt-1 text-sm text-muted-foreground">{description}</p>
-            ) : null}
+        <div>
+            {eyebrowText !== undefined ? <p className={eyebrow}>{eyebrowText}</p> : null}
+            <h2 className={title}>{titleText}</h2>
+            {descriptionText !== undefined ? <p className={description}>{descriptionText}</p> : null}
         </div>
     )
 
-    if (media != null) {
+    if (mediaNode != null) {
         return (
-            <div
-                className={cn(
-                    'grid gap-4 rounded-xl border bg-card p-5 shadow-sm sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center',
-                    className,
-                )}
-                data-dw-surface="panel"
-            >
-                <div className="flex min-w-0 flex-col gap-4">
+            <div className={withMedia + (className ? ` ${className}` : '')} data-dw-surface="panel">
+                <div className={copyWrapper}>
                     {copy}
                     {children}
                 </div>
-                <div className="justify-self-start sm:justify-self-end">{media}</div>
+                <div className={media}>{mediaNode}</div>
             </div>
         )
     }
 
     return (
-        <div
-            className={cn(
-                'flex flex-col gap-4 rounded-xl border bg-card p-5 shadow-sm',
-                className,
-            )}
-            data-dw-surface="panel"
-        >
+        <div className={base + (className ? ` ${className}` : '')} data-dw-surface="panel">
             {copy}
             {children}
         </div>

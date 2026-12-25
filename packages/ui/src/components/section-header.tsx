@@ -1,10 +1,21 @@
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 import type {ReactNode} from 'react'
 
-import {cn} from '#lib/utils'
+const wrapper = style({
+    display: 'flex',
+    flexDirection: {default: 'column', sm: 'row'},
+    alignItems: {default: 'start', sm: 'end'},
+    justifyContent: 'space-between',
+    gap: 12,
+})
+const heading = style({font: 'heading-lg'})
+const subheading = style({font: 'heading'})
+const description = style({font: 'body-sm', color: 'neutral-subdued', marginTop: 4})
+const actions = style({display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, flexShrink: 0})
 
 export default function SectionHeader({
     title,
-    description,
+    description: descriptionText,
     action,
     as: Heading = 'h2',
     id,
@@ -18,29 +29,16 @@ export default function SectionHeader({
     className?: string
 }): React.JSX.Element {
     return (
-        <div
-            className={cn(
-                'flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between',
-                className,
-            )}
-        >
-            <div className="min-w-0">
-                <Heading
-                    className={cn(
-                        'font-semibold tracking-tight',
-                        Heading === 'h2' ? 'text-lg' : 'text-base',
-                    )}
-                    id={id}
-                >
+        <div className={wrapper + (className ? ` ${className}` : '')}>
+            <div>
+                <Heading className={Heading === 'h2' ? heading : subheading} id={id}>
                     {title}
                 </Heading>
-                {description !== undefined ? (
-                    <p className="mt-1 text-sm text-muted-foreground">{description}</p>
+                {descriptionText !== undefined ? (
+                    <p className={description}>{descriptionText}</p>
                 ) : null}
             </div>
-            {action !== undefined ? (
-                <div className="flex shrink-0 flex-wrap items-center gap-2">{action}</div>
-            ) : null}
+            {action !== undefined ? <div className={actions}>{action}</div> : null}
         </div>
     )
 }

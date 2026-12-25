@@ -1,4 +1,5 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import {useCallback, useEffect, useRef, useState, type FormEvent} from 'react'
 
@@ -549,7 +550,7 @@ export default function TenantProductsPanel({
                         {tenant.name} (tenant {tenant.id})
                     </CardDescription>
                 </CardHeader>
-                <CardContent className="space-y-4">
+                <CardContent className={style({display: 'flex', flexDirection: 'column', gap: 16})}>
                     <Alert variant="destructive">
                         <AlertDescription>
                             Active tenant session is{' '}
@@ -562,7 +563,7 @@ export default function TenantProductsPanel({
                         </AlertDescription>
                     </Alert>
                     {viewedTenantHosts.size > 0 ? (
-                        <p className="text-sm text-muted-foreground">
+                        <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
                             Host{viewedTenantHosts.size === 1 ? '' : 's'} for
                             this tenant:{' '}
                             {[...viewedTenantHosts].join(', ')}
@@ -584,7 +585,7 @@ export default function TenantProductsPanel({
                     manual subscription grants.
                 </CardDescription>
             </CardHeader>
-            <CardContent className="space-y-6">
+            <CardContent className={style({display: 'flex', flexDirection: 'column', gap: 24})}>
             {error ? (
                 <>
                     <Alert aria-live="polite" variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>
@@ -596,18 +597,18 @@ export default function TenantProductsPanel({
                 </>
             ) : null}
             {status ? (
-                <p aria-live="polite" role="status" className="text-sm text-muted-foreground">
+                <p aria-live="polite" role="status" className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
                     {status}
                 </p>
             ) : null}
-            {isLoading ? <p aria-live="polite" className="text-sm text-muted-foreground">Loading products…</p> : null}
+            {isLoading ? <p aria-live="polite" className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>Loading products…</p> : null}
 
             <SectionHeader
                 description="LEVEL products gate by tier; PACKAGE products gate by access rules below."
                 title="Create product"
             />
-            <form className="grid gap-4 sm:grid-cols-2" onSubmit={(event) => void handleCreate(event)}>
-                <div className="space-y-2">
+            <form className={style({display: 'grid', gap: 16, gridTemplateColumns: {default: 'auto', sm: 'repeat(2, 1fr)'}})} onSubmit={(event) => void handleCreate(event)}>
+                <div className={style({display: 'flex', flexDirection: 'column', gap: 8})}>
                     <Label htmlFor="admin-product-slug">Slug</Label>
                     <Input
                         id="admin-product-slug"
@@ -616,7 +617,7 @@ export default function TenantProductsPanel({
                         value={newSlug}
                     />
                 </div>
-                <div className="space-y-2">
+                <div className={style({display: 'flex', flexDirection: 'column', gap: 8})}>
                     <Label htmlFor="admin-product-title">Title</Label>
                     <Input
                         id="admin-product-title"
@@ -625,7 +626,7 @@ export default function TenantProductsPanel({
                         value={newTitle}
                     />
                 </div>
-                <div className="space-y-2">
+                <div className={style({display: 'flex', flexDirection: 'column', gap: 8})}>
                     <Label htmlFor="admin-product-sort">Sort order</Label>
                     <Input
                         id="admin-product-sort"
@@ -634,9 +635,9 @@ export default function TenantProductsPanel({
                         value={newSortOrder}
                     />
                 </div>
-                <div className="space-y-2">
+                <div className={style({display: 'flex', flexDirection: 'column', gap: 8})}>
                     <Label htmlFor="admin-product-type">Offering type</Label>
-                    <select className="native-select"
+                    <select className="dw-select" 
                         id="admin-product-type"
                         onChange={(event) =>
                             setNewOfferingType(
@@ -649,7 +650,7 @@ export default function TenantProductsPanel({
                         <option value="PACKAGE">PACKAGE</option>
                     </select>
                 </div>
-                <Button className="w-fit sm:col-span-2" type="submit">Create</Button>
+                <Button className={style({width: 'fit', gridColumnStart: {default: 'auto', sm: 'span 2'}, gridColumnEnd: {default: 'auto', sm: 'span 2'}})} type="submit">Create</Button>
             </form>
 
             <SectionHeader
@@ -678,8 +679,8 @@ export default function TenantProductsPanel({
                         {products.map((product) => (
                             <TableRow key={product.id}>
                                 <TableCell>
-                                    <span className="font-medium">{product.title}</span>
-                                    <span className="block text-xs text-muted-foreground">{product.slug}</span>
+                                    <span className={style({fontWeight: 'medium'})}>{product.title}</span>
+                                    <span className={style({display: 'block', fontSize: 'ui-xs', color: 'neutral-subdued'})}>{product.slug}</span>
                                 </TableCell>
                                 <TableCell>{product.offeringType}</TableCell>
                                 <TableCell>{product.sortOrder}</TableCell>
@@ -722,7 +723,7 @@ export default function TenantProductsPanel({
             )}
 
             {selectedProductId !== null ? (
-                <div className="space-y-3">
+                <div className={style({display: 'flex', flexDirection: 'column', gap: 12})}>
                     <SectionHeader
                         description="PACKAGE products only. Saving replaces all rules for this product."
                         title={`Rules for product ${selectedProductId}`}
@@ -731,8 +732,8 @@ export default function TenantProductsPanel({
                         <ListPanel aria-label={`Access rules for product ${selectedProductId}`}>
                             {rules.map((rule) => (
                                 <ListPanelRow key={rule.id}>
-                                    <span className="text-sm">
-                                        <span className="font-medium">{rule.scopeType}</span>
+                                    <span className={style({fontSize: 'body-sm'})}>
+                                        <span className={style({fontWeight: 'medium'})}>{rule.scopeType}</span>
                                         {rule.scopeId !== null
                                             ? ` #${rule.scopeId}`
                                             : ''}
@@ -742,14 +743,14 @@ export default function TenantProductsPanel({
                             ))}
                         </ListPanel>
                     ) : (
-                        <p className="text-sm text-muted-foreground">
+                        <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
                             {rulesLoading ? 'Loading rules…' : 'No rules yet.'}
                         </p>
                     )}
-                    <div className="flex flex-wrap items-end gap-3">
-                        <div className="space-y-2">
+                    <div className={style({display: 'flex', flexWrap: 'wrap', alignItems: 'end', gap: 12})}>
+                        <div className={style({display: 'flex', flexDirection: 'column', gap: 8})}>
                             <Label htmlFor="admin-rule-scope">Replace with</Label>
-                            <select className="native-select"
+                            <select className="dw-select" 
                                 id="admin-rule-scope"
                                 onChange={(event) =>
                                     setRuleScopeType(event.target.value)
@@ -765,7 +766,7 @@ export default function TenantProductsPanel({
                             </select>
                         </div>
                         {ruleScopeType !== 'ALL_PODCASTS' ? (
-                            <div className="space-y-2">
+                            <div className={style({display: 'flex', flexDirection: 'column', gap: 8})}>
                                 <Label htmlFor="admin-rule-scope-id">Scope ID</Label>
                                 <Input
                                     id="admin-rule-scope-id"
@@ -795,8 +796,8 @@ export default function TenantProductsPanel({
                 description="Manual grants require an active tenant member. Stripe, Patreon, and Steady grant automatically via webhooks."
                 title="Grant subscription"
             />
-            <form className="grid gap-4 sm:grid-cols-2" onSubmit={(event) => void handleGrant(event)}>
-                <div className="space-y-2">
+            <form className={style({display: 'grid', gap: 16, gridTemplateColumns: {default: 'auto', sm: 'repeat(2, 1fr)'}})} onSubmit={(event) => void handleGrant(event)}>
+                <div className={style({display: 'flex', flexDirection: 'column', gap: 8})}>
                     <Label htmlFor="admin-grant-email">Email</Label>
                     <Input
                         id="admin-grant-email"
@@ -806,9 +807,9 @@ export default function TenantProductsPanel({
                         value={grantEmail}
                     />
                 </div>
-                <div className="space-y-2">
+                <div className={style({display: 'flex', flexDirection: 'column', gap: 8})}>
                     <Label htmlFor="admin-grant-product">Product</Label>
-                    <select className="native-select"
+                    <select className="dw-select" 
                         id="admin-grant-product"
                         onChange={(event) =>
                             setGrantProductId(event.target.value)
@@ -825,7 +826,7 @@ export default function TenantProductsPanel({
                             ))}
                     </select>
                 </div>
-                <Button className="w-fit sm:col-span-2" disabled={activeProducts.length === 0} title={activeProducts.length === 0 ? 'Create an active product first.' : undefined} type="submit">Grant</Button>
+                <Button className={style({width: 'fit', gridColumnStart: {default: 'auto', sm: 'span 2'}, gridColumnEnd: {default: 'auto', sm: 'span 2'}})} disabled={activeProducts.length === 0} title={activeProducts.length === 0 ? 'Create an active product first.' : undefined} type="submit">Grant</Button>
             </form>
 
             {grants.length > 0 ? (

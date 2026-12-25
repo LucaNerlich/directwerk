@@ -1,12 +1,25 @@
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 import type {ReactNode} from 'react'
 
-import {cn} from '#lib/utils'
+const card = style({
+    padding: 20,
+    borderRadius: 'xl',
+    backgroundColor: 'layer-1',
+    borderWidth: 1,
+    borderStyle: 'solid',
+    borderColor: 'gray-200',
+    boxShadow: 'elevated',
+})
+const label = style({font: 'detail-sm', fontWeight: 'bold', color: 'neutral-subdued', textTransform: 'uppercase'})
+const value = style({font: 'title-2xl', marginTop: 8})
+const hint = style({font: 'body-sm', color: 'neutral-subdued', marginTop: 4})
+const footer = style({font: 'body-sm', marginTop: 12})
 
 export default function StatCard({
-    label,
-    value,
-    hint,
-    footer,
+    label: labelText,
+    value: valueNode,
+    hint: hintNode,
+    footer: footerNode,
     className,
 }: {
     label: string
@@ -16,21 +29,11 @@ export default function StatCard({
     className?: string
 }): React.JSX.Element {
     return (
-        <div
-            className={cn(
-                'rounded-xl border bg-card p-5 shadow-sm',
-                className,
-            )}
-            data-dw-surface="panel"
-        >
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-                {label}
-            </p>
-            <p className="mt-2 text-2xl font-semibold tracking-tight">{value}</p>
-            {hint !== undefined ? (
-                <p className="mt-1 text-sm text-muted-foreground">{hint}</p>
-            ) : null}
-            {footer !== undefined ? <div className="mt-3 text-sm">{footer}</div> : null}
+        <div className={card + (className ? ` ${className}` : '')} data-dw-surface="panel">
+            <p className={label}>{labelText}</p>
+            <p className={value}>{valueNode}</p>
+            {hintNode !== undefined ? <p className={hint}>{hintNode}</p> : null}
+            {footerNode !== undefined ? <div className={footer}>{footerNode}</div> : null}
         </div>
     )
 }

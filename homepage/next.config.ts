@@ -2,6 +2,7 @@ import path from 'node:path'
 import {fileURLToPath} from 'node:url'
 
 import type { NextConfig } from 'next'
+import macros from 'unplugin-parcel-macros'
 
 import {directwerkSecurityHeaders} from '../packages/next-config/createDirectwerkNextConfig'
 import {extraOptimizePackageImports} from '../packages/next-config/optimizePackageImports'
@@ -33,6 +34,10 @@ try {
 
 const nextConfig: NextConfig = {
     reactCompiler: true,
+    webpack(config) {
+        config.plugins.push(macros.webpack())
+        return config
+    },
     transpilePackages: ['@directwerk/ui'],
     outputFileTracingRoot: monorepoRoot,
     experimental: {
@@ -63,7 +68,7 @@ const nextConfig: NextConfig = {
                             // Issue #440: a bare https: permitted exfiltration to any host and negated the
                             // explicit apiOrigin/umamiOrigin allow-list below.
                             "img-src 'self' data:",
-                            "font-src 'self'",
+                            "font-src 'self' https://use.typekit.net",
                             "connect-src 'self' " + apiOrigin + ' ' + apiWsOrigin + umamiOrigin,
                             "worker-src 'self' blob:",
                             "frame-ancestors 'none'",

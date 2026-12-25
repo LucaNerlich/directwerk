@@ -1,4 +1,5 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import {useEffect, useState, type FormEvent} from 'react'
 
@@ -121,19 +122,19 @@ export default function TenantSessionPanel({
                 products and grants.
             </CardDescription>
             </CardHeader>
-            <CardContent className="space-y-4">
+            <CardContent className={style({display: 'flex', flexDirection: 'column', gap: 16})}>
             {connectedHost ? (
-                <div className="flex flex-wrap items-center gap-2" role="status">
+                <div className={style({display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8})} role="status">
                     Active tenant host: <Badge variant="outline">{connectedHost}</Badge>
                     <Button onClick={handleClear} type="button" variant="outline">
                         Clear session
                     </Button>
                 </div>
             ) : (
-                <p className="text-sm text-muted-foreground">No tenant session.</p>
+                <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>No tenant session.</p>
             )}
-            <form className="grid gap-4 sm:grid-cols-3" onSubmit={(event) => void handleLogin(event)}>
-                <div className="space-y-2">
+            <form className={style({display: 'grid', gap: 16, gridTemplateColumns: {default: 'auto', sm: 'repeat(3, 1fr)'}})} onSubmit={(event) => void handleLogin(event)}>
+                <div className={style({display: 'flex', flexDirection: 'column', gap: 8})}>
                     <Label htmlFor="tenant-session-host">Tenant host</Label>
                     <Input
                         id="tenant-session-host"
@@ -144,7 +145,7 @@ export default function TenantSessionPanel({
                         value={tenantHost}
                     />
                 </div>
-                <div className="space-y-2">
+                <div className={style({display: 'flex', flexDirection: 'column', gap: 8})}>
                     <Label htmlFor="tenant-session-email">Email</Label>
                     <Input
                         autoComplete="username"
@@ -155,7 +156,7 @@ export default function TenantSessionPanel({
                         value={email}
                     />
                 </div>
-                <div className="space-y-2">
+                <div className={style({display: 'flex', flexDirection: 'column', gap: 8})}>
                     <Label htmlFor="tenant-session-password">Password</Label>
                     <Input
                         autoComplete="current-password"
@@ -167,14 +168,14 @@ export default function TenantSessionPanel({
                     />
                 </div>
                 {error ? (
-                    <Alert aria-live="polite" className="sm:col-span-3" variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>
+                    <Alert aria-live="polite" className={style({gridColumnStart: {default: 'auto', sm: 'span 3'}, gridColumnEnd: {default: 'auto', sm: 'span 3'}})} variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>
                 ) : null}
                 {status ? (
-                    <p aria-live="polite" role="status" className="text-sm text-muted-foreground sm:col-span-3">
+                    <p aria-live="polite" role="status" className={style({fontSize: 'body-sm', color: 'neutral-subdued', gridColumnStart: {default: 'auto', sm: 'span 3'}, gridColumnEnd: {default: 'auto', sm: 'span 3'}})}>
                         {status}
                     </p>
                 ) : null}
-                <Button className="w-fit sm:col-span-3" disabled={pending} type="submit">
+                <Button className={style({width: 'fit', gridColumnStart: {default: 'auto', sm: 'span 3'}, gridColumnEnd: {default: 'auto', sm: 'span 3'}})} disabled={pending} type="submit">
                     {pending ? 'Signing in…' : 'Sign in to tenant'}
                 </Button>
             </form>

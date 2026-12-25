@@ -1,25 +1,12 @@
-"use client"
+'use client'
 
-import { Separator as SeparatorPrimitive } from "@base-ui/react/separator"
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
-import { cn } from "#lib/utils"
+const horizontal = style({height: 1, width: 'full', backgroundColor: 'gray-200', flexShrink: 0})
+const vertical = style({width: 1, height: 'full', backgroundColor: 'gray-200', flexShrink: 0})
 
-function Separator({
-  className,
-  orientation = "horizontal",
-  ...props
-}: SeparatorPrimitive.Props) {
-  return (
-    <SeparatorPrimitive
-      data-slot="separator"
-      orientation={orientation}
-      className={cn(
-        "shrink-0 bg-border data-[orientation=horizontal]:h-px data-[orientation=horizontal]:w-full data-[orientation=vertical]:h-full data-[orientation=vertical]:w-px",
-        className
-      )}
-      {...props}
-    />
-  )
+function Separator({orientation = 'horizontal', ..._rest}: {orientation?: 'horizontal' | 'vertical'; className?: string; [key: string]: unknown}): React.JSX.Element {
+  return <div aria-orientation={orientation} className={orientation === 'vertical' ? vertical : horizontal} role="separator" />
 }
 
-export { Separator }
+export {Separator}

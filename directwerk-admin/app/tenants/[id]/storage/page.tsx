@@ -1,11 +1,13 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import Link from 'next/link'
 import {use, useEffect, useState} from 'react'
 
 import {Alert, AlertDescription} from '@directwerk/ui/components/alert'
 import {Badge} from '@directwerk/ui/components/badge'
-import {Button, buttonVariants} from '@directwerk/ui/components/button'
+import {LinkButton} from '@react-spectrum/s2/LinkButton'
+import {Button} from '@directwerk/ui/components/button'
 import {Card, CardContent, CardDescription, CardHeader, CardTitle} from '@directwerk/ui/components/card'
 import EmptyState from '@directwerk/ui/components/empty-state'
 import {Input} from '@directwerk/ui/components/input'
@@ -317,12 +319,12 @@ export default function TenantStoragePage({params}: TenantStoragePageProps) {
                 {tenant ? (
                     <>
                         <PageHeader
-                            actions={<Link className={buttonVariants()} href={`/tenants/${id}`}>Tenant details</Link>}
+                            actions={<LinkButton href={`/tenants/${id}`} variant="secondary">Tenant details</LinkButton>}
                             description={`Media for ${tenant.slug} — list, test-upload, and queue permanent deletes.`}
                             eyebrow="Tenant storage"
                             title={tenant.name}
                         />
-                        <p className="max-w-4xl text-sm leading-6 text-muted-foreground">
+                        <p className={style({maxWidth: 896, fontSize: 'body-sm', color: 'neutral-subdued'})}>
                             Deletes are queued (S3 remove + CDN purge via
                             background jobs; rows tombstone as ARCHIVED when
                             done). Tenant EDITOR / TENANT_ADMIN use studio for
@@ -331,28 +333,28 @@ export default function TenantStoragePage({params}: TenantStoragePageProps) {
                         </p>
 
                         {assets ? (
-                            <section aria-label="Storage usage" className="grid gap-3 sm:grid-cols-3">
-                                <div className="rounded-xl border bg-card p-4 shadow-sm">
-                                    <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+                            <section aria-label="Storage usage" className={style({display: 'grid', gap: 12, gridTemplateColumns: {default: 'auto', sm: 'repeat(3, 1fr)'}})}>
+                                <div className={style({borderRadius: 'xl', borderWidth: 1, borderStyle: 'solid', borderColor: 'gray-300', backgroundColor: 'layer-1', padding: 16, boxShadow: 'elevated'})}>
+                                    <p className={style({fontSize: 'ui-xs', fontWeight: 'bold', textTransform: 'uppercase', color: 'neutral-subdued'})}>
                                         Assets
                                     </p>
-                                    <p className="mt-1 text-2xl font-semibold tracking-tight">
+                                    <p className={style({marginTop: 4, fontSize: 'title-2xl', fontWeight: 'bold'})}>
                                         {assets.length}
                                     </p>
                                 </div>
-                                <div className="rounded-xl border bg-card p-4 shadow-sm">
-                                    <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+                                <div className={style({borderRadius: 'xl', borderWidth: 1, borderStyle: 'solid', borderColor: 'gray-300', backgroundColor: 'layer-1', padding: 16, boxShadow: 'elevated'})}>
+                                    <p className={style({fontSize: 'ui-xs', fontWeight: 'bold', textTransform: 'uppercase', color: 'neutral-subdued'})}>
                                         Displayed asset data
                                     </p>
-                                    <p className="mt-1 text-2xl font-semibold tracking-tight">
+                                    <p className={style({marginTop: 4, fontSize: 'title-2xl', fontWeight: 'bold'})}>
                                         {formatBytes(totalBytes) ?? '—'}
                                     </p>
                                 </div>
-                                <div className="rounded-xl border bg-card p-4 shadow-sm">
-                                    <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+                                <div className={style({borderRadius: 'xl', borderWidth: 1, borderStyle: 'solid', borderColor: 'gray-300', backgroundColor: 'layer-1', padding: 16, boxShadow: 'elevated'})}>
+                                    <p className={style({fontSize: 'ui-xs', fontWeight: 'bold', textTransform: 'uppercase', color: 'neutral-subdued'})}>
                                         Queued deletes
                                     </p>
-                                    <p className="mt-1 text-2xl font-semibold tracking-tight">
+                                    <p className={style({marginTop: 4, fontSize: 'title-2xl', fontWeight: 'bold'})}>
                                         {assets.filter((asset) => asset.status === 'PENDING_DELETE').length}
                                     </p>
                                 </div>
@@ -391,17 +393,17 @@ export default function TenantStoragePage({params}: TenantStoragePageProps) {
                             </CardHeader>
                             <CardContent>
                         <form
-                            className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
+                            className={style({display: 'grid', gap: 16, gridTemplateColumns: {default: 'auto', sm: 'repeat(2, 1fr)', lg: 'repeat(4, 1fr)'}})}
                             key={`${query.assetType ?? ''}-${query.status ?? ''}-${query.limit ?? ''}`}
                             onSubmit={(event) => {
                                 event.preventDefault()
                                 applyFilters(new FormData(event.currentTarget))
                             }}
                         >
-                            <div className="space-y-2">
+                            <div className={style({display: 'flex', flexDirection: 'column', gap: 8})}>
                                 <Label htmlFor="asset-type-filter">Type</Label>
-                                <select
-                                    className="native-select"
+                                <select className="dw-select"
+                                    
                                     defaultValue={query.assetType ?? ''}
                                     id="asset-type-filter"
                                     name="assetType"
@@ -414,10 +416,10 @@ export default function TenantStoragePage({params}: TenantStoragePageProps) {
                                     ))}
                                 </select>
                             </div>
-                            <div className="space-y-2">
+                            <div className={style({display: 'flex', flexDirection: 'column', gap: 8})}>
                                 <Label htmlFor="asset-status-filter">Status</Label>
-                                <select
-                                    className="native-select"
+                                <select className="dw-select"
+                                    
                                     defaultValue={query.status ?? ''}
                                     id="asset-status-filter"
                                     name="status"
@@ -430,7 +432,7 @@ export default function TenantStoragePage({params}: TenantStoragePageProps) {
                                     ))}
                                 </select>
                             </div>
-                            <div className="space-y-2">
+                            <div className={style({display: 'flex', flexDirection: 'column', gap: 8})}>
                                 <Label htmlFor="asset-limit-filter">Limit</Label>
                                 <Input
                                     defaultValue={query.limit ?? 50}
@@ -441,7 +443,7 @@ export default function TenantStoragePage({params}: TenantStoragePageProps) {
                                     type="number"
                                 />
                             </div>
-                            <div className="flex flex-wrap gap-2 self-end">
+                            <div className={style({display: 'flex', flexWrap: 'wrap', gap: 8, alignSelf: 'end'})}>
                                 <Button type="submit">Apply</Button>
                                 {hasActiveFilters ? (
                                     <Button onClick={resetFilters} type="button" variant="outline">
@@ -475,7 +477,7 @@ export default function TenantStoragePage({params}: TenantStoragePageProps) {
                                 <TableBody>
                                     {assets.map((asset) => (
                                         <TableRow
-                                            className="media-asset-row"
+                                            
                                             key={asset.id}
                                         >
                                             <TableCell>{asset.id}</TableCell>

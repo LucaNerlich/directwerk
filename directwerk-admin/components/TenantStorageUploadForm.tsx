@@ -1,4 +1,5 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import Form from 'next/form'
 import {useActionState, useEffect, useRef, useState} from 'react'
@@ -57,10 +58,10 @@ export default function TenantStorageUploadForm({
                 Max 10&nbsp;MB for this test form.
             </CardDescription>
             </CardHeader>
-            <CardContent className="space-y-4">
+            <CardContent className={style({display: 'flex', flexDirection: 'column', gap: 16})}>
 
-            <Form action={formAction} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                <div className="space-y-2">
+            <Form action={formAction} className={style({display: 'grid', gap: 16, gridTemplateColumns: {default: 'auto', sm: 'repeat(2, 1fr)', lg: 'repeat(4, 1fr)'}})}>
+                <div className={style({display: 'flex', flexDirection: 'column', gap: 8})}>
                     <Label htmlFor="storage-upload-file">File</Label>
                     <Input
                         accept="image/*,audio/*,video/*,.pdf,.txt"
@@ -72,14 +73,14 @@ export default function TenantStorageUploadForm({
                         type="file"
                     />
                     {oversize ? (
-                        <p className="text-sm text-destructive" role="alert">
+                        <p className={style({fontSize: 'body-sm', color: 'negative'})} role="alert">
                             The file is larger than 10 MB.
                         </p>
                     ) : null}
                 </div>
-                <div className="space-y-2">
+                <div className={style({display: 'flex', flexDirection: 'column', gap: 8})}>
                     <Label htmlFor="storage-upload-type">Type</Label>
-                    <select className="native-select" defaultValue="" disabled={isPending} id="storage-upload-type" name="assetType">
+                    <select className="dw-select"  defaultValue="" disabled={isPending} id="storage-upload-type" name="assetType">
                         <option value="">Infer from MIME</option>
                         {ASSET_TYPES.map((typeOption) => (
                             <option key={typeOption} value={typeOption}>
@@ -88,10 +89,10 @@ export default function TenantStorageUploadForm({
                         ))}
                     </select>
                 </div>
-                <div className="space-y-2">
+                <div className={style({display: 'flex', flexDirection: 'column', gap: 8})}>
                     <Label htmlFor="storage-upload-visibility">Visibility</Label>
-                    <select
-                        className="native-select"
+                    <select className="dw-select"
+                        
                         defaultValue="PUBLIC"
                         disabled={isPending}
                         id="storage-upload-visibility"
@@ -104,13 +105,13 @@ export default function TenantStorageUploadForm({
                         ))}
                     </select>
                 </div>
-                <Button className="self-end" disabled={isPending || oversize} type="submit">
+                <Button className={style({alignSelf: 'end'})} disabled={isPending || oversize} type="submit">
                     {isPending ? 'Uploading…' : 'Upload'}
                 </Button>
             </Form>
 
             {state.error ? <Alert variant="destructive"><AlertDescription>{state.error}</AlertDescription></Alert> : null}
-            {state.success ? <p aria-live="polite" className="text-sm text-muted-foreground" role="status">{state.success}</p> : null}
+            {state.success ? <p aria-live="polite" className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">{state.success}</p> : null}
             </CardContent>
         </Card>
     )
