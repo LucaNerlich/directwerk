@@ -250,6 +250,10 @@ body {
     border-top: 1px solid light-dark(rgb(225, 225, 225), rgb(50, 50, 50));
 }
 
+.dw-table tbody tr + tr > * {
+    border-top: 1px solid light-dark(rgb(225, 225, 225), rgb(50, 50, 50));
+}
+
 /* Brand atmosphere for tenant-facing storefronts. */
 .dw-brand {
     --dw-brand-ink: var(--foreground, light-dark(#1c1712, #f4f1ec));

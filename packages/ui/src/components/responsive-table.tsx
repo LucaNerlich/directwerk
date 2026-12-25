@@ -4,9 +4,6 @@ import type {ReactNode} from 'react'
 const wrapper = style({
     width: 'full',
     overflowX: 'auto',
-    borderRadius: 'xl',
-    backgroundColor: 'layer-1',
-    boxShadow: 'elevated',
 })
 
 export default function ResponsiveTable({

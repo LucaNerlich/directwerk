@@ -8,7 +8,7 @@ const table = style({width: 'full', borderCollapse: 'collapse', font: 'body-sm'}
 const header = style({borderBottomWidth: 1, borderStyle: 'solid', borderColor: 'gray-200'})
 const body = style({})
 const footer = style({borderTopWidth: 1, borderStyle: 'solid', borderColor: 'gray-200'})
-const row = style({borderBottomWidth: 1, borderStyle: 'solid', borderColor: 'gray-200'})
+const row = style({})
 const head = style({paddingX: 8, paddingY: 8, textAlign: 'start', fontWeight: 'bold', color: 'neutral', whiteSpace: 'nowrap'})
 const cell = style({padding: 8, verticalAlign: 'middle', whiteSpace: 'nowrap'})
 const caption = style({font: 'body-sm', color: 'neutral-subdued', marginTop: 16})
@@ -16,7 +16,7 @@ const caption = style({font: 'body-sm', color: 'neutral-subdued', marginTop: 16}
 function Table({className, ...props}: React.ComponentProps<'table'>) {
   return (
     <div className={tableContainer}>
-      <table className={table + (className ? ` ${className}` : '')} {...props} />
+      <table className={table + ' dw-table' + (className ? ` ${className}` : '')} {...props} />
     </div>
   )
 }
