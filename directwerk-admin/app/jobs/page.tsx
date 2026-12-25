@@ -106,7 +106,7 @@ export default function JobsPage() {
 
     async function runStorageCleanup(): Promise<void> {
         const confirmed = window.confirm(
-            'Scan the connected S3 storage for old media objects not referenced by any asset row, then delete them and purge their public CDN URLs? RSS snapshots, staging uploads, folder markers and objects younger than one hour are skipped.',
+            'Scan the connected S3 storage for old media objects not referenced by any active asset row, then delete them and purge their public CDN URLs? RSS snapshots, staging uploads, folder markers and objects younger than one hour are skipped.',
         )
         if (!confirmed) {
             return
@@ -162,7 +162,7 @@ export default function JobsPage() {
                         <CardTitle id="storage-cleanup-heading">S3 orphan cleanup</CardTitle>
                         <CardDescription>
                             Scan the connected object storage bucket for old media
-                            objects that no asset row references, delete them and
+                            objects that no active asset row references, delete them and
                             purge their public CDN URLs. RSS snapshots, staging
                             uploads, folder markers and objects newer than one
                             hour are skipped.

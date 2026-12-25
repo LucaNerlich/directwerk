@@ -36,8 +36,8 @@ Registered queues today: `email`, `content-notify`, `stripe-webhook`, `podcast-r
 `202` with the job id; the worker deletes the series, episodes, and access rules, then enqueues S3
 delete jobs for the unreferenced media. `media-orphan-cleanup` is triggered on demand from the
 platform admin Jobs page: it scans tenant `public/` and `private/` prefixes for old objects no
-`media_assets` row references (skipping RSS snapshots, staging, folder markers, and objects newer
-than one hour), deletes them, and purges public CDN URLs. Media delete is authorized on the HTTP path
+live `media_assets` row (`PENDING`/`READY`) references (skipping RSS snapshots, staging, folder
+markers, and objects newer than one hour), deletes them, and purges public CDN URLs. Media delete is authorized on the HTTP path
 (`PENDING_DELETE`), then S3 removal and CDN purge run as separate jobs. RSS refresh is requested
 after content or entitlement transactions commit and preserves the previous XML on failure.
 Queued RSS refresh jobs with the same tenant correlation id are coalesced; an in-flight rebuild

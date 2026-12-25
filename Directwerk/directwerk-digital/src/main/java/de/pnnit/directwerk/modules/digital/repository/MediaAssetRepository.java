@@ -239,9 +239,18 @@ public interface MediaAssetRepository extends JpaRepository<MediaAsset, Long> {
     @Query("select m.id from MediaAsset m where m.episodeId in :episodeIds")
     List<Long> findIdsByEpisodeIdIn(@Param("episodeIds") Collection<Long> episodeIds);
 
-    /** Current object keys referenced by any media asset row of the tenant, for orphan scans. */
-    @Query(value = "SELECT s3_key FROM media_assets WHERE tenant_id = :tenantId AND s3_key IS NOT NULL", nativeQuery = true)
-    List<String> findS3KeysByTenantId(@Param("tenantId") Long tenantId);
+    /**
+     * Live object keys referenced by tenant media asset rows for orphan scans. Tombstoned rows
+     * ({@code PENDING_DELETE}, {@code ARCHIVED}) are excluded: their objects should be gone, so a
+     * leftover object is an orphan the cleanup job may remove.
+     */
+    @Query(value = """
+            SELECT s3_key FROM media_assets
+            WHERE tenant_id = :tenantId
+              AND s3_key IS NOT NULL
+              AND status IN ('PENDING', 'READY')
+            """, nativeQuery = true)
+    List<String> findLiveS3KeysByTenantId(@Param("tenantId") Long tenantId);
 
     /** Clears stale episode back-references when an episode's audio/cover is replaced (#1029). */
     @Modifying(clearAutomatically = true, flushAutomatically = true)

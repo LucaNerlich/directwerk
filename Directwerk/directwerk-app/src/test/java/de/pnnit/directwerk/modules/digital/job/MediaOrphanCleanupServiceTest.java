@@ -87,7 +87,7 @@ class MediaOrphanCleanupServiceTest {
         Instant old = Instant.now().minus(2, ChronoUnit.HOURS);
         Instant fresh = Instant.now();
         when(tenantRepository.findAll()).thenReturn(List.of(alpha));
-        when(mediaAssetRepository.findS3KeysByTenantId(10L))
+        when(mediaAssetRepository.findLiveS3KeysByTenantId(10L))
                 .thenReturn(List.of("alpha/private/audio/asset-1_ref.mp3"));
         when(s3Client.listObjectsV2(any(ListObjectsV2Request.class))).thenAnswer(invocation -> {
             ListObjectsV2Request request = invocation.getArgument(0);
@@ -135,7 +135,7 @@ class MediaOrphanCleanupServiceTest {
     void followsContinuationTokensForEachPrefix() {
         Instant old = Instant.now().minus(2, ChronoUnit.HOURS);
         when(tenantRepository.findAll()).thenReturn(List.of(alpha));
-        when(mediaAssetRepository.findS3KeysByTenantId(10L)).thenReturn(List.of());
+        when(mediaAssetRepository.findLiveS3KeysByTenantId(10L)).thenReturn(List.of());
         when(s3Client.listObjectsV2(any(ListObjectsV2Request.class))).thenReturn(
                 ListObjectsV2Response.builder()
                         .isTruncated(true)
@@ -159,8 +159,8 @@ class MediaOrphanCleanupServiceTest {
         Instant old = Instant.now().minus(2, ChronoUnit.HOURS);
         Tenant broken = tenant(1L, "broken");
         when(tenantRepository.findAll()).thenReturn(List.of(broken, alpha));
-        when(mediaAssetRepository.findS3KeysByTenantId(1L)).thenReturn(List.of());
-        when(mediaAssetRepository.findS3KeysByTenantId(10L)).thenReturn(List.of());
+        when(mediaAssetRepository.findLiveS3KeysByTenantId(1L)).thenReturn(List.of());
+        when(mediaAssetRepository.findLiveS3KeysByTenantId(10L)).thenReturn(List.of());
         when(s3Client.listObjectsV2(any(ListObjectsV2Request.class))).thenAnswer(invocation -> {
             ListObjectsV2Request request = invocation.getArgument(0);
             if (request.prefix().startsWith("broken/")) {

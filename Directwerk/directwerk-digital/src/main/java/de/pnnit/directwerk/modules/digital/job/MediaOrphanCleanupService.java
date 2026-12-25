@@ -93,7 +93,7 @@ public class MediaOrphanCleanupService {
             return new TenantCleanup(0, List.of(), 0);
         }
         Set<String> referencedKeys = new HashSet<>();
-        for (String key : mediaAssetRepository.findS3KeysByTenantId(tenant.getId())) {
+        for (String key : mediaAssetRepository.findLiveS3KeysByTenantId(tenant.getId())) {
             if (key != null && !key.isBlank()) {
                 referencedKeys.add(key);
             }
