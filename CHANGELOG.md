@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.9.1] - 2026-12-25
+
+### Fixed
+
+- Production Next.js containers now start cleanly after the React Spectrum S2 migration: the parcel macro webpack plugin loads only during builds, so `next start` no longer needs it.
+
 ## [0.9.0] - 2026-12-25
 
 ### Fixed
