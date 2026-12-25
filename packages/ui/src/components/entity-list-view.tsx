@@ -5,7 +5,6 @@ import type {ElementType, ReactNode} from 'react'
 
 import {Card, CardContent, CardFooter, CardHeader, CardTitle} from '#components/card'
 import {Checkbox} from '#components/checkbox'
-import {Label} from '#components/label'
 import ListPanel, {ListPanelRow} from '#components/list-panel'
 import type {ViewMode} from '#components/view-mode-toggle'
 
@@ -67,18 +66,16 @@ function SelectionCheckbox<TId extends EntityListItemId>({
 }) {
     const label = itemSelectionLabel(item)
     return (
-        <Label>
-            <Checkbox
-                aria-label={`„${label}“ auswählen`}
-                checked={checked}
-                disabled={disabled}
-                onCheckedChange={(next) => {
-                    if (next !== checked) {
-                        onToggle()
-                    }
-                }}
-            />
-        </Label>
+        <Checkbox
+            aria-label={`„${label}“ auswählen`}
+            checked={checked}
+            disabled={disabled}
+            onCheckedChange={(next) => {
+                if (next !== checked) {
+                    onToggle()
+                }
+            }}
+        />
     )
 }
 

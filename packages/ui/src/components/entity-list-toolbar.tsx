@@ -4,7 +4,6 @@ import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 import type {ReactNode} from 'react'
 
 import {Checkbox} from '#components/checkbox'
-import {Label} from '#components/label'
 import {ViewModeToggle, type ViewMode} from '#components/view-mode-toggle'
 
 const toolbar = style({
@@ -81,20 +80,19 @@ export function EntityListToolbar(props: EntityListToolbarProps): React.JSX.Elem
         <div className={toolbar + (className ? ` ${className}` : '')} data-dw-surface="panel">
             {showSelection ? (
                 <div className={selection}>
-                    <Label>
-                        <Checkbox
-                            checked={props.allSelected}
-                            disabled={disabled}
-                            indeterminate={selectedCount > 0 && !props.allSelected}
-                            onCheckedChange={(next) => {
-                                if (next !== props.allSelected) {
-                                    props.onToggleSelectAll()
-                                }
-                            }}
-                        />
-                        <span className="sr-only">{props.selectAllLabel}</span>
+                    <Checkbox
+                        aria-label={props.selectAllLabel}
+                        checked={props.allSelected}
+                        disabled={disabled}
+                        indeterminate={selectedCount > 0 && !props.allSelected}
+                        onCheckedChange={(next) => {
+                            if (next !== props.allSelected) {
+                                props.onToggleSelectAll()
+                            }
+                        }}
+                    >
                         <span aria-hidden="true">{summary}</span>
-                    </Label>
+                    </Checkbox>
                     {selectedCount > 0 && props.bulkActions !== undefined ? props.bulkActions : null}
                 </div>
             ) : null}

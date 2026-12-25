@@ -650,7 +650,7 @@ export default function TenantProductsPanel({
                         <option value="PACKAGE">PACKAGE</option>
                     </select>
                 </div>
-                <Button className={style({width: 'fit', gridColumn: {default: 'auto', sm: 'span 2 / span 2'}})} type="submit">Create</Button>
+                <Button className={style({width: 'fit', gridColumnStart: {default: 'auto', sm: 'span 2'}, gridColumnEnd: {default: 'auto', sm: 'span 2'}})} type="submit">Create</Button>
             </form>
 
             <SectionHeader
@@ -826,7 +826,7 @@ export default function TenantProductsPanel({
                             ))}
                     </select>
                 </div>
-                <Button className={style({width: 'fit', gridColumn: {default: 'auto', sm: 'span 2 / span 2'}})} disabled={activeProducts.length === 0} title={activeProducts.length === 0 ? 'Create an active product first.' : undefined} type="submit">Grant</Button>
+                <Button className={style({width: 'fit', gridColumnStart: {default: 'auto', sm: 'span 2'}, gridColumnEnd: {default: 'auto', sm: 'span 2'}})} disabled={activeProducts.length === 0} title={activeProducts.length === 0 ? 'Create an active product first.' : undefined} type="submit">Grant</Button>
             </form>
 
             {grants.length > 0 ? (

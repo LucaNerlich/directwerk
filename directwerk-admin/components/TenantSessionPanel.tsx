@@ -168,14 +168,14 @@ export default function TenantSessionPanel({
                     />
                 </div>
                 {error ? (
-                    <Alert aria-live="polite" className={style({gridColumn: {default: 'auto', sm: 'span 3 / span 3'}})} variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>
+                    <Alert aria-live="polite" className={style({gridColumnStart: {default: 'auto', sm: 'span 3'}, gridColumnEnd: {default: 'auto', sm: 'span 3'}})} variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>
                 ) : null}
                 {status ? (
-                    <p aria-live="polite" role="status" className={style({fontSize: 'body-sm', color: 'neutral-subdued', gridColumn: {default: 'auto', sm: 'span 3 / span 3'}})}>
+                    <p aria-live="polite" role="status" className={style({fontSize: 'body-sm', color: 'neutral-subdued', gridColumnStart: {default: 'auto', sm: 'span 3'}, gridColumnEnd: {default: 'auto', sm: 'span 3'}})}>
                         {status}
                     </p>
                 ) : null}
-                <Button className={style({width: 'fit', gridColumn: {default: 'auto', sm: 'span 3 / span 3'}})} disabled={pending} type="submit">
+                <Button className={style({width: 'fit', gridColumnStart: {default: 'auto', sm: 'span 3'}, gridColumnEnd: {default: 'auto', sm: 'span 3'}})} disabled={pending} type="submit">
                     {pending ? 'Signing in…' : 'Sign in to tenant'}
                 </Button>
             </form>

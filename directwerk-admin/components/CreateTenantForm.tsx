@@ -119,17 +119,17 @@ export default function CreateTenantForm({onCreated}: CreateTenantFormProps) {
                     />
                 </div>
                 {state.error ? (
-                    <Alert aria-live="polite" className={style({gridColumn: {default: 'auto', md: 'span 2 / span 2'}})} variant="destructive">
+                    <Alert aria-live="polite" className={style({gridColumnStart: {default: 'auto', md: 'span 2'}, gridColumnEnd: {default: 'auto', md: 'span 2'}})} variant="destructive">
                         <AlertDescription>{state.error}</AlertDescription>
                     </Alert>
                 ) : null}
                 {state.success ? (
-                    <p aria-live="polite" className={style({fontSize: 'body-sm', color: 'neutral-subdued', gridColumn: {default: 'auto', md: 'span 2 / span 2'}})} role="status">
+                    <p aria-live="polite" className={style({fontSize: 'body-sm', color: 'neutral-subdued', gridColumnStart: {default: 'auto', md: 'span 2'}, gridColumnEnd: {default: 'auto', md: 'span 2'}})} role="status">
                         {state.success}
                     </p>
                 ) : null}
                 {state.inviteToken && process.env.NODE_ENV !== 'production' ? (
-                    <div className={style({display: 'flex', flexDirection: 'column', gap: 8, gridColumn: {default: 'auto', md: 'span 2 / span 2'}})}>
+                    <div className={style({display: 'flex', flexDirection: 'column', gap: 8, gridColumnStart: {default: 'auto', md: 'span 2'}, gridColumnEnd: {default: 'auto', md: 'span 2'}})}>
                         <Label htmlFor="create-tenant-invite-token">
                             Dev invite token
                         </Label>
@@ -141,7 +141,7 @@ export default function CreateTenantForm({onCreated}: CreateTenantFormProps) {
                         />
                     </div>
                 ) : null}
-                <Button className={style({width: 'fit', gridColumn: {default: 'auto', md: 'span 2 / span 2'}})} disabled={pending} type="submit">
+                <Button className={style({width: 'fit', gridColumnStart: {default: 'auto', md: 'span 2'}, gridColumnEnd: {default: 'auto', md: 'span 2'}})} disabled={pending} type="submit">
                     {pending ? 'Creating…' : 'Create tenant'}
                 </Button>
             </Form>

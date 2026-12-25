@@ -277,9 +277,9 @@ export default function JobsPage() {
                             />
                         </div>
                         {filterError ? (
-                            <Alert aria-live="polite" className={style({gridColumn: {default: 'auto', sm: 'span 2 / span 2', lg: 'span 4 / span 4'}})} variant="destructive"><AlertDescription>{filterError}</AlertDescription></Alert>
+                            <Alert aria-live="polite" className={style({gridColumnStart: {default: 'auto', sm: 'span 2', lg: 'span 4'}, gridColumnEnd: {default: 'auto', sm: 'span 2', lg: 'span 4'}})} variant="destructive"><AlertDescription>{filterError}</AlertDescription></Alert>
                         ) : null}
-                        <div className={style({display: 'flex', flexWrap: 'wrap', gap: 8, gridColumn: {default: 'auto', sm: 'span 2 / span 2', lg: 'span 4 / span 4'}})}>
+                        <div className={style({display: 'flex', flexWrap: 'wrap', gap: 8, gridColumnStart: {default: 'auto', sm: 'span 2', lg: 'span 4'}, gridColumnEnd: {default: 'auto', sm: 'span 2', lg: 'span 4'}})}>
                             <Button type="submit">Apply filters</Button>
                             <Button onClick={resetFilters} type="button" variant="outline">Reset</Button>
                         </div>
