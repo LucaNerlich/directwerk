@@ -3,7 +3,7 @@
 import {Button} from '@react-spectrum/s2/Button'
 import MenuHamburger from '@react-spectrum/s2/icons/MenuHamburger'
 import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
-import {useEffect, useState, type ReactNode} from 'react'
+import {useEffect, useRef, useState, type ReactNode} from 'react'
 
 import {
     Dialog,
@@ -12,6 +12,7 @@ import {
     DialogHeader,
     DialogTitle,
 } from '#components/dialog'
+import {SidebarProvider} from '#components/sidebar'
 
 const SIDEBAR_COOKIE = 'dw-sidebar-open'
 
@@ -36,7 +37,7 @@ function persistSidebarOpen(open: boolean): void {
 const root = style({display: 'flex', minHeight: 'screen', width: 'full'})
 const sidebar = style({
     display: {default: 'none', md: 'flex'},
-    width: 240,
+    width: {default: 240, isCollapsed: 64},
     flexShrink: 0,
     flexDirection: 'column',
     borderEndWidth: 1,
@@ -47,6 +48,20 @@ const sidebar = style({
 const sidebarHeader = style({padding: 16, borderBottomWidth: 1, borderStyle: 'solid', borderColor: 'gray-200'})
 const sidebarContent = style({display: 'flex', flexDirection: 'column', gap: 4, padding: 12, flexGrow: 1, overflowY: 'auto'})
 const sidebarFooter = style({padding: 12, borderTopWidth: 1, borderStyle: 'solid', borderColor: 'gray-200'})
+const railButton = style({
+    display: 'flex',
+    minHeight: 32,
+    width: 'full',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 'default',
+    borderWidth: 1,
+    borderStyle: 'solid',
+    borderColor: 'gray-200',
+    backgroundColor: 'transparent',
+    color: 'neutral-subdued',
+    fontSize: 'body-sm',
+})
 const mainColumn = style({display: 'flex', flexDirection: 'column', flexGrow: 1, minWidth: 0, width: 'full'})
 const mobileBar = style({
     display: {default: 'flex', md: 'none'},
@@ -87,6 +102,7 @@ export default function AppShell({
     closeLabel = 'Schließen',
     mobileTitle: mobileTitleText,
     mobilePrimaryAction,
+    navigationCloseSignal,
 }: {
     brand: ReactNode
     navigation: ReactNode
@@ -101,79 +117,100 @@ export default function AppShell({
     closeLabel?: string
     mobileTitle?: string
     mobilePrimaryAction?: ReactNode
+    /** Changing this value (usually the pathname) closes the mobile navigation. */
+    navigationCloseSignal?: string
 }): React.JSX.Element {
     const [open, setOpen] = useState(true)
     const [mobileOpen, setMobileOpen] = useState(false)
+    const previousCloseSignal = useRef(navigationCloseSignal)
 
     useEffect(() => {
         setOpen(readSidebarOpen())
     }, [])
 
+    useEffect(() => {
+        if (previousCloseSignal.current === navigationCloseSignal) {
+            return
+        }
+        previousCloseSignal.current = navigationCloseSignal
+        setMobileOpen(false)
+    }, [navigationCloseSignal])
+
     const railLabel = open ? collapseNavLabel : expandNavLabel
 
     return (
-        <div className={root}>
-            <a className="dw-skip-link" href="#main-content">
-                {skipLinkLabel}
-            </a>
-            <aside className={sidebar} data-sidebar="sidebar">
-                <div className={sidebarHeader}>{brand}</div>
-                <nav aria-label="Main navigation" className={sidebarContent}>
-                    {navigation}
-                </nav>
-                {footer !== undefined ? <div className={sidebarFooter}>{footer}</div> : null}
-                <button
-                    aria-label={railLabel}
-                    className={style({display: 'none'})}
-                    onClick={() => {
-                        const next = !open
-                        setOpen(next)
-                        persistSidebarOpen(next)
-                    }}
-                    tabIndex={-1}
-                    title={railLabel}
-                    type="button"
-                />
-            </aside>
-            <div className={mainColumn} data-dw-shell="app-main">
-                <div className={mobileBar} data-dw-shell="app-mobile-bar">
-                    <Button
-                        aria-label={navigationTriggerLabel}
-                        fillStyle="outline"
-                        onPress={() => setMobileOpen(true)}
-                        size="S"
-                        variant="secondary"
-                    >
-                        <MenuHamburger />
-                    </Button>
-                    {mobileTitleText !== undefined && mobileTitleText.length > 0 ? (
-                        <p className={mobileTitle}>{mobileTitleText}</p>
-                    ) : (
-                        <span className={style({flexGrow: 1})} />
-                    )}
-                    {mobilePrimaryAction}
-                </div>
-                <main className={main} id="main-content" tabIndex={-1}>
-                    {children}
-                </main>
-            </div>
-
-            <Dialog open={mobileOpen} onOpenChange={setMobileOpen}>
-                <DialogContent closeLabel={closeLabel}>
-                    <DialogHeader>
-                        <DialogTitle>{mobileSidebarTitle}</DialogTitle>
-                        <DialogDescription>{mobileSidebarDescription}</DialogDescription>
-                    </DialogHeader>
-                    <nav className={mobileNav} onClick={(event) => {
-                        if (event.target instanceof Element && event.target.closest('a') !== null) {
-                            setMobileOpen(false)
-                        }
-                    }}>
-                        {navigation}
-                    </nav>
+        <SidebarProvider>
+            <div className={root}>
+                <a className="dw-skip-link" href="#main-content">
+                    {skipLinkLabel}
+                </a>
+                <aside
+                    className={sidebar({isCollapsed: !open}) + ' group'}
+                    data-collapsible={open ? undefined : 'icon'}
+                    data-sidebar="sidebar"
+                >
+                    <div className={sidebarHeader}>{brand}</div>
+                    <div className={sidebarContent}>{navigation}</div>
                     {footer !== undefined ? <div className={sidebarFooter}>{footer}</div> : null}
-                </DialogContent>
-            </Dialog>
-        </div>
+                    <div className={style({padding: 12})}>
+                        <button
+                            aria-label={railLabel}
+                            className={railButton}
+                            onClick={() => {
+                                const next = !open
+                                setOpen(next)
+                                persistSidebarOpen(next)
+                            }}
+                            title={railLabel}
+                            type="button"
+                        >
+                            <span aria-hidden="true">{open ? '‹' : '›'}</span>
+                        </button>
+                    </div>
+                </aside>
+                <div className={mainColumn} data-dw-shell="app-main">
+                    <div className={mobileBar} data-dw-shell="app-mobile-bar">
+                        <Button
+                            aria-label={navigationTriggerLabel}
+                            fillStyle="outline"
+                            onPress={() => setMobileOpen(true)}
+                            size="S"
+                            variant="secondary"
+                        >
+                            <MenuHamburger />
+                        </Button>
+                        {mobileTitleText !== undefined && mobileTitleText.length > 0 ? (
+                            <p className={mobileTitle}>{mobileTitleText}</p>
+                        ) : (
+                            <span className={style({flexGrow: 1})} />
+                        )}
+                        {mobilePrimaryAction}
+                    </div>
+                    <main className={main} id="main-content" tabIndex={-1}>
+                        {children}
+                    </main>
+                </div>
+
+                <Dialog open={mobileOpen} onOpenChange={setMobileOpen}>
+                    <DialogContent closeLabel={closeLabel}>
+                        <DialogHeader>
+                            <DialogTitle>{mobileSidebarTitle}</DialogTitle>
+                            <DialogDescription>{mobileSidebarDescription}</DialogDescription>
+                        </DialogHeader>
+                        <div
+                            className={mobileNav}
+                            onClick={(event) => {
+                                if (event.target instanceof Element && event.target.closest('a') !== null) {
+                                    setMobileOpen(false)
+                                }
+                            }}
+                        >
+                            {navigation}
+                        </div>
+                        {footer !== undefined ? <div className={sidebarFooter}>{footer}</div> : null}
+                    </DialogContent>
+                </Dialog>
+            </div>
+        </SidebarProvider>
     )
 }

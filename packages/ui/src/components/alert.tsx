@@ -23,6 +23,8 @@ const statusSurface = style({
   color: 'neutral',
 })
 
+const alertTitle = style({fontWeight: 'bold'})
+
 function Alert({
   variant = 'default',
   className,
@@ -40,7 +42,11 @@ function Alert({
 }): React.JSX.Element {
   if (role !== undefined && role !== 'alert') {
     return (
-      <div className={statusSurface + (className ? ` ${className}` : '')} role={role}>
+      <div
+        className={statusSurface + (className ? ` ${className}` : '')}
+        role={role}
+        {...(props as Record<string, unknown>)}
+      >
         {children}
       </div>
     )
@@ -51,21 +57,63 @@ function Alert({
       variant={variant === 'destructive' ? 'negative' : 'informative'}
       {...(props as Record<string, unknown>)}
     >
-      <Content>{children}</Content>
+      {children}
     </InlineAlert>
   )
 }
 
-function AlertTitle({ children }: { children?: ReactNode; className?: string; role?: string; [key: string]: unknown }): React.JSX.Element {
-  return <Heading>{children}</Heading>
+function AlertTitle({
+  children,
+  className,
+  ...props
+}: {
+  children?: ReactNode
+  className?: string
+  [key: string]: unknown
+}): React.JSX.Element {
+  return (
+    <Heading
+      UNSAFE_className={alertTitle + (className ? ` ${className}` : '')}
+      {...(props as Record<string, unknown>)}
+    >
+      {children}
+    </Heading>
+  )
 }
 
-function AlertDescription({ children }: { children?: ReactNode; className?: string; role?: string; [key: string]: unknown }): React.JSX.Element {
-  return <>{children}</>
+function AlertDescription({
+  children,
+  className,
+  ...props
+}: {
+  children?: ReactNode
+  className?: string
+  [key: string]: unknown
+}): React.JSX.Element {
+  return (
+    <Content
+      UNSAFE_className={className}
+      {...(props as Record<string, unknown>)}
+    >
+      {children}
+    </Content>
+  )
 }
 
-function AlertAction({ children }: { children?: ReactNode; className?: string; role?: string; [key: string]: unknown }): React.JSX.Element {
-  return <>{children}</>
+function AlertAction({
+  children,
+  className,
+  ...props
+}: {
+  children?: ReactNode
+  className?: string
+  [key: string]: unknown
+}): React.JSX.Element {
+  return (
+    <div className={className} {...(props as Record<string, unknown>)}>
+      {children}
+    </div>
+  )
 }
 
 export { Alert, AlertTitle, AlertDescription, AlertAction }

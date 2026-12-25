@@ -27,7 +27,7 @@ RUN chmod +x /ctx/scripts/docker-assemble-app.sh \
     && /ctx/scripts/docker-assemble-app.sh homepage
 
 RUN --mount=type=cache,target=/root/.local/share/pnpm/store \
-    pnpm install --frozen-lockfile --filter homepage...
+    pnpm install --frozen-lockfile --filter homepage... --filter directwerk-apps
 
 ENV NEXT_TELEMETRY_DISABLED=1
 # `NEXT_PUBLIC_*` is inlined at build time; the homepage build fails without it.

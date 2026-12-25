@@ -68,7 +68,7 @@ const nextConfig: NextConfig = {
                             // Issue #440: a bare https: permitted exfiltration to any host and negated the
                             // explicit apiOrigin/umamiOrigin allow-list below.
                             "img-src 'self' data:",
-                            "font-src 'self'",
+                            "font-src 'self' https://use.typekit.net",
                             "connect-src 'self' " + apiOrigin + ' ' + apiWsOrigin + umamiOrigin,
                             "worker-src 'self' blob:",
                             "frame-ancestors 'none'",

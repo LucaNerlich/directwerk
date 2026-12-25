@@ -22,7 +22,7 @@ export function createDirectwerkContentSecurityPolicy(
         `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isDevelopment ? " 'unsafe-eval'" : ''}`,
         "style-src 'self' 'unsafe-inline'",
         "img-src 'self' data: blob: https:",
-        "font-src 'self' data:",
+        "font-src 'self' data: https://use.typekit.net",
         `connect-src 'self' https:${isDevelopment ? ' http: ws: wss:' : ''}`,
         "media-src 'self' blob: https:",
         "object-src 'none'",

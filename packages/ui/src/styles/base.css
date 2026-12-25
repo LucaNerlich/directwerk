@@ -1,9 +1,136 @@
 @import '@react-spectrum/s2/page.css';
 
+/* S2's lowest cascade layer keeps these UA resets below component styles. */
+@layer _.prose {
+    *,
+    *::before,
+    *::after {
+        box-sizing: border-box;
+    }
+
+    html {
+        line-height: 1.5;
+        -webkit-text-size-adjust: 100%;
+        tab-size: 4;
+    }
+
+    body {
+        margin: 0;
+        line-height: inherit;
+    }
+
+    h1,
+    h2,
+    h3,
+    h4,
+    h5,
+    h6,
+    p,
+    blockquote,
+    figure,
+    dl,
+    dd,
+    pre,
+    fieldset {
+        margin: 0;
+    }
+
+    h1,
+    h2,
+    h3,
+    h4,
+    h5,
+    h6 {
+        font-size: inherit;
+        font-weight: inherit;
+    }
+
+    ol,
+    ul,
+    menu {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+
+    a {
+        color: inherit;
+        text-decoration: inherit;
+    }
+
+    code,
+    kbd,
+    samp,
+    pre {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
+        font-size: 1em;
+    }
+
+    table {
+        border-color: inherit;
+        border-collapse: collapse;
+        text-indent: 0;
+    }
+
+    button,
+    input,
+    optgroup,
+    select,
+    textarea {
+        background-color: transparent;
+        color: inherit;
+        font: inherit;
+        letter-spacing: inherit;
+    }
+
+    button {
+        border: 0;
+    }
+
+    fieldset {
+        border: 0;
+        padding: 0;
+    }
+
+    legend {
+        padding: 0;
+    }
+
+    img,
+    svg,
+    video,
+    canvas,
+    audio,
+    iframe,
+    embed,
+    object {
+        display: block;
+        vertical-align: middle;
+    }
+
+    img,
+    video {
+        height: auto;
+        max-width: 100%;
+    }
+
+    [hidden]:where(:not([hidden='until-found'])) {
+        display: none !important;
+    }
+}
+
 :root {
     color-scheme: light dark;
     --dw-primary: #3f352b;
     --dw-secondary: #3d6b78;
+}
+
+:root.light {
+    color-scheme: light;
+}
+
+:root.dark {
+    color-scheme: dark;
 }
 
 html {
@@ -16,12 +143,6 @@ body {
     min-height: 100vh;
     font-family: 'adobe-clean-spectrum-vf', 'Adobe Clean', system-ui, sans-serif;
     -webkit-font-smoothing: antialiased;
-}
-
-*,
-*::before,
-*::after {
-    box-sizing: border-box;
 }
 
 .sr-only {
@@ -114,7 +235,11 @@ body {
 
 /* Brand atmosphere for tenant-facing storefronts. */
 .dw-brand {
-    min-height: 100%;
+    --dw-brand-ink: var(--foreground, light-dark(#1c1712, #f4f1ec));
+    --dw-brand-glass: color-mix(in oklab, var(--background, light-dark(#fcfcf9, #1c1712)) 68%, transparent);
+    --dw-brand-glass-border: color-mix(in oklab, var(--primary, var(--dw-primary)) 28%, light-dark(#e3ded3, #3d342b));
+    --dw-edge-highlight: color-mix(in oklab, white 40%, transparent);
+    min-height: 100vh;
     background:
         radial-gradient(
             120% 80% at 12% -10%,
@@ -134,10 +259,80 @@ body {
         );
 }
 
+.dw-brand [data-dw-shell='app-main'] {
+    background: transparent;
+}
+
+.dw-brand [data-dw-shell='app-mobile-bar'] {
+    border-bottom-color: var(--dw-brand-glass-border);
+    background: color-mix(in oklab, var(--primary, var(--dw-primary)) 10%, var(--dw-brand-glass));
+    box-shadow: 0 1px 0 var(--dw-edge-highlight);
+}
+
+.dw-brand [data-sidebar='sidebar'] {
+    border-color: var(--dw-brand-glass-border);
+    background: color-mix(in oklab, var(--primary, var(--dw-primary)) 8%, var(--dw-brand-glass));
+    -webkit-backdrop-filter: blur(18px) saturate(1.15);
+    backdrop-filter: blur(18px) saturate(1.15);
+    box-shadow: 1px 0 0 var(--dw-edge-highlight);
+}
+
+.dw-web-shell > header {
+    border-bottom-color: var(--dw-brand-glass-border);
+    background: color-mix(in oklab, var(--primary, var(--dw-primary)) 10%, var(--dw-brand-glass));
+    box-shadow: 0 1px 0 var(--dw-edge-highlight);
+}
+
+.dw-web-shell footer {
+    border-top-color: var(--dw-brand-glass-border);
+    background: color-mix(in oklab, var(--primary, var(--dw-primary)) 6%, var(--dw-brand-glass));
+    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
+}
+
 .dw-glass {
-    background: color-mix(in oklab, light-dark(#fff, #1c1712) 72%, transparent);
-    border: 1px solid color-mix(in oklab, var(--dw-primary) 22%, light-dark(#ddd, #444));
+    background: var(--dw-brand-glass, color-mix(in oklab, light-dark(#fff, #1c1712) 72%, transparent));
+    border: 1px solid var(--dw-brand-glass-border, color-mix(in oklab, var(--dw-primary) 22%, light-dark(#ddd, #444)));
+    -webkit-backdrop-filter: blur(18px) saturate(1.2);
     backdrop-filter: blur(18px) saturate(1.2);
+}
+
+/* Side sheets: CustomDialog is centered by default; anchor it to the requested edge. */
+.dw-sheet {
+    position: fixed;
+    max-width: 100vw;
+    max-height: 100vh;
+    margin: 0;
+    border-radius: 0;
+    overflow-y: auto;
+}
+
+.dw-sheet-right {
+    inset-block: 0;
+    inset-inline-end: 0;
+    width: min(100vw, 32rem);
+    height: 100%;
+}
+
+.dw-sheet-left {
+    inset-block: 0;
+    inset-inline-start: 0;
+    width: min(100vw, 32rem);
+    height: 100%;
+}
+
+.dw-sheet-top {
+    inset-inline: 0;
+    top: 0;
+    width: 100%;
+    max-height: min(100vh, 32rem);
+}
+
+.dw-sheet-bottom {
+    inset-inline: 0;
+    bottom: 0;
+    width: 100%;
+    max-height: min(100vh, 32rem);
 }
 
 .content-prose {
@@ -230,4 +425,10 @@ body {
 
 .content-prose :where(th[align='right'], td[align='right']) {
     text-align: end;
+}
+
+.dw-neo {
+    background: color-mix(in oklab, var(--dw-primary) 7%, light-dark(#fff, #111));
+    border: 1px solid color-mix(in oklab, var(--dw-primary) 16%, transparent);
+    box-shadow: 0 1px 2px color-mix(in oklab, black 7%, transparent), 0 8px 22px color-mix(in oklab, black 6%, transparent);
 }

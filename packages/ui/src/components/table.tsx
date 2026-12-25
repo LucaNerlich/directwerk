@@ -9,7 +9,7 @@ const header = style({borderBottomWidth: 1, borderStyle: 'solid', borderColor: '
 const body = style({})
 const footer = style({borderTopWidth: 1, borderStyle: 'solid', borderColor: 'gray-200'})
 const row = style({borderBottomWidth: 1, borderStyle: 'solid', borderColor: 'gray-200'})
-const head = style({paddingInline: 8, paddingY: 8, textAlign: 'start', fontWeight: 'bold', color: 'neutral', whiteSpace: 'nowrap'})
+const head = style({paddingX: 8, paddingY: 8, textAlign: 'start', fontWeight: 'bold', color: 'neutral', whiteSpace: 'nowrap'})
 const cell = style({padding: 8, verticalAlign: 'middle', whiteSpace: 'nowrap'})
 const caption = style({font: 'body-sm', color: 'neutral-subdued', marginTop: 16})
 

@@ -1,7 +1,24 @@
 'use client'
 
 import { TextArea } from '@react-spectrum/s2/TextArea'
+import { style } from '@react-spectrum/s2/style' with {type: 'macro'}
 import type { ChangeEvent, ComponentProps } from 'react'
+
+const nativeTextarea = style({
+  width: 'full',
+  minWidth: 0,
+  boxSizing: 'border-box',
+  borderRadius: 'default',
+  borderWidth: 1,
+  borderStyle: 'solid',
+  borderColor: 'gray-300',
+  paddingX: 12,
+  paddingY: 8,
+  font: 'ui-sm',
+  backgroundColor: 'gray-25',
+  color: 'neutral',
+  resize: 'vertical',
+})
 
 type Props = Omit<ComponentProps<'textarea'>, 'onChange' | 'value' | 'defaultValue'> & {
   className?: string
@@ -10,7 +27,19 @@ type Props = Omit<ComponentProps<'textarea'>, 'onChange' | 'value' | 'defaultVal
   onChange?: (event: ChangeEvent<HTMLTextAreaElement>) => void
 }
 
-function Textarea({ className, onChange, value, defaultValue, ...props }: Props) {
+function Textarea({ className, onChange, value, defaultValue, rows, ...props }: Props) {
+  if (rows !== undefined) {
+    return (
+      <textarea
+        className={nativeTextarea + (className ? ` ${className}` : '')}
+        onChange={onChange}
+        rows={rows}
+        {...props}
+        {...(value === undefined ? {} : {value})}
+        {...(defaultValue === undefined ? {} : {defaultValue})}
+      />
+    )
+  }
   return (
     <TextArea
       UNSAFE_className={className}

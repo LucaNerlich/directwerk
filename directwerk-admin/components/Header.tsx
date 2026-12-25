@@ -125,6 +125,7 @@ export default function Header({children}: {children: ReactNode}) {
                 </Link>
             }
             navigation={<AdminSideNav />}
+            navigationCloseSignal={pathname}
         >
             {children}
         </AppShell>

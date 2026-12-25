@@ -4,7 +4,7 @@ import { Button as S2Button } from '@react-spectrum/s2/Button'
 import { LinkButton } from '@react-spectrum/s2/LinkButton'
 import { Button as ButtonPrimitive } from '@base-ui/react/button'
 import { cva } from 'class-variance-authority'
-import { useCallback } from 'react'
+import { useCallback, useRef } from 'react'
 import type { ComponentProps, ReactElement, ReactNode, Ref } from 'react'
 
 import { cn } from '#lib/utils'
@@ -83,6 +83,7 @@ type Props = Omit<ComponentProps<'button'>, 'onClick' | 'disabled'> & {
   onPress?: (event: unknown) => void
   render?: ReactElement<Record<string, unknown>>
   nativeButton?: boolean
+  staticColor?: 'white' | 'black' | 'auto'
   children?: ReactNode
   className?: string
   title?: string
@@ -110,22 +111,24 @@ function Button({
   ref,
   ...rest
 }: Props) {
+  const nodeRef = useRef<HTMLElement | null>(null)
   const setRef = useCallback(
     (node: unknown) => {
       const element =
         node && typeof node === 'object'
           ? 'UNSAFE_getDOMNode' in node && typeof (node as {UNSAFE_getDOMNode?: unknown}).UNSAFE_getDOMNode === 'function'
-            ? (node as {UNSAFE_getDOMNode: () => HTMLButtonElement}).UNSAFE_getDOMNode()
+            ? (node as {UNSAFE_getDOMNode: () => HTMLElement}).UNSAFE_getDOMNode()
             : 'element' in node
-              ? (node as {element: HTMLButtonElement}).element
-              : node instanceof HTMLButtonElement
+              ? (node as {element: HTMLElement}).element
+              : node instanceof HTMLElement
                 ? node
                 : null
-          : (node as HTMLButtonElement | null)
+          : (node as HTMLElement | null)
+      nodeRef.current = element
       if (typeof ref === 'function') {
-        ref(element)
+        ref(element as HTMLButtonElement | null)
       } else if (ref) {
-        ref.current = element
+        ref.current = element as HTMLButtonElement | null
       }
     },
     [ref],
@@ -138,6 +141,7 @@ function Button({
       <ButtonPrimitive
         className={cn(buttonVariants({ variant: variant as LegacyVariant, size: size as LegacySize, className }))}
         disabled={disabled}
+        data-slot="button"
         onClick={onClick}
         ref={ref as never}
         render={render}
@@ -160,18 +164,31 @@ function Button({
     isDisabled: isDisabled ?? disabled,
     isPending: isPending ?? pending,
     UNSAFE_className: className,
+    'data-slot': 'button',
     onPress:
       onClick !== undefined || onPress !== undefined
         ? (event: unknown) => {
             onPress?.(event)
-            onClick?.(event as ComponentProps<'button'>['onClick'] extends (e: infer E) => unknown ? E : never)
+            if (onClick !== undefined) {
+              const domEvent = Object.assign(Object.create((event as object) ?? {}), {
+                currentTarget: nodeRef.current,
+                target: (event as {target?: EventTarget}).target ?? nodeRef.current,
+                nativeEvent: event,
+              })
+              onClick(domEvent as ComponentProps<'button'>['onClick'] extends (e: infer E) => unknown ? E : never)
+            }
           }
         : undefined,
   }
 
   if (typeof (rest as { href?: unknown }).href === 'string') {
     return (
-      <LinkButton href={(rest as { href: string }).href} {...(rest as Record<string, unknown>)} {...common}>
+      <LinkButton
+        href={(rest as { href: string }).href}
+        {...(rest as Record<string, unknown>)}
+        {...common}
+        ref={setRef as never}
+      >
         {children}
       </LinkButton>
     )
@@ -181,6 +198,7 @@ function Button({
     return (
       <ButtonPrimitive
         className={cn(buttonVariants({ variant: variant as LegacyVariant, size: size as LegacySize, className }))}
+        data-slot="button"
         disabled={disabled}
         onClick={onClick}
         ref={ref as never}
@@ -193,7 +211,7 @@ function Button({
   }
 
   return (
-    <S2Button {...(rest as Record<string, unknown>)} {...common} ref={ref ? (setRef as never) : undefined}>
+    <S2Button {...(rest as Record<string, unknown>)} {...common} ref={setRef as never}>
       {children}
     </S2Button>
   )

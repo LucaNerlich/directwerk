@@ -5,7 +5,7 @@ import {CustomDialog} from '@react-spectrum/s2/CustomDialog'
 import {DialogTrigger, Heading} from '@react-spectrum/s2/Dialog'
 import Close from '@react-spectrum/s2/icons/Close'
 import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
-import type {ReactNode} from 'react'
+import type {CSSProperties, ReactNode} from 'react'
 
 const contentStack = style({display: 'flex', flexDirection: 'column', gap: 16})
 const header = style({display: 'flex', flexDirection: 'column', gap: 8})
@@ -53,17 +53,22 @@ function DialogContent({
     children,
     showCloseButton = true,
     closeLabel = 'Close',
+    isDismissible = true,
+    style: inlineStyle,
 }: {
     className?: string
     children: ReactNode
     showCloseButton?: boolean
     closeLabel?: string
+    isDismissible?: boolean
+    style?: CSSProperties
 }): React.JSX.Element {
     return (
         <CustomDialog
-            isDismissible={false}
+            isDismissible={isDismissible}
             isKeyboardDismissDisabled={!showCloseButton}
             UNSAFE_className={className}
+            UNSAFE_style={inlineStyle}
             padding="default"
             size="M"
         >
@@ -100,16 +105,41 @@ function DialogFooter({className, children, ...props}: React.ComponentProps<'div
     )
 }
 
-function DialogTitle({children}: {className?: string; children?: ReactNode}): React.JSX.Element {
+function DialogTitle({
+    children,
+    className,
+    ...props
+}: {
+    className?: string
+    children?: ReactNode
+    [key: string]: unknown
+}): React.JSX.Element {
     return (
-        <Heading slot="title" styles={titleStyle}>
+        <Heading
+            slot="title"
+            styles={titleStyle}
+            UNSAFE_className={className}
+            {...(props as Record<string, unknown>)}
+        >
             {children}
         </Heading>
     )
 }
 
-function DialogDescription({children}: {className?: string; children?: ReactNode}): React.JSX.Element {
-    return <p className={descriptionStyle}>{children}</p>
+function DialogDescription({
+    children,
+    className,
+    ...props
+}: {
+    className?: string
+    children?: ReactNode
+    [key: string]: unknown
+}): React.JSX.Element {
+    return (
+        <p className={descriptionStyle + (className ? ` ${className}` : '')} {...(props as Record<string, unknown>)}>
+            {children}
+        </p>
+    )
 }
 
 export {
