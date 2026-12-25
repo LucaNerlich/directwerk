@@ -100,7 +100,7 @@ public class AccessCodeService {
 
     @Transactional
     public AccessCode deactivateCode(Long tenantId, Long codeId) {
-        AccessCode accessCode = accessCodeRepository.findDetailedByIdAndTenantId(codeId, tenantId)
+        AccessCode accessCode = accessCodeRepository.findDetailedByIdAndTenantIdForUpdate(codeId, tenantId)
                 .orElseThrow(() -> AccessCodeException.notFound(
                         "ACCESS_CODE_NOT_FOUND",
                         "Access code not found: " + codeId

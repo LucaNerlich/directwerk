@@ -161,25 +161,27 @@ class AccessCodeServiceTest {
     void deactivateCodeMarksUnredeemedCodeInactive() {
         AccessCode accessCode = accessCode(true, null);
         accessCode.setId(3L);
-        when(accessCodeRepository.findDetailedByIdAndTenantId(3L, TENANT_ID))
+        when(accessCodeRepository.findDetailedByIdAndTenantIdForUpdate(3L, TENANT_ID))
                 .thenReturn(Optional.of(accessCode));
         when(accessCodeRepository.save(accessCode)).thenReturn(accessCode);
 
         AccessCode result = service.deactivateCode(TENANT_ID, 3L);
 
         assertThat(result.isActive()).isFalse();
+        verify(accessCodeRepository, never()).findDetailedByIdAndTenantId(3L, TENANT_ID);
         verify(accessCodeRepository).save(accessCode);
     }
 
     @Test
     void deactivateRejectsRedeemedCode() {
         AccessCode accessCode = accessCode(true, Instant.parse("2026-01-01T00:00:00Z"));
-        when(accessCodeRepository.findDetailedByIdAndTenantId(3L, TENANT_ID))
+        when(accessCodeRepository.findDetailedByIdAndTenantIdForUpdate(3L, TENANT_ID))
                 .thenReturn(Optional.of(accessCode));
 
         assertThatThrownBy(() -> service.deactivateCode(TENANT_ID, 3L))
                 .isInstanceOf(AccessCodeException.class)
                 .hasMessageContaining("Redeemed");
+        verify(accessCodeRepository, never()).save(accessCode);
     }
 
     @Test

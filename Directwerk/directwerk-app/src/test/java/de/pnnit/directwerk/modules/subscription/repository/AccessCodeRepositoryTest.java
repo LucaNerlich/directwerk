@@ -56,6 +56,27 @@ class AccessCodeRepositoryTest {
     }
 
     @Test
+    void lockedDetailedLookupHydratesProductAndRedeemer() {
+        Tenant tenant = persistTenant("gamma");
+        SubscriptionProduct product = persistProduct(tenant);
+        User redeemer = persistUser("reader@example.test");
+        AccessCode code = persistCode(tenant, product, "ABCD-EFGH-JKLM-NPQR");
+        code.setRedeemedByUser(redeemer);
+        code.setRedeemedAt(NOW);
+        entityManager.flush();
+        entityManager.clear();
+
+        AccessCode loaded = accessCodeRepository
+                .findDetailedByIdAndTenantIdForUpdate(code.getId(), tenant.getId())
+                .orElseThrow();
+
+        assertThat(loaded.getProduct().getTitle()).isEqualTo("Fan");
+        assertThat(loaded.getRedeemedByUser().getEmail()).isEqualTo("reader@example.test");
+        assertThat(Hibernate.isInitialized(loaded.getProduct())).isTrue();
+        assertThat(Hibernate.isInitialized(loaded.getRedeemedByUser())).isTrue();
+    }
+
+    @Test
     void lockedLookupInitializesProductForRedemption() {
         Tenant tenant = persistTenant("beta");
         SubscriptionProduct product = persistProduct(tenant);

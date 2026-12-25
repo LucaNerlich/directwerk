@@ -34,6 +34,18 @@ public interface AccessCodeRepository extends JpaRepository<AccessCode, Long> {
     Optional<AccessCode> findDetailedByIdAndTenantId(Long id, Long tenantId);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @EntityGraph(attributePaths = {"product", "redeemedByUser"})
+    @Query("""
+            SELECT c FROM AccessCode c
+            WHERE c.id = :id
+              AND c.tenant.id = :tenantId
+            """)
+    Optional<AccessCode> findDetailedByIdAndTenantIdForUpdate(
+            @Param("id") Long id,
+            @Param("tenantId") Long tenantId
+    );
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("""
             SELECT c FROM AccessCode c
             JOIN FETCH c.product
