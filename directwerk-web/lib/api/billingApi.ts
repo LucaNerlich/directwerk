@@ -1,8 +1,13 @@
 'use client'
 
-import {parseCheckoutSessionEnvelope, parseSubscriptionListEnvelope} from '@directwerk/api/validation/public'
+import {
+    parseAccessCodeRedemptionEnvelope,
+    parseCheckoutSessionEnvelope,
+    parseSubscriptionListEnvelope,
+} from '@directwerk/api/validation/public'
 
 import type {
+    AccessCodeRedemption,
     SubscriptionSummary,
 } from '@directwerk/api/types'
 import {
@@ -34,6 +39,25 @@ export async function listMySubscriptions(
         parseSubscriptionListEnvelope,
         await authenticatedRequest('/api/proxy/me/subscriptions', tenantHost),
         'Der Server hat eine ungültige Abo-Liste geliefert.',
+    ).data
+}
+
+export async function redeemAccessCode(
+    tenantHost: string,
+    code: string,
+): Promise<AccessCodeRedemption> {
+    return envelopeResult(
+        parseAccessCodeRedemptionEnvelope,
+        await authenticatedRequest(
+            '/api/proxy/me/access-codes/redeem',
+            tenantHost,
+            {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({code}),
+            },
+        ),
+        'Der Server hat eine ungültige Antwort geliefert.',
     ).data
 }
 

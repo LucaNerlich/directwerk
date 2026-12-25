@@ -446,7 +446,11 @@ describe('buildSafeDownloadsQueryString', () => {
 
 describe('buildSafeFeedListQueryString', () => {
     it('builds the admin feed page for both feed lists', () => {
-        for (const path of ['/api/v1/tenant/subscriber-feeds', '/api/v1/tenant/article-feeds']) {
+        for (const path of [
+            '/api/v1/tenant/subscriber-feeds',
+            '/api/v1/tenant/article-feeds',
+            '/api/v1/tenant/access-codes',
+        ]) {
             expect(
                 buildSafeFeedListQueryString(path, new URLSearchParams('page=1&size=200')),
             ).toBe('?page=1&size=200')
@@ -501,6 +505,12 @@ describe('buildSafeSubscriptionListQueryString', () => {
                 new URLSearchParams('page=2&size=50'),
             ),
         ).toBe('?page=2&size=50')
+        expect(
+            buildSafeSubscriptionListQueryString(
+                '/api/v1/tenant/subscriptions',
+                new URLSearchParams('source=ACCESS_CODE&page=0&size=50'),
+            ),
+        ).toBe('?source=ACCESS_CODE&page=0&size=50')
     })
 
     it('rejects other paths, unknown sources, added keys, and bad sizes', () => {

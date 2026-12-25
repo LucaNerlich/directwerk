@@ -1,4 +1,5 @@
 import type {
+    AccessCode,
     AccessPolicy,
     ApiEnvelope,
     ArticleDetail,
@@ -1487,6 +1488,69 @@ export function parseSubscriptionGrantPage(
         return null
     }
     const content = parseBoundedArray(value.data, 200, parseSubscriptionGrant)
+    const meta = parseGrantPagingMeta(value.metadata)
+    if (content === null || meta === null) {
+        return null
+    }
+    return {content, ...meta}
+}
+
+function parseAccessCode(value: unknown): AccessCode | null {
+    if (
+        !isRecord(value) ||
+        !isPositiveSafeInteger(value.id) ||
+        !isBoundedString(value.code, 32) ||
+        value.code.length === 0 ||
+        !isPositiveSafeInteger(value.productId) ||
+        !isBoundedString(value.productSlug) ||
+        !isBoundedString(value.productTitle) ||
+        !isPositiveSafeInteger(value.durationDays) ||
+        typeof value.active !== 'boolean' ||
+        !isBoundedString(value.createdAt, 64) ||
+        !isNullableString(value.redeemedAt, 64) ||
+        (value.redeemedByEmail !== null &&
+            value.redeemedByEmail !== undefined &&
+            !isBoundedString(value.redeemedByEmail, 254))
+    ) {
+        return null
+    }
+
+    return {
+        id: value.id,
+        code: value.code,
+        productId: value.productId,
+        productSlug: value.productSlug,
+        productTitle: value.productTitle,
+        durationDays: value.durationDays,
+        active: value.active,
+        createdAt: value.createdAt,
+        redeemedAt: value.redeemedAt ?? null,
+        redeemedByEmail:
+            typeof value.redeemedByEmail === 'string'
+                ? value.redeemedByEmail
+                : null,
+    }
+}
+
+export function parseAccessCodeEnvelope(
+    value: unknown,
+): ApiEnvelope<AccessCode> | null {
+    return parseEnvelope(value, parseAccessCode)
+}
+
+export function parseAccessCodeListEnvelope(
+    value: unknown,
+): ApiEnvelope<AccessCode[]> | null {
+    return parseEnvelope(value, (data) => parseBoundedArray(data, 500, parseAccessCode))
+}
+
+export function parseAccessCodePage(
+    value: unknown,
+): DirectoryListPage<AccessCode> | null {
+    if (!isRecord(value) || !isValidHttpStatus(value.statusCode)) {
+        return null
+    }
+    const content = parseBoundedArray(value.data, 200, parseAccessCode)
     const meta = parseGrantPagingMeta(value.metadata)
     if (content === null || meta === null) {
         return null

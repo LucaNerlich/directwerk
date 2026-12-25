@@ -1,0 +1,14 @@
+---
+info:
+  name: Access Codes
+  type: folder
+  seq: 12
+
+request: {}
+
+docs:
+  content: |-
+    Tenant-admin self-serve access codes: generate time-limited codes for an active
+    LEVEL product. Redeem in directwerk-web (POST /api/v1/me/access-codes/redeem)
+    creates or extends a Subscription with source=ACCESS_CODE and endsAt=now+duration.
+  type: text/markdown

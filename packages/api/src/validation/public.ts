@@ -1,5 +1,6 @@
 import type {
     Access,
+    AccessCodeRedemption,
     ApiEnvelope,
     ArticleFeedPreview,
     ArticleFeedView,
@@ -896,6 +897,29 @@ export function parseSubscriptionListEnvelope(
     return parseEnvelope(value, (data) =>
         parseBoundedArray(data, 200, parseSubscriptionSummary),
     )
+}
+
+function parseAccessCodeRedemption(value: unknown): AccessCodeRedemption | null {
+    if (
+        !isRecord(value) ||
+        !isPositiveSafeInteger(value.productId) ||
+        !isBoundedString(value.productTitle) ||
+        !isBoundedString(value.accessUntil, 64)
+    ) {
+        return null
+    }
+
+    return {
+        productId: value.productId,
+        productTitle: value.productTitle,
+        accessUntil: value.accessUntil,
+    }
+}
+
+export function parseAccessCodeRedemptionEnvelope(
+    value: unknown,
+): ApiEnvelope<AccessCodeRedemption> | null {
+    return parseEnvelope(value, parseAccessCodeRedemption)
 }
 
 export interface NotificationPreferences {

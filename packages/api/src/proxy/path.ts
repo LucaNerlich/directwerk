@@ -410,6 +410,7 @@ export function buildSafeDirectoryListQueryString(
 const FEED_LIST_PATHS = new Set([
     '/api/v1/tenant/subscriber-feeds',
     '/api/v1/tenant/article-feeds',
+    '/api/v1/tenant/access-codes',
 ])
 const MAX_FEED_PAGE_SIZE = 200
 
@@ -540,7 +541,7 @@ const SUBSCRIBER_ACCESS_PATH =
  * the tenant BFF needs this allowlist; only known billing sources pass.
  */
 const SUBSCRIPTION_LIST_PATH = '/api/v1/tenant/subscriptions'
-const SUBSCRIPTION_SOURCES = new Set(['MANUAL', 'SEED', 'STRIPE', 'PATREON', 'IMPORT'])
+const SUBSCRIPTION_SOURCES = new Set(['MANUAL', 'SEED', 'STRIPE', 'PATREON', 'IMPORT', 'ACCESS_CODE'])
 const MAX_SUBSCRIPTION_PAGE_SIZE = 200
 
 /**
