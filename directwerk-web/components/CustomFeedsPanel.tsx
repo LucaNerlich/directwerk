@@ -396,16 +396,14 @@ export default function CustomFeedsPanel<
                                     {config.optionsLegend(dictionary)}
                                 </legend>
                                 {options.map((option) => (
-                                    <label
-                                        className={style({display: 'flex', cursor: 'pointer', alignItems: 'center', gap: 8, fontSize: 'body-sm', fontWeight: 'normal'})}
+                                    <Checkbox
+                                        checked={selectedIds.includes(option.id)}
+                                        className={style({fontSize: 'body-sm', fontWeight: 'normal'})}
                                         key={option.id}
+                                        onCheckedChange={() => toggleOption(option.id)}
                                     >
-                                        <Checkbox
-                                            checked={selectedIds.includes(option.id)}
-                                            onCheckedChange={() => toggleOption(option.id)}
-                                        />
                                         <span>{config.renderOptionLabel(option, dictionary)}</span>
-                                    </label>
+                                    </Checkbox>
                                 ))}
                             </fieldset>
                             {previewError !== null ? (
