@@ -21,6 +21,7 @@ import de.pnnit.directwerk.modules.podcast.PodcastModule;
 import de.pnnit.directwerk.modules.podcast.entity.Episode;
 import de.pnnit.directwerk.modules.podcast.entity.EpisodeStatus;
 import de.pnnit.directwerk.modules.podcast.entity.SeriesStatus;
+import de.pnnit.directwerk.modules.podcast.exception.EpisodeNotFoundException;
 import de.pnnit.directwerk.modules.podcast.exception.EpisodeValidationException;
 import de.pnnit.directwerk.modules.podcast.job.RssFeedRefreshJobProducer;
 import de.pnnit.directwerk.modules.podcast.repository.EpisodeRepository;
@@ -128,11 +129,13 @@ public class PublicationWorkflowService extends PublicationWorkflow<Episode, Epi
     }
 
     /**
-     * Locks the episode's series and formats so the schedule precondition cannot race a concurrent
-     * series withdrawal or format deactivation (#1563). Order matches the mutators: series first,
-     * then formats by ascending id.
+     * Locks the episode, its series and formats so the schedule precondition cannot race a
+     * concurrent episode edit, series withdrawal or format deactivation (#1563). Order matches the
+     * mutators: episode first, then series, then formats by ascending id.
      */
     private void lockScheduleParents(Long tenantId, Long episodeId) {
+        episodeRepository.findByIdAndTenantIdForUpdate(episodeId, tenantId)
+                .orElseThrow(() -> new EpisodeNotFoundException(episodeId));
         episodeRepository.findSeriesIdByIdAndTenantId(episodeId, tenantId)
                 .flatMap(seriesId -> podcastSeriesRepository.findByIdAndTenantIdForUpdate(seriesId, tenantId))
                 .orElse(null);

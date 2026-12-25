@@ -362,6 +362,7 @@ class PublicationWorkflowServiceTest {
         Episode episode = draftEpisode();
         Instant future = Instant.now().plusSeconds(3600);
 
+        when(episodeRepository.findByIdAndTenantIdForUpdate(55L, 10L)).thenReturn(java.util.Optional.of(episode));
         when(episodeService.requireEpisode(10L, 55L)).thenReturn(episode);
 
         Episode scheduled = publicationWorkflowService.schedule(10L, 55L, future);
@@ -398,9 +399,11 @@ class PublicationWorkflowServiceTest {
     }
 
     @Test
-    void scheduleLocksSeriesAndFormatsBeforeValidating() {
+    void scheduleLocksEpisodeSeriesAndFormatsBeforeValidating() {
         Episode episode = draftEpisode();
         Instant future = Instant.now().plusSeconds(3600);
+        when(episodeRepository.findByIdAndTenantIdForUpdate(55L, 10L))
+                .thenReturn(java.util.Optional.of(episode));
         when(episodeService.requireEpisode(10L, 55L)).thenReturn(episode);
         when(episodeRepository.findSeriesIdByIdAndTenantId(55L, 10L))
                 .thenReturn(java.util.Optional.of(20L));
@@ -414,6 +417,7 @@ class PublicationWorkflowServiceTest {
 
         assertThat(scheduled.getStatus()).isEqualTo(EpisodeStatus.SCHEDULED);
         InOrder locks = org.mockito.Mockito.inOrder(episodeRepository, podcastSeriesRepository, formatRepository, episodeService);
+        locks.verify(episodeRepository).findByIdAndTenantIdForUpdate(55L, 10L);
         locks.verify(episodeRepository).findSeriesIdByIdAndTenantId(55L, 10L);
         locks.verify(podcastSeriesRepository).findByIdAndTenantIdForUpdate(20L, 10L);
         locks.verify(formatRepository).findByIdAndTenantIdForUpdate(1L, 10L);
@@ -557,6 +561,7 @@ class PublicationWorkflowServiceTest {
         Episode episode = draftEpisode();
         episode.setStatus(EpisodeStatus.PUBLISHED);
 
+        when(episodeRepository.findByIdAndTenantIdForUpdate(55L, 10L)).thenReturn(java.util.Optional.of(episode));
         when(episodeService.requireEpisode(10L, 55L)).thenReturn(episode);
 
         assertThatThrownBy(() -> publicationWorkflowService.schedule(10L, 55L, Instant.now().plusSeconds(3600)))
@@ -581,6 +586,7 @@ class PublicationWorkflowServiceTest {
         Episode episode = draftEpisode();
         episode.getSeries().setStatus(SeriesStatus.DRAFT);
 
+        when(episodeRepository.findByIdAndTenantIdForUpdate(55L, 10L)).thenReturn(java.util.Optional.of(episode));
         when(episodeService.requireEpisode(10L, 55L)).thenReturn(episode);
 
         assertThatThrownBy(() -> publicationWorkflowService.schedule(10L, 55L, Instant.now().plusSeconds(3600)))
@@ -625,6 +631,7 @@ class PublicationWorkflowServiceTest {
     void scheduleRejectsAnEpisodeWithoutAudioUpFront() {
         Episode episode = draftEpisode();
         episode.setAudioAsset(null);
+        when(episodeRepository.findByIdAndTenantIdForUpdate(55L, 10L)).thenReturn(java.util.Optional.of(episode));
         when(episodeService.requireEpisode(10L, 55L)).thenReturn(episode);
 
         assertThatThrownBy(() -> publicationWorkflowService.schedule(10L, 55L, Instant.now().plusSeconds(60), false))
