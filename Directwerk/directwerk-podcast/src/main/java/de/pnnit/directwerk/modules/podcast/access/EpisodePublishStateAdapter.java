@@ -24,10 +24,12 @@ public class EpisodePublishStateAdapter implements EpisodePublishStateApi {
     @Override
     @Transactional(readOnly = true)
     public boolean isPublished(Long tenantId, Long episodeId) {
-        return episodeRepository.findByIdAndTenantId(episodeId, tenantId)
-                .map(episode -> episode.getStatus() == EpisodeStatus.PUBLISHED
-                        && episode.getSeries() != null
-                        && episode.getSeries().getStatus() == SeriesStatus.PUBLISHED)
-                .orElse(false);
+        // Scalar exists query sees committed state and bypasses the L1 cache during the fan-out.
+        return episodeRepository.existsByIdAndTenantIdAndStatusAndSeriesStatus(
+                episodeId,
+                tenantId,
+                EpisodeStatus.PUBLISHED,
+                SeriesStatus.PUBLISHED
+        );
     }
 }

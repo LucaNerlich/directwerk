@@ -230,6 +230,13 @@ public interface EpisodeRepository extends JpaRepository<Episode, Long> {
 
     boolean existsByTenantIdAndIdAndAudioAssetId(Long tenantId, Long id, Long audioAssetId);
 
+    boolean existsByIdAndTenantIdAndStatusAndSeriesStatus(
+            Long id,
+            Long tenantId,
+            EpisodeStatus status,
+            SeriesStatus seriesStatus
+    );
+
     @EntityGraph(attributePaths = {
             "tenant", "series", "series.coverAsset", "series.coverAsset.tenant", "coverAsset", "coverAsset.tenant",
             "audioAsset", "audioAsset.tenant", "formats", "formats.coverAsset", "formats.coverAsset.tenant",
