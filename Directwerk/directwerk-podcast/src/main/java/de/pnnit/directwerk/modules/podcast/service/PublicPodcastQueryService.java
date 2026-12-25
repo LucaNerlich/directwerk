@@ -96,7 +96,7 @@ public class PublicPodcastQueryService {
 
     @Transactional(readOnly = true)
     public List<Format> listActiveFormats(Long tenantId, int limit, int offset) {
-        return formatService.listFormats(tenantId, true, limit, offset);
+        return formatService.listPublicFormats(tenantId, limit, offset);
     }
 
     @Transactional(readOnly = true)
