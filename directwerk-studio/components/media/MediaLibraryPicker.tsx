@@ -248,6 +248,12 @@ export default function MediaLibraryPicker({
         }
     }, [open])
 
+    useEffect(() => {
+        if (disabled) {
+            setOpen(false)
+        }
+    }, [disabled])
+
     const filteredAssets = useMemo(
         () => filterAssetsByQuery(assets, query),
         [assets, query],
@@ -375,7 +381,7 @@ export default function MediaLibraryPicker({
                                                                           <button
                                                                               aria-selected={isSelected}
                                                                               className={style({display: 'flex', width: 'full', alignItems: 'center', borderRadius: 'default', paddingX: 4, paddingY: 4, textAlign: 'start', fontSize: 'body-sm'})}
-                                                                              disabled={isSelected}
+                                                                              disabled={disabled || isSelected}
                                                                               onClick={() => {
                                                                                   onSelect(asset)
                                                                                   setOpen(false)
@@ -410,6 +416,7 @@ export default function MediaLibraryPicker({
                         </p>
                         <button
                             className={style({justifySelf: 'start', fontSize: 'body-sm', fontWeight: 'medium', color: 'accent'})}
+                            disabled={disabled}
                             onClick={() => {
                                 setOpen(true)
                                 setReloadToken((value) => value + 1)

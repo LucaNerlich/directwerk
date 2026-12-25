@@ -244,12 +244,15 @@ export default function SeriesEditor({seriesId}: SeriesEditorProps): React.JSX.E
     })
 
     function handleCoverUpload(file: File | null): Promise<void> {
+        if (isSaving) {
+            return Promise.resolve()
+        }
         setErrorMessage(null)
         return coverUpload.upload(file)
     }
 
     async function handlePublishSeries(): Promise<void> {
-        if (effectiveId === undefined) {
+        if (effectiveId === undefined || coverUpload.isUploading) {
             return
         }
         await runAction(
@@ -428,7 +431,7 @@ export default function SeriesEditor({seriesId}: SeriesEditorProps): React.JSX.E
                     <Input
                         accept="image/png,image/jpeg,image/webp"
                         aria-label="Titelbild hochladen"
-                        disabled={coverUpload.isUploading}
+                        disabled={isSaving || coverUpload.isUploading}
                         onChange={(event) => {
                             const file = event.target.files?.[0] ?? null
                             void handleCoverUpload(file)
@@ -509,7 +512,7 @@ export default function SeriesEditor({seriesId}: SeriesEditorProps): React.JSX.E
                             {values.status === 'DRAFT' ? (
                                 <div>
                                     <Button
-                                        disabled={isSaving}
+                                        disabled={isSaving || coverUpload.isUploading}
                                         onClick={() => void handlePublishSeries()}
                                         type="button"
                                     >
