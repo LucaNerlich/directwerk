@@ -14,7 +14,7 @@ import {Skeleton} from '@directwerk/ui/components/skeleton'
 
 import Form from 'next/form'
 import {useRouter} from 'next/navigation'
-import {useActionState, useEffect, useRef, useState} from 'react'
+import {useActionState, useEffect, useLayoutEffect, useRef, useState} from 'react'
 
 import {getContentEmailTemplate, upsertContentEmailTemplate} from '@/lib/api/tenantSettingsApi'
 import type {ContentEmailTemplate, ContentEmailTemplateType} from '@directwerk/api/types'
@@ -37,6 +37,10 @@ export default function EmailTemplatesClient(): React.JSX.Element {
     const router = useRouter()
     const authRedirect = useAuthRequired()
     const [contentType, setContentType] = useState<ContentEmailTemplateType>('EPISODE')
+    const contentTypeRef = useRef(contentType)
+    useLayoutEffect(() => {
+        contentTypeRef.current = contentType
+    }, [contentType])
     const [template, setTemplate] = useState<ContentEmailTemplate | null>(null)
     const [loadError, setLoadError] = useState<string | null>(null)
     const [isLoading, setIsLoading] = useState(true)
@@ -127,7 +131,11 @@ export default function EmailTemplatesClient(): React.JSX.Element {
                             authRedirect={authRedirect}
                             contentType={contentType}
                             dict={dict}
-                            onSaved={setTemplate}
+                            onSaved={(updated) => {
+                                if (updated.contentType === contentTypeRef.current) {
+                                    setTemplate(updated)
+                                }
+                            }}
                             template={template}
                         />
                     </CardContent>
@@ -152,14 +160,6 @@ function TemplateForm({
     onSaved,
     template,
 }: TemplateFormProps): React.JSX.Element {
-    const isMountedRef = useRef(false)
-    useEffect(() => {
-        isMountedRef.current = true
-        return () => {
-            isMountedRef.current = false
-        }
-    }, [])
-
     async function saveAction(
         _previous: TemplateFormState,
         formData: FormData,
@@ -178,9 +178,7 @@ function TemplateForm({
                 contentType,
                 {subjectTemplate, bodyHtml},
             )
-            if (isMountedRef.current) {
-                onSaved(updated)
-            }
+            onSaved(updated)
             return {error: null, success: dict.settings.vorlageGespeichert}
         } catch (error: unknown) {
             if (authRedirect(error)) return INITIAL_STATE
@@ -198,9 +196,11 @@ function TemplateForm({
 
     return (
         <Form action={formAction} className="grid w-full gap-5">
+            {/* Uncontrolled inputs need remounting when the template updates in place. */}
             <div className="grid gap-2">
                 <Label htmlFor="subjectTemplate">Betreff</Label>
                 <Input
+                    key={template?.subjectTemplate ?? ''}
                     aria-describedby="subjectTemplate-help"
                     defaultValue={template?.subjectTemplate ?? ''}
                     id="subjectTemplate"
@@ -217,6 +217,7 @@ function TemplateForm({
             <div className="grid gap-2">
                 <Label htmlFor="bodyHtml">HTML-Inhalt</Label>
                 <Textarea
+                    key={template?.bodyHtml ?? ''}
                     aria-describedby="bodyHtml-help"
                     defaultValue={template?.bodyHtml ?? ''}
                     id="bodyHtml"

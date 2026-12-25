@@ -113,6 +113,68 @@ describe('EmailTemplatesClient', () => {
         ).toBe('<p>Artikel</p>')
     })
 
+    it('applies a save that resolves after switching away and back to the same type', async () => {
+        const user = userEvent.setup()
+        let resolveUpsert!: (value: unknown) => void
+        const pendingUpsert = new Promise((resolve) => {
+            resolveUpsert = resolve
+        })
+        upsertContentEmailTemplate.mockReturnValue(pendingUpsert)
+        getContentEmailTemplate.mockImplementation((type: string) =>
+            Promise.resolve(
+                type === 'ARTICLE'
+                    ? {
+                          contentType: 'ARTICLE',
+                          subjectTemplate: 'Neuer Beitrag: {{title}}',
+                          bodyHtml: '<p>Artikel</p>',
+                      }
+                    : {
+                          contentType: 'EPISODE',
+                          subjectTemplate: 'Alte Folge: {{title}}',
+                          bodyHtml: '<p>Alt</p>',
+                      },
+            ),
+        )
+        renderWithLocale(<EmailTemplatesClient />)
+
+        fireEvent.change(await screen.findByLabelText('Betreff'), {
+            target: {value: 'Neue Folge: {{title}}'},
+        })
+        fireEvent.change(screen.getByLabelText('HTML-Inhalt'), {
+            target: {value: '<p>Neu</p>'},
+        })
+        fireEvent.submit(screen.getByLabelText('Betreff').closest('form') as HTMLFormElement)
+        await waitFor(() =>
+            expect(upsertContentEmailTemplate).toHaveBeenCalledWith('EPISODE', {
+                subjectTemplate: 'Neue Folge: {{title}}',
+                bodyHtml: '<p>Neu</p>',
+            }),
+        )
+
+        await user.click(screen.getByRole('combobox'))
+        await user.click(await screen.findByRole('option', {name: 'Beitrag'}))
+        await waitFor(() =>
+            expect(screen.getByLabelText('Betreff')).toHaveValue('Neuer Beitrag: {{title}}'),
+        )
+
+        await user.click(screen.getByRole('combobox'))
+        await user.click(await screen.findByRole('option', {name: 'Folge'}))
+        await waitFor(() =>
+            expect(screen.getByLabelText('Betreff')).toHaveValue('Alte Folge: {{title}}'),
+        )
+
+        await act(async () => {
+            resolveUpsert({
+                contentType: 'EPISODE',
+                subjectTemplate: 'Neue Folge: {{title}}',
+                bodyHtml: '<p>Neu</p>',
+            })
+        })
+
+        expect(screen.getByLabelText('Betreff')).toHaveValue('Neue Folge: {{title}}')
+        expect(screen.getByLabelText('HTML-Inhalt')).toHaveValue('<p>Neu</p>')
+    })
+
     it('clears a validation error when switching content type', async () => {
         const user = userEvent.setup()
         renderWithLocale(<EmailTemplatesClient />)
