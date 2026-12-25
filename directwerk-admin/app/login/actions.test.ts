@@ -52,6 +52,7 @@ vi.mock('@directwerk/api/server', () => ({
 const fetchMock = vi.fn()
 
 import {loginAction} from './actions'
+import {signTenantHostBinding} from '@/lib/server/tenantHostBinding'
 
 function formData(email = 'admin@example.com', password = 'secret'): FormData {
     const data = new FormData()
@@ -76,7 +77,7 @@ describe('loginAction identity-switch cleanup', () => {
         vi.clearAllMocks()
         cookiesStore.clear()
         cookiesStore.set('dw_admin_tenant_refresh', 'tenant-rt')
-        cookiesStore.set('dw_admin_tenant_host', 'tenant.example')
+        cookiesStore.set('dw_admin_tenant_host', signTenantHostBinding('tenant.example'))
         vi.stubGlobal('fetch', fetchMock)
         fetchMock.mockResolvedValue(new Response('{}', {status: 200}))
         successfulSeal()
@@ -122,6 +123,20 @@ describe('loginAction identity-switch cleanup', () => {
         expect(cookiesStore.has('dw_admin_tenant_host')).toBe(false)
     })
 
+    it('clears both cookies without revoking when the host binding cookie is missing', async () => {
+        cookiesStore.delete('dw_admin_tenant_host')
+
+        const state = await loginAction(
+            {error: null, tokens: null},
+            formData()
+        )
+
+        expect(state.error).toBeNull()
+        expect(revokeTenantRefreshToken).not.toHaveBeenCalled()
+        expect(cookiesStore.has('dw_admin_tenant_refresh')).toBe(false)
+        expect(cookiesStore.has('dw_admin_tenant_host')).toBe(false)
+    })
+
     it('does not revoke or clear tenant cookies when the login fails', async () => {
         sealRefreshToken.mockResolvedValue({
             ok: false,
@@ -139,7 +154,9 @@ describe('loginAction identity-switch cleanup', () => {
         expect(state.error).toBe('Login failed. Check your credentials.')
         expect(revokeTenantRefreshToken).not.toHaveBeenCalled()
         expect(cookiesStore.get('dw_admin_tenant_refresh')).toBe('tenant-rt')
-        expect(cookiesStore.get('dw_admin_tenant_host')).toBe('tenant.example')
+        expect(cookiesStore.get('dw_admin_tenant_host')).toBe(
+            signTenantHostBinding('tenant.example')
+        )
     })
 })
 

@@ -8,6 +8,7 @@ import {
 } from '@/lib/server/api'
 import {resolvePlatformAuthorization} from '@/lib/server/platform'
 import {requireTenantHost} from '@/lib/server/tenantHost'
+import {verifyTenantHostBinding} from '@/lib/server/tenantHostBinding'
 
 export const POST = createPlatformRefreshRoute({
     refreshCookie: TENANT_REFRESH_COOKIE,
@@ -23,9 +24,10 @@ export const POST = createPlatformRefreshRoute({
             return jsonError('A valid tenant host is required.', 400)
         }
 
-        // Replay-scope binding: the refresh cookie was issued for the login host.
-        const boundHost = readRequestCookie(request, TENANT_HOST_COOKIE)
-        if (boundHost !== null && boundHost !== tenantHost) {
+        // Replay-scope binding: the signed cookie was issued for the login host.
+        // Fail closed when missing or forged — the client controls its cookie jar.
+        const boundHost = verifyTenantHostBinding(readRequestCookie(request, TENANT_HOST_COOKIE))
+        if (boundHost === null || boundHost !== tenantHost) {
             return jsonError('Tenant session does not match this host.', 401)
         }
 
