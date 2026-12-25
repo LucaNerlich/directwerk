@@ -60,7 +60,7 @@ function ProductGroups({
         ),
         href: `/manage/products/${product.id}`,
         leading: (
-            <span className={style({display: 'flex', size: 32, flexShrink: 0, alignItems: 'center', justifyContent: 'center', borderRadius: 'full', borderWidth: 1, borderStyle: 'solid', borderColor: 'gray-300', backgroundColor: 'neutral-subtle', fontSize: 'ui-xs', fontWeight: 'bold'})}>
+            <span className={style({display: 'flex', size: 32, flexShrink: 0, alignItems: 'center', justifyContent: 'center', borderRadius: 'full', backgroundColor: 'neutral-subtle', fontSize: 'ui-xs', fontWeight: 'bold'})}>
                 {index + 1}
             </span>
         ),

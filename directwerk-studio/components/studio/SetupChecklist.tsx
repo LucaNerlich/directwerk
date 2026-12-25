@@ -38,7 +38,7 @@ export default function SetupChecklist({
         return (
             <section
                 aria-labelledby={id}
-                className={style({display: 'flex', flexDirection: {default: 'column', sm: 'row'}, gap: 12, borderRadius: 'xl', borderWidth: 1, borderStyle: 'solid', borderColor: 'gray-300', backgroundColor: 'layer-1', padding: 16, alignItems: {sm: 'center'}, justifyContent: {sm: 'space-between'}})}
+                className={style({display: 'flex', flexDirection: {default: 'column', sm: 'row'}, gap: 12, borderRadius: 'xl', backgroundColor: 'layer-1', padding: 16, alignItems: {sm: 'center'}, justifyContent: {sm: 'space-between'}})}
                 data-dw-surface="panel"
             >
                 <div className={style({minWidth: 0})}>
@@ -98,7 +98,7 @@ export default function SetupChecklist({
                     return (
                         <li
                             key={step.id}
-                            className={style({display: 'flex', flexDirection: {default: 'column', sm: 'row'}, gap: 12, borderRadius: 'xl', borderWidth: 1, borderStyle: 'solid', borderColor: 'gray-300', backgroundColor: 'layer-1', padding: 16, alignItems: {sm: 'center'}, justifyContent: {sm: 'space-between'}})}
+                            className={style({display: 'flex', flexDirection: {default: 'column', sm: 'row'}, gap: 12, borderRadius: 'xl', backgroundColor: 'layer-1', padding: 16, alignItems: {sm: 'center'}, justifyContent: {sm: 'space-between'}})}
                             data-dw-surface="panel"
                         >
                             <div className={style({minWidth: 0})}>

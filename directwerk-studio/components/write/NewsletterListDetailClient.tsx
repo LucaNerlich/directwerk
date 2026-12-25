@@ -218,7 +218,7 @@ export default function NewsletterListDetailClient(): React.JSX.Element {
                 <ul className={style({display: 'grid', gap: 8})}>
                     {subsQuery.data?.map((row) => (
                         <li
-                            className={style({display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8, borderRadius: 'default', borderWidth: 1, borderStyle: 'solid', borderColor: 'gray-300', paddingX: 12, paddingY: 8, fontSize: 'body-sm'})}
+                            className={style({display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8, borderRadius: 'default', paddingX: 12, paddingY: 8, fontSize: 'body-sm'})}
                             key={row.id}
                         >
                             <span>

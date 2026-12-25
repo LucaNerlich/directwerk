@@ -250,7 +250,7 @@ export default function EntitlementDebuggerDialog({
                             </Button>
 
                             {access.check !== null ? (
-                                <div className={style({display: 'flex', flexDirection: 'column', gap: 8, borderRadius: 'default', borderWidth: 1, borderStyle: 'solid', borderColor: 'gray-300', padding: 12, fontSize: 'body-sm'})}>
+                                <div className={style({display: 'flex', flexDirection: 'column', gap: 8, borderRadius: 'default', padding: 12, fontSize: 'body-sm'})}>
                                     <div className={style({display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8})}>
                                         <Badge variant={access.check.allowed ? 'secondary' : 'outline'}>
                                             {access.check.allowed

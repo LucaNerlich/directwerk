@@ -246,6 +246,10 @@ body {
     font-size: 0.875rem;
 }
 
+.dw-list-panel > li + li {
+    border-top: 1px solid light-dark(rgb(225, 225, 225), rgb(50, 50, 50));
+}
+
 /* Brand atmosphere for tenant-facing storefronts. */
 .dw-brand {
     --dw-brand-ink: var(--foreground, light-dark(#1c1712, #f4f1ec));
@@ -277,23 +281,17 @@ body {
 }
 
 .dw-brand [data-dw-shell='app-mobile-bar'] {
-    border-bottom-color: var(--dw-brand-glass-border);
     background: color-mix(in oklab, var(--primary, var(--dw-primary)) 10%, var(--dw-brand-glass));
-    box-shadow: 0 1px 0 var(--dw-edge-highlight);
 }
 
 .dw-brand [data-sidebar='sidebar'] {
-    border-color: var(--dw-brand-glass-border);
     background: color-mix(in oklab, var(--primary, var(--dw-primary)) 8%, var(--dw-brand-glass));
     -webkit-backdrop-filter: blur(18px) saturate(1.15);
     backdrop-filter: blur(18px) saturate(1.15);
-    box-shadow: 1px 0 0 var(--dw-edge-highlight);
 }
 
 .dw-web-shell > header {
-    border-bottom-color: var(--dw-brand-glass-border);
     background: color-mix(in oklab, var(--primary, var(--dw-primary)) 10%, var(--dw-brand-glass));
-    box-shadow: 0 1px 0 var(--dw-edge-highlight);
 }
 
 .dw-web-shell footer {

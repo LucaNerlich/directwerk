@@ -172,7 +172,7 @@ export default function MediaAssetDetailPanel({
                             </p>
                         ) : null}
                         {!isLoading && references !== null && references.length === 0 ? (
-                            <div className={style({borderRadius: 'default', borderWidth: 1, borderStyle: 'dashed', borderColor: 'gray-300', paddingX: 12, paddingY: 16, fontSize: 'body-sm'})}>
+                            <div className={style({borderRadius: 'default', paddingX: 12, paddingY: 16, fontSize: 'body-sm'})}>
                                 <p className={style({fontWeight: 'medium'})}>{dict.media.keineVerwendungen}</p>
                                 <p className={style({marginTop: 4, color: 'neutral-subdued'})}>
                                     {dict.media.keineVerwendungenHinweis}
@@ -180,7 +180,7 @@ export default function MediaAssetDetailPanel({
                             </div>
                         ) : null}
                         {!isLoading && references !== null && references.length > 0 ? (
-                            <ul className={style({borderRadius: 'default', borderWidth: 1, borderStyle: 'solid', borderColor: 'gray-300'})}>
+                            <ul className={style({borderRadius: 'default'})}>
                                 {references.map((ref) => {
                                     const href = studioHrefForReference(ref)
                                     return (

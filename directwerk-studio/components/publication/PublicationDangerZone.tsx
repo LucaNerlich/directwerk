@@ -65,7 +65,7 @@ export default function PublicationDangerZone({
 
     return (
         <section aria-labelledby="publication-danger-zone-heading">
-            <Card className={style({borderColor: 'negative'})}>
+            <Card className={style({borderWidth: 1, borderStyle: 'solid', borderColor: 'negative'})}>
                 <CardContent className={style({display: 'flex', flexDirection: 'column', gap: 12, paddingTop: 16})}>
                     <SectionHeader
                         description={dict.publication.endgueltigUnwiderruflichInclAllerVeroeffentl}

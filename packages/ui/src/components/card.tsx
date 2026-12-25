@@ -8,9 +8,6 @@ const card = style({
     padding: 16,
     borderRadius: 'xl',
     backgroundColor: 'layer-1',
-    borderWidth: 1,
-    borderStyle: 'solid',
-    borderColor: 'gray-200',
     boxShadow: 'elevated',
     overflow: 'hidden',
 })
@@ -23,9 +20,6 @@ const footer = style({
     alignItems: 'center',
     gap: 12,
     paddingTop: 12,
-    borderTopWidth: 1,
-    borderStyle: 'solid',
-    borderColor: 'gray-200',
 })
 
 function Card({

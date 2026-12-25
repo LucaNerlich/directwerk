@@ -41,9 +41,6 @@ const tabStyle = style({
     justifyContent: 'center',
     gap: 8,
     borderRadius: 'default',
-    borderWidth: 1,
-    borderStyle: 'solid',
-    borderColor: {default: 'transparent', isSelected: 'gray-300'},
     paddingX: 12,
     font: 'ui-sm',
     fontWeight: 'medium',
@@ -421,7 +418,7 @@ export default function PublicationEditorLayout({
                                 </span>
                             </label>
                         ) : null}
-                        <div className={style({display: 'flex', gap: 4, borderBottomWidth: 1, borderStyle: 'solid', borderColor: 'gray-300', paddingBottom: 12})} role="tablist" aria-label="Inhalt oder Vorschau">
+                        <div className={style({display: 'flex', gap: 4, paddingBottom: 12})} role="tablist" aria-label="Inhalt oder Vorschau">
                             <button
                                 aria-controls={writePanelId}
                                 aria-selected={activeTab === 'write'}
@@ -493,7 +490,7 @@ export default function PublicationEditorLayout({
                                         </a>
                                     </p>
                                 ) : null}
-                                <article className={style({display: 'grid', gap: 12, borderRadius: 'xl', borderWidth: 1, borderStyle: 'solid', borderColor: 'gray-300', backgroundColor: 'neutral-subtle', padding: 20})}>
+                                <article className={style({display: 'grid', gap: 12, borderRadius: 'xl', backgroundColor: 'neutral-subtle', padding: 20})}>
                                     {previewImageUrl !== null ? (
                                         <img
                                             alt={previewImageAlt}
@@ -522,7 +519,7 @@ export default function PublicationEditorLayout({
                                 </article>
                         </div>
                         {kind === 'article' && onSeoDescriptionChange !== undefined ? (
-                            <details className={style({display: 'grid', gap: 8, borderRadius: 'lg', borderWidth: 1, borderStyle: 'solid', borderColor: 'gray-300', padding: 12})}>
+                            <details className={style({display: 'grid', gap: 8, borderRadius: 'lg', padding: 12})}>
                                 <summary className={style({cursor: 'pointer', fontSize: 'body-sm', fontWeight: 'medium'})}>
                                     SEO-Einstellungen
                                 </summary>

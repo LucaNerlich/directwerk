@@ -220,7 +220,7 @@ export default function ProductRulesEditor({
             <ul className={style({display: 'grid', gap: 12})}>
             {drafts.map((draft, index) => (
                 <li
-                    className={style({display: 'grid', gap: 12, borderRadius: 'xl', borderWidth: 1, borderStyle: 'solid', borderColor: 'gray-300', backgroundColor: 'neutral-subtle', padding: 16, gridTemplateColumns: {default: 'auto', sm: '1fr 1fr auto'}, alignItems: {sm: 'end'}})}
+                    className={style({display: 'grid', gap: 12, borderRadius: 'xl', backgroundColor: 'neutral-subtle', padding: 16, gridTemplateColumns: {default: 'auto', sm: '1fr 1fr auto'}, alignItems: {sm: 'end'}})}
                     key={`rule-${index}`}
                 >
                     <div className={style({display: 'grid', gap: 8})}>

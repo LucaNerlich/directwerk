@@ -8,9 +8,6 @@ const base = style({
     padding: 20,
     borderRadius: 'xl',
     backgroundColor: 'layer-1',
-    borderWidth: 1,
-    borderStyle: 'solid',
-    borderColor: 'gray-200',
     boxShadow: 'elevated',
 })
 const withMedia = style({
@@ -21,9 +18,6 @@ const withMedia = style({
     padding: 20,
     borderRadius: 'xl',
     backgroundColor: 'layer-1',
-    borderWidth: 1,
-    borderStyle: 'solid',
-    borderColor: 'gray-200',
     boxShadow: 'elevated',
 })
 const copyWrapper = style({display: 'flex', flexDirection: 'column', gap: 16, minWidth: 0})

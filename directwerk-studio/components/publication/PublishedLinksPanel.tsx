@@ -38,7 +38,7 @@ export default function PublishedLinksPanel({
     return (
         <section
             aria-label={title}
-            className={style({display: 'grid', gap: 12, borderRadius: 'xl', borderWidth: 1, borderStyle: 'solid', borderColor: 'gray-300', backgroundColor: 'neutral-subtle', padding: 16})}
+            className={style({display: 'grid', gap: 12, borderRadius: 'xl', backgroundColor: 'neutral-subtle', padding: 16})}
         >
             <p className={style({fontSize: 'body-sm', fontWeight: 'bold'})}>{title}</p>
             {links.map((link) => (

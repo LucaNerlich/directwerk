@@ -21,7 +21,7 @@ export function StatCardsSkeleton(): React.JSX.Element {
         <div aria-hidden="true" className={style({display: 'grid', gap: 12, gridTemplateColumns: {default: 'auto', sm: 'repeat(2, 1fr)', lg: 'repeat(4, 1fr)'}})}>
             {[0, 1, 2, 3].map((index) => (
                 <div
-                    className={style({borderRadius: 'xl', borderWidth: 1, borderStyle: 'solid', borderColor: 'gray-300', backgroundColor: 'layer-1', padding: 20, boxShadow: 'elevated'})}
+                    className={style({borderRadius: 'xl', backgroundColor: 'layer-1', padding: 20, boxShadow: 'elevated'})}
                     key={index}
                 >
                     <Skeleton className={style({height: 12, width: 96})} />
@@ -37,7 +37,7 @@ export function TableSkeleton({rows = 5}: {rows?: number}): React.JSX.Element {
     return (
         <div
             aria-hidden="true"
-            className={style({overflow: 'hidden', borderRadius: 'xl', borderWidth: 1, borderStyle: 'solid', borderColor: 'gray-300', backgroundColor: 'layer-1', boxShadow: 'elevated'})}
+            className={style({overflow: 'hidden', borderRadius: 'xl', backgroundColor: 'layer-1', boxShadow: 'elevated'})}
         >
             <div className={style({display: 'flex', flexDirection: 'column', gap: 0})}>
                 {Array.from({length: rows}, (_, index) => (
@@ -57,7 +57,7 @@ export function FormSkeleton(): React.JSX.Element {
     return (
         <div
             aria-hidden="true"
-            className={style({display: 'grid', gap: 16, borderRadius: 'xl', borderWidth: 1, borderStyle: 'solid', borderColor: 'gray-300', backgroundColor: 'layer-1', padding: 20, boxShadow: 'elevated', gridTemplateColumns: {default: 'auto', sm: 'repeat(2, 1fr)'}})}
+            className={style({display: 'grid', gap: 16, borderRadius: 'xl', backgroundColor: 'layer-1', padding: 20, boxShadow: 'elevated', gridTemplateColumns: {default: 'auto', sm: 'repeat(2, 1fr)'}})}
         >
             {[0, 1, 2, 3].map((index) => (
                 <div className={style({display: 'flex', flexDirection: 'column', gap: 8})} key={index}>

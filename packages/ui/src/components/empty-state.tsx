@@ -11,18 +11,12 @@ const wrapper = style({
     paddingY: 40,
     textAlign: 'center',
     borderRadius: 'xl',
-    borderWidth: 1,
-    borderStyle: 'dashed',
-    borderColor: 'gray-300',
     backgroundColor: 'layer-1',
 })
 const icon = style({
     marginBottom: 16,
     padding: 12,
     borderRadius: 'full',
-    borderWidth: 1,
-    borderStyle: 'solid',
-    borderColor: 'gray-200',
     color: 'neutral-subdued',
 })
 const title = style({font: 'heading'})

@@ -48,7 +48,7 @@ export default function HubSubnav({
     const pathname = usePathname()
 
     return (
-        <nav aria-label={ariaLabel} className={style({borderBottomWidth: 1, borderStyle: 'solid', borderColor: 'gray-300'})}>
+        <nav aria-label={ariaLabel}>
             <ul className={style({marginBottom: 0, display: 'flex', flexWrap: 'wrap', gap: 4})}>
                 {items.map((item) => {
                     const active = isActivePath(pathname, item.href)

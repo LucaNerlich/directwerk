@@ -78,7 +78,7 @@ export default function SeriesPurgeDangerZone({
 
     return (
         <section aria-labelledby="series-purge-heading">
-            <Card className={style({borderColor: 'negative'})}>
+            <Card className={style({borderWidth: 1, borderStyle: 'solid', borderColor: 'negative'})}>
                 <CardContent className={style({display: 'flex', flexDirection: 'column', gap: 12, paddingTop: 16})}>
                     <SectionHeader
                         description="Löscht die Sendung, ihre Folgen und Mediendateien, die danach von nichts anderem mehr verwendet werden. Geteilte Dateien bleiben erhalten."

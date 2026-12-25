@@ -326,7 +326,7 @@ export default function DomainVerificationWizard({
                             </p>
                         ) : null}
                         {challenge !== null ? (
-                            <div className={style({overflowX: 'auto', borderRadius: 'lg', borderWidth: 1, borderStyle: 'solid', borderColor: 'gray-300'})}>
+                            <div className={style({overflowX: 'auto', borderRadius: 'lg'})}>
                                 <table className={style({width: 'full', minWidth: 448, textAlign: 'start', fontSize: 'body-sm'})}>
                                     <caption className="sr-only">{s.wizardDnsTableCaption}</caption>
                                     <thead className={style({backgroundColor: 'neutral-subtle', fontSize: 'ui-xs', textTransform: 'uppercase', color: 'neutral-subdued'})}>

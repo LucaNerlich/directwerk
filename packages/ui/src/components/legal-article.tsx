@@ -7,7 +7,7 @@ const intro = style({font: 'body', color: 'neutral-subdued'})
 const section = style({display: 'flex', flexDirection: 'column', gap: 8})
 const heading = style({font: 'heading-lg'})
 const paragraph = style({font: 'body-sm', color: 'neutral-subdued'})
-const footer = style({font: 'detail-sm', color: 'neutral-subdued', borderTopWidth: 1, borderStyle: 'solid', borderColor: 'gray-200', paddingTop: 16})
+const footer = style({font: 'detail-sm', color: 'neutral-subdued', paddingTop: 16})
 
 export default function LegalArticle({
     page,

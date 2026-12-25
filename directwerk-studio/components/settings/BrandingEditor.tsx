@@ -576,7 +576,7 @@ export default function BrandingEditor(): React.JSX.Element {
                     <BrandTheme primaryHex={previewPrimary} secondaryHex={previewSecondary}>
                         <div
                             aria-labelledby="branding-preview-label"
-                            className={style({display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, borderRadius: 'lg', borderWidth: 1, borderStyle: 'solid', borderColor: 'gray-300', backgroundColor: 'base', padding: 16})}
+                            className={style({display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, borderRadius: 'lg', backgroundColor: 'base', padding: 16})}
                         >
                             <Button type="button">Primär</Button>
                             <Button type="button" variant="secondary">

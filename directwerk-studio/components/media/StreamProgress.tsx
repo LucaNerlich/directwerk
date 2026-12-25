@@ -4,7 +4,7 @@ import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 import {Progress} from '@directwerk/ui/components/progress'
 import {useId} from 'react'
 
-const fallbackCard = style({borderRadius: 'xl', borderWidth: 1, borderStyle: 'solid', borderColor: 'gray-200', backgroundColor: 'layer-1', padding: 16})
+const fallbackCard = style({borderRadius: 'xl', backgroundColor: 'layer-1', padding: 16})
 
 export default function StreamProgress({
     label,

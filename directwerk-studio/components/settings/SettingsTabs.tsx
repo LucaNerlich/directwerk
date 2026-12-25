@@ -40,7 +40,7 @@ export default function SettingsTabs(): React.JSX.Element {
     const tabs = buildSettingsTabs(config, dict)
 
     return (
-        <nav aria-label={dict.nav.verwaltung.settings} className={style({borderBottomWidth: 1, borderStyle: 'solid', borderColor: 'gray-300'})}>
+        <nav aria-label={dict.nav.verwaltung.settings}>
             <ul className={style({marginBottom: 0, display: 'flex', flexWrap: 'wrap', gap: 4})}>
                 {tabs.map((tab) => {
                     const active = tab.match(path)

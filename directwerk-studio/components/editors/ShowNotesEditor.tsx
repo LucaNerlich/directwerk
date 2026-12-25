@@ -146,7 +146,7 @@ function EditorToolbar({
     return (
         <div
             aria-labelledby={toolbarLabelId}
-            className={style({display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 4, borderRadius: 'lg', borderWidth: 1, borderStyle: 'solid', borderColor: 'gray-300', backgroundColor: 'neutral-subtle', padding: 4})}
+            className={style({display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 4, borderRadius: 'lg', backgroundColor: 'neutral-subtle', padding: 4})}
             role="toolbar"
         >
             <span className="sr-only" id={toolbarLabelId}>

@@ -16,7 +16,7 @@ export default function DocsCta({
     const swaggerUrl = process.env.NEXT_PUBLIC_SWAGGER_URL
 
     return (
-        <Card className={style({overflow: 'hidden', borderColor: 'gray-200'})}>
+        <Card className={style({overflow: 'hidden'})}>
             <CardContent className={style({display: 'flex', flexDirection: {default: 'column', sm: 'row'}, gap: 16, padding: 24, alignItems: {sm: 'center'}, justifyContent: {sm: 'space-between'}})}>
                 <div>
                     <h2 className={style({fontSize: 'body-lg', fontWeight: 'bold'})}>{copy.docsTitle}</h2>

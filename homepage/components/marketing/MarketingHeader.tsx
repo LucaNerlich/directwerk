@@ -232,9 +232,6 @@ export default function MarketingHeader(): React.JSX.Element {
                     position: 'sticky',
                     top: 0,
                     zIndex: 40,
-                    borderBottomWidth: 1,
-                    borderStyle: 'solid',
-                    borderColor: 'gray-200',
                     boxShadow: {default: 'none', isScrolled: 'elevated'},
                 })({isScrolled: scrolled}) + ' marketing-header'}
             >

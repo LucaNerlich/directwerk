@@ -971,7 +971,7 @@ function EpisodeItemFields({
     return (
         <>
             {currentEpisode.imageUrl !== null ? (
-                <p className={style({borderRadius: 'xl', borderWidth: 1, borderStyle: 'solid', borderColor: 'gray-300', backgroundColor: 'neutral-subtle', paddingX: 16, paddingY: 12, fontSize: 'body-sm', color: 'neutral-subdued'})}>
+                <p className={style({borderRadius: 'xl', backgroundColor: 'neutral-subtle', paddingX: 16, paddingY: 12, fontSize: 'body-sm', color: 'neutral-subdued'})}>
                     Cover im Feed erkannt. Es wird beim Import serverseitig direkt nach S3
                     gestreamt.
                 </p>

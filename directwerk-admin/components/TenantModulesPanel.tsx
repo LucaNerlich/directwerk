@@ -190,7 +190,7 @@ export default function TenantModulesPanel({tenantId}: TenantModulesPanelProps) 
                 <>
                     <div aria-hidden="true" className={style({display: 'flex', flexDirection: 'column', gap: 8})}>
                         {[0, 1, 2].map((index) => (
-                            <div className={style({display: 'flex', alignItems: 'center', gap: 16, borderRadius: 'xl', borderWidth: 1, borderStyle: 'solid', borderColor: 'gray-300', padding: 16})} key={index}>
+                            <div className={style({display: 'flex', alignItems: 'center', gap: 16, borderRadius: 'xl', padding: 16})} key={index}>
                                 <Skeleton className={style({height: 16, width: '25%'})} />
                                 <Skeleton className={style({height: 16, width: '33.333%'})} />
                                 <Skeleton className={style({marginStart: 'auto', height: 32, width: 96, flexShrink: 0})} />

@@ -318,7 +318,7 @@ export default function ApiKeysClient({mcpUrl}: {mcpUrl: string}): React.JSX.Ele
                         ) : null}
                     </div>
                     {mcpUrl ? (
-                        <pre className={style({maxHeight: 384, overflow: 'auto', borderRadius: 'default', borderWidth: 1, borderStyle: 'solid', borderColor: 'gray-300', backgroundColor: 'neutral-subtle', padding: 16, fontFamily: 'code', fontSize: 'ui-xs'})}>
+                        <pre className={style({maxHeight: 384, overflow: 'auto', borderRadius: 'default', backgroundColor: 'neutral-subtle', padding: 16, fontFamily: 'code', fontSize: 'ui-xs'})}>
                             <code>{mcpConfig}</code>
                         </pre>
                     ) : null}

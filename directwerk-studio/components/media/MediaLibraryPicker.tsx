@@ -325,7 +325,7 @@ export default function MediaLibraryPicker({
                         ? createPortal(
                               <div
                                   ref={panelRef}
-                                  className={style({position: 'fixed', zIndex: 50, display: 'grid', gap: 8, borderRadius: 'lg', borderWidth: 1, borderStyle: 'solid', borderColor: 'gray-300', backgroundColor: 'layer-2', padding: 8, color: 'neutral', boxShadow: 'elevated'})}
+                                  className={style({position: 'fixed', zIndex: 50, display: 'grid', gap: 8, borderRadius: 'lg', backgroundColor: 'layer-2', padding: 8, color: 'neutral', boxShadow: 'elevated'})}
                                   onKeyDown={onPanelKeyDown}
                                   role="presentation"
                                   style={{

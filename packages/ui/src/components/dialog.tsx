@@ -15,9 +15,6 @@ const footer = style({
     justifyContent: 'end',
     gap: 8,
     paddingTop: 16,
-    borderTopWidth: 1,
-    borderStyle: 'solid',
-    borderColor: 'gray-200',
 })
 const closeBtn = style({position: 'absolute', top: 12, insetEnd: 12})
 const titleStyle = style({font: 'title-xl', marginY: 0})

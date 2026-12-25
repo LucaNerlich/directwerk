@@ -198,7 +198,7 @@ export default function EpisodeListClient() {
                         />
                     ) : null}
                     {hasSeries && formats.length === 0 ? (
-                        <div className={style({borderRadius: 'xl', borderWidth: 1, borderStyle: 'dashed', borderColor: 'gray-300', backgroundColor: 'neutral-subtle', paddingX: 16, paddingY: 12, fontSize: 'body-sm', color: 'neutral-subdued'})}>
+                        <div className={style({borderRadius: 'xl', backgroundColor: 'neutral-subtle', paddingX: 16, paddingY: 12, fontSize: 'body-sm', color: 'neutral-subdued'})}>
                             {p.noFormatsYetInline}{' '}
                             {isTenantAdmin ? (
                                 <>

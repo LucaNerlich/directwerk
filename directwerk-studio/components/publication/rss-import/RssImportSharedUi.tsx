@@ -142,7 +142,7 @@ export function BulkImportPanel({
     children: React.ReactNode
 }): React.JSX.Element {
     return (
-        <div className={style({display: 'grid', gap: 12, borderRadius: 'xl', borderWidth: 1, borderStyle: 'solid', borderColor: 'gray-300', backgroundColor: 'neutral-subtle', padding: 16})}>
+        <div className={style({display: 'grid', gap: 12, borderRadius: 'xl', backgroundColor: 'neutral-subtle', padding: 16})}>
             <div>
                 <p className={style({fontSize: 'body-sm', fontWeight: 'medium'})}>Stapelimport im Hintergrund</p>
                 <p className={style({marginTop: 4, fontSize: 'body-sm', color: 'neutral-subdued'})}>

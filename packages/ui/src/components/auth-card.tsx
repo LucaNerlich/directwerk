@@ -17,14 +17,11 @@ const card = style({
     padding: 24,
     borderRadius: 'xl',
     backgroundColor: 'layer-1',
-    borderWidth: 1,
-    borderStyle: 'solid',
-    borderColor: 'gray-200',
     boxShadow: 'elevated',
 })
 const title = style({font: 'heading-xl'})
 const description = style({font: 'body-sm', color: 'neutral-subdued', marginTop: 4})
-const footer = style({font: 'body-sm', color: 'neutral-subdued', borderTopWidth: 1, borderStyle: 'solid', borderColor: 'gray-200', paddingTop: 16})
+const footer = style({font: 'body-sm', color: 'neutral-subdued', paddingTop: 16})
 
 export default function AuthCard({
     title: titleText,

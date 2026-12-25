@@ -209,7 +209,7 @@ export default function RssImportWizardShared({
             ) : null}
             {streamProgress !== null ? (
                 <StreamProgress
-                    className={style({maxWidth: 672, borderRadius: 'xl', borderWidth: 1, borderStyle: 'solid', borderColor: 'gray-300', backgroundColor: 'neutral-subtle', padding: 16})}
+                    className={style({maxWidth: 672, borderRadius: 'xl', backgroundColor: 'neutral-subtle', padding: 16})}
                     detail={labels.serverSideTransfer}
                     label={streamProgress.label}
                     progress={streamProgress.progress}
@@ -288,7 +288,7 @@ export default function RssImportWizardShared({
                     />
                     {adapter.currentAlreadyImportedId !== null &&
                     adapter.currentOpenHref !== null ? (
-                        <p className={style({borderRadius: 'xl', borderWidth: 1, borderStyle: 'solid', borderColor: 'gray-300', backgroundColor: 'neutral-subtle', paddingX: 16, paddingY: 12, fontSize: 'body-sm'})}>
+                        <p className={style({borderRadius: 'xl', backgroundColor: 'neutral-subtle', paddingX: 16, paddingY: 12, fontSize: 'body-sm'})}>
                             {adapter.alreadyImportedMessage}{' '}
                             <LocaleLink href={adapter.currentOpenHref}>Öffnen</LocaleLink>
                         </p>

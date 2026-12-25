@@ -127,7 +127,7 @@ export default function MediaAssetRenameDialog({
                     />
                 </label>
                 {proposedFromReference !== null ? (
-                    <div className={style({display: 'flex', flexDirection: 'column', gap: 8, borderRadius: 'default', borderWidth: 1, borderStyle: 'solid', borderColor: 'gray-300', paddingX: 12, paddingY: 12, fontSize: 'body-sm'})}>
+                    <div className={style({display: 'flex', flexDirection: 'column', gap: 8, borderRadius: 'default', paddingX: 12, paddingY: 12, fontSize: 'body-sm'})}>
                         <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})}>
                             {dict.media.vonReferenzUmbenennenHinweis}
                         </p>

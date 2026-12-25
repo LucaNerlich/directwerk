@@ -5,9 +5,6 @@ const panel = style({
     overflow: 'hidden',
     borderRadius: 'xl',
     backgroundColor: 'layer-1',
-    borderWidth: 1,
-    borderStyle: 'solid',
-    borderColor: 'gray-200',
     boxShadow: 'elevated',
     margin: 0,
     padding: 0,
@@ -20,14 +17,11 @@ const row = style({
     justifyContent: 'space-between',
     gap: 12,
     padding: 16,
-    borderTopWidth: 1,
-    borderStyle: 'solid',
-    borderColor: 'gray-200',
 })
 
 export default function ListPanel({className, ...props}: ComponentProps<'ul'>): React.JSX.Element {
     return (
-        <ul className={panel + (className ? ` ${className}` : '')} data-dw-surface="panel" {...props} />
+        <ul className={panel + ' dw-list-panel' + (className ? ` ${className}` : '')} data-dw-surface="panel" {...props} />
     )
 }
 

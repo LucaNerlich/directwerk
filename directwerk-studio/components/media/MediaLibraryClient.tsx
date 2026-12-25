@@ -3,7 +3,7 @@ import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 const dropzoneStyles = style({
     borderRadius: 'xl',
-    borderWidth: 1,
+    borderWidth: {default: 0, isDragging: 1},
     borderStyle: 'dashed',
     paddingX: 24,
     paddingY: 32,
@@ -1226,7 +1226,7 @@ export default function MediaLibraryClient(): React.JSX.Element {
                             return (
                                 <li key={folder.id}>
                                     <button
-                                        className={style({display: 'flex', width: 'full', flexDirection: 'column', gap: 4, borderRadius: 'lg', borderWidth: 1, borderStyle: 'solid', borderColor: 'gray-300', backgroundColor: 'neutral-subtle', padding: 12, textAlign: 'start', outlineStyle: 'none', transition: 'colors'}) + ' dw-focus-ring'}
+                                        className={style({display: 'flex', width: 'full', flexDirection: 'column', gap: 4, borderRadius: 'lg', backgroundColor: 'neutral-subtle', padding: 12, textAlign: 'start', outlineStyle: 'none', transition: 'colors'}) + ' dw-focus-ring'}
                                         onClick={() => setFolderView(folder.id)}
                                         type="button"
                                     >
@@ -1261,7 +1261,7 @@ export default function MediaLibraryClient(): React.JSX.Element {
             ) : null}
 
             {pendingCount > 0 ? (
-                <div className={style({display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12, borderRadius: 'xl', borderWidth: 1, borderStyle: 'dashed', borderColor: 'gray-300', backgroundColor: 'neutral-subtle', paddingX: 16, paddingY: 12, fontSize: 'body-sm'})}>
+                <div className={style({display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12, borderRadius: 'xl', backgroundColor: 'neutral-subtle', paddingX: 16, paddingY: 12, fontSize: 'body-sm'})}>
                     <Badge variant="outline">{pendingCount} ausstehend</Badge>
                     <span className={style({color: 'neutral-subdued'})}>Ausstehende Uploads wurden noch nicht bestätigt.</span>
                     <Button

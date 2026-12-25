@@ -81,7 +81,7 @@ export default function NewsletterListClient(): React.JSX.Element {
 
             {isTenantAdmin ? (
                 <form
-                    className={style({display: 'grid', maxWidth: 576, gap: 12, borderRadius: 'lg', borderWidth: 1, borderStyle: 'solid', borderColor: 'gray-300', padding: 16})}
+                    className={style({display: 'grid', maxWidth: 576, gap: 12, borderRadius: 'lg', padding: 16})}
                     onSubmit={(event) => {
                         event.preventDefault()
                         void handleCreate()

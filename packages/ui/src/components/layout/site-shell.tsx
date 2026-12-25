@@ -18,9 +18,6 @@ const header = style({
     position: 'sticky',
     top: 0,
     zIndex: 40,
-    borderBottomWidth: 1,
-    borderStyle: 'solid',
-    borderColor: 'gray-200',
     backgroundColor: 'layer-1',
 })
 const headerInner = style({
@@ -38,7 +35,7 @@ const actions = style({display: {default: 'none', md: 'flex'}, alignItems: 'cent
 const mobileTrigger = style({marginStart: 'auto', display: {default: 'flex', md: 'none'}})
 const mobileBody = style({display: 'flex', flexDirection: 'column', gap: 16})
 const mobileNav = style({display: 'flex', flexDirection: 'column', gap: 4})
-const mobileActionsStyle = style({display: 'flex', flexDirection: 'column', gap: 8, borderTopWidth: 1, borderStyle: 'solid', borderColor: 'gray-200', paddingTop: 16})
+const mobileActionsStyle = style({display: 'flex', flexDirection: 'column', gap: 8, paddingTop: 16})
 
 export default function SiteShell({
     brand: brandNode,

@@ -273,7 +273,7 @@ export default function MediaInlinePickerDialog({
                                 const kind = inlineInsertKind(asset)
                                 return (
                                     <li
-                                        className={style({display: 'flex', alignItems: 'center', gap: 12, borderRadius: 'lg', borderWidth: 1, borderStyle: 'solid', borderColor: 'gray-300', padding: 8})}
+                                        className={style({display: 'flex', alignItems: 'center', gap: 12, borderRadius: 'lg', padding: 8})}
                                         key={asset.id}
                                     >
                                         {src !== null ? (

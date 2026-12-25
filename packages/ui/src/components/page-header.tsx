@@ -8,9 +8,6 @@ const header = style({
     justifyContent: 'space-between',
     gap: 16,
     paddingBottom: 24,
-    borderBottomWidth: 1,
-    borderStyle: 'solid',
-    borderColor: 'gray-200',
 })
 const eyebrow = style({font: 'detail-sm', fontWeight: 'bold', color: 'neutral-subdued', textTransform: 'uppercase'})
 const title = style({font: 'heading-2xl'})

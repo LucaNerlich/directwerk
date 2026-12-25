@@ -334,7 +334,7 @@ export default function TenantStoragePage({params}: TenantStoragePageProps) {
 
                         {assets ? (
                             <section aria-label="Storage usage" className={style({display: 'grid', gap: 12, gridTemplateColumns: {default: 'auto', sm: 'repeat(3, 1fr)'}})}>
-                                <div className={style({borderRadius: 'xl', borderWidth: 1, borderStyle: 'solid', borderColor: 'gray-300', backgroundColor: 'layer-1', padding: 16, boxShadow: 'elevated'})}>
+                                <div className={style({borderRadius: 'xl', backgroundColor: 'layer-1', padding: 16, boxShadow: 'elevated'})}>
                                     <p className={style({fontSize: 'ui-xs', fontWeight: 'bold', textTransform: 'uppercase', color: 'neutral-subdued'})}>
                                         Assets
                                     </p>
@@ -342,7 +342,7 @@ export default function TenantStoragePage({params}: TenantStoragePageProps) {
                                         {assets.length}
                                     </p>
                                 </div>
-                                <div className={style({borderRadius: 'xl', borderWidth: 1, borderStyle: 'solid', borderColor: 'gray-300', backgroundColor: 'layer-1', padding: 16, boxShadow: 'elevated'})}>
+                                <div className={style({borderRadius: 'xl', backgroundColor: 'layer-1', padding: 16, boxShadow: 'elevated'})}>
                                     <p className={style({fontSize: 'ui-xs', fontWeight: 'bold', textTransform: 'uppercase', color: 'neutral-subdued'})}>
                                         Displayed asset data
                                     </p>
@@ -350,7 +350,7 @@ export default function TenantStoragePage({params}: TenantStoragePageProps) {
                                         {formatBytes(totalBytes) ?? '—'}
                                     </p>
                                 </div>
-                                <div className={style({borderRadius: 'xl', borderWidth: 1, borderStyle: 'solid', borderColor: 'gray-300', backgroundColor: 'layer-1', padding: 16, boxShadow: 'elevated'})}>
+                                <div className={style({borderRadius: 'xl', backgroundColor: 'layer-1', padding: 16, boxShadow: 'elevated'})}>
                                     <p className={style({fontSize: 'ui-xs', fontWeight: 'bold', textTransform: 'uppercase', color: 'neutral-subdued'})}>
                                         Queued deletes
                                     </p>

@@ -5,9 +5,6 @@ const card = style({
     padding: 20,
     borderRadius: 'xl',
     backgroundColor: 'layer-1',
-    borderWidth: 1,
-    borderStyle: 'solid',
-    borderColor: 'gray-200',
     boxShadow: 'elevated',
 })
 const label = style({font: 'detail-sm', fontWeight: 'bold', color: 'neutral-subdued', textTransform: 'uppercase'})

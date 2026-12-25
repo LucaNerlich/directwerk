@@ -6,9 +6,6 @@ const wrapper = style({
     overflowX: 'auto',
     borderRadius: 'xl',
     backgroundColor: 'layer-1',
-    borderWidth: 1,
-    borderStyle: 'solid',
-    borderColor: 'gray-200',
     boxShadow: 'elevated',
 })
 

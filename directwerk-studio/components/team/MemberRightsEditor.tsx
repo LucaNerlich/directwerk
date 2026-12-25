@@ -162,7 +162,7 @@ export default function MemberRightsEditor({
                 selbst erstellte Inhalte (ältere Inhalte ohne Autor zählen als fremd).
             </p>
             {RBAC_ENTITY_TYPES.map((entity) => (
-                <details className={style({display: 'grid', gap: 8, borderRadius: 'lg', borderWidth: 1, borderStyle: 'solid', borderColor: 'gray-300', padding: 12})} key={entity} open={entity === 'EPISODE'}>
+                <details className={style({display: 'grid', gap: 8, borderRadius: 'lg', padding: 12})} key={entity} open={entity === 'EPISODE'}>
                     <summary className={style({cursor: 'pointer', fontSize: 'body-sm', fontWeight: 'medium'})}>
                         {rbacEntityLabel(entity)}
                     </summary>

@@ -225,7 +225,7 @@ export default function BulkEditDialog({
                         <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})} id="bulk-edit-formats-hint">
                             Ersetzt die Formate aller ausgewählten Entwürfe durch diese Auswahl.
                         </p>
-                        <div aria-describedby="bulk-edit-formats-hint" className={style({display: 'flex', maxHeight: 192, flexDirection: 'column', gap: 8, overflowY: 'auto', borderRadius: 'lg', borderWidth: 1, borderStyle: 'solid', borderColor: 'gray-300', padding: 12})} role="group" aria-label={dict.publication.formateWaehlen}>
+                        <div aria-describedby="bulk-edit-formats-hint" className={style({display: 'flex', maxHeight: 192, flexDirection: 'column', gap: 8, overflowY: 'auto', borderRadius: 'lg', padding: 12})} role="group" aria-label={dict.publication.formateWaehlen}>
                         {formatOptions.map((format) => (
                             <label className={style({display: 'flex', alignItems: 'center', gap: 8, fontSize: 'body-sm'})} key={format.id}>
                                 <Input
@@ -247,7 +247,7 @@ export default function BulkEditDialog({
                         <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})} id="bulk-edit-categories-hint">
                             Ersetzt die Kategorien aller ausgewählten Entwürfe durch diese Auswahl.
                         </p>
-                        <div aria-describedby="bulk-edit-categories-hint" aria-label={dict.publication.kategorienWaehlen} className={style({display: 'flex', maxHeight: 192, flexDirection: 'column', gap: 8, overflowY: 'auto', borderRadius: 'lg', borderWidth: 1, borderStyle: 'solid', borderColor: 'gray-300', padding: 12})} role="group">
+                        <div aria-describedby="bulk-edit-categories-hint" aria-label={dict.publication.kategorienWaehlen} className={style({display: 'flex', maxHeight: 192, flexDirection: 'column', gap: 8, overflowY: 'auto', borderRadius: 'lg', padding: 12})} role="group">
                         {categories.map((category) => (
                             <label className={style({display: 'flex', alignItems: 'center', gap: 8, fontSize: 'body-sm'})} key={category.id}>
                                 <Input

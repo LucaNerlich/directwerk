@@ -39,14 +39,11 @@ const sidebar = style({
     width: {default: 240, isCollapsed: 64},
     flexShrink: 0,
     flexDirection: 'column',
-    borderEndWidth: 1,
-    borderStyle: 'solid',
-    borderColor: 'gray-200',
     backgroundColor: 'layer-1',
 })
-const sidebarHeader = style({padding: 16, borderBottomWidth: 1, borderStyle: 'solid', borderColor: 'gray-200'})
+const sidebarHeader = style({padding: 16})
 const sidebarContent = style({display: 'flex', flexDirection: 'column', gap: 4, padding: 12, flexGrow: 1, overflowY: 'auto'})
-const sidebarFooter = style({padding: 12, borderTopWidth: 1, borderStyle: 'solid', borderColor: 'gray-200'})
+const sidebarFooter = style({padding: 12})
 const railButton = style({
     display: 'flex',
     minHeight: 32,
@@ -54,9 +51,6 @@ const railButton = style({
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: 'default',
-    borderWidth: 1,
-    borderStyle: 'solid',
-    borderColor: 'gray-200',
     backgroundColor: 'transparent',
     color: 'neutral-subdued',
     fontSize: 'body-sm',
@@ -71,9 +65,6 @@ const mobileBar = style({
     gap: 12,
     height: 48,
     paddingX: 16,
-    borderBottomWidth: 1,
-    borderStyle: 'solid',
-    borderColor: 'gray-200',
     backgroundColor: 'layer-1',
 })
 const mobileTitle = style({flexGrow: 1, font: 'ui-sm', fontWeight: 'medium', truncate: true})

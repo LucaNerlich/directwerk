@@ -15,9 +15,6 @@ const toolbar = style({
     padding: 16,
     borderRadius: 'xl',
     backgroundColor: 'layer-1',
-    borderWidth: 1,
-    borderStyle: 'solid',
-    borderColor: 'gray-200',
 })
 const selection = style({display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12})
 
