@@ -5,5 +5,6 @@ public enum SubscriptionSource {
     SEED,
     STRIPE,
     PATREON,
-    IMPORT
+    IMPORT,
+    ACCESS_CODE
 }

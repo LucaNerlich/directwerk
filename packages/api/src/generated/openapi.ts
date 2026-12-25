@@ -692,6 +692,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/tenant/access-codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listCodes"];
+        put?: never;
+        post: operations["createCodes"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/series": {
         parameters: {
             query?: never;
@@ -1366,6 +1382,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["rotateDefaultToken_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/access-codes/redeem": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["redeem"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3460,6 +3492,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/tenant/access-codes/{codeId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["deactivateCode"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/tenants/{tenantId}/modules/{moduleKey}": {
         parameters: {
             query?: never;
@@ -4454,6 +4502,41 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        CreateAccessCodesRequest: {
+            /** Format: int64 */
+            productId: number;
+            /** Format: int32 */
+            durationDays: number;
+            /** Format: int32 */
+            count?: number;
+        };
+        AccessCodeView: {
+            /** Format: int64 */
+            id?: number;
+            code?: string;
+            /** Format: int64 */
+            productId?: number;
+            productSlug?: string;
+            productTitle?: string;
+            /** Format: int32 */
+            durationDays?: number;
+            active?: boolean;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            redeemedAt?: string;
+            redeemedByEmail?: string;
+        };
+        ResponseListAccessCodeView: {
+            /** Format: int32 */
+            statusCode?: number;
+            statusMessage?: string;
+            data?: components["schemas"]["AccessCodeView"][];
+            errors?: components["schemas"]["ErrorDetail"][];
+            metadata?: {
+                [key: string]: unknown;
+            };
+        };
         CreateSeriesRequest: {
             slug: string;
             title: string;
@@ -4922,6 +5005,26 @@ export interface components {
             successUrl?: string;
             cancelUrl?: string;
             idempotencyKey?: string;
+        };
+        RedeemAccessCodeRequest: {
+            code: string;
+        };
+        RedeemAccessCodeView: {
+            /** Format: int64 */
+            productId?: number;
+            productTitle?: string;
+            /** Format: date-time */
+            accessUntil?: string;
+        };
+        ResponseRedeemAccessCodeView: {
+            /** Format: int32 */
+            statusCode?: number;
+            statusMessage?: string;
+            data?: components["schemas"]["RedeemAccessCodeView"];
+            errors?: components["schemas"]["ErrorDetail"][];
+            metadata?: {
+                [key: string]: unknown;
+            };
         };
         CreateFormatRequest: {
             slug: string;
@@ -6457,6 +6560,16 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        ResponseAccessCodeView: {
+            /** Format: int32 */
+            statusCode?: number;
+            statusMessage?: string;
+            data?: components["schemas"]["AccessCodeView"];
+            errors?: components["schemas"]["ErrorDetail"][];
+            metadata?: {
+                [key: string]: unknown;
+            };
+        };
         ResponsePlatformAdminView: {
             /** Format: int32 */
             statusCode?: number;
@@ -7829,7 +7942,7 @@ export interface operations {
     listSubscriptions: {
         parameters: {
             query?: {
-                source?: "MANUAL" | "SEED" | "STRIPE" | "PATREON" | "IMPORT";
+                source?: "MANUAL" | "SEED" | "STRIPE" | "PATREON" | "IMPORT" | "ACCESS_CODE";
                 page?: number;
                 size?: number;
             };
@@ -8092,6 +8205,53 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ResponseCreatedApiKeyView"];
+                };
+            };
+        };
+    };
+    listCodes: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResponseListAccessCodeView"];
+                };
+            };
+        };
+    };
+    createCodes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateAccessCodesRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResponseListAccessCodeView"];
                 };
             };
         };
@@ -9311,6 +9471,30 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ResponseArticleFeedView"];
+                };
+            };
+        };
+    };
+    redeem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RedeemAccessCodeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResponseRedeemAccessCodeView"];
                 };
             };
         };
@@ -12519,6 +12703,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ResponseApiKeyView"];
+                };
+            };
+        };
+    };
+    deactivateCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                codeId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResponseAccessCodeView"];
                 };
             };
         };

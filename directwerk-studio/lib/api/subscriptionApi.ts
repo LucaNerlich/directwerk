@@ -1,10 +1,12 @@
 'use client'
 
-import {parseBillingDashboardEnvelope, parseLevelListEnvelope, parseProductEnvelope, parseProductListEnvelope, parseProductRuleListEnvelope, parseStripeOnboardEnvelope, parseStripeStatusEnvelope, parseSubscriptionGrantEnvelope, parseSubscriptionGrantPage, parseSubscriberFeedAdminEnvelope, parseSubscriberFeedAdminPage, parseArticleFeedAdminEnvelope, parseArticleFeedAdminPage} from '@directwerk/api/validation/catalog'
+import {parseAccessCodeEnvelope, parseAccessCodeListEnvelope, parseAccessCodePage, parseBillingDashboardEnvelope, parseLevelListEnvelope, parseProductEnvelope, parseProductListEnvelope, parseProductRuleListEnvelope, parseStripeOnboardEnvelope, parseStripeStatusEnvelope, parseSubscriptionGrantEnvelope, parseSubscriptionGrantPage, parseSubscriberFeedAdminEnvelope, parseSubscriberFeedAdminPage, parseArticleFeedAdminEnvelope, parseArticleFeedAdminPage} from '@directwerk/api/validation/catalog'
 
 import type {
+    AccessCode,
     ArticleFeedAdminView,
     BillingDashboard,
+    CreateAccessCodesInput,
     DirectoryListPage,
     GrantSubscriptionInput,
     LevelSummary,
@@ -201,6 +203,42 @@ export async function listManualGrants(
         throw new Error(invalidGrantMessage)
     }
     return parsed
+}
+
+export async function listAccessCodes(
+    page = 0,
+    size = 50,
+): Promise<DirectoryListPage<AccessCode>> {
+    const parsed = parseAccessCodePage(
+        await authenticatedRequest(
+            `/api/proxy/tenant/access-codes?page=${page}&size=${size}`,
+            '',
+        ),
+    )
+    if (parsed === null) {
+        throw new Error('Der Server hat eine ungültige Code-Liste gesendet.')
+    }
+    return parsed
+}
+
+export async function createAccessCodes(
+    input: CreateAccessCodesInput,
+): Promise<AccessCode[]> {
+    return studioMutate(
+        '/api/proxy/tenant/access-codes',
+        jsonInit('POST', input),
+        parseAccessCodeListEnvelope,
+        'Der Server hat ungültige Zugangscodes gesendet.',
+    )
+}
+
+export async function deactivateAccessCode(codeId: number): Promise<AccessCode> {
+    return studioMutate(
+        `/api/proxy/tenant/access-codes/${codeId}`,
+        {method: 'DELETE'},
+        parseAccessCodeEnvelope,
+        'Der Server hat einen ungültigen Zugangscode gesendet.',
+    )
 }
 
 /** One page of the admin subscriber feeds plus the tenant total (#1233). */

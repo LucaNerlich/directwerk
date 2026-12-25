@@ -91,6 +91,8 @@ export function billingSourceLabel(
             return format.billingPatreon
         case 'STEADY':
             return format.billingSteady
+        case 'ACCESS_CODE':
+            return format.billingAccessCode
         case 'MANUAL':
             return format.billingManual
         default:

@@ -1,0 +1,50 @@
+---
+info:
+  name: 11 - Redeem Access Code
+  type: http
+  seq: 11
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/v1/me/access-codes/redeem"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "code": "{{accessCode}}"
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("redeems an unredeemed access code", function() {
+          expect([200, 400, 403, 404, 409]).to.include(res.getStatus());
+          if (res.getStatus() === 200) {
+            expect(res.body.data).to.have.property("productTitle");
+            expect(typeof res.body.data.accessUntil).to.equal("string");
+          }
+        });
+        test("returns structured error codes", function() {
+          if (res.getStatus() !== 200) {
+            expect(res.body.errors[0]).to.have.property("code");
+          }
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  Requires a signed-in tenant member and SUBSCRIPTION. Redeems a single-use code (from
+  "07-Tenant-Admin/Access-Codes/2 - Create Access Codes") into a timed subscription for the
+  configured LEVEL product; window is endsAt = now + durationDays. Errors: 400
+  ACCESS_CODE_INVALID, 409 ACCESS_CODE_ALREADY_REDEEMED / ACCESS_CODE_ALREADY_ACTIVE /
+  ACCESS_CODE_PRODUCT_INACTIVE / ACCESS_CODE_BILLING_CONFLICT.

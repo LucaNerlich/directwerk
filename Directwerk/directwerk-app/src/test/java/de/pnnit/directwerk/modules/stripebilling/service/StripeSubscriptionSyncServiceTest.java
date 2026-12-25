@@ -91,6 +91,97 @@ class StripeSubscriptionSyncServiceTest {
     }
 
     @Test
+    void stripeUpsertDoesNotOverwriteActiveAccessCodeGrant() {
+        User user = user();
+        when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
+        SubscriptionProduct product = product();
+        when(subscriptionProductService.requireProduct(TENANT_ID, PRODUCT_ID)).thenReturn(product);
+        Subscription accessCode = subscription(SubscriptionSource.ACCESS_CODE, SubscriptionStatus.ACTIVE);
+        Instant endsAt = Instant.parse("2026-02-01T00:00:00Z");
+        accessCode.setEndsAt(endsAt);
+        when(subscriptionRepository.findByTenantIdAndExternalSubscriptionIdForUpdate(TENANT_ID, "sub_old"))
+                .thenReturn(Optional.empty());
+        when(subscriptionRepository.findByTenantIdAndUserIdAndProductIdForUpdate(TENANT_ID, USER_ID, PRODUCT_ID))
+                .thenReturn(Optional.of(accessCode));
+
+        Subscription result = service.upsertStripeSubscription(
+                TENANT_ID,
+                USER_ID,
+                PRODUCT_ID,
+                "sub_old",
+                "cus_old",
+                SubscriptionStatus.CANCELED,
+                Instant.parse("2026-01-15T00:00:00Z"),
+                "in_old"
+        );
+
+        assertThat(result).isSameAs(accessCode);
+        assertThat(result.getSource()).isEqualTo(SubscriptionSource.ACCESS_CODE);
+        assertThat(result.getStatus()).isEqualTo(SubscriptionStatus.ACTIVE);
+        assertThat(result.getEndsAt()).isEqualTo(endsAt);
+        assertThat(result.getExternalSubscriptionId()).isNull();
+        verify(subscriptionRepository, never()).save(accessCode);
+        verify(eventPublisher, never()).publishEvent(any());
+    }
+
+    @Test
+    void stripeUpsertPreservesAccessCodeGrantFoundByExternalId() {
+        User user = user();
+        when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
+        SubscriptionProduct product = product();
+        when(subscriptionProductService.requireProduct(TENANT_ID, PRODUCT_ID)).thenReturn(product);
+        Subscription accessCode = subscription(SubscriptionSource.ACCESS_CODE, SubscriptionStatus.ACTIVE);
+        accessCode.setExternalSubscriptionId("sub_recorded");
+        when(subscriptionRepository.findByTenantIdAndExternalSubscriptionIdForUpdate(TENANT_ID, "sub_recorded"))
+                .thenReturn(Optional.of(accessCode));
+
+        Subscription result = service.upsertStripeSubscription(
+                TENANT_ID,
+                USER_ID,
+                PRODUCT_ID,
+                "sub_recorded",
+                "cus_1",
+                SubscriptionStatus.CANCELED,
+                null,
+                null
+        );
+
+        assertThat(result).isSameAs(accessCode);
+        assertThat(result.getSource()).isEqualTo(SubscriptionSource.ACCESS_CODE);
+        assertThat(result.getStatus()).isEqualTo(SubscriptionStatus.ACTIVE);
+        verify(subscriptionRepository, never()).save(accessCode);
+    }
+
+    @Test
+    void stripeUpsertAdoptsCanceledAccessCodeRow() {
+        User user = user();
+        when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
+        SubscriptionProduct product = product();
+        when(subscriptionProductService.requireProduct(TENANT_ID, PRODUCT_ID)).thenReturn(product);
+        Subscription expired = subscription(SubscriptionSource.ACCESS_CODE, SubscriptionStatus.CANCELED);
+        when(subscriptionRepository.findByTenantIdAndExternalSubscriptionIdForUpdate(TENANT_ID, "sub_new"))
+                .thenReturn(Optional.empty());
+        when(subscriptionRepository.findByTenantIdAndUserIdAndProductIdForUpdate(TENANT_ID, USER_ID, PRODUCT_ID))
+                .thenReturn(Optional.of(expired));
+        when(subscriptionRepository.save(expired)).thenReturn(expired);
+
+        Subscription result = service.upsertStripeSubscription(
+                TENANT_ID,
+                USER_ID,
+                PRODUCT_ID,
+                "sub_new",
+                "cus_1",
+                SubscriptionStatus.ACTIVE,
+                null,
+                null
+        );
+
+        assertThat(result.getSource()).isEqualTo(SubscriptionSource.STRIPE);
+        assertThat(result.getStatus()).isEqualTo(SubscriptionStatus.ACTIVE);
+        assertThat(result.getExternalSubscriptionId()).isEqualTo("sub_new");
+    }
+
+    @Test
     void stripeUpsertRefusesToRebindAnExistingStripeSubscription() {
         // #534: the row is keyed by (tenant, user, product), so binding a second Stripe
         // subscription to it would orphan the first — still billed, nothing left to cancel.
@@ -547,6 +638,26 @@ class StripeSubscriptionSyncServiceTest {
         verify(subscriptionRepository, never()).save(manual);
     }
 
+    @Test
+    void externalIdSyncDoesNotChangeAccessCodeEntitlement() {
+        Subscription accessCode = subscription(SubscriptionSource.ACCESS_CODE, SubscriptionStatus.ACTIVE);
+        Instant existingEnd = Instant.parse("2027-01-01T00:00:00Z");
+        accessCode.setEndsAt(existingEnd);
+        when(subscriptionRepository.findByTenantIdAndExternalSubscriptionIdForUpdate(TENANT_ID, "sub_late"))
+                .thenReturn(Optional.of(accessCode));
+
+        service.syncStripeSubscriptionByExternalId(
+                TENANT_ID,
+                "sub_late",
+                SubscriptionStatus.CANCELED,
+                Instant.parse("2026-10-01T00:00:00Z")
+        );
+
+        assertThat(accessCode.getStatus()).isEqualTo(SubscriptionStatus.ACTIVE);
+        assertThat(accessCode.getEndsAt()).isEqualTo(existingEnd);
+        verify(subscriptionRepository, never()).save(accessCode);
+    }
+
     private static User user() {
         User user = new User();
         user.setId(USER_ID);
@@ -638,6 +749,20 @@ class StripeSubscriptionSyncServiceTest {
     }
 
     @Test
+    void byProductFallbackLeavesAnAccessCodeGrantAlone() {
+        Subscription accessCode = subscription(SubscriptionSource.ACCESS_CODE, SubscriptionStatus.ACTIVE);
+        accessCode.setExternalSubscriptionId("sub_recorded");
+        when(subscriptionRepository.findByTenantIdAndUserIdAndProductIdForUpdate(
+                TENANT_ID, USER_ID, PRODUCT_ID)).thenReturn(Optional.of(accessCode));
+
+        service.applyStatusByProductIfExternalIdMatches(
+                TENANT_ID, USER_ID, PRODUCT_ID, "sub_recorded", SubscriptionStatus.CANCELED, null);
+
+        assertThat(accessCode.getStatus()).isEqualTo(SubscriptionStatus.ACTIVE);
+        verify(subscriptionRepository, never()).save(accessCode);
+    }
+
+    @Test
     void byProductFallbackDoesNotRewriteACanceledRowToPastDue() {
         Subscription canceled = subscription(SubscriptionSource.STRIPE, SubscriptionStatus.CANCELED);
         canceled.setExternalSubscriptionId("sub_recorded");
@@ -663,6 +788,18 @@ class StripeSubscriptionSyncServiceTest {
         org.assertj.core.api.Assertions.assertThat(open.getStatus())
                 .isEqualTo(SubscriptionStatus.CANCELED);
         org.mockito.Mockito.verify(subscriptionRepository).save(open);
+    }
+
+    @Test
+    void cancelIfOpenLeavesAnAccessCodeGrantAlone() {
+        Subscription accessCode = subscription(SubscriptionSource.ACCESS_CODE, SubscriptionStatus.INCOMPLETE);
+        when(subscriptionRepository.findByTenantIdAndExternalSubscriptionIdForUpdate(TENANT_ID, "sub_open"))
+                .thenReturn(Optional.of(accessCode));
+
+        service.cancelIfOpen(TENANT_ID, "sub_open");
+
+        assertThat(accessCode.getStatus()).isEqualTo(SubscriptionStatus.INCOMPLETE);
+        verify(subscriptionRepository, never()).save(accessCode);
     }
 
     @Test

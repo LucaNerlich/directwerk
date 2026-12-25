@@ -5,6 +5,9 @@ export function subscriptionSourceLabel(source: string): string {
     if (source === 'MANUAL' || source === 'SEED') {
         return 'Freischaltung'
     }
+    if (source === 'ACCESS_CODE') {
+        return 'Zugangscode'
+    }
     return source
 }
 

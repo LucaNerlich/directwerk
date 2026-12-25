@@ -11,12 +11,17 @@ import {
     getMe,
     getNotificationPreferences,
     listMySubscriptions,
+    redeemAccessCode,
     updateNotificationPreferences,
 } from '@/lib/api/client'
 import {AUTH_REQUIRED} from '@directwerk/api/constants'
+import {apiErrorCode} from '@directwerk/api/envelope'
 import type {Access, Me, SubscriptionSummary} from '@directwerk/api/types'
 import {getWebClientTenantHost} from '@/lib/tenant/clientHost'
 import {userFacingBillingError} from '@/lib/billing/userFacingBillingError'
+import {formatPublishedAt} from '@/lib/format/dateTime'
+import type {Dictionary} from '@/lib/i18n/dictionary'
+import {interpolate} from '@/lib/i18n/interpolate'
 import {useDictionary, useLocale} from '@/lib/i18n/LocaleProvider'
 import {localizedPath} from '@/lib/i18n/paths'
 
@@ -33,8 +38,12 @@ export interface AccountDashboardState {
     prefsBusy: boolean
     portalMessage: string | null
     portalBusy: boolean
+    redeemMessage: string | null
+    redeemMessageKind: 'success' | 'error' | null
+    redeemBusy: boolean
     handleToggleNotifications: (nextValue: boolean) => Promise<void>
     handlePortal: () => Promise<void>
+    handleRedeemAccessCode: (code: string) => Promise<boolean>
 }
 
 /**
@@ -63,6 +72,11 @@ export function useAccountDashboard(): AccountDashboardState {
     const [prefsBusy, setPrefsBusy] = useState(false)
     const [portalMessage, setPortalMessage] = useState<string | null>(null)
     const [portalBusy, setPortalBusy] = useState(false)
+    const [redeemMessage, setRedeemMessage] = useState<string | null>(null)
+    const [redeemMessageKind, setRedeemMessageKind] = useState<
+        'success' | 'error' | null
+    >(null)
+    const [redeemBusy, setRedeemBusy] = useState(false)
 
     const siteConfig = useSiteConfig()
 
@@ -184,6 +198,47 @@ export function useAccountDashboard(): AccountDashboardState {
         }
     }, [errors, lang, router])
 
+    const handleRedeemAccessCode = useCallback(async (code: string): Promise<boolean> => {
+        setRedeemBusy(true)
+        setRedeemMessage(null)
+        setRedeemMessageKind(null)
+        const tenantHost = getWebClientTenantHost()
+        try {
+            const result = await redeemAccessCode(tenantHost, code.trim())
+            setRedeemMessage(
+                interpolate(dictionary.account.redeemSuccess, {
+                    product: result.productTitle,
+                    date: formatPublishedAt(result.accessUntil, lang, dictionary.format),
+                }),
+            )
+            setRedeemMessageKind('success')
+            try {
+                const [accessResponse, subscriptionList] = await Promise.all([
+                    getAccess(),
+                    listMySubscriptions(tenantHost),
+                ])
+                setAccess(accessResponse.data)
+                setSubscriptions(subscriptionList)
+            } catch {
+                // Redemption already consumed the code; keep success state if refresh fails.
+            }
+            return true
+        } catch (requestError: unknown) {
+            if (
+                requestError instanceof Error &&
+                requestError.message === AUTH_REQUIRED
+            ) {
+                router.replace(localizedPath(lang, '/login'))
+                return false
+            }
+            setRedeemMessage(redeemErrorMessage(requestError, dictionary.account))
+            setRedeemMessageKind('error')
+            return false
+        } finally {
+            setRedeemBusy(false)
+        }
+    }, [dictionary.account, dictionary.format, lang, router])
+
     return {
         me,
         access,
@@ -197,7 +252,27 @@ export function useAccountDashboard(): AccountDashboardState {
         prefsBusy,
         portalMessage,
         portalBusy,
+        redeemMessage,
+        redeemMessageKind,
+        redeemBusy,
         handleToggleNotifications,
         handlePortal,
+        handleRedeemAccessCode,
+    }
+}
+
+function redeemErrorMessage(error: unknown, account: Dictionary['account']): string {
+    switch (apiErrorCode(error)) {
+        case 'ACCESS_CODE_INVALID':
+            return account.redeemErrorInvalid
+        case 'ACCESS_CODE_ALREADY_REDEEMED':
+            return account.redeemErrorUsed
+        case 'ACCESS_CODE_ALREADY_ACTIVE':
+            return account.redeemErrorActive
+        case 'ACCESS_CODE_PRODUCT_INACTIVE':
+        case 'ACCESS_CODE_BILLING_CONFLICT':
+            return account.redeemErrorUnavailable
+        default:
+            return account.redeemErrorGeneral
     }
 }

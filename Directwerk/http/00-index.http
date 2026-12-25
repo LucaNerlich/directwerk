@@ -50,6 +50,7 @@
 ### | 35-tenant-analytics.http | TenantAnalyticsController (Umami read API stats) |
 ### | 36-digital-publications-and-integrations.http | DigitalPublicationController, MediaController storage summary, TenantIntegrationsController |
 ### | 37-search-documents.http | PublicSearchDocumentController (guest, supporter, producer) |
+### | 38-access-codes.http | TenantAccessCodeController create/list/deactivate + MeAccessCodeController redeem |
 ###
 ### Controllers live under de.pnnit.directwerk.controller.*
 

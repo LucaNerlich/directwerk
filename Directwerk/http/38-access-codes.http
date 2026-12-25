@@ -1,0 +1,88 @@
+### Directwerk — Access codes (tenant admin create/distribute, subscriber redeem)
+### Prerequisites: 02-oauth2.http (tenantAAccessToken, subscriberAccessToken) and an active
+### LEVEL product id (e.g. supporterProductId in 11-tenant-products.http).
+
+### @name listAccessCodes
+GET {{baseUrl}}/api/v1/tenant/access-codes?page=0&size=100
+Host: {{tenantAHost}}
+Authorization: Bearer {{tenantAAccessToken}}
+Accept: application/json
+
+> {%
+    client.test("GET /tenant/access-codes", function() {
+        client.assert(response.status === 200 || response.status === 403, "Expected 200/403");
+        if (response.status === 200) {
+            client.assert(Array.isArray(response.body.data), "Expected codes array");
+            client.assert(typeof response.body.metadata.totalElements === "number", "Expected metadata");
+        }
+    });
+%}
+
+###
+
+### @name createAccessCodes
+POST {{baseUrl}}/api/v1/tenant/access-codes
+Host: {{tenantAHost}}
+Authorization: Bearer {{tenantAAccessToken}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "productId": {{supporterProductId}},
+  "durationDays": 30,
+  "count": 2
+}
+
+> {%
+    client.test("POST /tenant/access-codes", function() {
+        client.assert(response.status === 201 || response.status === 400 || response.status === 404, "Expected 201/400/404");
+        if (response.status === 201) {
+            client.assert(Array.isArray(response.body.data), "Expected created codes");
+            client.assert(response.body.data.length >= 2, "Expected two created codes");
+            client.assert(response.body.data[0].code.length > 0, "Expected code");
+            client.global.set("accessCodeId", String(response.body.data[0].id));
+            client.global.set("accessCode", String(response.body.data[1].code));
+        }
+    });
+%}
+
+###
+
+### @name deactivateAccessCode
+DELETE {{baseUrl}}/api/v1/tenant/access-codes/{{accessCodeId}}
+Host: {{tenantAHost}}
+Authorization: Bearer {{tenantAAccessToken}}
+Accept: application/json
+
+> {%
+    client.test("DELETE /tenant/access-codes/{id}", function() {
+        client.assert(response.status === 200 || response.status === 404 || response.status === 409, "Expected 200/404/409");
+        if (response.status === 200) {
+            client.assert(response.body.data.active === false, "Expected inactive code");
+        }
+    });
+%}
+
+###
+
+### @name redeemAccessCode
+POST {{baseUrl}}/api/v1/me/access-codes/redeem
+Host: {{tenantAHost}}
+Authorization: Bearer {{subscriberAccessToken}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "code": "{{accessCode}}"
+}
+
+> {%
+    client.test("POST /me/access-codes/redeem", function() {
+        client.assert([200, 400, 403, 404, 409].includes(response.status), "Expected 200/400/403/404/409");
+        if (response.status === 200) {
+            client.assert(typeof response.body.data.accessUntil === "string", "Expected accessUntil");
+        } else {
+            client.assert(response.body.errors[0].code, "Expected structured error code");
+        }
+    });
+%}

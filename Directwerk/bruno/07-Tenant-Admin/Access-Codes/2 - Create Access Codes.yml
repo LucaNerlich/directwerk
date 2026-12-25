@@ -1,0 +1,62 @@
+---
+info:
+  name: 2 - Create Access Codes
+  type: http
+  seq: 2
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/v1/tenant/access-codes"
+  headers:
+    - name: Content-Type
+      value: application/json
+  body:
+    type: json
+    data: |-
+      {
+        "productId": {{supporterProductId}},
+        "durationDays": 30,
+        "count": 1
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("creates access codes or rejects invalid level", function() {
+          expect([201, 400, 403, 404]).to.include(res.getStatus());
+          if (res.getStatus() === 201) {
+            expect(res.body.data).to.be.an("array");
+            expect(res.body.data.length).to.be.at.most(100);
+            expect(res.body.data[0]).to.have.property("code");
+            expect(res.body.data[0].durationDays).to.equal(30);
+            expect(res.body.data[0].active).to.equal(true);
+          }
+        });
+  actions:
+    - type: set-variable
+      phase: after-response
+      selector:
+        expression: res.body.data && res.body.data[0] && res.body.data[0].id
+        method: jsonq
+      variable:
+        name: accessCodeId
+        scope: runtime
+    - type: set-variable
+      phase: after-response
+      selector:
+        expression: res.body.data && res.body.data[0] && res.body.data[0].code
+        method: jsonq
+      variable:
+        name: accessCode
+        scope: runtime
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: Requires an active LEVEL product. count 1-100, durationDays 1-3650. Returns HTTP 201 with the created codes.

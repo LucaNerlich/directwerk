@@ -133,6 +133,7 @@ export function buildManageHubItems(dict: Dictionary): NavigationItem[] {
         {href: '/manage', label: v.payments},
         {href: '/manage/products', label: v.products},
         {href: '/manage/grants', label: v.grants},
+        {href: '/manage/access-codes', label: v.accessCodes},
         {href: '/manage/subscribers', label: v.subscribers},
     ]
 }

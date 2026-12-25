@@ -15,7 +15,7 @@ LEVEL/PACKAGE products, formats/categories, grants, and where content appears (A
 |---|---|
 | **Status** | Implemented (API); most studio/admin UI still missing |
 | **Engine** | `EntitlementService` (`directwerk-subscription`) |
-| **Harnesses** | `Directwerk/http/11-tenant-products.http`, `12-tenant-subscriptions.http`, `19-podcast-content.http`, `23-entitlements.http`, `21-public-rss.http`, `22-private-rss.http` |
+| **Harnesses** | `Directwerk/http/11-tenant-products.http`, `12-tenant-subscriptions.http`, `38-access-codes.http`, `19-podcast-content.http`, `23-entitlements.http`, `21-public-rss.http`, `22-private-rss.http` |
 | **Related** | [Asset storage](/architecture/asset-storage) (bytes/CDN), modules UI in `directwerk-admin` |
 
 ---
@@ -292,6 +292,31 @@ Inspect as the member:
 
 Public product catalog (pricing pages): `GET /api/v1/public/products` (active products; no internal ids).
 
+### Time-limited access codes
+
+Tenant admins generate single-use codes for an active **LEVEL** product with a duration in days
+(1–3650), optionally in batches of 1–100:
+
+```http
+POST /api/v1/tenant/access-codes
+Host: {tenant-host}
+Authorization: Bearer {tenant-admin-jwt}
+Content-Type: application/json
+
+{
+  "productId": 42,
+  "durationDays": 30,
+  "count": 5
+}
+```
+
+- `GET /api/v1/tenant/access-codes?page=&size=` — paged list; redeemed rows include user email + timestamp.
+- `DELETE /api/v1/tenant/access-codes/{codeId}` — deactivates an unredeemed code (`409 ACCESS_CODE_ALREADY_REDEEMED` after redemption).
+- `POST /api/v1/me/access-codes/redeem` `{ "code": "XXXX-XXXX-XXXX-XXXX" }` — signed-in tenant member redeems one code; creates or extends a subscription with `source=ACCESS_CODE` and `endsAt=now+durationDays` (`200` with `productTitle` + `accessUntil`).
+- Errors: `400 ACCESS_CODE_INVALID`, `409 ACCESS_CODE_ALREADY_REDEEMED`, `409 ACCESS_CODE_ALREADY_ACTIVE` (existing active non-code subscription for the same product), `409 ACCESS_CODE_PRODUCT_INACTIVE`, `409 ACCESS_CODE_BILLING_CONFLICT` (a live Stripe relationship must be canceled first).
+- **Expiry is read-time**: `Subscription.isActiveAt` already ignores any row past `endsAt`, so access ends immediately when the window closes — no cleanup job is needed. Studio shows expired code-granted rows via `endsAt` and lists redeemed codes with their redemption timestamp.
+- Codes are tenant-scoped, stored uppercase as `XXXX-XXXX-XXXX-XXXX` (16 chars, 80-bit random, excludes `0/O/1/I`), and redemption normalizes case/separators.
+
 ---
 
 ## API cookbook (quick reference)
@@ -342,7 +367,7 @@ Slug pattern: `^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,62}[a-zA-Z0-9])?$`.
 
 | Surface | What exists | What’s missing |
 |---------|-------------|----------------|
-| **directwerk-studio** | Episode/article FREE/PAID select; **Manage → Produkte / Freischaltungen** (LEVEL/PACKAGE, PACKAGE rules, manual grant/revoke) when `SUBSCRIPTION` is on | Episode `requiredLevelSortOrder` editor; formats/categories CRUD; subscription inventory list (no GET API); Stripe checkout |
+| **directwerk-studio** | Episode/article FREE/PAID select; **Manage → Produkte / Freischaltungen / Zugangscodes** (LEVEL/PACKAGE, PACKAGE rules, manual grant/revoke, time-limited access codes) when `SUBSCRIPTION` is on | Episode `requiredLevelSortOrder` editor; formats/categories CRUD; Stripe checkout |
 | **directwerk-admin** | Tenant modules assign/unassign; create/suspend/reactivate tenants; **dual-session** tenant login + products/rules/grants on tenant detail (POC escape hatch; needs `TENANT_OAUTH_*`) | Platform impersonation; domains on `TenantView`; shared component library with studio |
 
 Studio Manage is the intended creator path. The `directwerk-admin` tenant products UI is a dual-auth POC — platform JWT still never calls `/api/v1/tenant/*`.
@@ -357,7 +382,7 @@ Studio Manage is the intended creator path. The `directwerk-admin` tenant produc
 4. **Private enclosure deny → 404** — avoids leaking episode existence via token.
 5. **Role ≠ entitlement** — `SUBSCRIBER` alone does not unlock PAID.
 6. **Union semantics** — max LEVEL across all active LEVEL products + any matching PACKAGE rule.
-7. **Subscription sources** on the entity include `MANUAL`, `SEED`, `STRIPE`, `PATREON`, `IMPORT`; grant API creates **MANUAL** today.
+7. **Subscription sources** on the entity include `MANUAL`, `SEED`, `STRIPE`, `PATREON`, `IMPORT`, `ACCESS_CODE`; grant API creates **MANUAL** today, redeemed access codes create/extend **ACCESS_CODE** with `endsAt`.
 8. Design README still mentions optional separate `Entitlement` table / Stripe checkout; **shipped path** is subscription rows + `EntitlementService` as documented here.
 
 ---

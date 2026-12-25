@@ -28,6 +28,7 @@ import {
     parseSubscriberDownloadPageEnvelope,
     parseSubscriberFeedAdminEnvelope,
     parseSubscriptionGrantPage,
+    parseAccessCodePage,
     parseTenantUserListEnvelope,
     parseTenantUserDirectoryPage,
     parseSubscriberDirectoryPage,
@@ -1124,6 +1125,45 @@ describe('parseSubscriptionGrantPage (#893)', () => {
         expect(parseSubscriptionGrantPage({
             statusCode: 200, statusMessage: 'OK', data: [],
             errors: [], metadata: {page: 0, size: 201, totalElements: 0},
+        })).toBeNull()
+    })
+})
+
+describe('parseAccessCodePage', () => {
+    const accessCode = {
+        id: 3,
+        code: 'ABCD-EFGH-JKLM-NPQR',
+        productId: 7,
+        productSlug: 'fan',
+        productTitle: 'Fan',
+        durationDays: 30,
+        active: true,
+        createdAt: '2026-01-01T00:00:00Z',
+        redeemedAt: null,
+        redeemedByEmail: null,
+    }
+
+    it('reads access code rows and paging metadata', () => {
+        const page = parseAccessCodePage({
+            statusCode: 200,
+            statusMessage: 'OK',
+            data: [accessCode],
+            errors: [],
+            metadata: {page: 0, size: 50, totalElements: 1},
+        })
+
+        expect(page?.content[0]?.code).toBe('ABCD-EFGH-JKLM-NPQR')
+        expect(page?.content[0]?.redeemedByEmail).toBeNull()
+        expect(page?.totalElements).toBe(1)
+    })
+
+    it('rejects malformed codes', () => {
+        expect(parseAccessCodePage({
+            statusCode: 200,
+            statusMessage: 'OK',
+            data: [{...accessCode, code: ''}],
+            errors: [],
+            metadata: {page: 0, size: 50, totalElements: 1},
         })).toBeNull()
     })
 })

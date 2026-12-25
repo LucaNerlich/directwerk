@@ -1060,6 +1060,31 @@ export interface GrantSubscriptionInput {
     productId: number
 }
 
+export interface AccessCode {
+    id: number
+    code: string
+    productId: number
+    productSlug: string
+    productTitle: string
+    durationDays: number
+    active: boolean
+    createdAt: string
+    redeemedAt: string | null
+    redeemedByEmail: string | null
+}
+
+export interface CreateAccessCodesInput {
+    productId: number
+    durationDays: number
+    count?: number
+}
+
+export interface AccessCodeRedemption {
+    productId: number
+    productTitle: string
+    accessUntil: string
+}
+
 /** Subscriber's own subscription rows from GET /api/v1/me/subscriptions. */
 export interface SubscriptionSummary {
     id: number

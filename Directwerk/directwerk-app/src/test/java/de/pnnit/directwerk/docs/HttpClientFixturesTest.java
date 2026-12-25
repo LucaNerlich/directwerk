@@ -157,7 +157,8 @@ class HttpClientFixturesTest {
                 "34-article-import.http",
                 "35-tenant-analytics.http",
                 "36-digital-publications-and-integrations.http",
-                "37-search-documents.http"
+                "37-search-documents.http",
+                "38-access-codes.http"
         );
         assertThat(Files.exists(httpDir.resolve("http-client.env.json"))).isTrue();
         assertThat(Files.exists(httpDir.resolve("http-client.private.env.example.json"))).isTrue();

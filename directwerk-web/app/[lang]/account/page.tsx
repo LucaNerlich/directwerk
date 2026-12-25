@@ -4,11 +4,12 @@ import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 import Form from 'next/form'
 import Link from 'next/link'
 import {useRouter} from 'next/navigation'
-import {useActionState} from 'react'
+import {useActionState, useState} from 'react'
 
 import {Alert, AlertDescription} from '@directwerk/ui/components/alert'
 import {Badge} from '@directwerk/ui/components/badge'
 import {Button} from '@directwerk/ui/components/button'
+import {Input} from '@directwerk/ui/components/input'
 import PageHeader from '@directwerk/ui/components/page-header'
 import PageStack from '@directwerk/ui/components/page-stack'
 import ResponsiveTable from '@directwerk/ui/components/responsive-table'
@@ -129,6 +130,8 @@ function sourceActionLabel(source: string, account: Dictionary['account']): stri
             return account.sourcePatreon
         case 'STEADY':
             return account.sourceSteady
+        case 'ACCESS_CODE':
+            return account.sourceAccessCode
         case 'MANUAL':
             return account.sourceManual
         default:
@@ -154,9 +157,16 @@ export default function AccountPage() {
         prefsBusy,
         portalMessage,
         portalBusy,
+        redeemMessage,
+        redeemMessageKind,
+        redeemBusy,
         handleToggleNotifications,
         handlePortal,
+        handleRedeemAccessCode,
     } = useAccountDashboard()
+    const [accessCode, setAccessCode] = useState('')
+    const showAccessCodeRedeem =
+        me !== null && (siteConfig?.enabledModules.includes('SUBSCRIPTION') ?? false)
     const showPrivateFeedOnboarding =
         me !== null &&
         (siteConfig?.enabledModules.includes('SUBSCRIPTION') ?? false) &&
@@ -380,6 +390,64 @@ export default function AccountPage() {
                     )}
                 </section>
             )}
+
+            {showAccessCodeRedeem ? (
+                <section className={style({display: 'flex', flexDirection: 'column', gap: 16})}>
+                    <SectionHeader
+                        description={account.redeemDescription}
+                        title={account.redeemTitle}
+                    />
+                    <form
+                        className={style({display: 'flex', flexDirection: 'column', gap: 12})}
+                        onSubmit={(event) => {
+                            event.preventDefault()
+                            if (accessCode.trim().length === 0) {
+                                return
+                            }
+                            void handleRedeemAccessCode(accessCode).then((ok) => {
+                                if (ok) {
+                                    setAccessCode('')
+                                }
+                            })
+                        }}
+                    >
+                        <label className={style({display: 'grid', gap: 8, fontSize: 'body-sm', fontWeight: 'medium'})}>
+                            <span>{account.redeemLabel}</span>
+                            <Input
+                                autoComplete="off"
+                                disabled={redeemBusy}
+                                maxLength={64}
+                                onChange={(event) => setAccessCode(event.target.value)}
+                                placeholder={account.redeemPlaceholder}
+                                value={accessCode}
+                            />
+                        </label>
+                        <div>
+                            <Button
+                                disabled={redeemBusy || accessCode.trim().length === 0}
+                                type="submit"
+                            >
+                                {redeemBusy ? account.redeeming : account.redeemSubmit}
+                            </Button>
+                        </div>
+                    </form>
+                    {redeemMessage !== null ? (
+                        redeemMessageKind === 'error' ? (
+                            <Alert variant="destructive">
+                                <AlertDescription role="alert">
+                                    {redeemMessage}
+                                </AlertDescription>
+                            </Alert>
+                        ) : (
+                            <Alert>
+                                <AlertDescription role="status">
+                                    {redeemMessage}
+                                </AlertDescription>
+                            </Alert>
+                        )
+                    ) : null}
+                </section>
+            ) : null}
 
             <section className={style({display: 'flex', flexDirection: 'column', gap: 16})}>
                 <SectionHeader

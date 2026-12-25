@@ -29,6 +29,7 @@ class OpenApiStatusCodeTest {
         assertThat(successCodes(paths, "/api/v1/me/feeds", "post")).containsExactly("201");
         assertThat(successCodes(paths, "/api/v1/me/article-feeds", "post")).containsExactly("201");
         assertThat(successCodes(paths, "/api/v1/tenant/users/invite", "post")).containsExactly("201");
+        assertThat(successCodes(paths, "/api/v1/tenant/access-codes", "post")).containsExactly("201");
         assertThat(successCodes(paths, "/api/v1/media/upload-url", "post")).containsExactly("201");
         assertThat(successCodes(paths, "/api/v1/articles/{articleId}", "delete")).contains("204");
         // Re-import answers 200, a first import 201; async asset ingest answers 202, sync 201.
