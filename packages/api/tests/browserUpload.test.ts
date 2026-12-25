@@ -97,4 +97,19 @@ describe('uploadMediaFileBrowser', () => {
 
         expect(onAuthRequired).toHaveBeenCalledOnce()
     })
+
+    it('rejects instead of hanging when a 2xx body fails media validation', async () => {
+        const xhr = new FakeXhr()
+        xhr.status = 200
+        xhr.responseText = '{}'
+        vi.stubGlobal('XMLHttpRequest', class {
+            constructor() {
+                return xhr
+            }
+        })
+
+        await expect(uploadMediaFileBrowser(config())).rejects.toThrow(
+            'Der Server hat ein ungültiges Medium gesendet.',
+        )
+    })
 })

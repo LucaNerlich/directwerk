@@ -1,4 +1,5 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import type {ReactNode} from 'react'
 import LocaleLink from '@/components/i18n/LocaleLink'
@@ -116,7 +117,7 @@ function PublicationRowActions<T extends PublicationListItem>({
             {item.status === 'DRAFT' && can('PUBLISH') ? (
                 <>
                     {publishBlocked ? (
-                        <span className="text-xs text-muted-foreground">{publishBlockedReason}</span>
+                        <span className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})}>{publishBlockedReason}</span>
                     ) : null}
                     <Button
                         disabled={disabled || isBusy || publishBlocked}
@@ -217,7 +218,7 @@ function toEntityItems<T extends PublicationListItem>({
         ]
         if (pills.length > 0) {
             descriptions.push(
-                <div className="flex flex-wrap gap-1" key="tags">
+                <div className={style({display: 'flex', flexWrap: 'wrap', gap: 4})} key="tags">
                     {pills}
                 </div>,
             )
@@ -247,7 +248,7 @@ function toEntityItems<T extends PublicationListItem>({
             item.coverImageUrl !== undefined && item.coverImageUrl !== null ? (
                 <img
                     alt={`Titelbild: ${item.title}`}
-                    className="h-16 w-16 shrink-0 rounded-md object-cover"
+                    className={style({height: 64, width: 64, flexShrink: 0, borderRadius: 'default', objectFit: 'cover'})}
                     loading="lazy"
                     src={item.coverImageUrl}
                 />
@@ -384,16 +385,16 @@ export default function PublicationListSection<T extends PublicationListItem>(
     const showSearch = items.length > 1
 
     return (
-        <div className="flex flex-col gap-4">
+        <div className={style({display: 'flex', flexDirection: 'column', gap: 16})}>
             {showSearch ? (
-                <div className="grid gap-1.5">
-                    <label className="text-sm font-medium" htmlFor={searchInputId}>
+                <div className={style({display: 'grid', gap: 4})}>
+                    <label className={style({fontSize: 'body-sm', fontWeight: 'medium'})} htmlFor={searchInputId}>
                         {contentLabelPlural} durchsuchen
                     </label>
-                    <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                    <div className={style({display: 'flex', flexDirection: {default: 'column', sm: 'row'}, gap: 8, alignItems: {sm: 'center'}})}>
                         <Input
                             aria-label={`${contentLabelPlural} durchsuchen`}
-                            className="sm:max-w-xs"
+                            className={style({maxWidth: {sm: 320}})}
                             id={searchInputId}
                             onChange={(event) => setQuery(event.target.value)}
                             placeholder={dict.publication.titelSlugKategorieSuchen}
@@ -401,15 +402,15 @@ export default function PublicationListSection<T extends PublicationListItem>(
                             value={query}
                         />
                         {sort !== undefined && onSortChange !== undefined ? (
-                            <div className="flex items-center gap-2">
+                            <div className={style({display: 'flex', alignItems: 'center', gap: 8})}>
                                 <label
-                                    className="whitespace-nowrap text-sm text-muted-foreground"
+                                    className={style({whiteSpace: 'nowrap', fontSize: 'body-sm', color: 'neutral-subdued'})}
                                     htmlFor={sortSelectId}
                                 >
                                     {dict.publication.sortierenNach}
                                 </label>
                                 <SelectControl
-                                    className="w-56"
+                                    className={style({width: 224})}
                                     id={sortSelectId}
                                     onChange={(event) =>
                                         onSortChange(event.target.value as PublicationSort)
@@ -430,13 +431,13 @@ export default function PublicationListSection<T extends PublicationListItem>(
                             </div>
                         ) : null}
                         {hasQuery ? (
-                            <p className="text-sm text-muted-foreground" role="status">
+                            <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">
                                 {visibleItems.length === 1
                                     ? '1 Treffer'
                                     : `${visibleItems.length} Treffer`}
                                 {' · '}
                                 <button
-                                    className="font-medium text-primary underline-offset-4 hover:underline"
+                                    className={style({fontWeight: 'medium', color: 'accent'})}
                                     onClick={() => setQuery('')}
                                     type="button"
                                 >
@@ -530,7 +531,7 @@ export default function PublicationListSection<T extends PublicationListItem>(
                 />
             )}
             {props.hasMore === true && props.onLoadMore !== undefined ? (
-                <div className="flex justify-center pt-2">
+                <div className={style({display: 'flex', justifyContent: 'center', paddingTop: 8})}>
                     <Button onClick={props.onLoadMore} type="button" variant="outline">
                         Weitere Einträge laden
                     </Button>

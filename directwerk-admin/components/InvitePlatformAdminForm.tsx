@@ -1,4 +1,5 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import Form from 'next/form'
 import {useActionState, useEffect, useRef} from 'react'
@@ -46,8 +47,8 @@ export default function InvitePlatformAdminForm({
                 </CardDescription>
             </CardHeader>
             <CardContent>
-            <Form action={formAction} className="space-y-4">
-                <div className="space-y-2">
+            <Form action={formAction} className={style({display: 'flex', flexDirection: 'column', gap: 16})}>
+                <div className={style({display: 'flex', flexDirection: 'column', gap: 8})}>
                     <Label htmlFor="platform-admin-email">Email</Label>
                     <Input
                         autoComplete="email"
@@ -58,7 +59,7 @@ export default function InvitePlatformAdminForm({
                         type="email"
                     />
                 </div>
-                <div className="space-y-2">
+                <div className={style({display: 'flex', flexDirection: 'column', gap: 8})}>
                     <Label htmlFor="platform-admin-name">Name</Label>
                     <Input
                         autoComplete="name"
@@ -77,7 +78,7 @@ export default function InvitePlatformAdminForm({
                     </p>
                 ) : null}
                 {state.inviteToken && process.env.NODE_ENV !== 'production' ? (
-                    <div className="space-y-2">
+                    <div className={style({display: 'flex', flexDirection: 'column', gap: 8})}>
                         <Label htmlFor="platform-admin-invite-token">
                             Dev invite token
                         </Label>

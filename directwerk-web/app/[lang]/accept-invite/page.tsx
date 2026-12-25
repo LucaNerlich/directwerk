@@ -1,4 +1,5 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import Form from 'next/form'
 import Link from 'next/link'
@@ -98,11 +99,11 @@ function AcceptInviteForm() {
 
     return (
         <>
-            <Form action={formAction} className="space-y-4" noValidate>
+            <Form action={formAction} className={style({display: 'flex', flexDirection: 'column', gap: 16})} noValidate>
                 {tokenFromQuery.length > 0 ? (
                     <input type="hidden" name="token" value={tokenFromQuery} />
                 ) : (
-                    <div className="space-y-2">
+                    <div className={style({display: 'flex', flexDirection: 'column', gap: 8})}>
                         <Label htmlFor="token">{auth.tokenLabel}</Label>
                         <Input
                             aria-describedby={state.fieldErrors.token !== undefined ? 'token-error' : undefined}
@@ -116,13 +117,13 @@ function AcceptInviteForm() {
                             required
                         />
                         {state.fieldErrors.token !== undefined ? (
-                            <p className="text-xs text-destructive" id="token-error">
+                            <p className={style({fontSize: 'ui-xs', color: 'negative'})} id="token-error">
                                 {state.fieldErrors.token}
                             </p>
                         ) : null}
                     </div>
                 )}
-                <div className="space-y-2">
+                <div className={style({display: 'flex', flexDirection: 'column', gap: 8})}>
                     <Label htmlFor="name">{auth.optionalNameLabel}</Label>
                     <Input
                         aria-describedby={state.fieldErrors.name !== undefined ? 'name-error' : undefined}
@@ -135,14 +136,14 @@ function AcceptInviteForm() {
                         ref={nameRef}
                     />
                     {state.fieldErrors.name !== undefined ? (
-                        <p className="text-xs text-destructive" id="name-error">
+                        <p className={style({fontSize: 'ui-xs', color: 'negative'})} id="name-error">
                             {state.fieldErrors.name}
                         </p>
                     ) : null}
                 </div>
-                <div className="space-y-2">
+                <div className={style({display: 'flex', flexDirection: 'column', gap: 8})}>
                     <Label htmlFor="password">{common.password}</Label>
-                    <div className="relative">
+                    <div className={style({position: 'relative'})}>
                         <Input
                             aria-describedby={state.fieldErrors.password !== undefined ? 'password-error' : undefined}
                             aria-invalid={state.fieldErrors.password !== undefined || undefined}
@@ -154,22 +155,22 @@ function AcceptInviteForm() {
                             maxLength={128}
                             ref={passwordRef}
                             required
-                            className="pr-24"
+                            className={style({paddingEnd: 96})}
                         />
                         <Button
                             type="button"
                             variant="ghost"
                             size="sm"
-                            className="absolute top-1/2 right-1 -translate-y-1/2"
+                            className={style({position: 'absolute', top: '50%', insetEnd: 4, translateY: '-50%'})}
                             aria-pressed={showPassword}
                             onClick={() => setShowPassword((current) => !current)}
                         >
                             {showPassword ? common.hidePassword : common.showPassword}
                         </Button>
                     </div>
-                    <p className="text-xs text-muted-foreground">{auth.passwordHint}</p>
+                    <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})}>{auth.passwordHint}</p>
                     {state.fieldErrors.password !== undefined ? (
-                        <p className="text-xs text-destructive" id="password-error">
+                        <p className={style({fontSize: 'ui-xs', color: 'negative'})} id="password-error">
                             {state.fieldErrors.password}
                         </p>
                     ) : null}
@@ -179,10 +180,10 @@ function AcceptInviteForm() {
                         <AlertDescription>{state.formError}</AlertDescription>
                     </Alert>
                 ) : null}
-                <Button className="w-full" type="submit" disabled={isPending || state.success}>
+                <Button className={style({width: 'full'})} type="submit" disabled={isPending || state.success}>
                     {isPending ? auth.invitePending : auth.inviteSubmit}
                 </Button>
-                <p className="text-xs text-muted-foreground">
+                <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})}>
                     {auth.loginRateLimitHint}
                 </p>
             </Form>
@@ -200,12 +201,12 @@ export default function AcceptInvitePage() {
         <AuthCard
             title={auth.inviteTitle}
             footer={
-                <Link className="underline" href={localizedPath(lang, '/login')}>
+                <Link className={style({textDecoration: 'underline'})} href={localizedPath(lang, '/login')}>
                     {auth.resetToLogin}
                 </Link>
             }
         >
-            <Suspense fallback={<p role="status" className="text-sm text-muted-foreground">{common.loading}</p>}>
+            <Suspense fallback={<p role="status" className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>{common.loading}</p>}>
                 <AcceptInviteForm />
             </Suspense>
         </AuthCard>

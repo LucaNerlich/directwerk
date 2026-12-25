@@ -14,7 +14,8 @@ vi.mock('next/link', () => ({
     ),
 }))
 
-vi.mock('next/navigation', () => ({useRouter: () => ({replace: vi.fn()})}))
+const routerMock = vi.hoisted(() => ({replace: vi.fn()}))
+vi.mock('next/navigation', () => ({useRouter: () => routerMock}))
 vi.mock('@directwerk/api/tenant', () => ({getClientTenantHost: () => 'tenant.test'}))
 vi.mock('@/lib/api/podcastApi', () => ({
     listSeries: vi.fn().mockResolvedValue([]),
@@ -46,7 +47,7 @@ describe('PodcastDeskClient', () => {
         await waitFor(() =>
             expect(screen.getByRole('heading', {name: 'Inhalte erstellen'})).toBeInTheDocument(),
         )
-        const seriesLinks = screen.getAllByRole('button', {name: 'Sendung anlegen'})
+        const seriesLinks = screen.getAllByRole('link', {name: 'Sendung anlegen'})
         expect(seriesLinks[0]).toHaveAttribute('href', '/de/podcast/series/new')
         expect(screen.getByText('So entsteht eine Folge')).toBeInTheDocument()
     })
@@ -112,7 +113,7 @@ describe('PodcastDeskClient', () => {
 
         renderWithLocale(<PodcastDeskClient />)
         await waitFor(() =>
-            expect(screen.getByRole('button', {name: 'RSS importieren'})).toHaveAttribute(
+            expect(screen.getAllByRole('link', {name: 'RSS importieren'})[0]).toHaveAttribute(
                 'href', '/de/podcast/import',
             ),
         )
@@ -124,7 +125,7 @@ describe('PodcastDeskClient', () => {
                 <PodcastDeskClient />
             </MeProvider>,
         )
-        const createButtons = await screen.findAllByRole('button', {name: 'Formate anlegen'})
+        const createButtons = await screen.findAllByRole('link', {name: 'Formate anlegen'})
         expect(createButtons[0]).toHaveAttribute('href', '/de/podcast/formats/new')
     })
 
@@ -135,6 +136,6 @@ describe('PodcastDeskClient', () => {
             </MeProvider>,
         )
         expect(await screen.findByRole('heading', {name: 'Inhalte erstellen'})).toBeInTheDocument()
-        expect(screen.queryByRole('button', {name: 'Formate anlegen'})).not.toBeInTheDocument()
+        expect(screen.queryByRole('link', {name: 'Formate anlegen'})).not.toBeInTheDocument()
     })
 })

@@ -2,6 +2,7 @@ package de.pnnit.directwerk.controller.podcast;
 
 import de.pnnit.directwerk.api.dto.ContentTextLimits;
 import de.pnnit.directwerk.api.response.Response;
+import de.pnnit.directwerk.job.SeriesPurgeJobPayload;
 import de.pnnit.directwerk.modules.content.LifecycleAction;
 import de.pnnit.directwerk.modules.content.PublicationActions;
 import de.pnnit.directwerk.modules.core.RequiresModule;
@@ -16,9 +17,14 @@ import de.pnnit.directwerk.modules.podcast.service.RssFeedSnapshotService;
 import de.pnnit.directwerk.modules.podcast.service.SeriesPurgeService;
 import de.pnnit.directwerk.modules.podcast.service.SeriesPurgeService.PurgedAsset;
 import de.pnnit.directwerk.modules.podcast.service.SeriesPurgeService.SeriesPurgePreview;
-import de.pnnit.directwerk.modules.podcast.service.SeriesPurgeService.SeriesPurgeResult;
 import de.pnnit.directwerk.modules.podcast.service.SeriesService;
+import de.pnnit.directwerk.modules.queue.JobEnqueueMetadata;
+import de.pnnit.directwerk.modules.queue.QueueJob;
+import de.pnnit.directwerk.modules.queue.QueueNames;
+import de.pnnit.directwerk.modules.queue.QueueService;
 import de.pnnit.directwerk.multitenancy.TenantContext;
+import de.pnnit.directwerk.security.DirectwerkUserPrincipal;
+import de.pnnit.directwerk.security.SecurityUtils;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
@@ -31,6 +37,7 @@ import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -42,6 +49,7 @@ import org.springframework.web.bind.annotation.RestController;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import tools.jackson.databind.ObjectMapper;
 
 @RestController
 @RequiresModule(PodcastModule.KEY)
@@ -52,15 +60,21 @@ public class SeriesController {
     private final SeriesService seriesService;
     private final SeriesPurgeService seriesPurgeService;
     private final RssFeedSnapshotService rssFeedSnapshotService;
+    private final QueueService queueService;
+    private final ObjectMapper objectMapper;
 
     public SeriesController(
             SeriesService seriesService,
             SeriesPurgeService seriesPurgeService,
-            RssFeedSnapshotService rssFeedSnapshotService
+            RssFeedSnapshotService rssFeedSnapshotService,
+            QueueService queueService,
+            ObjectMapper objectMapper
     ) {
         this.seriesService = seriesService;
         this.seriesPurgeService = seriesPurgeService;
         this.rssFeedSnapshotService = rssFeedSnapshotService;
+        this.queueService = queueService;
+        this.objectMapper = objectMapper;
     }
 
     /**
@@ -144,29 +158,41 @@ public class SeriesController {
 
     @Operation(
             summary = "Purge a series",
-            description = "Hard-deletes the series, its episodes, series-scoped access rules, and "
-                    + "media that become unreferenced. Shared media is kept. Requires confirmSlug "
-                    + "to match the series slug. Soft unpublish stays available separately."
+            description = "Queues a background job that hard-deletes the series, its episodes, "
+                    + "series-scoped access rules, and media that become unreferenced. Shared media "
+                    + "is kept. Requires confirmSlug to match the series slug. Soft unpublish stays "
+                    + "available separately."
     )
     @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Series purged"),
+            @ApiResponse(responseCode = "202", description = "Purge queued"),
             @ApiResponse(responseCode = "400", description = "confirmSlug missing or does not match (SERIES_PURGE_CONFIRM_MISMATCH)"),
             @ApiResponse(responseCode = "404", description = "Unknown id, or id belongs to another tenant (SERIES_NOT_FOUND)")
     })
     @PostMapping("/{seriesId}/purge")
-    ResponseEntity<Response<SeriesPurgeResultView>> purgeSeries(
+    ResponseEntity<Response<SeriesPurgeQueuedView>> purgeSeries(
             @PathVariable Long seriesId,
-            @Valid @RequestBody PurgeSeriesRequest request
+            @Valid @RequestBody PurgeSeriesRequest request,
+            @AuthenticationPrincipal DirectwerkUserPrincipal principal
     ) {
         Long tenantId = TenantContext.requireTenantId();
-        SeriesPurgeResult result = seriesPurgeService.purge(tenantId, seriesId, request.confirmSlug());
-        return ResponseEntity.ok(Response.ok(new SeriesPurgeResultView(
-                result.seriesId(),
-                result.deletedEpisodeCount(),
-                result.deletedAccessRuleCount(),
-                result.deletedAssetIds(),
-                result.retainedAssetIds()
-        )));
+        DirectwerkUserPrincipal user = SecurityUtils.requireTenantPrincipal(principal);
+        seriesPurgeService.validatePurge(tenantId, seriesId, request.confirmSlug());
+        SeriesPurgeJobPayload payload = new SeriesPurgeJobPayload(
+                seriesId,
+                request.confirmSlug().trim(),
+                user.userId()
+        );
+        QueueJob job = queueService.enqueue(
+                QueueNames.PODCAST_SERIES_PURGE,
+                objectMapper.valueToTree(payload),
+                0,
+                null,
+                null,
+                new JobEnqueueMetadata(tenantId, "podcast-series-purge-" + seriesId, null)
+        );
+        return ResponseEntity.status(HttpStatus.ACCEPTED).body(
+                Response.accepted(new SeriesPurgeQueuedView(job.id().toString(), seriesId))
+        );
     }
 
     @PutMapping("/{seriesId}")
@@ -244,12 +270,9 @@ public class SeriesController {
     ) {
     }
 
-    public record SeriesPurgeResultView(
-            Long seriesId,
-            int deletedEpisodeCount,
-            int deletedAccessRuleCount,
-            List<Long> deletedAssetIds,
-            List<Long> retainedAssetIds
+    public record SeriesPurgeQueuedView(
+            String jobId,
+            Long seriesId
     ) {
     }
 

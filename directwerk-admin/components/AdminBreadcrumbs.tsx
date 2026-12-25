@@ -1,7 +1,7 @@
 'use client'
 
-import Link from 'next/link'
-import {Fragment} from 'react'
+import {Breadcrumb, Breadcrumbs} from '@react-spectrum/s2/Breadcrumbs'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 export interface AdminCrumb {
     label: string
@@ -18,43 +18,23 @@ export default function AdminBreadcrumbs({
 }: {
     items: readonly AdminCrumb[]
 }): React.JSX.Element {
+    const crumbs = items.map((item, index) => ({
+        id: `${item.label}-${index}`,
+        label: item.label,
+        href: item.href,
+    }))
     return (
         <nav aria-label="Breadcrumb">
-            <ol className="flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground">
-                {items.map((item, index) => {
-                    const isLast = index === items.length - 1
-                    return (
-                        <Fragment key={`${item.label}-${index}`}>
-                            {index > 0 ? (
-                                <li aria-hidden="true" className="select-none">
-                                    /
-                                </li>
-                            ) : null}
-                            <li className="min-w-0">
-                                {item.href !== undefined && !isLast ? (
-                                    <Link
-                                        className="underline-offset-4 hover:underline hover:text-foreground"
-                                        href={item.href}
-                                    >
-                                        {item.label}
-                                    </Link>
-                                ) : (
-                                    <span
-                                        aria-current={isLast ? 'page' : undefined}
-                                        className={
-                                            isLast
-                                                ? 'inline-block max-w-64 truncate font-medium text-foreground'
-                                                : undefined
-                                        }
-                                    >
-                                        {item.label}
-                                    </span>
-                                )}
-                            </li>
-                        </Fragment>
-                    )
-                })}
-            </ol>
+            <Breadcrumbs>
+                {crumbs.map((item, index) => (
+                    <Breadcrumb
+                        href={index === crumbs.length - 1 ? undefined : item.href}
+                        key={item.id}
+                    >
+                        {item.label}
+                    </Breadcrumb>
+                ))}
+            </Breadcrumbs>
         </nav>
     )
 }

@@ -1,4 +1,5 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import Form from 'next/form'
 import {useActionState, useEffect, useRef} from 'react'
@@ -81,10 +82,10 @@ export default function TenantUploadLimitsForm({
                 </CardDescription>
             </CardHeader>
             <CardContent>
-            <Form action={formAction} className="space-y-4" key={formKey}>
-                <div className="grid gap-4 sm:grid-cols-2">
+            <Form action={formAction} className={style({display: 'flex', flexDirection: 'column', gap: 16})} key={formKey}>
+                <div className={style({display: 'grid', gap: 16, gridTemplateColumns: {default: 'auto', sm: 'repeat(2, 1fr)'}})}>
                     {FIELDS.map((field) => (
-                        <div className="space-y-2" key={field.name}>
+                        <div className={style({display: 'flex', flexDirection: 'column', gap: 8})} key={field.name}>
                             <Label htmlFor={`tenant-limits-${field.name}`}>
                                 {field.label} (MB)
                             </Label>

@@ -1,4 +1,5 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import {useState} from 'react'
 
@@ -23,7 +24,7 @@ export default function OptionalOAuthSnippet({
     const [open, setOpen] = useState(false)
 
     return (
-        <div className="space-y-3">
+        <div className={style({display: 'flex', flexDirection: 'column', gap: 12})}>
             <Button
                 aria-expanded={open}
                 onClick={() => setOpen((value) => !value)}
@@ -39,7 +40,7 @@ export default function OptionalOAuthSnippet({
                         copiedLabel={copiedLabel}
                         label="POST /oauth2/token"
                     />
-                    <p className="text-sm text-muted-foreground">{note}</p>
+                    <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>{note}</p>
                 </>
             ) : null}
         </div>

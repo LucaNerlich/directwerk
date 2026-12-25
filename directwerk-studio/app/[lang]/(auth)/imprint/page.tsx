@@ -1,3 +1,4 @@
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 import type {Metadata} from 'next'
 
 import {getImprint} from '@directwerk/legal'
@@ -29,7 +30,7 @@ export default async function StudioImprintPage({
     const {lang} = await params
     const locale = isLocale(lang) ? lang : 'de'
     return (
-        <main className="mx-auto w-full max-w-3xl px-4 py-10">
+        <main className={style({marginX: 'auto', width: 'full', maxWidth: 768, paddingX: 16, paddingY: 40})}>
             <LegalArticle
                 page={getImprint(locale)}
                 updatedLabel={locale === 'en' ? 'Last updated:' : 'Stand:'}

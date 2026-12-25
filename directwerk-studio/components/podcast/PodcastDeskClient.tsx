@@ -1,4 +1,6 @@
 'use client'
+import LocaleButtonLink from '@/components/i18n/LocaleButtonLink'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import LocaleLink from '@/components/i18n/LocaleLink'
 
@@ -7,7 +9,6 @@ import {useDictionary} from '@/components/i18n/LocaleProvider'
 import {useRouter} from 'next/navigation'
 import {useEffect, useState} from 'react'
 
-import {Button} from '@directwerk/ui/components/button'
 import type {EntityListViewItem} from '@directwerk/ui/components/entity-list-view'
 import {useListViewMode} from '@directwerk/ui/hooks/use-list-view-mode'
 
@@ -76,7 +77,7 @@ export default function PodcastDeskClient(): React.JSX.Element {
 
     if (isLoading) {
         return (
-            <p className="text-sm text-muted-foreground" role="status">
+            <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">
                 {p.overviewLoading}
             </p>
         )
@@ -136,18 +137,18 @@ export default function PodcastDeskClient(): React.JSX.Element {
         <DeskLanding
             actions={
                 setupComplete ? (
-                    <div className="flex flex-wrap gap-2">
-                        <Button nativeButton={false} render={<LocaleLink href="/podcast/import" />} size="lg" variant="outline">
+                    <div className={style({display: 'flex', flexWrap: 'wrap', gap: 8})}>
+                        <LocaleButtonLink size="lg" variant="outline" href={"/podcast/import"}>
                             {p.importRss}
-                        </Button>
-                        <Button nativeButton={false} render={<LocaleLink href="/podcast/episodes/new" />} size="lg">
+                        </LocaleButtonLink>
+                        <LocaleButtonLink size="lg" href={"/podcast/episodes/new"}>
                             {p.newEpisode}
-                        </Button>
+                        </LocaleButtonLink>
                     </div>
                 ) : (
-                    <Button nativeButton={false} render={<LocaleLink href={nextStep.href} />} size="lg">
+                    <LocaleButtonLink size="lg" href={nextStep.href}>
                         {nextStep.actionLabel}
-                    </Button>
+                    </LocaleButtonLink>
                 )
             }
             activatePrimary={setupComplete}
@@ -177,7 +178,7 @@ export default function PodcastDeskClient(): React.JSX.Element {
             errorMessage={errorMessage}
             extra={
                 setupComplete && publishedSeries.length === 0 ? (
-                    <p className="text-sm text-muted-foreground">
+                    <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
                         {p.draftShowBeforeLink}{' '}
                         <LocaleLink href={`/podcast/series/${series[0].id}`}>
                             {p.sendungVeroeffentlichen}

@@ -1,4 +1,6 @@
 'use client'
+import LocaleButtonLink from '@/components/i18n/LocaleButtonLink'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import {useEffect, useState} from 'react'
 
@@ -9,7 +11,6 @@ import SectionHeader from '@directwerk/ui/components/section-header'
 import {Skeleton} from '@directwerk/ui/components/skeleton'
 import StatCard from '@directwerk/ui/components/stat-card'
 
-import LocaleLink from '@/components/i18n/LocaleLink'
 import {useDictionary} from '@/components/i18n/LocaleProvider'
 import {getIntegrationsStatus} from '@/lib/api/integrationsApi'
 import {getStorageSummary} from '@/lib/api/mediaApi'
@@ -117,7 +118,7 @@ export default function OverviewOpsWidgets(): React.JSX.Element {
     const mailgunConnected = mailgun?.status === 'CONNECTED'
 
     return (
-        <section aria-labelledby="overview-ops-heading" className="flex flex-col gap-4">
+        <section aria-labelledby="overview-ops-heading" className={style({display: 'flex', flexDirection: 'column', gap: 16})}>
             <SectionHeader
                 description={home.opsDescription}
                 id="overview-ops-heading"
@@ -127,7 +128,7 @@ export default function OverviewOpsWidgets(): React.JSX.Element {
                 <Alert variant="destructive">
                     <AlertDescription>{errorMessage}</AlertDescription>
                     <Button
-                        className="mt-3"
+                        className={style({marginTop: 12})}
                         onClick={() => setReloadToken((value) => value + 1)}
                         type="button"
                         variant="outline"
@@ -137,14 +138,14 @@ export default function OverviewOpsWidgets(): React.JSX.Element {
                 </Alert>
             ) : null}
             {isLoading ? (
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-busy="true">
-                    <Skeleton className="h-24" />
-                    <Skeleton className="h-24" />
-                    <Skeleton className="h-24" />
-                    <Skeleton className="h-24" />
+                <div className={style({display: 'grid', gap: 16, gridTemplateColumns: {default: 'auto', sm: 'repeat(2, 1fr)', lg: 'repeat(4, 1fr)'}})} aria-busy="true">
+                    <Skeleton className={style({height: 96})} />
+                    <Skeleton className={style({height: 96})} />
+                    <Skeleton className={style({height: 96})} />
+                    <Skeleton className={style({height: 96})} />
                 </div>
             ) : (
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <div className={style({display: 'grid', gap: 16, gridTemplateColumns: {default: 'auto', sm: 'repeat(2, 1fr)', lg: 'repeat(4, 1fr)'}})}>
                     <StatCard
                         footer={
                             storage === null
@@ -193,14 +194,11 @@ export default function OverviewOpsWidgets(): React.JSX.Element {
                     <StatCard
                         footer={
                             integrationsForbidden ? null : (
-                                <Button
-                                    nativeButton={false}
-                                    render={<LocaleLink href="/settings/integrations" />}
+                                <LocaleButtonLink
                                     size="sm"
-                                    variant="outline"
-                                >
+                                    variant="outline" href={"/settings/integrations"}>
                                     {dict.nav.verwaltung.integrations}
-                                </Button>
+                                </LocaleButtonLink>
                             )
                         }
                         hint={

@@ -1,4 +1,5 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import {HTML_SLUG_PATTERN} from '@directwerk/api/constants'
 import {Input} from '@directwerk/ui/components/input'
@@ -27,8 +28,8 @@ export default function SlugField({
     const isTaken = isWellFormed && checkTaken(trimmed)
 
     return (
-        <div className="grid gap-2">
-            <label className="grid gap-2 text-sm font-medium" htmlFor={inputId}>
+        <div className={style({display: 'grid', gap: 8})}>
+            <label className={style({display: 'grid', gap: 8, fontSize: 'body-sm', fontWeight: 'medium'})} htmlFor={inputId}>
                 <span>Slug</span>
             </label>
             <Input
@@ -41,20 +42,20 @@ export default function SlugField({
                 pattern={HTML_SLUG_PATTERN}
                 value={value}
             />
-            <p className="text-xs font-normal text-muted-foreground" id={hintId}>
+            <p className={style({fontSize: 'ui-xs', fontWeight: 'normal', color: 'neutral-subdued'})} id={hintId}>
                 Kleinbuchstaben, Zahlen und Bindestriche. Wird in der öffentlichen URL
                 verwendet.
             </p>
             {isTaken ? (
-                <p className="text-xs font-normal text-destructive" id={statusId} role="alert">
+                <p className={style({fontSize: 'ui-xs', fontWeight: 'normal', color: 'negative'})} id={statusId} role="alert">
                     Dieser Slug ist bereits vergeben.
                 </p>
             ) : trimmed.length > 0 && !isWellFormed ? (
-                <p className="text-xs font-normal text-destructive" id={statusId} role="alert">
+                <p className={style({fontSize: 'ui-xs', fontWeight: 'normal', color: 'negative'})} id={statusId} role="alert">
                     Nur Buchstaben, Zahlen und Bindestriche (max. 64 Zeichen).
                 </p>
             ) : trimmed.length > 0 ? (
-                <p className="text-xs font-normal text-muted-foreground" id={statusId} role="status">
+                <p className={style({fontSize: 'ui-xs', fontWeight: 'normal', color: 'neutral-subdued'})} id={statusId} role="status">
                     Slug verfügbar.
                 </p>
             ) : (

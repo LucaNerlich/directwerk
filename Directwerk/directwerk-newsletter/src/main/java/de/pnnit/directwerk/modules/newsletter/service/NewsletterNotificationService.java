@@ -11,19 +11,15 @@ import de.pnnit.directwerk.modules.email.EmailTemplate;
 import de.pnnit.directwerk.modules.email.content.TenantContentBrandingResolver;
 import de.pnnit.directwerk.modules.newsletter.entity.Article;
 import de.pnnit.directwerk.modules.newsletter.entity.ArticleStatus;
-import de.pnnit.directwerk.modules.newsletter.entity.NewsletterList;
-import de.pnnit.directwerk.modules.newsletter.entity.NewsletterListStatus;
 import de.pnnit.directwerk.modules.newsletter.entity.NewsletterSubscription;
 import de.pnnit.directwerk.modules.newsletter.repository.ArticleRepository;
 import de.pnnit.directwerk.modules.newsletter.repository.NewsletterSubscriptionRepository;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -61,7 +57,7 @@ public class NewsletterNotificationService implements NewsletterNotificationApi 
                     if (article.getStatus() == ArticleStatus.ARCHIVED) {
                         return 0L;
                     }
-                    Set<Long> listIds = activeEffectiveListIds(tenantId, article);
+                    Set<Long> listIds = ArticleNewsletterAudience.activeListIds(newsletterListService, tenantId, article);
                     if (listIds.isEmpty()) {
                         return 0L;
                     }
@@ -77,7 +73,7 @@ public class NewsletterNotificationService implements NewsletterNotificationApi 
     @Transactional(readOnly = true)
     public boolean hasActiveArticleAudience(Long tenantId, Long articleId) {
         return articleRepository.findByIdAndTenantId(articleId, tenantId)
-                .map(article -> !activeEffectiveListIds(tenantId, article).isEmpty())
+                .map(article -> !ArticleNewsletterAudience.activeListIds(newsletterListService, tenantId, article).isEmpty())
                 .orElse(false);
     }
 
@@ -152,7 +148,7 @@ public class NewsletterNotificationService implements NewsletterNotificationApi 
                     if (article.getStatus() != ArticleStatus.PUBLISHED) {
                         return List.<Recipient>of();
                     }
-                    Set<Long> listIds = activeEffectiveListIds(tenantId, article);
+                    Set<Long> listIds = ArticleNewsletterAudience.activeListIds(newsletterListService, tenantId, article);
                     if (listIds.isEmpty()) {
                         return List.<Recipient>of();
                     }
@@ -168,30 +164,6 @@ public class NewsletterNotificationService implements NewsletterNotificationApi 
                     return new ArrayList<>(byEmail.values());
                 })
                 .orElse(List.of());
-    }
-
-    /**
-     * ACTIVE list ids from the draft-overlaid set Studio shows, falling back to live joins.
-     * Unknown or non-ACTIVE draft ids are skipped (same fail-soft as live ARCHIVED filters).
-     */
-    private Set<Long> activeEffectiveListIds(Long tenantId, Article article) {
-        Set<Long> effectiveIds = ArticleNewsletterAudience.effectiveListIds(article);
-        if (effectiveIds.isEmpty()) {
-            return Set.of();
-        }
-        if (!ArticleNewsletterAudience.hasDraftListOverlay(article)) {
-            return article.getNewsletterLists().stream()
-                    .filter(list -> list.getStatus() == NewsletterListStatus.ACTIVE)
-                    .map(NewsletterList::getId)
-                    .collect(Collectors.toCollection(LinkedHashSet::new));
-        }
-        Set<Long> active = new LinkedHashSet<>();
-        for (Long listId : effectiveIds) {
-            newsletterListService.findList(tenantId, listId)
-                    .filter(list -> list.getStatus() == NewsletterListStatus.ACTIVE)
-                    .ifPresent(list -> active.add(list.getId()));
-        }
-        return active;
     }
 
     private static Map<String, String> variables(

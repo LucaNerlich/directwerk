@@ -648,7 +648,7 @@ export function createMcpServer(
         }
     })
 
-    server.tool('purge_series', 'Hard-delete a series, its episodes, and unreferenced media. confirmSlug must match the series slug.', {
+    server.tool('purge_series', 'Queue hard-deleting a series, its episodes, and unreferenced media in the background; returns the job id. confirmSlug must match the series slug.', {
         seriesId: idSchema,
         confirmSlug: slugSchema,
     }, async ({seriesId, confirmSlug}) => {

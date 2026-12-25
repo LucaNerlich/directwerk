@@ -19,6 +19,9 @@ fi
 
 cp "$CTX/package.json" "$CTX/pnpm-lock.yaml" "$CTX/pnpm-workspace.yaml" .
 cp -r "$CTX/packages" ./packages
+if [ -d "$CTX/patches" ]; then
+    cp -r "$CTX/patches" ./patches
+fi
 mkdir -p "$APP_NAME"
 
 if [ -f "$CTX/$APP_NAME/next.config.ts" ] || [ -d "$CTX/$APP_NAME/app" ]; then

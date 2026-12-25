@@ -76,7 +76,7 @@ describe('PaymentsDashboardClient', () => {
         expect(screen.getByText('Zahlungen & Mitgliedschaften')).toBeInTheDocument()
         expect(screen.getByText('Verbunden')).toBeInTheDocument()
         expect(screen.getAllByText('Zahlungsrückstand').length).toBeGreaterThan(0)
-        expect(screen.getByRole('button', {name: 'Stripe'})).toHaveAttribute(
+        expect(screen.getByRole('link', {name: 'Stripe'})).toHaveAttribute(
             'href', '/de/settings/stripe',
         )
         expect(screen.getByRole('button', {name: 'Zugang beenden'})).toBeInTheDocument()

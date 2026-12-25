@@ -1,4 +1,5 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import {use, useState} from 'react'
 
@@ -149,7 +150,7 @@ export default function JobPage({params}: JobPageProps) {
                         ) : null}
 
                         {canOperate ? (
-                            <div className="flex flex-wrap items-center gap-3">
+                            <div className={style({display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12})}>
                                 <Button
                                     disabled={actionBusy}
                                     onClick={() => {
@@ -170,11 +171,11 @@ export default function JobPage({params}: JobPageProps) {
                                     Mark failed
                                 </Button>
                                 {actionMessage !== null ? (
-                                    <p className="text-sm text-muted-foreground" role="status">
+                                    <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">
                                         {actionMessage}
                                     </p>
                                 ) : null}
-                                <p className="w-full text-sm text-muted-foreground">
+                                <p className={style({width: 'full', fontSize: 'body-sm', color: 'neutral-subdued'})}>
                                     Manual completion is for stuck jobs only —
                                     prefer letting the worker finish.
                                 </p>
@@ -188,7 +189,7 @@ export default function JobPage({params}: JobPageProps) {
                                     Lifecycle, locking, and error state.
                                 </CardDescription>
                             </CardHeader>
-                            <CardContent><dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 [&_dd]:mt-1 [&_dd]:text-sm [&_dt]:text-xs [&_dt]:font-semibold [&_dt]:uppercase [&_dt]:tracking-wide [&_dt]:text-muted-foreground">
+                            <CardContent><dl className={style({display: 'grid', gap: 16, gridTemplateColumns: {default: '1fr', sm: 'repeat(2, 1fr)', lg: 'repeat(3, 1fr)'}}) + ' dw-dl'}>
                             <dt>Queue</dt>
                             <dd>{job.queue}</dd>
                             <dt>Status</dt>
@@ -221,7 +222,7 @@ export default function JobPage({params}: JobPageProps) {
                                     Job input as queued by the producer.
                                 </CardDescription>
                             </CardHeader>
-                            <CardContent><pre className="max-h-96 overflow-auto rounded-lg bg-muted p-4 text-xs">{formatPayload(job.payload)}</pre></CardContent>
+                            <CardContent><pre className={style({maxHeight: 384, overflow: 'auto', borderRadius: 'lg', backgroundColor: 'neutral-subtle', padding: 16, fontSize: 'ui-xs'})}>{formatPayload(job.payload)}</pre></CardContent>
                         </Card>
                     </>
                 ) : null}

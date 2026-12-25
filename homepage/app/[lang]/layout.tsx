@@ -1,6 +1,7 @@
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 import type {Metadata} from 'next'
 import {notFound} from 'next/navigation'
-import {Geist, Geist_Mono} from 'next/font/google'
+import SpectrumProvider from '@/components/SpectrumProvider'
 
 import {LocaleProvider} from '@/components/i18n/LocaleProvider'
 import MarketingShell from '@/components/marketing/MarketingShell'
@@ -10,16 +11,6 @@ import {getDictionary} from '@/lib/i18n/get-dictionary'
 import UmamiAnalytics from '@directwerk/ui/components/umami-analytics'
 
 import '../globals.css'
-
-const geistSans = Geist({
-    variable: '--font-geist-sans',
-    subsets: ['latin'],
-})
-
-const geistMono = Geist_Mono({
-    variable: '--font-geist-mono',
-    subsets: ['latin'],
-})
 
 export async function generateStaticParams(): Promise<Array<{lang: Locale}>> {
     return locales.map((lang) => ({lang}))
@@ -65,12 +56,14 @@ export default async function LangLayout({
     const dictionary = await getDictionary(rawLang)
 
     return (
-        <html lang={rawLang} className={`${geistSans.variable} ${geistMono.variable}`}>
-            <body className="min-h-screen antialiased">
-                <UmamiAnalytics maskLevel={process.env.NEXT_PUBLIC_UMAMI_MASK_LEVEL ?? 'moderate'} />
-                <LocaleProvider dictionary={dictionary} lang={rawLang}>
-                    <MarketingShell>{children}</MarketingShell>
-                </LocaleProvider>
+        <html lang={rawLang}>
+            <body className={style({minHeight: 'screen'})}>
+                <SpectrumProvider lang={rawLang}>
+                    <UmamiAnalytics maskLevel={process.env.NEXT_PUBLIC_UMAMI_MASK_LEVEL ?? 'moderate'} />
+                    <LocaleProvider dictionary={dictionary} lang={rawLang}>
+                        <MarketingShell>{children}</MarketingShell>
+                    </LocaleProvider>
+                </SpectrumProvider>
             </body>
         </html>
     )

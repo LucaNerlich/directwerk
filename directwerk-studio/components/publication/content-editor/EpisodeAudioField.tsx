@@ -1,4 +1,5 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import {Card, CardContent} from '@directwerk/ui/components/card'
 import {Input} from '@directwerk/ui/components/input'
@@ -58,7 +59,7 @@ export default function EpisodeAudioField({
 
     return (
         <Card>
-            <CardContent className="flex flex-col gap-3 pt-(--card-spacing)">
+            <CardContent className={style({display: 'flex', flexDirection: 'column', gap: 12, paddingTop: 16})}>
                 <SectionHeader
                     as="h3"
                     description={dict.podcast.pflichtFeedHochladenMediathekWaehlen}
@@ -66,7 +67,7 @@ export default function EpisodeAudioField({
                 />
                 {hasAudio ? (
                     <>
-                        <p className="text-xs text-muted-foreground" role="status">
+                        <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})} role="status">
                             {audioStatusKnown
                                 ? audioReady
                                     ? 'Audio bereit.'
@@ -75,7 +76,7 @@ export default function EpisodeAudioField({
                         </p>
                         {displayedFilename !== null ? (
                             <p
-                                className="truncate text-sm font-medium"
+                                className={style({truncate: true, fontSize: 'body-sm', fontWeight: 'medium'})}
                                 title={displayedFilename}
                             >
                                 {displayedFilename}
@@ -83,7 +84,7 @@ export default function EpisodeAudioField({
                         ) : null}
                         {audioPreviewUrl !== null ? (
                             <audio
-                                className="w-full max-w-full"
+                                className={style({width: 'full', maxWidth: 'full'})}
                                 controls
                                 preload="metadata"
                                 src={audioPreviewUrl}
@@ -91,21 +92,21 @@ export default function EpisodeAudioField({
                                 Audio-Wiedergabe wird nicht unterstützt.
                             </audio>
                         ) : audioPreviewError !== null ? (
-                            <p className="text-xs text-muted-foreground" role="alert">
+                            <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})} role="alert">
                                 {audioPreviewError}
                             </p>
                         ) : (
-                            <p className="text-xs text-muted-foreground">
+                            <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})}>
                                 Vorschau wird geladen…
                             </p>
                         )}
                     </>
                 ) : (
-                    <p className="text-xs text-muted-foreground">
+                    <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})}>
                         Vor dem Veröffentlichen muss Audio hochgeladen werden.
                     </p>
                 )}
-                <label className="grid gap-2 text-sm font-medium">
+                <label className={style({display: 'grid', gap: 8, fontSize: 'body-sm', fontWeight: 'medium'})}>
                     <span>{hasAudio ? 'Audio ersetzen' : 'Audio-Datei'}</span>
                     <Input
                         type="file"
@@ -117,7 +118,7 @@ export default function EpisodeAudioField({
                             event.target.value = ''
                         }}
                     />
-                    <span className="text-xs font-normal text-muted-foreground">
+                    <span className={style({fontSize: 'ui-xs', fontWeight: 'normal', color: 'neutral-subdued'})}>
                         Max. {mediaLimitLabelFor(limits, 'AUDIO')}.
                     </span>
                 </label>
@@ -138,7 +139,7 @@ export default function EpisodeAudioField({
                     />
                 ) : null}
                 {isUploading && uploadProgress === null ? (
-                    <p className="text-xs text-muted-foreground">Upload läuft…</p>
+                    <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})}>Upload läuft…</p>
                 ) : null}
                 {uploadProgress !== null ? (
                     <UploadProgress

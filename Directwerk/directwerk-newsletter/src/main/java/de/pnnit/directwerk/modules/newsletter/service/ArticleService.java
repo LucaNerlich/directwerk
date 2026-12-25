@@ -290,22 +290,7 @@ public class ArticleService {
      */
     @Transactional(readOnly = true)
     public boolean hasActiveNewsletterAudience(Long tenantId, Article article) {
-        Set<Long> effectiveIds = ArticleNewsletterAudience.effectiveListIds(article);
-        if (effectiveIds.isEmpty()) {
-            return false;
-        }
-        if (!ArticleNewsletterAudience.hasDraftListOverlay(article)) {
-            return article.getNewsletterLists().stream()
-                    .anyMatch(list -> list.getStatus() == NewsletterListStatus.ACTIVE);
-        }
-        for (Long listId : effectiveIds) {
-            if (newsletterListService.findList(tenantId, listId)
-                    .filter(list -> list.getStatus() == NewsletterListStatus.ACTIVE)
-                    .isPresent()) {
-                return true;
-            }
-        }
-        return false;
+        return !ArticleNewsletterAudience.activeListIds(newsletterListService, tenantId, article).isEmpty();
     }
 
     /**

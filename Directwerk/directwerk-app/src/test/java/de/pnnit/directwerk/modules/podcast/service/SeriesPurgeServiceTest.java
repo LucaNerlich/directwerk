@@ -25,6 +25,7 @@ import de.pnnit.directwerk.modules.subscription.entity.ProductAccessRule;
 import de.pnnit.directwerk.modules.subscription.entity.ProductAccessScopeType;
 import de.pnnit.directwerk.modules.subscription.repository.ProductAccessRuleRepository;
 import de.pnnit.directwerk.security.DirectwerkUserPrincipal;
+import jakarta.persistence.EntityManager;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
@@ -61,6 +62,8 @@ class SeriesPurgeServiceTest {
     private MembershipPermissionService permissionService;
     @Mock
     private RssFeedRefreshJobProducer rssFeedRefreshScheduler;
+    @Mock
+    private EntityManager entityManager;
 
     @AfterEach
     void clearSecurity() {
@@ -77,15 +80,14 @@ class SeriesPurgeServiceTest {
         when(seriesService.requireSeries(TENANT_ID, SERIES_ID)).thenReturn(series);
         when(episodeRepository.findByTenantIdAndSeriesId(TENANT_ID, SERIES_ID)).thenReturn(List.of(episode));
         when(mediaAssetRepository.findIdsByEpisodeIdIn(any())).thenReturn(List.of());
-        when(mediaAssetRepository.findById(20L)).thenReturn(Optional.of(cover));
-        when(mediaAssetRepository.findById(21L)).thenReturn(Optional.of(audio));
-        when(mediaAssetRepository.findAttachedReferences(20L)).thenReturn(List.of(
-                new Object[] {"SERIES_COVER", 4L, "Show"},
-                new Object[] {"ARTICLE_HERO", 9L, "Post"}
+        when(mediaAssetRepository.findAllWithTenantByIdIn(any())).thenReturn(List.of(cover, audio));
+        when(mediaAssetRepository.findAttachedReferencesByAssetIds(any())).thenReturn(List.of(
+                new Object[] {20L, "SERIES_COVER", 4L},
+                new Object[] {20L, "ARTICLE_HERO", 9L},
+                new Object[] {21L, "EPISODE_AUDIO", 7L}
         ));
-        when(mediaAssetRepository.findAttachedReferences(21L)).thenReturn(List.<Object[]>of(
-                new Object[] {"EPISODE_AUDIO", 7L, "Folge"}
-        ));
+        when(mediaAssetRepository.findWorkingDraftReferencedIdsOutsideSeries(any(), any(), any()))
+                .thenReturn(List.of());
         when(productAccessRuleRepository.findByTenantIdAndScopeTypeAndScopeId(
                 TENANT_ID, ProductAccessScopeType.PODCAST_SERIES, SERIES_ID)).thenReturn(List.of(new ProductAccessRule()));
 
@@ -95,6 +97,29 @@ class SeriesPurgeServiceTest {
         assertThat(preview.accessRuleCount()).isEqualTo(1);
         assertThat(preview.assetsToDelete()).extracting(SeriesPurgeService.PurgedAsset::id).containsExactly(21L);
         assertThat(preview.assetsRetained()).extracting(SeriesPurgeService.PurgedAsset::id).containsExactly(20L);
+    }
+
+    @Test
+    void previewRetainsAssetNamedByAnotherSeriesDraft() {
+        PodcastSeries series = series();
+        MediaAsset audio = asset(21L, "episode.mp3");
+        Episode episode = episode(7L, audio);
+        when(seriesService.requireSeries(TENANT_ID, SERIES_ID)).thenReturn(series);
+        when(episodeRepository.findByTenantIdAndSeriesId(TENANT_ID, SERIES_ID)).thenReturn(List.of(episode));
+        when(mediaAssetRepository.findIdsByEpisodeIdIn(any())).thenReturn(List.of());
+        when(mediaAssetRepository.findAllWithTenantByIdIn(any())).thenReturn(List.of(audio));
+        when(mediaAssetRepository.findAttachedReferencesByAssetIds(any())).thenReturn(List.<Object[]>of(
+                new Object[] {21L, "EPISODE_AUDIO", 7L}
+        ));
+        when(mediaAssetRepository.findWorkingDraftReferencedIdsOutsideSeries(any(), any(), any()))
+                .thenReturn(List.of(21L));
+        when(productAccessRuleRepository.findByTenantIdAndScopeTypeAndScopeId(
+                TENANT_ID, ProductAccessScopeType.PODCAST_SERIES, SERIES_ID)).thenReturn(List.of());
+
+        SeriesPurgeService.SeriesPurgePreview preview = service().preview(TENANT_ID, SERIES_ID);
+
+        assertThat(preview.assetsToDelete()).isEmpty();
+        assertThat(preview.assetsRetained()).extracting(SeriesPurgeService.PurgedAsset::id).containsExactly(21L);
     }
 
     @Test
@@ -109,6 +134,26 @@ class SeriesPurgeServiceTest {
     }
 
     @Test
+    void validatePurgeRejectsMismatchedSlug() {
+        PodcastSeries series = series();
+        when(seriesService.requireSeries(TENANT_ID, SERIES_ID)).thenReturn(series);
+
+        assertThatThrownBy(() -> service().validatePurge(TENANT_ID, SERIES_ID, "other"))
+                .isInstanceOf(SeriesPurgeConfirmException.class);
+    }
+
+    @Test
+    void validatePurgeAcceptsMatchingSlugWithoutDeleting() {
+        PodcastSeries series = series();
+        when(seriesService.requireSeries(TENANT_ID, SERIES_ID)).thenReturn(series);
+
+        service().validatePurge(TENANT_ID, SERIES_ID, " show ");
+
+        verify(episodeService, never()).bulkDelete(any(), any());
+        verify(podcastSeriesRepository, never()).delete(any());
+    }
+
+    @Test
     void purgeDeletesSeriesEpisodesAndUnreferencedAudio() {
         authenticate();
         PodcastSeries series = series();
@@ -117,10 +162,13 @@ class SeriesPurgeServiceTest {
         when(seriesService.requireSeries(TENANT_ID, SERIES_ID)).thenReturn(series);
         when(episodeRepository.findByTenantIdAndSeriesId(TENANT_ID, SERIES_ID)).thenReturn(List.of(episode));
         when(mediaAssetRepository.findIdsByEpisodeIdIn(any())).thenReturn(List.of());
-        when(mediaAssetRepository.findById(21L)).thenReturn(Optional.of(audio));
-        when(mediaAssetRepository.findAttachedReferences(21L)).thenReturn(List.<Object[]>of(
-                new Object[] {"EPISODE_AUDIO", 7L, "Folge"}
+        when(mediaAssetRepository.findAllWithTenantByIdIn(any())).thenReturn(List.of(audio));
+        when(mediaAssetRepository.findAttachedReferencesByAssetIds(any())).thenReturn(List.<Object[]>of(
+                new Object[] {21L, "EPISODE_AUDIO", 7L}
         ));
+        when(mediaAssetRepository.findWorkingDraftReferencedIdsOutsideSeries(any(), any(), any()))
+                .thenReturn(List.of());
+        when(mediaAssetRepository.findById(21L)).thenReturn(Optional.of(audio));
         when(mediaAssetRepository.hasAttachedReferences(21L)).thenReturn(false);
         when(productAccessRuleRepository.findByTenantIdAndScopeTypeAndScopeId(
                 TENANT_ID, ProductAccessScopeType.PODCAST_SERIES, SERIES_ID)).thenReturn(List.of());
@@ -130,6 +178,7 @@ class SeriesPurgeServiceTest {
 
         verify(episodeService).bulkDelete(TENANT_ID, List.of(7L));
         verify(podcastSeriesRepository).delete(series);
+        verify(entityManager).clear();
         verify(mediaAssetLifecycleApi).delete(any(MediaAssetLifecycleApi.DeleteCommand.class));
         verify(rssFeedRefreshScheduler).requestRefreshAfterCommit(TENANT_ID);
         assertThat(result.deletedEpisodeCount()).isEqualTo(1);
@@ -147,7 +196,8 @@ class SeriesPurgeServiceTest {
                 mediaAssetLifecycleApi,
                 productAccessRuleRepository,
                 permissionService,
-                rssFeedRefreshScheduler
+                rssFeedRefreshScheduler,
+                entityManager
         );
     }
 

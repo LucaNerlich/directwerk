@@ -1,4 +1,5 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import type {ReactNode} from 'react'
 
@@ -35,7 +36,7 @@ export default function PublicationContentEditor<
 
     if (model.isLoading) {
         return (
-            <p className="text-sm text-muted-foreground" role="status">
+            <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">
                 {descriptor.labels.loadingMessage}
             </p>
         )
@@ -212,14 +213,14 @@ export default function PublicationContentEditor<
                 model.wrapInPageStack ? (
                     dangerZone
                 ) : (
-                    <div className="mt-6">{dangerZone}</div>
+                    <div className={style({marginTop: 24})}>{dangerZone}</div>
                 )
             ) : null}
         </>
     )
 
     if (model.wrapInPageStack) {
-        return <PageStack className="gap-6">{body}</PageStack>
+        return <PageStack className={style({gap: 24})}>{body}</PageStack>
     }
 
     return <>{body}</>

@@ -1,9 +1,8 @@
 'use client'
 
-import {LayoutGridIcon, LayoutListIcon} from 'lucide-react'
-
-import {ToggleGroup, ToggleGroupItem} from '#components/toggle-group'
-import {cn} from '#lib/utils'
+import {Text, ToggleButton, ToggleButtonGroup} from '@react-spectrum/s2/ToggleButtonGroup'
+import ViewGrid from '@react-spectrum/s2/icons/ViewGrid'
+import ViewList from '@react-spectrum/s2/icons/ViewList'
 
 export type ViewMode = 'list' | 'grid'
 
@@ -11,7 +10,6 @@ export function ViewModeToggle({
     value,
     onValueChange,
     disabled = false,
-    className,
     label = 'Ansicht wechseln',
     listLabel = 'Liste',
     gridLabel = 'Raster',
@@ -25,29 +23,28 @@ export function ViewModeToggle({
     gridLabel?: string
 }): React.JSX.Element {
     return (
-        <ToggleGroup
+        <ToggleButtonGroup
             aria-label={label}
-            className={cn('rounded-lg border bg-muted/40 p-1', className)}
-            disabled={disabled}
-            onValueChange={(values) => {
-                const next = values[0]
-                if (next === 'list' || next === 'grid') {
+            density="compact"
+            disallowEmptySelection
+            isDisabled={disabled}
+            onSelectionChange={(keys) => {
+                const next = [...keys].find((key) => key !== value) ?? value
+                if ((next === 'list' || next === 'grid') && next !== value) {
                     onValueChange(next)
                 }
             }}
-            spacing={0}
-            value={[value]}
-            variant="outline"
-            size="sm"
+            selectedKeys={new Set([value])}
+            selectionMode="multiple"
         >
-            <ToggleGroupItem aria-label={listLabel} value="list">
-                <LayoutListIcon />
-                <span className="sr-only sm:not-sr-only">{listLabel}</span>
-            </ToggleGroupItem>
-            <ToggleGroupItem aria-label={gridLabel} value="grid">
-                <LayoutGridIcon />
-                <span className="sr-only sm:not-sr-only">{gridLabel}</span>
-            </ToggleGroupItem>
-        </ToggleGroup>
+            <ToggleButton aria-label={listLabel} id="list">
+                <ViewList />
+                <Text>{listLabel}</Text>
+            </ToggleButton>
+            <ToggleButton aria-label={gridLabel} id="grid">
+                <ViewGrid />
+                <Text>{gridLabel}</Text>
+            </ToggleButton>
+        </ToggleButtonGroup>
     )
 }

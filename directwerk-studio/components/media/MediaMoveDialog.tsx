@@ -1,4 +1,5 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import {useEffect, useId, useState} from 'react'
 
@@ -74,12 +75,12 @@ export default function MediaMoveDialog({
 
     return (
         <Dialog onOpenChange={onOpenChange} open={open}>
-            <DialogContent className="sm:max-w-md" closeLabel="Schließen">
+            <DialogContent className={style({maxWidth: {sm: 448}})} closeLabel="Schließen">
                 <DialogHeader>
                     <DialogTitle>{title}</DialogTitle>
                     <DialogDescription>{description}</DialogDescription>
                 </DialogHeader>
-                <label className="grid gap-2 text-sm font-medium" htmlFor={targetId}>
+                <label className={style({display: 'grid', gap: 8, fontSize: 'body-sm', fontWeight: 'medium'})} htmlFor={targetId}>
                     <span>Zielordner</span>
                     <SelectControl
                         disabled={isSaving}
@@ -96,7 +97,7 @@ export default function MediaMoveDialog({
                     </SelectControl>
                 </label>
                 {errorMessage !== null ? (
-                    <p className="text-sm text-destructive" role="alert">
+                    <p className={style({fontSize: 'body-sm', color: 'negative'})} role="alert">
                         {errorMessage}
                     </p>
                 ) : null}

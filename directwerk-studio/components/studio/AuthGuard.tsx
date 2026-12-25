@@ -1,4 +1,5 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import {useRouter} from 'next/navigation'
 import {
@@ -47,13 +48,13 @@ function AuthLoading(): React.JSX.Element {
         <div
             aria-busy="true"
             aria-live="polite"
-            className="mx-auto flex w-full max-w-3xl flex-col gap-4 p-6"
+            className={style({marginX: 'auto', display: 'flex', width: 'full', maxWidth: 768, flexDirection: 'column', gap: 16, padding: 24})}
             role="status"
         >
             <span className="sr-only">{dict.auth.studioLoading}</span>
-            <Skeleton className="h-8 w-48" aria-hidden="true" />
-            <Skeleton className="h-24 w-full" aria-hidden="true" />
-            <Skeleton className="h-12 w-full" aria-hidden="true" />
+            <Skeleton className={style({height: 32, width: 192})} aria-hidden="true" />
+            <Skeleton className={style({height: 96, width: 'full'})} aria-hidden="true" />
+            <Skeleton className={style({height: 48, width: 'full'})} aria-hidden="true" />
         </div>
     )
 }
@@ -150,7 +151,7 @@ export function AuthContentGate({
 
     if (verifyError !== null) {
         return (
-            <div className="mx-auto flex w-full max-w-md flex-col gap-4 p-6">
+            <div className={style({marginX: 'auto', display: 'flex', width: 'full', maxWidth: 448, flexDirection: 'column', gap: 16, padding: 24})}>
                 <Alert variant="destructive">
                     <AlertDescription>{verifyError}</AlertDescription>
                 </Alert>

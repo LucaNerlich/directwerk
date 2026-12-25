@@ -1,6 +1,7 @@
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 import type {ReactNode} from 'react'
 
-import {cn} from '#lib/utils'
+const stack = style({display: 'flex', flexDirection: 'column', gap: 32})
 
 export default function PageStack({
     children,
@@ -9,5 +10,5 @@ export default function PageStack({
     children: ReactNode
     className?: string
 }): React.JSX.Element {
-    return <div className={cn('flex flex-col gap-8', className)}>{children}</div>
+    return <div className={stack + (className ? ` ${className}` : '')}>{children}</div>
 }

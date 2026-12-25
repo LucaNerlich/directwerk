@@ -81,4 +81,32 @@ describe('AppShell mobile sidebar', () => {
         ).toBeInTheDocument()
         expect(screen.getByRole('button', {name: 'Close'})).toBeInTheDocument()
     })
+
+    it('closes the mobile navigation when the close signal changes', () => {
+        mockMobileViewport()
+
+        const {rerender} = render(
+            <AppShell
+                brand={<p>Brand</p>}
+                navigation={<a href="/content">Content</a>}
+                navigationCloseSignal="/content"
+            >
+                <h1>Hello</h1>
+            </AppShell>,
+        )
+
+        fireEvent.click(screen.getByRole('button', {name: 'Navigation öffnen'}))
+        expect(screen.getByRole('dialog', {name: 'Seitenleiste'})).toBeInTheDocument()
+
+        rerender(
+            <AppShell
+                brand={<p>Brand</p>}
+                navigation={<a href="/next">Next</a>}
+                navigationCloseSignal="/next"
+            >
+                <h1>Next</h1>
+            </AppShell>,
+        )
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    })
 })

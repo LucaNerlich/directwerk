@@ -2,25 +2,21 @@ package de.pnnit.directwerk.controller.podcast;
 
 import de.pnnit.directwerk.modules.core.entity.Tenant;
 import de.pnnit.directwerk.modules.core.service.ModuleGateService;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.doNothing;
-import static org.mockito.Mockito.when;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-
 import de.pnnit.directwerk.modules.podcast.service.RssFeedSnapshotService;
 import de.pnnit.directwerk.modules.podcast.entity.PodcastSeries;
 import de.pnnit.directwerk.modules.podcast.entity.SeriesStatus;
 import de.pnnit.directwerk.modules.podcast.service.SeriesPurgeService;
 import de.pnnit.directwerk.modules.podcast.service.SeriesService;
+import de.pnnit.directwerk.modules.queue.JobEnqueueMetadata;
+import de.pnnit.directwerk.modules.queue.QueueJob;
+import de.pnnit.directwerk.modules.queue.QueueNames;
+import de.pnnit.directwerk.modules.queue.QueueService;
 import de.pnnit.directwerk.multitenancy.TenantContext;
+import de.pnnit.directwerk.security.DirectwerkUserPrincipal;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -28,10 +24,26 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import tools.jackson.databind.JsonNode;
+
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest
 @AutoConfigureMockMvc(addFilters = false)
@@ -52,6 +64,9 @@ class SeriesControllerTest {
 
     @MockitoBean
     private RssFeedSnapshotService rssFeedSnapshotService;
+
+    @MockitoBean
+    private QueueService queueService;
 
     @BeforeEach
     void allowModuleGates() {
@@ -330,22 +345,54 @@ class SeriesControllerTest {
     }
 
     @Test
-    @WithMockUser(roles = "EDITOR")
-    void purgeSeriesReturnsDeletedCounts() throws Exception {
-        when(seriesPurgeService.purge(10L, 9L, "main-show")).thenReturn(new SeriesPurgeService.SeriesPurgeResult(
-                9L, 3, 1, List.of(21L), List.of(20L)
-        ));
+    void purgeSeriesQueuesBackgroundJob() throws Exception {
+        UUID jobId = UUID.randomUUID();
+        QueueJob queued = mock(QueueJob.class);
+        when(queued.id()).thenReturn(jobId);
+        when(queueService.enqueue(
+                any(String.class),
+                any(JsonNode.class),
+                eq(0),
+                eq(null),
+                eq(null),
+                any(JobEnqueueMetadata.class)
+        )).thenReturn(queued);
 
-        mockMvc.perform(post("/api/v1/series/{seriesId}/purge", 9L)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {"confirmSlug":"main-show"}
-                                """))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.deletedEpisodeCount").value(3))
-                .andExpect(jsonPath("$.data.deletedAssetIds[0]").value(21));
+        DirectwerkUserPrincipal principal = editorPrincipal();
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities()));
+        try {
+            mockMvc.perform(post("/api/v1/series/{seriesId}/purge", 9L)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("""
+                                    {"confirmSlug":"main-show"}
+                                    """))
+                    .andExpect(status().isAccepted())
+                    .andExpect(jsonPath("$.data.jobId").value(jobId.toString()))
+                    .andExpect(jsonPath("$.data.seriesId").value(9));
+        } finally {
+            SecurityContextHolder.clearContext();
+        }
 
-        verify(seriesPurgeService).purge(10L, 9L, "main-show");
+        verify(seriesPurgeService).validatePurge(10L, 9L, "main-show");
+        verify(queueService).enqueue(
+                eq(QueueNames.PODCAST_SERIES_PURGE),
+                any(JsonNode.class),
+                eq(0),
+                eq(null),
+                eq(null),
+                any(JobEnqueueMetadata.class)
+        );
+    }
+
+    private static DirectwerkUserPrincipal editorPrincipal() {
+        return new DirectwerkUserPrincipal(
+                5L,
+                "editor@example.test",
+                "hash",
+                10L,
+                List.of(new SimpleGrantedAuthority("ROLE_EDITOR"))
+        );
     }
 
     @Test

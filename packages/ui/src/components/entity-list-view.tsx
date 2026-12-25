@@ -1,19 +1,16 @@
 'use client'
 
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 import type {ElementType, ReactNode} from 'react'
 
-import {Checkbox} from '#components/checkbox'
 import {Card, CardContent, CardFooter, CardHeader, CardTitle} from '#components/card'
-import {Label} from '#components/label'
+import {Checkbox} from '#components/checkbox'
 import ListPanel, {ListPanelRow} from '#components/list-panel'
 import type {ViewMode} from '#components/view-mode-toggle'
-import {cn} from '#lib/utils'
 
 import type {EntityListItemId} from '#hooks/use-entity-list-selection'
 
-export interface EntityListViewItem<
-    TId extends EntityListItemId = EntityListItemId,
-> {
+export interface EntityListViewItem<TId extends EntityListItemId = EntityListItemId> {
     id: TId
     title: ReactNode
     selectionLabel?: string
@@ -27,14 +24,39 @@ export interface EntityListViewItem<
     leading?: ReactNode
 }
 
-function itemSelectionLabel<TId extends EntityListItemId>(
-    item: EntityListViewItem<TId>,
-): string {
+const grid = style({
+    display: 'grid',
+    gridTemplateColumns: {default: '1fr', sm: 'repeat(2, 1fr)', xl: 'repeat(3, 1fr)'},
+    gap: 16,
+    padding: 0,
+    margin: 0,
+    listStyleType: 'none',
+})
+const gridLg3 = style({
+    display: 'grid',
+    gridTemplateColumns: {default: '1fr', sm: 'repeat(2, 1fr)', lg: 'repeat(3, 1fr)'},
+    gap: 16,
+    padding: 0,
+    margin: 0,
+    listStyleType: 'none',
+})
+const listTitle = style({fontWeight: 'medium'})
+const muted = style({font: 'body-sm', color: 'neutral-subdued'})
+const rowContent = style({display: 'flex', gap: 12, alignItems: 'start', flexGrow: 1, minWidth: 0})
+const rowSide = style({display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center', flexShrink: 0})
+const gridHeader = style({display: 'flex', gap: 12, alignItems: 'start'})
+const gridCard = style({height: 'full'})
+const gridCardSelected = style({
+    height: 'full',
+    outlineWidth: 2,
+    outlineStyle: 'solid',
+    outlineColor: 'blue-600',
+})
+
+function itemSelectionLabel<TId extends EntityListItemId>(item: EntityListViewItem<TId>): string {
     return (
         item.selectionLabel ??
-        (typeof item.title === 'string'
-            ? item.title
-            : `Eintrag ${String(item.id)}`)
+        (typeof item.title === 'string' ? item.title : `Eintrag ${String(item.id)}`)
     )
 }
 
@@ -43,7 +65,6 @@ function SelectionCheckbox<TId extends EntityListItemId>({
     checked,
     disabled,
     onToggle,
-    className,
 }: {
     item: EntityListViewItem<TId>
     checked: boolean
@@ -52,27 +73,23 @@ function SelectionCheckbox<TId extends EntityListItemId>({
     className?: string
 }) {
     const label = itemSelectionLabel(item)
-
     return (
-        <Label className={className}>
-            <Checkbox
-                aria-label={`„${label}“ auswählen`}
-                checked={checked}
-                disabled={disabled}
-                onCheckedChange={(next) => {
-                    if (next !== checked) {
-                        onToggle()
-                    }
-                }}
-            />
-        </Label>
+        <Checkbox
+            aria-label={`„${label}“ auswählen`}
+            checked={checked}
+            disabled={disabled}
+            onCheckedChange={(next) => {
+                if (next !== checked) {
+                    onToggle()
+                }
+            }}
+        />
     )
 }
 
 function EntityListTitle({
     title,
     href,
-    className,
     linkComponent: LinkComponent = 'a',
 }: {
     title: ReactNode
@@ -82,20 +99,15 @@ function EntityListTitle({
 }) {
     if (href !== undefined) {
         return (
-            <LinkComponent
-                className={cn('font-medium hover:underline', className)}
-                href={href}
-            >
+            <LinkComponent className={listTitle} href={href}>
                 {title}
             </LinkComponent>
         )
     }
-
     if (typeof title === 'string') {
-        return <p className={cn('font-medium', className)}>{title}</p>
+        return <p className={style({fontWeight: 'medium'})}>{title}</p>
     }
-
-    return <div className={className}>{title}</div>
+    return <div>{title}</div>
 }
 
 function EntityListDescriptions({
@@ -105,17 +117,14 @@ function EntityListDescriptions({
     description?: ReactNode
     descriptions?: ReactNode[]
 }) {
-    const lines =
-        description !== undefined ? [description, ...descriptions] : descriptions
-
+    const lines = description !== undefined ? [description, ...descriptions] : descriptions
     if (lines.length === 0) {
         return null
     }
-
     return (
         <>
             {lines.map((line, index) => (
-                <div className="text-sm text-muted-foreground" key={index}>
+                <div className={muted} key={index}>
                     {line}
                 </div>
             ))}
@@ -127,7 +136,7 @@ interface EntityListViewBaseProps<TId extends EntityListItemId> {
     items: EntityListViewItem<TId>[]
     viewMode: ViewMode
     ariaLabel?: string
-    gridClassName?: string
+    gridColumns?: 2 | 3
     linkComponent?: EntityListLinkComponent
     disabled?: boolean
 }
@@ -144,9 +153,8 @@ interface StaticEntityListViewProps {
     onToggleSelection?: never
 }
 
-export type EntityListViewProps<TId extends EntityListItemId> =
-    EntityListViewBaseProps<TId> &
-        (SelectableEntityListViewProps<TId> | StaticEntityListViewProps)
+export type EntityListViewProps<TId extends EntityListItemId> = EntityListViewBaseProps<TId> &
+    (SelectableEntityListViewProps<TId> | StaticEntityListViewProps)
 
 export type EntityListLinkComponent = ElementType<{
     href: string
@@ -161,14 +169,12 @@ export function EntityListView<TId extends EntityListItemId>({
     selectedIds,
     onToggleSelection,
     ariaLabel,
-    gridClassName,
+    gridColumns = 2,
     linkComponent,
     disabled = false,
 }: EntityListViewProps<TId>): React.JSX.Element | null {
     const isSelectable =
-        selectable &&
-        selectedIds !== undefined &&
-        onToggleSelection !== undefined
+        selectable && selectedIds !== undefined && onToggleSelection !== undefined
 
     if (items.length === 0) {
         return null
@@ -176,30 +182,16 @@ export function EntityListView<TId extends EntityListItemId>({
 
     if (viewMode === 'grid') {
         return (
-            <ul
-                aria-label={ariaLabel}
-                className={cn(
-                    'grid gap-4 sm:grid-cols-2 xl:grid-cols-3',
-                    gridClassName,
-                )}
-            >
+            <ul aria-label={ariaLabel} className={gridColumns === 3 ? gridLg3 : grid}>
                 {items.map((item) => {
                     const isSelected = selectedIds?.has(item.id) ?? false
-
                     return (
-                        <li
-                            className="h-full"
-                            key={`${typeof item.id}:${String(item.id)}`}
-                        >
+                        <li key={`${typeof item.id}:${String(item.id)}`}>
                             <Card
-                                className={cn(
-                                    'h-full',
-                                    isSelected && 'ring-2 ring-primary',
-                                )}
-                                data-dw-surface="panel"
+                                className={isSelected ? gridCardSelected : gridCard}
                                 size="sm"
                             >
-                                <CardHeader className="flex flex-row items-start gap-3">
+                                <CardHeader className={gridHeader}>
                                     {isSelectable ? (
                                         <SelectionCheckbox
                                             checked={isSelected}
@@ -208,23 +200,22 @@ export function EntityListView<TId extends EntityListItemId>({
                                             onToggle={() => onToggleSelection(item.id)}
                                         />
                                     ) : null}
-                                    <CardTitle className="min-w-0 flex-1">
+                                    <CardTitle>
                                         <EntityListTitle
-                                            className="line-clamp-2"
                                             href={item.href}
                                             linkComponent={linkComponent}
                                             title={item.title}
                                         />
                                     </CardTitle>
                                     {item.trailing !== undefined ? (
-                                        <div className="shrink-0">{item.trailing}</div>
+                                        <div className={style({flexShrink: 0})}>{item.trailing}</div>
                                     ) : null}
                                 </CardHeader>
-                                {(item.leading !== undefined ||
-                                    item.description !== undefined ||
-                                    item.descriptions !== undefined ||
-                                    item.extra !== undefined) ? (
-                                    <CardContent className="flex flex-col gap-3">
+                                {item.leading !== undefined ||
+                                item.description !== undefined ||
+                                item.descriptions !== undefined ||
+                                item.extra !== undefined ? (
+                                    <CardContent>
                                         {item.leading}
                                         <EntityListDescriptions
                                             description={item.description}
@@ -234,7 +225,7 @@ export function EntityListView<TId extends EntityListItemId>({
                                     </CardContent>
                                 ) : null}
                                 {item.actions !== undefined ? (
-                                    <CardFooter className="flex flex-wrap gap-2">
+                                    <CardFooter className={style({flexWrap: 'wrap'})}>
                                         {item.actions}
                                     </CardFooter>
                                 ) : null}
@@ -250,26 +241,24 @@ export function EntityListView<TId extends EntityListItemId>({
         <ListPanel aria-label={ariaLabel}>
             {items.map((item) => {
                 const isSelected = selectedIds?.has(item.id) ?? false
-
                 return (
                     <ListPanelRow
-                        className={isSelected ? 'bg-primary/5' : undefined}
+                        className={isSelected ? style({backgroundColor: 'accent-subtle'}) : undefined}
                         key={`${typeof item.id}:${String(item.id)}`}
                     >
-                        <div className="flex min-w-0 flex-1 items-start gap-3">
+                        <div className={rowContent}>
                             {isSelectable ? (
                                 <SelectionCheckbox
                                     checked={isSelected}
-                                    className="mt-0.5"
                                     disabled={disabled || item.selectionDisabled === true}
                                     item={item}
                                     onToggle={() => onToggleSelection(item.id)}
                                 />
                             ) : null}
                             {item.leading !== undefined ? (
-                                <div className="shrink-0">{item.leading}</div>
+                                <div className={style({flexShrink: 0})}>{item.leading}</div>
                             ) : null}
-                            <div className="min-w-0 flex-1">
+                            <div className={style({minWidth: 0, flexGrow: 1})}>
                                 <EntityListTitle
                                     href={item.href}
                                     linkComponent={linkComponent}
@@ -280,12 +269,12 @@ export function EntityListView<TId extends EntityListItemId>({
                                     descriptions={item.descriptions}
                                 />
                                 {item.extra !== undefined ? (
-                                    <div className="mt-3">{item.extra}</div>
+                                    <div className={style({marginTop: 12})}>{item.extra}</div>
                                 ) : null}
                             </div>
                         </div>
                         {item.trailing !== undefined || item.actions !== undefined ? (
-                            <div className="flex shrink-0 flex-wrap items-center gap-3 sm:justify-end">
+                            <div className={rowSide}>
                                 {item.trailing}
                                 {item.actions}
                             </div>

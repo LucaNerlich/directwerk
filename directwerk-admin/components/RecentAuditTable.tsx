@@ -1,4 +1,5 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import {Badge} from '@directwerk/ui/components/badge'
 import {
@@ -32,7 +33,7 @@ export default function RecentAuditTable({
             <TableBody>
                 {events.map((event) => (
                     <TableRow key={event.id}>
-                        <TableCell className="whitespace-nowrap text-sm">
+                        <TableCell className={style({whiteSpace: 'nowrap', fontSize: 'body-sm'})}>
                             {formatTimestamp(event.createdAt)}
                         </TableCell>
                         <TableCell>
