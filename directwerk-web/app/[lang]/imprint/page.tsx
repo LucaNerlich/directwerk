@@ -32,7 +32,7 @@ export default async function ImprintPage({
     const {lang} = await params
     const locale = isLocale(lang) ? lang : 'de'
     return (
-        <PageStack className="page-container">
+        <PageStack className="dw-page-container">
             <LegalArticle
                 page={getImprint(locale)}
                 updatedLabel={locale === 'en' ? 'Last updated:' : 'Stand:'}

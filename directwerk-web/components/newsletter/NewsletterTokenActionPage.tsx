@@ -1,4 +1,5 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import {useSearchParams} from 'next/navigation'
 import {useEffect, useRef, useState, Suspense} from 'react'
@@ -27,7 +28,7 @@ export function NewsletterTokenActionPage({
 }): React.JSX.Element {
     const {newsletter} = useDictionary()
     return (
-        <Suspense fallback={<p className="p-6 text-sm">{newsletter.loadingFallback}</p>}>
+        <Suspense fallback={<p className={style({padding: 24, fontSize: 'body-sm'})}>{newsletter.loadingFallback}</p>}>
             <Inner action={action} />
         </Suspense>
     )
@@ -69,10 +70,10 @@ function Inner({action}: {action: keyof typeof RUNNERS}): React.JSX.Element {
     }, [action, token])
 
     return (
-        <PageStack className="page-container">
+        <PageStack className="dw-page-container">
             <PageHeader title={copy.title} />
             {status === 'loading' ? (
-                <p className="text-sm text-muted-foreground">{copy.loadingMessage}</p>
+                <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>{copy.loadingMessage}</p>
             ) : null}
             {status === 'ok' ? (
                 <Alert>

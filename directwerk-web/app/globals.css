@@ -1,12 +1,19 @@
-@import '@directwerk/ui/theme.css';
-@source '../app/**/*.{ts,tsx}';
-@source '../components/**/*.{ts,tsx}';
-@source '../../packages/ui/src/**/*.{ts,tsx}';
+@import '@directwerk/ui/base.css';
 
-/*
- * Public-site hero + motif utilities. Shared brand atmosphere (`.dw-brand`,
- * `.dw-glass`, `.dw-neo`, shell chrome) lives in `@directwerk/ui` brand-atmosphere.css.
- */
+:root {
+    --primary: var(--dw-primary);
+    --secondary: var(--dw-secondary);
+    --background: light-dark(#fcfcf9, #1c1712);
+    --foreground: light-dark(#1c1712, #f4f1ec);
+    --card: light-dark(#ffffff, #27221d);
+    --muted: light-dark(#f0ede6, #2d2721);
+    --muted-foreground: light-dark(#6b6258, #b8ada0);
+    --border: light-dark(#e3ded3, #3d342b);
+    --dw-brand-ink: var(--foreground);
+    --dw-brand-glass: color-mix(in oklab, var(--background) 68%, transparent);
+    --dw-brand-glass-border: color-mix(in oklab, var(--primary) 28%, var(--border));
+    --dw-edge-highlight: color-mix(in oklab, white 40%, transparent);
+}
 
 .dw-home-hero {
     position: relative;
@@ -25,16 +32,8 @@
     height: 85%;
     z-index: -2;
     background:
-        radial-gradient(
-            closest-side at 30% 40%,
-            color-mix(in oklab, var(--primary) 58%, transparent),
-            transparent 72%
-        ),
-        radial-gradient(
-            closest-side at 78% 30%,
-            color-mix(in oklab, var(--secondary, var(--primary)) 40%, transparent),
-            transparent 74%
-        );
+        radial-gradient(closest-side at 30% 40%, color-mix(in oklab, var(--primary) 58%, transparent), transparent 72%),
+        radial-gradient(closest-side at 78% 30%, color-mix(in oklab, var(--secondary, var(--primary)) 40%, transparent), transparent 74%);
     animation: dw-brand-drift 18s ease-in-out infinite alternate;
 }
 
@@ -43,60 +42,29 @@
     position: absolute;
     inset: 0;
     z-index: -1;
-    background:
-        linear-gradient(
-            to bottom,
-            transparent 55%,
-            color-mix(in oklab, var(--background) 88%, transparent) 100%
-        );
+    background: linear-gradient(to bottom, transparent 55%, color-mix(in oklab, var(--background) 88%, transparent) 100%);
     pointer-events: none;
 }
 
-/* Hero panel/media: no entrance animation — opacity-0 + both delayed LCP (#862). */
-
-.dw-waveform {
-    color: color-mix(in oklab, var(--primary) 55%, var(--foreground));
-    opacity: 0.55;
-}
-
-.dw-type-lines {
-    color: color-mix(in oklab, var(--primary) 40%, var(--muted-foreground));
-}
-
-.dw-hero-image {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    object-position: center;
-}
+.dw-waveform { color: color-mix(in oklab, var(--primary) 55%, var(--foreground)); opacity: 0.55; }
+.dw-type-lines { color: color-mix(in oklab, var(--primary) 40%, var(--muted-foreground)); }
+.dw-hero-image { width: 100%; height: 100%; object-fit: cover; object-position: center; }
 
 @keyframes dw-brand-drift {
-    from {
-        transform: translate3d(-1.5%, -1%, 0) scale(1);
-    }
-    to {
-        transform: translate3d(2%, 1.5%, 0) scale(1.06);
-    }
+    from { transform: translate3d(-1.5%, -1%, 0) scale(1); }
+    to { transform: translate3d(2%, 1.5%, 0) scale(1.06); }
 }
 
-/* Site-wide mini-player: glass bar over brand wash; pad main so content clears it. */
 .dw-mini-player {
     border-color: var(--dw-brand-glass-border, var(--border));
     background: color-mix(in oklab, var(--primary) 10%, var(--dw-brand-glass, var(--background)));
     backdrop-filter: blur(18px) saturate(1.15);
-    /* --dw-edge-highlight softens under .dark (brand-atmosphere). */
     box-shadow: 0 -1px 0 var(--dw-edge-highlight, color-mix(in oklab, white 40%, transparent));
     padding-bottom: max(0.625rem, env(safe-area-inset-bottom));
 }
 
-/* Dark: keep warm brand wash; dial back hero wash intensity. */
-.dark .dw-home-hero::before {
-    opacity: 0.72;
-}
-
-body:has([data-dw-mini-player]) main {
-    padding-bottom: 5.75rem;
-}
+.dark .dw-home-hero::before { opacity: 0.72; }
+body:has([data-dw-mini-player]) main { padding-bottom: 5.75rem; }
 
 .dw-player-scrubber {
     appearance: none;
@@ -111,7 +79,6 @@ body:has([data-dw-mini-player]) main {
     );
     cursor: pointer;
 }
-
 .dw-player-scrubber::-webkit-slider-thumb {
     appearance: none;
     width: 0.9rem;
@@ -121,7 +88,6 @@ body:has([data-dw-mini-player]) main {
     border: 2px solid var(--background);
     box-shadow: 0 0 0 1px color-mix(in oklab, var(--primary) 35%, transparent);
 }
-
 .dw-player-scrubber::-moz-range-thumb {
     width: 0.9rem;
     height: 0.9rem;
@@ -131,8 +97,38 @@ body:has([data-dw-mini-player]) main {
     box-shadow: 0 0 0 1px color-mix(in oklab, var(--primary) 35%, transparent);
 }
 
+.dw-glass-chip {
+    background: color-mix(in oklab, var(--primary) 8%, var(--dw-brand-glass));
+    backdrop-filter: blur(12px) saturate(1.25);
+    border: 1px solid var(--dw-brand-glass-border);
+}
+
+.dw-spinner {
+    border-top-color: transparent;
+    animation: dw-spin 1s linear infinite;
+}
+
+@keyframes dw-spin {
+    to { transform: rotate(360deg); }
+}
+
 @media (prefers-reduced-motion: reduce) {
-    .dw-home-hero::before {
-        animation: none !important;
-    }
+    .dw-home-hero::before { animation: none !important; }
+    .dw-spinner { animation: none; }
+}
+
+.dw-hero-motif-glow {
+    pointer-events: none;
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 70% 20%, color-mix(in oklab, var(--primary) 35%, transparent), transparent 55%);
+}
+
+.dw-hero-motif-block {
+    position: relative;
+    margin-top: auto;
+    height: 6rem;
+    width: 100%;
+    border-radius: 16px;
+    background: color-mix(in oklab, var(--primary) 18%, transparent);
 }

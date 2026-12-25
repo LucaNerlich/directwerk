@@ -1,4 +1,5 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import Link from 'next/link'
 import {useSearchParams} from 'next/navigation'
@@ -41,7 +42,7 @@ function VerifyEmailContent() {
 
     if (state === 'verifying') {
         return (
-            <p role="status" className="text-sm text-muted-foreground">
+            <p role="status" className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
                 {auth.verifyPending}
             </p>
         )
@@ -67,12 +68,12 @@ export default function VerifyEmailPage() {
         <AuthCard
             title={auth.verifyTitle}
             footer={
-                <Link className="underline" href={localizedPath(lang, '/login')}>
+                <Link className={style({textDecoration: 'underline'})} href={localizedPath(lang, '/login')}>
                     {auth.resetToLogin}
                 </Link>
             }
         >
-            <Suspense fallback={<p role="status" className="text-sm text-muted-foreground">{common.loading}</p>}>
+            <Suspense fallback={<p role="status" className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>{common.loading}</p>}>
                 <VerifyEmailContent />
             </Suspense>
         </AuthCard>

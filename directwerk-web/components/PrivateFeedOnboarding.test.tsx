@@ -155,7 +155,7 @@ describe('PrivateFeedOnboarding', () => {
             {timeout: 4000},
         )
         expect(
-            screen.getByRole('button', {name: 'Tarife ansehen'}),
+            screen.getByRole('link', {name: 'Tarife ansehen'}),
         ).toHaveAttribute('href', '/de/pricing')
         expect(listMyFeedsMock.mock.calls.length).toBeGreaterThanOrEqual(2)
     })

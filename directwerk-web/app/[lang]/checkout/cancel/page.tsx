@@ -1,7 +1,8 @@
+import ButtonLink from '@/components/ButtonLink'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 import Link from 'next/link'
 import {notFound} from 'next/navigation'
 
-import {buttonVariants} from '@directwerk/ui/components/button'
 import PageHeader from '@directwerk/ui/components/page-header'
 import PageStack from '@directwerk/ui/components/page-stack'
 
@@ -21,18 +22,18 @@ export default async function CheckoutCancelPage({
     const lang = langParam
     const {billing, nav} = await getDictionary(lang)
     return (
-        <PageStack className="page-container">
+        <PageStack className="dw-page-container">
             <PageHeader
                 title={billing.cancelTitle}
                 description={billing.cancelDescription}
             />
-            <div className="flex flex-wrap gap-3">
-                <Link className={buttonVariants()} href={localizedPath(lang, '/pricing')}>
+            <div className={style({display: 'flex', flexWrap: 'wrap', gap: 12})}>
+                <ButtonLink href={localizedPath(lang, '/pricing')}>
                     {nav.backToPricing}
-                </Link>
-                <Link className={buttonVariants({variant: 'outline'})} href={localizedPath(lang, '/account')}>
+                </ButtonLink>
+                <ButtonLink href={localizedPath(lang, '/account')} variant={'outline'}>
                     {nav.toAccount}
-                </Link>
+                </ButtonLink>
             </div>
         </PageStack>
     )

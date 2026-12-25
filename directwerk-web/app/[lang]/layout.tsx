@@ -9,6 +9,7 @@ import MiniPlayer from '@/components/MiniPlayer'
 import SiteHeader from '@/components/SiteHeader'
 import UmamiAnalytics from '@/components/UmamiAnalytics'
 import {AudioPlayerProvider} from '@/lib/player/AudioPlayerContext'
+import SpectrumProvider from '@/components/spectrum-provider'
 import {LocaleProvider} from '@/lib/i18n/LocaleProvider'
 import {getDictionary} from '@/lib/i18n/getDictionary'
 import {interpolate} from '@/lib/i18n/interpolate'
@@ -213,6 +214,7 @@ export default async function LangLayout({
 
     return (
         <LocaleProvider lang={lang} dictionary={dictionary}>
+            <SpectrumProvider lang={lang}>
             <script
                 type="application/ld+json"
                 dangerouslySetInnerHTML={{__html: serializeJsonLd(websiteJsonLd)}}
@@ -234,6 +236,7 @@ export default async function LangLayout({
                     </AudioPlayerProvider>
                 </BrandTheme>
             </SiteConfigProvider>
+            </SpectrumProvider>
         </LocaleProvider>
     )
 }

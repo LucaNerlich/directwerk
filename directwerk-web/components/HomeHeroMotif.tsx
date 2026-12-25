@@ -1,3 +1,4 @@
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 /**
  * Decorative text + audio motif for the home hero when no cover/hero image is
  * available. Pure SVG — no stickers, no emoji overlays.
@@ -12,12 +13,12 @@ export default function HomeHeroMotif({
     return (
         <div
             aria-hidden="true"
-            className="dw-glass relative flex aspect-[4/5] w-full max-w-md flex-col justify-end overflow-hidden rounded-3xl p-6 sm:aspect-square sm:max-w-none"
+            className={style({position: 'relative', display: 'flex', aspectRatio: {default: '4 / 5', sm: '1 / 1'}, width: 'full', maxWidth: {default: 448, sm: 'none'}, flexDirection: 'column', justifyContent: 'end', overflow: 'hidden', borderRadius: 'xl', padding: 24}) + ' dw-glass'}
         >
-            <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_70%_20%,color-mix(in_oklab,var(--primary)_35%,transparent),transparent_55%)]" />
+            <div className="dw-hero-motif-glow" />
             {showText ? (
                 <svg
-                    className="dw-type-lines absolute left-6 top-8 h-28 w-40 opacity-70"
+                    className={'dw-type-lines ' + style({position: 'absolute', insetStart: 24, top: 32, height: 112, width: 160, opacity: 0.7})}
                     fill="none"
                     viewBox="0 0 160 112"
                 >
@@ -30,7 +31,7 @@ export default function HomeHeroMotif({
             ) : null}
             {showAudio ? (
                 <svg
-                    className="dw-waveform relative mt-auto h-24 w-full"
+                    className={'dw-waveform ' + style({position: 'relative', marginTop: 'auto', height: 96, width: 'full'})}
                     fill="none"
                     preserveAspectRatio="none"
                     viewBox="0 0 320 96"
@@ -57,7 +58,7 @@ export default function HomeHeroMotif({
                 </svg>
             ) : null}
             {!showAudio && !showText ? (
-                <div className="relative mt-auto h-24 w-full rounded-2xl bg-[color-mix(in_oklab,var(--primary)_18%,transparent)]" />
+                <div className="dw-hero-motif-block" />
             ) : null}
         </div>
     )

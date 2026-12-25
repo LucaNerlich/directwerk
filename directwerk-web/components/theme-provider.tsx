@@ -27,6 +27,8 @@ type ThemeProviderState = {
     theme: Theme
     /** Resolved light/dark after applying system preference. */
     resolvedTheme: 'light' | 'dark'
+    /** False until the stored/system preference has been resolved on the client. */
+    hydrated: boolean
     setTheme: (theme: Theme) => void
 }
 
@@ -84,6 +86,7 @@ export function ThemeProvider({
     // Server and first client render must agree; the effect below applies the
     // stored/system preference right after mount.
     const [resolvedTheme, setResolvedTheme] = useState<'light' | 'dark'>('light')
+    const [hydrated, setHydrated] = useState(false)
 
     useEffect(() => {
         setThemeState(readStoredTheme(storageKey, defaultTheme))
@@ -97,6 +100,7 @@ export function ThemeProvider({
         const resolved = resolveTheme(theme)
         applyThemeClass(resolved)
         setResolvedTheme(resolved)
+        setHydrated(true)
 
         if (theme !== 'system') {
             return
@@ -128,9 +132,10 @@ export function ThemeProvider({
         () => ({
             theme: theme ?? defaultTheme,
             resolvedTheme,
+            hydrated,
             setTheme,
         }),
-        [theme, defaultTheme, resolvedTheme, setTheme],
+        [theme, defaultTheme, resolvedTheme, hydrated, setTheme],
     )
 
     return (
