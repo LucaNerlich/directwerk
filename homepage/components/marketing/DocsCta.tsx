@@ -1,4 +1,5 @@
-import {buttonVariants} from '@directwerk/ui/components/button'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
+import ButtonLink from '@/components/ButtonLink'
 import {Card, CardContent} from '@directwerk/ui/components/card'
 
 import type {Dictionary} from '@/lib/i18n/get-dictionary'
@@ -15,39 +16,31 @@ export default function DocsCta({
     const swaggerUrl = process.env.NEXT_PUBLIC_SWAGGER_URL
 
     return (
-        <Card className="overflow-hidden border-foreground/10">
-            <CardContent className="flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between">
+        <Card className={style({overflow: 'hidden', borderColor: 'gray-200'})}>
+            <CardContent className={style({display: 'flex', flexDirection: {default: 'column', sm: 'row'}, gap: 16, padding: 24, alignItems: {sm: 'center'}, justifyContent: {sm: 'space-between'}})}>
                 <div>
-                    <h2 className="text-lg font-semibold tracking-tight">{copy.docsTitle}</h2>
-                    <p className="mt-2 max-w-xl text-sm leading-6 text-muted-foreground">
+                    <h2 className={style({fontSize: 'body-lg', fontWeight: 'bold'})}>{copy.docsTitle}</h2>
+                    <p className={style({marginTop: 8, maxWidth: 576, fontSize: 'body-sm', color: 'neutral-subdued'})}>
                         {copy.docsBody}
                     </p>
                 </div>
-                <div className="flex shrink-0 flex-wrap gap-2">
-                    <a
-                        className={buttonVariants()}
-                        href={DOCS_URL}
-                        rel="noopener noreferrer"
-                        target="_blank"
-                    >
+                <div className={style({display: 'flex', flexShrink: 0, flexWrap: 'wrap', gap: 8})}>
+                    <ButtonLink href={DOCS_URL} rel="noopener noreferrer" target="_blank">
                         {copy.docsOpen}
-                    </a>
+                    </ButtonLink>
                     {swaggerUrl ? (
-                        <a
-                            className={buttonVariants({variant: 'outline'})}
+                        <ButtonLink
                             href={swaggerUrl}
                             rel="noopener noreferrer"
                             target="_blank"
+                            variant="outline"
                         >
                             {copy.docsSwagger}
-                        </a>
+                        </ButtonLink>
                     ) : null}
-                    <a
-                        className={buttonVariants({variant: 'outline'})}
-                        href={`mailto:${CONTACT_EMAIL}`}
-                    >
+                    <ButtonLink href={`mailto:${CONTACT_EMAIL}`} variant="outline">
                         {copy.docsIntegrator}
-                    </a>
+                    </ButtonLink>
                 </div>
             </CardContent>
         </Card>

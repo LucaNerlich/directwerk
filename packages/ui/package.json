@@ -4,7 +4,6 @@
     "private": true,
     "type": "module",
     "exports": {
-        "./theme.css": "./src/styles/theme.css",
         "./components/*": "./src/components/*.tsx",
         "./components/layout/*": "./src/components/layout/*.tsx",
         "./hooks/*": "./src/hooks/*.ts",
@@ -21,17 +20,11 @@
         "typecheck": "tsc --noEmit"
     },
     "dependencies": {
-        "@base-ui/react": "latest",
         "@directwerk/legal": "workspace:*",
         "@react-spectrum/s2": "1.9.0",
-        "class-variance-authority": "latest",
-        "clsx": "latest",
         "fuse.js": "^7.5.0",
-        "lucide-react": "latest",
         "react": "^19.2.8",
-        "react-dom": "^19.2.8",
-        "tailwind-merge": "latest",
-        "tw-animate-css": "latest"
+        "react-dom": "^19.2.8"
     },
     "devDependencies": {
         "@testing-library/jest-dom": "^7.0.0",

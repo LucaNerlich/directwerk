@@ -1,3 +1,4 @@
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 import SectionLabel from '@/components/marketing/SectionLabel'
 import type {Dictionary} from '@/lib/i18n/get-dictionary'
 
@@ -8,21 +9,21 @@ export default function FaqSection({
 }): React.JSX.Element {
     return (
         <section className="marketing-section" id="faq">
-            <div className="marketing-container max-w-3xl">
+            <div className="marketing-container marketing-container-3xl">
                 <SectionLabel>{copy.sectionLabel}</SectionLabel>
-                <h2 className="mt-4 text-balance text-3xl font-semibold tracking-tight sm:text-4xl">
+                <h2 className={style({marginTop: 16, textWrap: 'balance', fontSize: {default: 'heading-2xl', sm: 'heading-3xl'}, fontWeight: 'bold'})}>
                     {copy.title}
                 </h2>
-                <div className="mt-8 grid gap-3">
+                <div className={style({marginTop: 32, display: 'grid', gap: 12})}>
                     {copy.items.map((faq) => (
-                        <details className="dw-neo group rounded-2xl px-6 py-4" key={faq.question}>
-                            <summary className="cursor-pointer list-none font-medium [&::-webkit-details-marker]:hidden">
-                                <span className="flex items-center justify-between gap-4">
+                        <details className={style({borderRadius: 'xl', paddingX: 24, paddingY: 16}) + ' dw-neo marketing-faq-item'} key={faq.question}>
+                            <summary className={style({cursor: 'pointer', listStyleType: 'none', fontWeight: 'medium'})}>
+                                <span className={style({display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16})}>
                                     {faq.question}
-                                    <span aria-hidden="true" className="text-muted-foreground transition-transform group-open:rotate-45">+</span>
+                                    <span aria-hidden="true" className={style({color: 'neutral-subdued'}) + ' marketing-faq-icon'}>+</span>
                                 </span>
                             </summary>
-                            <p className="mt-3 text-sm leading-6 text-muted-foreground">
+                            <p className={style({marginTop: 12, fontSize: 'body-sm', color: 'neutral-subdued'})}>
                                 {faq.answer}
                             </p>
                         </details>
