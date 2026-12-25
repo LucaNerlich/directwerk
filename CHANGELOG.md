@@ -4,6 +4,18 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-26
+
+### Added
+
+- Self-serve access codes for timed level access: tenant admins can create and deactivate single-use codes, and subscribers can redeem them in the account area for a timed level subscription.
+
+### Fixed
+
+- Studio and admin: preserve product form drafts during Stripe sync, allow empty slugs on new product and category forms, confirm deactivate and disconnect actions, reset email template state on content-type changes, block series publishing and cover uploads while the other is in flight, and hide empty states while tenant lists load or fail.
+- Publishing, RSS and feed sync: block mutations that would strand scheduled episodes, re-check episode publish state per fan-out recipient, enqueue RSS refresh when format sort order changes, stop retrying non-idempotent feed sync writes, truncate feed titles before dedupe comparison, and remove stale series-slug episode queries.
+- Validation and security: bound invite and branding request payload sizes, restrict manual job actions to processing jobs, and sign the admin tenant host binding cookie, fail closed on missing or invalid bindings, and skip tenant revoke when verification fails.
+
 ## [0.9.4] - 2026-12-25
 
 ### Fixed
