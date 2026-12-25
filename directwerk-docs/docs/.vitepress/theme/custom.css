@@ -262,13 +262,13 @@ div[class*='language-'] {
 }
 
 /* Mermaid diagrams (vitepress-plugin-mermaid-diagram) */
-.mermaid-diagram {
+.vp-diagram {
   margin: 1.5rem 0;
   display: flex;
   justify-content: center;
 }
 
-.mermaid-diagram svg {
+.vp-diagram svg {
   max-width: 100%;
   height: auto;
 }
