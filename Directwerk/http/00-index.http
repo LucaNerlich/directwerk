@@ -29,7 +29,7 @@
 ### | 15-multi-tenant-isolation.http | TenantContextFilter + domain verification |
 ### | 16-platform-audit.http | PlatformAuditController |
 ### | 17-media-upload.http | MediaController (2c/2d) |
-### | 18-platform-tenant-media.http | PlatformTenantMediaController |
+### | 18-platform-tenant-media.http | PlatformTenantMediaController, PlatformStorageController |
 ### | 19-podcast-content.http | Podcast content controllers (Phase 3) |
 ### | 20-episode-stream.http | MeEpisodeController, MeDownloadsController, PublicEpisodeDownloadController |
 ### | 21-public-rss.http | RssFeedController public feeds/enclosures + FEATURE_NOT_ENABLED |

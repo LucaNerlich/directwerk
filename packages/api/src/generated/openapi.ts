@@ -1052,6 +1052,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/storage/cleanup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["cleanupOrphans"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/queue/jobs": {
         parameters: {
             query?: never;
@@ -4741,6 +4757,19 @@ export interface components {
             headers?: {
                 [key: string]: string;
             };
+        };
+        ResponseStorageCleanupQueuedView: {
+            /** Format: int32 */
+            statusCode?: number;
+            statusMessage?: string;
+            data?: components["schemas"]["StorageCleanupQueuedView"];
+            errors?: components["schemas"]["ErrorDetail"][];
+            metadata?: {
+                [key: string]: unknown;
+            };
+        };
+        StorageCleanupQueuedView: {
+            jobId?: string;
         };
         EnqueueJobRequest: {
             queue: string;
@@ -8693,6 +8722,35 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ResponseDomainView"];
+                };
+            };
+        };
+    };
+    cleanupOrphans: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Storage cleanup job queued */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResponseStorageCleanupQueuedView"];
+                };
+            };
+            /** @description Object storage is disabled or not configured */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResponseStorageCleanupQueuedView"];
                 };
             };
         };

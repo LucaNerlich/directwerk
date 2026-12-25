@@ -111,6 +111,7 @@ export const KNOWN_JOB_QUEUES = [
     'media-s3-delete',
     'media-cdn-purge',
     'media-staging-cleanup',
+    'media-orphan-cleanup',
 ] as const
 
 // ---------------------------------------------------------------------------
@@ -1702,6 +1703,11 @@ export interface JobListPage {
     total: number
     offset: number
     limit: number
+}
+
+/** Response when the platform-admin on-demand S3 orphan cleanup job is queued. */
+export interface StorageCleanupQueued {
+    jobId: string
 }
 
 export interface JobListQuery {

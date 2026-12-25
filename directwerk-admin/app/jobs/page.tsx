@@ -23,13 +23,14 @@ import {
 } from '@directwerk/ui/components/table'
 
 import {AdminLoadingText, TableSkeleton} from '@/components/AdminLoading'
-import {getPlatformJobList} from '@/lib/api/client'
+import {getPlatformJobList, postPlatformData} from '@/lib/api/client'
 import {usePlatformQuery} from '@/lib/api/usePlatformQuery'
 import {
     JOB_STATUSES,
     KNOWN_JOB_QUEUES,
     type JobListPage,
     type JobListQuery,
+    type StorageCleanupQueued,
 } from '@directwerk/api/types'
 import {formatTimestamp} from '@directwerk/api/format/datetime'
 import {validateJobListQuery} from '@/lib/validation'
@@ -46,6 +47,9 @@ export default function JobsPage() {
     // refetches (no skeleton after the first load; stale rows stay until the
     // new page resolves).
     const [page, setPage] = useState<JobListPage | null>(null)
+    const [cleanupPending, setCleanupPending] = useState(false)
+    const [cleanupError, setCleanupError] = useState<string | null>(null)
+    const [cleanupJobId, setCleanupJobId] = useState<string | null>(null)
 
     const {
         data,
@@ -100,6 +104,29 @@ export default function JobsPage() {
         setQuery(DEFAULT_QUERY)
     }
 
+    async function runStorageCleanup(): Promise<void> {
+        const confirmed = window.confirm(
+            'Scan the connected S3 storage for old media objects not referenced by any asset row, then delete them and purge their public CDN URLs? RSS snapshots, staging uploads, folder markers and objects younger than one hour are skipped.',
+        )
+        if (!confirmed) {
+            return
+        }
+        setCleanupPending(true)
+        setCleanupError(null)
+        try {
+            const result = await postPlatformData<StorageCleanupQueued>(
+                'storage/cleanup',
+                {},
+            )
+            setCleanupJobId(result.jobId)
+            await loadJobs()
+        } catch {
+            setCleanupError('Could not queue storage cleanup.')
+        } finally {
+            setCleanupPending(false)
+        }
+    }
+
     function goToPreviousPage(): void {
         if (!page || page.offset === 0) {
             return
@@ -129,6 +156,49 @@ export default function JobsPage() {
     return (
         <PageStack>
                 <PageHeader description="Inspect background processing and delivery attempts." eyebrow="Operations" title="Queue jobs" />
+
+                <Card aria-labelledby="storage-cleanup-heading" role="region">
+                    <CardHeader>
+                        <CardTitle id="storage-cleanup-heading">S3 orphan cleanup</CardTitle>
+                        <CardDescription>
+                            Scan the connected object storage bucket for old media
+                            objects that no asset row references, delete them and
+                            purge their public CDN URLs. RSS snapshots, staging
+                            uploads, folder markers and objects newer than one
+                            hour are skipped.
+                        </CardDescription>
+                    </CardHeader>
+                    <CardContent className="flex flex-col gap-3">
+                        <div>
+                            <Button
+                                disabled={cleanupPending}
+                                onClick={() => void runStorageCleanup()}
+                                type="button"
+                                variant="outline"
+                            >
+                                {cleanupPending
+                                    ? 'Queueing cleanup…'
+                                    : 'Scan and clean S3 storage'}
+                            </Button>
+                        </div>
+                        {cleanupError ? (
+                            <Alert variant="destructive">
+                                <AlertDescription>{cleanupError}</AlertDescription>
+                            </Alert>
+                        ) : null}
+                        {cleanupJobId ? (
+                            <p className="text-sm text-muted-foreground">
+                                Cleanup job queued:{' '}
+                                <Link
+                                    className="font-medium underline-offset-4 hover:underline"
+                                    href={`/jobs/${cleanupJobId}`}
+                                >
+                                    {cleanupJobId}
+                                </Link>
+                            </p>
+                        ) : null}
+                    </CardContent>
+                </Card>
 
                 <Card aria-labelledby="job-filters-heading" role="region">
                     <CardHeader>
