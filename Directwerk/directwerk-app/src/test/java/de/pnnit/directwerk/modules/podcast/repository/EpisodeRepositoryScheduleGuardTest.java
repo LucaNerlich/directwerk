@@ -66,6 +66,33 @@ class EpisodeRepositoryScheduleGuardTest {
     }
 
     @Test
+    void guardsMatchScheduledEpisodesBySeriesAndFormatWithinTenant() {
+        Tenant tenant = persistTenant("delta");
+        Tenant otherTenant = persistTenant("epsilon");
+        PodcastSeries series = persistSeries(tenant);
+        PodcastSeries otherSeries = persistSeries(otherTenant);
+        Format format = persistFormat(tenant);
+        Format otherFormat = persistFormat(otherTenant);
+        persistEpisode(tenant, series, "scheduled", EpisodeStatus.SCHEDULED, format);
+        persistEpisode(tenant, series, "draft", EpisodeStatus.DRAFT, format);
+        persistEpisode(otherTenant, otherSeries, "other-scheduled", EpisodeStatus.SCHEDULED, otherFormat);
+        entityManager.flush();
+
+        assertThat(episodeRepository.existsByTenantIdAndSeriesIdAndStatus(
+                tenant.getId(), series.getId(), EpisodeStatus.SCHEDULED)).isTrue();
+        assertThat(episodeRepository.existsByTenantIdAndSeriesIdAndStatus(
+                tenant.getId(), series.getId(), EpisodeStatus.PUBLISHED)).isFalse();
+        assertThat(episodeRepository.existsByTenantIdAndSeriesIdAndStatus(
+                tenant.getId(), otherSeries.getId(), EpisodeStatus.SCHEDULED)).isFalse();
+        assertThat(episodeRepository.existsByTenantIdAndFormatsIdAndStatus(
+                tenant.getId(), format.getId(), EpisodeStatus.SCHEDULED)).isTrue();
+        assertThat(episodeRepository.existsByTenantIdAndFormatsIdAndStatus(
+                tenant.getId(), format.getId(), EpisodeStatus.PUBLISHED)).isFalse();
+        assertThat(episodeRepository.existsByTenantIdAndFormatsIdAndStatus(
+                tenant.getId(), otherFormat.getId(), EpisodeStatus.SCHEDULED)).isFalse();
+    }
+
+    @Test
     void resolvesAndLocksScheduleParents() {
         Tenant tenant = persistTenant("gamma");
         PodcastSeries series = persistSeries(tenant);
