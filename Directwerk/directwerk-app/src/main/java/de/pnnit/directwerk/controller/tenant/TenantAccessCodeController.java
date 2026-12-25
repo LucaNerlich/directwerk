@@ -6,6 +6,7 @@ import de.pnnit.directwerk.modules.subscription.SubscriptionModule;
 import de.pnnit.directwerk.modules.subscription.entity.AccessCode;
 import de.pnnit.directwerk.modules.subscription.service.AccessCodeService;
 import de.pnnit.directwerk.multitenancy.TenantContext;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -59,6 +60,7 @@ public class TenantAccessCodeController {
         ));
     }
 
+    @ApiResponse(responseCode = "201", description = "Created")
     @PostMapping
     ResponseEntity<Response<List<AccessCodeView>>> createCodes(
             @Valid @RequestBody CreateAccessCodesRequest request
