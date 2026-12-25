@@ -112,7 +112,7 @@ async function clearTenantIdentity(): Promise<void> {
     const tenantHost = verifyTenantHostBinding(
         cookieStore.get(TENANT_HOST_COOKIE)?.value ?? null
     )
-    if (refreshToken !== undefined && tenantHost !== undefined) {
+    if (refreshToken !== undefined && tenantHost !== null) {
         // Never block a successful login for the transport's full 10s timeout.
         const revoke = revokeTenantRefreshToken(refreshToken, tenantHost).catch(() => undefined)
         await Promise.race([

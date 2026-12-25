@@ -123,6 +123,20 @@ describe('loginAction identity-switch cleanup', () => {
         expect(cookiesStore.has('dw_admin_tenant_host')).toBe(false)
     })
 
+    it('clears both cookies without revoking when the host binding cookie is missing', async () => {
+        cookiesStore.delete('dw_admin_tenant_host')
+
+        const state = await loginAction(
+            {error: null, tokens: null},
+            formData()
+        )
+
+        expect(state.error).toBeNull()
+        expect(revokeTenantRefreshToken).not.toHaveBeenCalled()
+        expect(cookiesStore.has('dw_admin_tenant_refresh')).toBe(false)
+        expect(cookiesStore.has('dw_admin_tenant_host')).toBe(false)
+    })
+
     it('does not revoke or clear tenant cookies when the login fails', async () => {
         sealRefreshToken.mockResolvedValue({
             ok: false,
