@@ -42,7 +42,7 @@ export default async function ImprintPage({
     return (
         <div className={style({paddingBottom: 64})}>
             <section className="marketing-section">
-                <div className={style({maxWidth: 896}) + ' marketing-container'}>
+                <div className="marketing-container marketing-container-4xl">
                     <LegalArticle
                         page={getImprint(rawLang)}
                         updatedLabel={rawLang === 'en' ? 'Last updated:' : 'Stand:'}

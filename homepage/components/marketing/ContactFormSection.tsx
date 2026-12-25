@@ -158,23 +158,25 @@ export default function ContactFormSection(): React.JSX.Element {
                         ) : null}
 
                         {status === 'error' && errorMessage ? (
-                            <p className={style({fontSize: 'body-sm', color: 'negative'})} role="alert">
+                            <p className={style({borderRadius: 'default', backgroundColor: 'negative', paddingX: 12, paddingY: 8, fontSize: 'body-sm', color: 'white'})} role="alert">
                                 {errorMessage}
                             </p>
                         ) : null}
 
                         <div className={style({display: 'flex', flexWrap: 'wrap', gap: 12})}>
                             <Button
-                                className="contact-submit"
                                 disabled={status === 'submitting' || !captchaVerified}
                                 size="lg"
+                                staticColor="white"
                                 type="submit"
+                                variant="secondary"
                             >
                                 {status === 'submitting' ? copy.submitting : copy.submit}
                             </Button>
                             <ButtonLink
                                 href={hrefFor(lang, '/developers')}
                                 size="lg"
+                                staticColor="white"
                                 variant="outline"
                             >
                                 {copy.apiExcerpt}

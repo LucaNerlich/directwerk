@@ -54,7 +54,7 @@ export default async function DevelopersPage({
     return (
         <div className={style({paddingBottom: 64})}>
             <section className="marketing-section">
-                <div className={style({maxWidth: 896}) + ' marketing-container'}>
+                <div className="marketing-container marketing-container-4xl">
                     <SectionLabel>{copy.sectionLabel}</SectionLabel>
                     <h1 className={style({marginTop: 16, textWrap: 'balance', fontSize: {default: 'heading-3xl', sm: 'heading-3xl'}, fontWeight: 'bold'})}>
                         {copy.title}
@@ -68,7 +68,7 @@ export default async function DevelopersPage({
             </section>
 
             <section className={style({borderTopWidth: 1, borderStyle: 'solid', borderColor: 'gray-200'}) + ' marketing-section'}>
-                <div className={style({maxWidth: 896}) + ' marketing-container'}>
+                <div className="marketing-container marketing-container-4xl">
                     <h2 className={style({fontSize: 'title-2xl', fontWeight: 'bold'})}>
                         {copy.integratorTitle}
                     </h2>
@@ -86,7 +86,7 @@ export default async function DevelopersPage({
             </section>
 
             <section className="marketing-section">
-                <div className={style({maxWidth: 896, display: 'flex', flexDirection: 'column', gap: 24}) + ' marketing-container'}>
+                <div className={style({display: 'flex', flexDirection: 'column', gap: 24}) + ' marketing-container marketing-container-4xl'}>
                     <div>
                         <h2 className={style({fontSize: 'title-2xl', fontWeight: 'bold'})}>
                             {copy.endpointsTitle}
@@ -105,7 +105,7 @@ export default async function DevelopersPage({
             </section>
 
             <section className={style({borderTopWidth: 1, borderStyle: 'solid', borderColor: 'gray-200'}) + ' marketing-section'}>
-                <div className={style({maxWidth: 896, display: 'flex', flexDirection: 'column', gap: 32}) + ' marketing-container'}>
+                <div className={style({display: 'flex', flexDirection: 'column', gap: 32}) + ' marketing-container marketing-container-4xl'}>
                     <div>
                         <h2 className={style({fontSize: 'title-2xl', fontWeight: 'bold'})}>
                             {copy.siteConfigTitle}
@@ -129,7 +129,7 @@ export default async function DevelopersPage({
             </section>
 
             <section className="marketing-section">
-                <div className={style({maxWidth: 896, display: 'flex', flexDirection: 'column', gap: 24}) + ' marketing-container'}>
+                <div className={style({display: 'flex', flexDirection: 'column', gap: 24}) + ' marketing-container marketing-container-4xl'}>
                     <h2 className={style({fontSize: 'title-2xl', fontWeight: 'bold'})}>{copy.responseTitle}</h2>
                     <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
                         {copy.responseBodyBefore}{' '}
@@ -158,7 +158,7 @@ export default async function DevelopersPage({
             </section>
 
             <section className={style({borderTopWidth: 1, borderStyle: 'solid', borderColor: 'gray-200'}) + ' marketing-section'}>
-                <div className={style({maxWidth: 896}) + ' marketing-container'}>
+                <div className="marketing-container marketing-container-4xl">
                     <DocsCta copy={copy} />
                 </div>
             </section>

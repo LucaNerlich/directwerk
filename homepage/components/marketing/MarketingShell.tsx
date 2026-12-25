@@ -1,5 +1,4 @@
 'use client'
-import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import BrandTheme from '@directwerk/ui/components/brand-theme'
 
@@ -24,10 +23,7 @@ export default function MarketingShell({
             primaryHex={DIRECTWERK_PRIMARY}
             secondaryHex={DIRECTWERK_SECONDARY}
         >
-            <a
-                className={style({zIndex: 50, borderRadius: 'default', backgroundColor: 'accent', paddingX: 16, paddingY: 8, color: 'white'}) + 'sr-only'}
-                href="#main-content"
-            >
+            <a className="dw-skip-link" href="#main-content">
                 {dictionary.shell.skipToContent}
             </a>
             <MarketingHeader />

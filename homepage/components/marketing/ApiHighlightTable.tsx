@@ -17,7 +17,7 @@ export default function ApiHighlightTable({
 }): React.JSX.Element {
     return (
         <div className={style({overflowX: 'auto', borderRadius: 'xl', borderWidth: 1, borderStyle: 'solid', borderColor: 'gray-300'})}>
-            <table className={style({width: 'full', minWidth: 576, textAlign: 'start', fontSize: 'body-sm'})}>
+            <table className={style({width: 'full', minWidth: 576, textAlign: 'start', fontSize: 'body-sm'}) + ' dw-api-table'}>
                 <thead className={style({borderBottomWidth: 1, borderStyle: 'solid', borderColor: 'gray-300', backgroundColor: 'neutral-subtle', fontSize: 'ui-xs', textTransform: 'uppercase', color: 'neutral-subdued'})}>
                     <tr>
                         <th className={style({paddingX: 16, paddingY: 12, fontWeight: 'bold'})} scope="col">

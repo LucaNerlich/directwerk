@@ -16,6 +16,8 @@
 
 .mw-page-container { margin-inline: auto; width: 100%; max-width: 1280px; padding-inline: 20px; }
 .marketing-container { margin-inline: auto; width: 100%; max-width: 1280px; padding-inline: 20px; }
+.marketing-container-4xl { max-width: 896px; }
+.marketing-container-3xl { max-width: 768px; }
 .marketing-section { padding-block: 64px; }
 @media (min-width: 640px) {
     .marketing-container { padding-inline: 32px; }
@@ -99,8 +101,17 @@ html { scroll-padding-top: 7.5rem; }
 }
 
 .contact-input-light { background: light-dark(#fff, #f4f1ec); color: light-dark(#1c1712, #111); border-radius: 8px; }
-.contact-altcha { border-radius: 8px; border: 1px solid color-mix(in oklab, white 20%, transparent); background: color-mix(in oklab, white 95%, transparent); color: var(--foreground); padding: 12px; }
-.contact-submit { background: light-dark(#fff, #f4f1ec); color: light-dark(#1c1712, #111); }
+.contact-altcha { border-radius: 8px; border: 1px solid color-mix(in oklab, white 20%, transparent); background: color-mix(in oklab, white 95%, transparent); color: light-dark(#1c1712, #111); padding: 12px; }
+
+.marketing-faq-item summary::-webkit-details-marker { display: none; }
+.marketing-faq-icon { transition: transform 0.15s ease; }
+.marketing-faq-item[open] .marketing-faq-icon { transform: rotate(45deg); }
+
+.dw-api-table tbody tr + tr td { border-top: 1px solid var(--border); }
 
 .dw-desktop-cell { display: none; }
 @media (min-width: 640px) { .dw-desktop-cell { display: table-cell; } }
+
+@media (prefers-reduced-motion: reduce) {
+    .marketing-faq-icon { transition: none; }
+}
