@@ -29,8 +29,8 @@ interface NavItem {
     requiresAuth?: boolean
 }
 
-const mobileActionClass = style({minHeight: 44, width: 'full', justifyContent: 'start'})
-const navLinkClass = style({minHeight: 44})
+const mobileActionClass = style({width: 'full', justifyContent: 'start'}) + ' dw-control-44'
+const navLinkClass = 'dw-control-44'
 
 export default function SiteHeader({
     children,

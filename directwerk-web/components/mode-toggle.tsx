@@ -25,7 +25,7 @@ export default function ModeToggle({
         <Button
             aria-label={label}
             className={(showLabel
-                ? style({minHeight: 44, width: 'full', justifyContent: 'start', gap: 8})
+                ? style({width: 'full', justifyContent: 'start', gap: 8}) + ' dw-control-44'
                 : 'dw-icon-button') + (className ? ` ${className}` : '')}
             onClick={() => {
                 setTheme(isDark ? 'light' : 'dark')

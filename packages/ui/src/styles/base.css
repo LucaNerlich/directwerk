@@ -258,11 +258,17 @@ body {
     border-width: 0;
 }
 
+.dw-control-44 {
+    --M: 44px;
+}
+
 .dw-icon-button {
+    --M: 44px;
     width: 44px;
     min-width: 44px;
     height: 44px;
     padding: 0;
+    align-items: center;
     justify-content: center;
 }
 
