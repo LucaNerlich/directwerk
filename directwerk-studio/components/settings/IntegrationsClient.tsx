@@ -8,6 +8,7 @@ import {useEffect, useState} from 'react'
 import {Alert, AlertDescription} from '@directwerk/ui/components/alert'
 import {Button} from '@directwerk/ui/components/button'
 import {Card, CardContent, CardDescription, CardHeader, CardTitle} from '@directwerk/ui/components/card'
+import ConfirmDialog from '@directwerk/ui/components/confirm-dialog'
 import {Input} from '@directwerk/ui/components/input'
 import {Label} from '@directwerk/ui/components/label'
 import PageHeader from '@directwerk/ui/components/page-header'
@@ -43,6 +44,7 @@ export default function IntegrationsClient(): React.JSX.Element {
     const [region, setRegion] = useState('EU')
     const [apiKey, setApiKey] = useState('')
     const [reloadToken, setReloadToken] = useState(0)
+    const [confirmDisconnectOpen, setConfirmDisconnectOpen] = useState(false)
 
     useEffect(() => {
         let active = true
@@ -294,7 +296,7 @@ export default function IntegrationsClient(): React.JSX.Element {
                             </Button>
                             <Button
                                 disabled={isSaving || isTesting}
-                                onClick={() => void handleDisconnect()}
+                                onClick={() => setConfirmDisconnectOpen(true)}
                                 type="button"
                                 variant="outline"
                             >
@@ -304,6 +306,23 @@ export default function IntegrationsClient(): React.JSX.Element {
                     ) : null}
                 </div>
             </section>
+            <ConfirmDialog
+                cancelLabel="Abbrechen"
+                confirmLabel="Mailgun trennen"
+                description="Die gespeicherte Mailgun-Konfiguration und der API-Schlüssel werden gelöscht. E-Mails laufen danach wieder über die Plattform."
+                destructive
+                onConfirm={() => {
+                    void handleDisconnect().finally(() => setConfirmDisconnectOpen(false))
+                }}
+                onOpenChange={(open) => {
+                    if (!open && isSaving) return
+                    setConfirmDisconnectOpen(open)
+                }}
+                open={confirmDisconnectOpen}
+                pending={isSaving}
+                pendingLabel="Trennt…"
+                title="Mailgun-Verbindung trennen?"
+            />
         </PageStack>
     )
 }

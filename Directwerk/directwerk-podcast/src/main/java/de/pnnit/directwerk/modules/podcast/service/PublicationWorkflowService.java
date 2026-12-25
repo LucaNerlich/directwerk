@@ -21,9 +21,12 @@ import de.pnnit.directwerk.modules.podcast.PodcastModule;
 import de.pnnit.directwerk.modules.podcast.entity.Episode;
 import de.pnnit.directwerk.modules.podcast.entity.EpisodeStatus;
 import de.pnnit.directwerk.modules.podcast.entity.SeriesStatus;
+import de.pnnit.directwerk.modules.podcast.exception.EpisodeNotFoundException;
 import de.pnnit.directwerk.modules.podcast.exception.EpisodeValidationException;
 import de.pnnit.directwerk.modules.podcast.job.RssFeedRefreshJobProducer;
 import de.pnnit.directwerk.modules.podcast.repository.EpisodeRepository;
+import de.pnnit.directwerk.modules.podcast.repository.FormatRepository;
+import de.pnnit.directwerk.modules.podcast.repository.PodcastSeriesRepository;
 import de.pnnit.directwerk.modules.search.SearchIndex;
 import java.time.Instant;
 import java.util.List;
@@ -44,6 +47,8 @@ import org.springframework.transaction.annotation.Transactional;
 public class PublicationWorkflowService extends PublicationWorkflow<Episode, EpisodeStatus> {
 
     private final EpisodeRepository episodeRepository;
+    private final PodcastSeriesRepository podcastSeriesRepository;
+    private final FormatRepository formatRepository;
     private final EpisodeService episodeService;
     private final FormatService formatService;
     private final EpisodeMediaApi episodeMediaApi;
@@ -54,6 +59,8 @@ public class PublicationWorkflowService extends PublicationWorkflow<Episode, Epi
 
     public PublicationWorkflowService(
             EpisodeRepository episodeRepository,
+            PodcastSeriesRepository podcastSeriesRepository,
+            FormatRepository formatRepository,
             EpisodeService episodeService,
             FormatService formatService,
             EpisodeMediaApi episodeMediaApi,
@@ -69,6 +76,8 @@ public class PublicationWorkflowService extends PublicationWorkflow<Episode, Epi
         super(scheduledPublicationExecutor, contentPublishedNotifier, notificationGate, permissionService);
         this.searchIndex = searchIndex;
         this.episodeRepository = episodeRepository;
+        this.podcastSeriesRepository = podcastSeriesRepository;
+        this.formatRepository = formatRepository;
         this.episodeService = episodeService;
         this.formatService = formatService;
         this.episodeMediaApi = episodeMediaApi;
@@ -115,7 +124,24 @@ public class PublicationWorkflowService extends PublicationWorkflow<Episode, Epi
     @Transactional
     @RequiresModule(PodcastModule.KEY)
     public Episode schedule(Long tenantId, Long episodeId, Instant scheduledAt, boolean notifySubscribers) {
+        lockScheduleParents(tenantId, episodeId);
         return scheduleContent(tenantId, episodeId, scheduledAt, notifySubscribers);
+    }
+
+    /**
+     * Locks the episode, its series and formats so the schedule precondition cannot race a
+     * concurrent episode edit, series withdrawal or format deactivation (#1563). Order matches the
+     * mutators: episode first, then series, then formats by ascending id.
+     */
+    private void lockScheduleParents(Long tenantId, Long episodeId) {
+        episodeRepository.findByIdAndTenantIdForUpdate(episodeId, tenantId)
+                .orElseThrow(() -> new EpisodeNotFoundException(episodeId));
+        episodeRepository.findSeriesIdByIdAndTenantId(episodeId, tenantId)
+                .flatMap(seriesId -> podcastSeriesRepository.findByIdAndTenantIdForUpdate(seriesId, tenantId))
+                .orElse(null);
+        episodeRepository.findFormatIdsByIdAndTenantId(episodeId, tenantId).stream()
+                .sorted()
+                .forEach(formatId -> formatRepository.findByIdAndTenantIdForUpdate(formatId, tenantId));
     }
 
     @Transactional

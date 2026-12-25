@@ -652,7 +652,8 @@ public class EpisodeService {
     }
 
     private Episode requireEditableEpisode(Long tenantId, Long episodeId) {
-        Episode episode = requireEpisode(tenantId, episodeId);
+        Episode episode = episodeRepository.findByIdAndTenantIdForUpdate(episodeId, tenantId)
+                .orElseThrow(() -> new EpisodeNotFoundException(episodeId));
         EpisodeStatus status = episode.getStatus();
         if (status != EpisodeStatus.DRAFT && status != EpisodeStatus.PUBLISHED) {
             throw new EpisodeValidationException(

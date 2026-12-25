@@ -9,6 +9,8 @@ import {suggestSlug} from '@/lib/api/studioHelpers'
 import {Alert, AlertDescription} from '@directwerk/ui/components/alert'
 import {Button} from '@directwerk/ui/components/button'
 import {Card, CardContent, CardDescription, CardHeader, CardTitle} from '@directwerk/ui/components/card'
+import {Checkbox} from '@directwerk/ui/components/checkbox'
+import ConfirmDialog from '@directwerk/ui/components/confirm-dialog'
 import {Input} from '@directwerk/ui/components/input'
 import {Label} from '@directwerk/ui/components/label'
 import PageHeader from '@directwerk/ui/components/page-header'
@@ -31,6 +33,7 @@ import type {
 } from '@directwerk/api/types'
 import {useResourceEditor} from '@/lib/hooks/useResourceEditor'
 import {useDictionary} from '@/components/i18n/LocaleProvider'
+import {useState} from 'react'
 
 interface CategoryEditorProps {
     categoryId?: number
@@ -40,15 +43,17 @@ interface CategoryFormValues {
     name: string
     slug: string
     parentId: string
+    active: boolean
 }
 
-const INITIAL_VALUES: CategoryFormValues = {name: '', slug: '', parentId: ''}
+const INITIAL_VALUES: CategoryFormValues = {name: '', slug: '', parentId: '', active: true}
 
 function toCategoryValues(category: CategorySummary): CategoryFormValues {
     return {
         name: category.name,
         slug: category.slug,
         parentId: category.parentId === null ? '' : String(category.parentId),
+        active: category.active,
     }
 }
 
@@ -71,6 +76,7 @@ export default function CategoryEditor({categoryId}: CategoryEditorProps): React
 
 function CategoryEditorForm({categoryId}: CategoryEditorProps): React.JSX.Element {
     const dict = useDictionary()
+    const [confirmDeactivateOpen, setConfirmDeactivateOpen] = useState(false)
     const {
         entity: category,
         entities: categories,
@@ -109,6 +115,7 @@ function CategoryEditorForm({categoryId}: CategoryEditorProps): React.JSX.Elemen
         buildUpdate: (current) => ({
             name: current.name.trim(),
             parentId: parseOptionalId(current.parentId),
+            active: current.active,
             // #530: an omitted parentId means "leave unchanged", so picking "Keine" must
             // ask the API to lift the parent explicitly.
             clearParentId: current.parentId === '',
@@ -241,6 +248,16 @@ function CategoryEditorForm({categoryId}: CategoryEditorProps): React.JSX.Elemen
                         Optional. Nur aktive Oberkategorien ohne eigene Eltern stehen zur Auswahl.
                     </p>
                 </div>
+                {!isNew ? (
+                    <Checkbox
+                        checked={values.active}
+                        className={style({fontWeight: 'normal'})}
+                        id="category-active"
+                        onCheckedChange={(checked) => setField('active', checked === true)}
+                    >
+                        <span>Aktiv <span className={style({color: 'neutral-subdued'})}>(inaktive Kategorien werden ausgeblendet)</span></span>
+                    </Checkbox>
+                ) : null}
                 <div className={style({display: 'flex', flexWrap: 'wrap', gap: 8})}>
                     <Button disabled={isSaving} type="submit">
                         {isSaving ? 'Speichert…' : 'Speichern'}
@@ -249,7 +266,7 @@ function CategoryEditorForm({categoryId}: CategoryEditorProps): React.JSX.Elemen
                         <>
                             <Button
                                 disabled={isDeactivating}
-                                onClick={() => void handleDeactivate()}
+                                onClick={() => setConfirmDeactivateOpen(true)}
                                 type="button"
                                 variant="outline"
                             >
@@ -261,6 +278,23 @@ function CategoryEditorForm({categoryId}: CategoryEditorProps): React.JSX.Elemen
             </form>
                 </CardContent>
             </Card>
+            <ConfirmDialog
+                cancelLabel="Abbrechen"
+                confirmLabel="Kategorie deaktivieren"
+                description="Die Kategorie wird ausgeblendet. Du kannst sie später wieder aktivieren."
+                destructive
+                onConfirm={() => {
+                    void handleDeactivate().finally(() => setConfirmDeactivateOpen(false))
+                }}
+                onOpenChange={(open) => {
+                    if (!open && isDeactivating) return
+                    setConfirmDeactivateOpen(open)
+                }}
+                open={confirmDeactivateOpen}
+                pending={isDeactivating}
+                pendingLabel="Deaktiviert…"
+                title="Kategorie deaktivieren?"
+            />
         </PageStack>
     )
 }

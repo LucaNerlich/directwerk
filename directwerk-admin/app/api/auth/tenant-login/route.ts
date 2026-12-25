@@ -7,6 +7,7 @@ import {
 } from '@/lib/server/api'
 import {resolvePlatformAuthorization} from '@/lib/server/platform'
 import {requireTenantHost} from '@/lib/server/tenantHost'
+import {signTenantHostBinding} from '@/lib/server/tenantHostBinding'
 import {validateLoginInput} from '@/lib/validation'
 
 export const POST = createPlatformTokenRoute({
@@ -41,13 +42,11 @@ export const POST = createPlatformTokenRoute({
         }
         const tenantHost = requireTenantHost(request)
         const headers = new Headers(response.headers)
-        // Bind the tenant refresh cookie to the login host so a stolen
+        // Bind the tenant refresh cookie to the signed login host so a stolen
         // refresh token cannot be replayed against another tenant host.
-        // Note: this cookie is a replay-scope hint, not a security boundary
-        // on its own — the platform-session gate above is the enforcement.
         headers.append(
             'Set-Cookie',
-            `${TENANT_HOST_COOKIE}=${encodeURIComponent(tenantHost)}; Path=/; HttpOnly; SameSite=Strict${process.env.NODE_ENV === 'production' ? '; Secure' : ''}`,
+            `${TENANT_HOST_COOKIE}=${encodeURIComponent(signTenantHostBinding(tenantHost))}; Path=/; HttpOnly; SameSite=Strict${process.env.NODE_ENV === 'production' ? '; Secure' : ''}`,
         )
         return new Response(response.body, {
             status: response.status,

@@ -15,6 +15,7 @@ import de.pnnit.directwerk.modules.podcast.entity.Format;
 import de.pnnit.directwerk.modules.podcast.entity.SeriesStatus;
 import de.pnnit.directwerk.modules.podcast.exception.FormatNotFoundException;
 import de.pnnit.directwerk.modules.podcast.job.RssFeedRefreshJobProducer;
+import de.pnnit.directwerk.modules.podcast.repository.EpisodeRepository;
 import de.pnnit.directwerk.modules.podcast.repository.FormatRepository;
 import java.util.List;
 import java.util.Optional;
@@ -33,6 +34,9 @@ class FormatServiceTest {
     private FormatRepository formatRepository;
 
     @Mock
+    private EpisodeRepository episodeRepository;
+
+    @Mock
     private TenantRepository tenantRepository;
 
     @Mock
@@ -48,6 +52,7 @@ class FormatServiceTest {
     void setUp() {
         formatService = new FormatService(
                 formatRepository,
+                episodeRepository,
                 tenantRepository,
                 podcastCoverAssetResolver,
                 rssFeedRefreshScheduler
@@ -91,6 +96,33 @@ class FormatServiceTest {
     }
 
     @Test
+    void createFormatRejectedWhenScheduledEpisodesHaveNoFormat() {
+        when(formatRepository.existsByTenantIdAndSlug(10L, "bonus")).thenReturn(false);
+        when(episodeRepository.existsByTenantIdAndStatusAndFormatsEmpty(10L, EpisodeStatus.SCHEDULED))
+                .thenReturn(true);
+
+        assertThatThrownBy(() -> formatService.createFormat(10L, "bonus", "Bonus", null, null, null, null))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("scheduled");
+        verify(formatRepository, never()).save(any(Format.class));
+    }
+
+    @Test
+    void reactivatingFormatIsRejectedWhenScheduledEpisodesHaveNoFormat() {
+        Format format = format(1L, false);
+        when(formatRepository.findByIdAndTenantIdForUpdate(1L, 10L)).thenReturn(Optional.of(format));
+        when(episodeRepository.existsByTenantIdAndStatusAndFormatsEmpty(10L, EpisodeStatus.SCHEDULED))
+                .thenReturn(true);
+
+        assertThatThrownBy(() -> formatService.updateFormat(10L, 1L, null, null, null, null, null, true, null))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("scheduled");
+        assertThat(format.isActive()).isFalse();
+        verify(formatRepository, never()).save(any(Format.class));
+        verify(rssFeedRefreshScheduler, never()).requestRefreshAfterCommit(10L);
+    }
+
+    @Test
     void listFormatsCanFilterToActiveOnly() {
         Format active = format(1L, true);
         when(formatRepository.findByTenantIdAndActiveTrueOrderBySortOrderAscIdAsc(10L))
@@ -121,9 +153,24 @@ class FormatServiceTest {
     }
 
     @Test
+    void deactivateFormatIsRejectedWhenScheduledEpisodesUseIt() {
+        Format format = format(1L, true);
+        when(formatRepository.findByIdAndTenantIdForUpdate(1L, 10L)).thenReturn(Optional.of(format));
+        when(episodeRepository.existsByTenantIdAndFormatsIdAndStatus(10L, 1L, EpisodeStatus.SCHEDULED))
+                .thenReturn(true);
+
+        assertThatThrownBy(() -> formatService.deactivateFormat(10L, 1L))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("scheduled");
+        assertThat(format.isActive()).isTrue();
+        verify(formatRepository, never()).save(any(Format.class));
+        verify(rssFeedRefreshScheduler, never()).requestRefreshAfterCommit(10L);
+    }
+
+    @Test
     void deactivateFormatMarksInactive() {
         Format format = format(1L, true);
-        when(formatRepository.findByIdAndTenantId(1L, 10L)).thenReturn(Optional.of(format));
+        when(formatRepository.findByIdAndTenantIdForUpdate(1L, 10L)).thenReturn(Optional.of(format));
         when(formatRepository.save(any(Format.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         Format deactivated = formatService.deactivateFormat(10L, 1L);
@@ -136,7 +183,7 @@ class FormatServiceTest {
     void updateFormatRequiredLevelRequestsRssRefresh() {
         Format format = format(1L, true);
         format.setRequiredLevelSortOrder(1);
-        when(formatRepository.findByIdAndTenantId(1L, 10L)).thenReturn(Optional.of(format));
+        when(formatRepository.findByIdAndTenantIdForUpdate(1L, 10L)).thenReturn(Optional.of(format));
         when(formatRepository.save(any(Format.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         formatService.updateFormat(10L, 1L, null, null, null, 3, null, null, null);
@@ -147,10 +194,34 @@ class FormatServiceTest {
     @Test
     void updateFormatNameDoesNotRequestRssRefresh() {
         Format format = format(1L, true);
-        when(formatRepository.findByIdAndTenantId(1L, 10L)).thenReturn(Optional.of(format));
+        when(formatRepository.findByIdAndTenantIdForUpdate(1L, 10L)).thenReturn(Optional.of(format));
         when(formatRepository.save(any(Format.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         formatService.updateFormat(10L, 1L, null, "Renamed", null, null, null, null, null);
+
+        verify(rssFeedRefreshScheduler, never()).requestRefreshAfterCommit(10L);
+    }
+
+    @Test
+    void updateFormatSortOrderChangeRequestsRssRefresh() {
+        Format format = format(1L, true);
+        format.setSortOrder(0);
+        when(formatRepository.findByIdAndTenantIdForUpdate(1L, 10L)).thenReturn(Optional.of(format));
+        when(formatRepository.save(any(Format.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        formatService.updateFormat(10L, 1L, null, null, null, null, 2, null, null);
+
+        verify(rssFeedRefreshScheduler).requestRefreshAfterCommit(10L);
+    }
+
+    @Test
+    void updateFormatUnchangedSortOrderDoesNotRequestRssRefresh() {
+        Format format = format(1L, true);
+        format.setSortOrder(1);
+        when(formatRepository.findByIdAndTenantIdForUpdate(1L, 10L)).thenReturn(Optional.of(format));
+        when(formatRepository.save(any(Format.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        formatService.updateFormat(10L, 1L, null, null, null, null, 1, null, null);
 
         verify(rssFeedRefreshScheduler, never()).requestRefreshAfterCommit(10L);
     }

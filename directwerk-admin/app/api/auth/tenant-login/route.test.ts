@@ -1,5 +1,6 @@
 import {describe, expect, it, vi} from 'vitest'
 
+import {verifyTenantHostBinding} from '@/lib/server/tenantHostBinding'
 import {POST} from './route'
 
 vi.mock('server-only', () => ({}))
@@ -71,6 +72,13 @@ describe('tenant login route (#1417)', () => {
 
         expect(response.status).toBe(200)
         expect(setCookie).toContain('dw_admin_tenant_refresh=')
-        expect(setCookie).toContain('dw_admin_tenant_host=acme.test')
+        const hostCookie = response.headers
+            .getSetCookie()
+            .find((cookie) => cookie.startsWith('dw_admin_tenant_host='))
+        expect(hostCookie).toBeDefined()
+        const value = hostCookie!
+            .slice('dw_admin_tenant_host='.length)
+            .split(';')[0]
+        expect(verifyTenantHostBinding(decodeURIComponent(value))).toBe('acme.test')
     })
 })

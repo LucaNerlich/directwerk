@@ -1,6 +1,7 @@
 import {beforeEach, describe, expect, it, vi} from 'vitest'
 
 import {POST} from './route'
+import {signTenantHostBinding} from '@/lib/server/tenantHostBinding'
 
 vi.mock('server-only', () => ({}))
 
@@ -29,7 +30,7 @@ describe('POST /api/auth/logout', () => {
                 cookie: [
                     'dw_admin_refresh=platform-rt',
                     'dw_admin_tenant_refresh=tenant-rt',
-                    'dw_admin_tenant_host=acme.test',
+                    'dw_admin_tenant_host=' + signTenantHostBinding('acme.test'),
                 ].join('; '),
             },
         })
@@ -73,7 +74,7 @@ describe('POST /api/auth/logout', () => {
         const request = new Request('http://localhost/api/auth/logout', {
             method: 'POST',
             headers: {
-                cookie: 'dw_admin_refresh=platform-rt; dw_admin_tenant_refresh=tenant-rt; dw_admin_tenant_host=acme.test',
+                cookie: `dw_admin_refresh=platform-rt; dw_admin_tenant_refresh=tenant-rt; dw_admin_tenant_host=${signTenantHostBinding('acme.test')}`,
             },
         })
 

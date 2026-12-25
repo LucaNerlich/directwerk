@@ -15,13 +15,14 @@ import {Skeleton} from '@directwerk/ui/components/skeleton'
 
 import Form from 'next/form'
 import {useRouter} from 'next/navigation'
-import {useActionState, useEffect, useState} from 'react'
+import {useActionState, useEffect, useLayoutEffect, useRef, useState} from 'react'
 
 import {getContentEmailTemplate, upsertContentEmailTemplate} from '@/lib/api/tenantSettingsApi'
 import type {ContentEmailTemplate, ContentEmailTemplateType} from '@directwerk/api/types'
 
 import {useAuthRequired} from '@directwerk/api/auth/useAuthRequired'
 import {useDictionary} from '@/components/i18n/LocaleProvider'
+import type {Dictionary} from '@/lib/i18n/dictionary'
 
 interface TemplateFormState {
     error: string | null
@@ -37,6 +38,10 @@ export default function EmailTemplatesClient(): React.JSX.Element {
     const router = useRouter()
     const authRedirect = useAuthRequired()
     const [contentType, setContentType] = useState<ContentEmailTemplateType>('EPISODE')
+    const contentTypeRef = useRef(contentType)
+    useLayoutEffect(() => {
+        contentTypeRef.current = contentType
+    }, [contentType])
     const [template, setTemplate] = useState<ContentEmailTemplate | null>(null)
     const [loadError, setLoadError] = useState<string | null>(null)
     const [isLoading, setIsLoading] = useState(true)
@@ -71,40 +76,6 @@ export default function EmailTemplatesClient(): React.JSX.Element {
             active = false
         }
     }, [contentType, router])
-
-    async function saveAction(
-        _previous: TemplateFormState,
-        formData: FormData,
-    ): Promise<TemplateFormState> {
-        const subjectTemplate = String(formData.get('subjectTemplate') ?? '').trim()
-        const bodyHtml = String(formData.get('bodyHtml') ?? '').trim()
-        if (subjectTemplate.length === 0 || bodyHtml.length === 0) {
-            return {
-                error: dict.settings.betreffInhaltErforderlich,
-                success: null,
-            }
-        }
-
-        try {
-            const updated = await upsertContentEmailTemplate(
-                contentType,
-                {subjectTemplate, bodyHtml},
-            )
-            setTemplate(updated)
-            return {error: null, success: dict.settings.vorlageGespeichert}
-        } catch (error: unknown) {
-            if (authRedirect(error)) return INITIAL_STATE
-            return {
-                error:
-                    error instanceof Error
-                        ? error.message
-                        : dict.settings.vorlageKonnteGespeichert,
-                success: null,
-            }
-        }
-    }
-
-    const [state, formAction, pending] = useActionState(saveAction, INITIAL_STATE)
 
     return (
         <PageStack>
@@ -156,70 +127,138 @@ export default function EmailTemplatesClient(): React.JSX.Element {
                         <CardDescription>Betreff und HTML-Inhalt der Benachrichtigungs-E-Mail.</CardDescription>
                     </CardHeader>
                     <CardContent>
-                <Form action={formAction} className={style({display: 'grid', width: 'full', gap: 20})} key={contentType}>
-                    <div className={style({display: 'grid', gap: 8})}>
-                        <Label htmlFor="subjectTemplate">Betreff</Label>
-                        <Input
-                            aria-describedby="subjectTemplate-help"
-                            defaultValue={template?.subjectTemplate ?? ''}
-                            id="subjectTemplate"
-                            maxLength={512}
-                            name="subjectTemplate"
-                            placeholder={contentType === 'EPISODE' ? 'Neue Folge: {{title}}' : 'Neuer Beitrag: {{title}}'}
-                            required
-                            type="text"
+                        <TemplateForm
+                            key={contentType}
+                            authRedirect={authRedirect}
+                            contentType={contentType}
+                            dict={dict}
+                            onSaved={(updated) => {
+                                if (updated.contentType === contentTypeRef.current) {
+                                    setTemplate(updated)
+                                }
+                            }}
+                            template={template}
                         />
-                        <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})} id="subjectTemplate-help">
-                            {'{{title}}'} wird durch den Titel der Folge bzw. des Beitrags ersetzt.
-                        </p>
-                    </div>
-                    <div className={style({display: 'grid', gap: 8})}>
-                        <Label htmlFor="bodyHtml">HTML-Inhalt</Label>
-                        <Textarea
-                            aria-describedby="bodyHtml-help"
-                            defaultValue={template?.bodyHtml ?? ''}
-                            id="bodyHtml"
-                            name="bodyHtml"
-                            required
-                            rows={12}
-                        />
-                        <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})} id="bodyHtml-help">
-                            {contentType === 'EPISODE' ? (
-                                <>
-                                    HTML für den E-Mail-Text. Erforderliche Platzhalter:{' '}
-                                    {'{{title}}'}, {'{{excerpt}}'}, {'{{contentUrl}}'},{' '}
-                                    {'{{preferencesUrl}}'}, {'{{recipientName}}'}, {'{{siteTitle}}'},{' '}
-                                    {'{{tenantName}}'}, {'{{primaryColor}}'}.
-                                </>
-                            ) : (
-                                <>
-                                    HTML für den E-Mail-Text. Erforderliche Platzhalter:{' '}
-                                    {'{{title}}'}, {'{{excerpt}}'}, {'{{contentUrl}}'},{' '}
-                                    {'{{unsubscribeUrl}}'}, {'{{recipientName}}'}, {'{{siteTitle}}'},{' '}
-                                    {'{{tenantName}}'}, {'{{primaryColor}}'}.
-                                </>
-                            )}
-                        </p>
-                    </div>
-                    {state.error ? (
-                        <Alert variant="destructive">
-                            <AlertDescription>{state.error}</AlertDescription>
-                        </Alert>
-                    ) : null}
-                    {state.success ? (
-                        <Alert role="status">
-                            <AlertDescription>{state.success}</AlertDescription>
-                        </Alert>
-                    ) : null}
-                    <div>
-                    <Button disabled={pending} type="submit">
-                        {pending ? 'Speichern…' : 'Speichern'}
-                    </Button>
-                    </div>
-                </Form>
                     </CardContent>
                 </Card>
             ) : null}
         </PageStack>
+    )
+}
+
+interface TemplateFormProps {
+    authRedirect: (error: unknown) => boolean
+    contentType: ContentEmailTemplateType
+    dict: Dictionary
+    onSaved: (template: ContentEmailTemplate) => void
+    template: ContentEmailTemplate | null
+}
+
+function TemplateForm({
+    authRedirect,
+    contentType,
+    dict,
+    onSaved,
+    template,
+}: TemplateFormProps): React.JSX.Element {
+    async function saveAction(
+        _previous: TemplateFormState,
+        formData: FormData,
+    ): Promise<TemplateFormState> {
+        const subjectTemplate = String(formData.get('subjectTemplate') ?? '').trim()
+        const bodyHtml = String(formData.get('bodyHtml') ?? '').trim()
+        if (subjectTemplate.length === 0 || bodyHtml.length === 0) {
+            return {
+                error: dict.settings.betreffInhaltErforderlich,
+                success: null,
+            }
+        }
+
+        try {
+            const updated = await upsertContentEmailTemplate(
+                contentType,
+                {subjectTemplate, bodyHtml},
+            )
+            onSaved(updated)
+            return {error: null, success: dict.settings.vorlageGespeichert}
+        } catch (error: unknown) {
+            if (authRedirect(error)) return INITIAL_STATE
+            return {
+                error:
+                    error instanceof Error
+                        ? error.message
+                        : dict.settings.vorlageKonnteGespeichert,
+                success: null,
+            }
+        }
+    }
+
+    const [state, formAction, pending] = useActionState(saveAction, INITIAL_STATE)
+
+    return (
+        <Form action={formAction} className={style({display: 'grid', width: 'full', gap: 20})}>
+            {/* Uncontrolled inputs need remounting when the template updates in place. */}
+            <div className={style({display: 'grid', gap: 8})}>
+                <Label htmlFor="subjectTemplate">Betreff</Label>
+                <Input
+                    key={template?.subjectTemplate ?? ''}
+                    aria-describedby="subjectTemplate-help"
+                    defaultValue={template?.subjectTemplate ?? ''}
+                    id="subjectTemplate"
+                    maxLength={512}
+                    name="subjectTemplate"
+                    placeholder={contentType === 'EPISODE' ? 'Neue Folge: {{title}}' : 'Neuer Beitrag: {{title}}'}
+                    required
+                    type="text"
+                />
+                <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})} id="subjectTemplate-help">
+                    {'{{title}}'} wird durch den Titel der Folge bzw. des Beitrags ersetzt.
+                </p>
+            </div>
+            <div className={style({display: 'grid', gap: 8})}>
+                <Label htmlFor="bodyHtml">HTML-Inhalt</Label>
+                <Textarea
+                    key={template?.bodyHtml ?? ''}
+                    aria-describedby="bodyHtml-help"
+                    defaultValue={template?.bodyHtml ?? ''}
+                    id="bodyHtml"
+                    name="bodyHtml"
+                    required
+                    rows={12}
+                />
+                <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})} id="bodyHtml-help">
+                    {contentType === 'EPISODE' ? (
+                        <>
+                            HTML für den E-Mail-Text. Erforderliche Platzhalter:{' '}
+                            {'{{title}}'}, {'{{excerpt}}'}, {'{{contentUrl}}'},{' '}
+                            {'{{preferencesUrl}}'}, {'{{recipientName}}'}, {'{{siteTitle}}'},{' '}
+                            {'{{tenantName}}'}, {'{{primaryColor}}'}.
+                        </>
+                    ) : (
+                        <>
+                            HTML für den E-Mail-Text. Erforderliche Platzhalter:{' '}
+                            {'{{title}}'}, {'{{excerpt}}'}, {'{{contentUrl}}'},{' '}
+                            {'{{unsubscribeUrl}}'}, {'{{recipientName}}'}, {'{{siteTitle}}'},{' '}
+                            {'{{tenantName}}'}, {'{{primaryColor}}'}.
+                        </>
+                    )}
+                </p>
+            </div>
+            {state.error ? (
+                <Alert variant="destructive">
+                    <AlertDescription>{state.error}</AlertDescription>
+                </Alert>
+            ) : null}
+            {state.success ? (
+                <Alert role="status">
+                    <AlertDescription>{state.success}</AlertDescription>
+                </Alert>
+            ) : null}
+            <div>
+                <Button disabled={pending} type="submit">
+                    {pending ? 'Speichern…' : 'Speichern'}
+                </Button>
+            </div>
+        </Form>
     )
 }

@@ -8,6 +8,7 @@ import {
     revokePlatformRefreshToken,
     revokeTenantRefreshToken,
 } from '@/lib/server/api'
+import {verifyTenantHostBinding} from '@/lib/server/tenantHostBinding'
 
 /**
  * Clears httpOnly refresh cookies and best-effort revokes upstream refresh
@@ -26,7 +27,7 @@ export const POST = createLogoutRoute({
         },
         async (request) => {
             const tenantRefresh = readRequestCookie(request, TENANT_REFRESH_COOKIE)
-            const tenantHost = readRequestCookie(request, TENANT_HOST_COOKIE)
+            const tenantHost = verifyTenantHostBinding(readRequestCookie(request, TENANT_HOST_COOKIE))
             if (tenantRefresh !== null && tenantHost !== null) {
                 await revokeTenantRefreshToken(tenantRefresh, tenantHost)
             }

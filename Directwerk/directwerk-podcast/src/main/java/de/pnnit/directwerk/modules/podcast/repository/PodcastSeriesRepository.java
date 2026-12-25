@@ -2,11 +2,13 @@ package de.pnnit.directwerk.modules.podcast.repository;
 
 import de.pnnit.directwerk.modules.podcast.entity.PodcastSeries;
 import de.pnnit.directwerk.modules.podcast.entity.SeriesStatus;
+import jakarta.persistence.LockModeType;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -40,6 +42,18 @@ public interface PodcastSeriesRepository extends JpaRepository<PodcastSeries, Lo
 
     @EntityGraph(attributePaths = {"coverAsset", "coverAsset.tenant"})
     Optional<PodcastSeries> findByIdAndTenantId(Long id, Long tenantId);
+
+    /**
+     * Re-selects the series with a pessimistic write lock so scheduling and withdrawal serialize
+     * on the parent row (#1563).
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @EntityGraph(attributePaths = {"coverAsset", "coverAsset.tenant"})
+    @Query("select s from PodcastSeries s where s.id = :id and s.tenant.id = :tenantId")
+    Optional<PodcastSeries> findByIdAndTenantIdForUpdate(
+            @Param("id") Long id,
+            @Param("tenantId") Long tenantId
+    );
 
     @EntityGraph(attributePaths = {"coverAsset", "coverAsset.tenant"})
     Optional<PodcastSeries> findByTenantIdAndSlug(Long tenantId, String slug);
