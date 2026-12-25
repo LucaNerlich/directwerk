@@ -214,7 +214,6 @@ function CategoryEditorForm({categoryId}: CategoryEditorProps): React.JSX.Elemen
                         onChange={(event) => setField('slug', event.target.value)}
                         pattern={HTML_SLUG_PATTERN}
                         placeholder="z. B. interviews"
-                        required={isNew}
                         type="text"
                         value={values.slug}
                     />
