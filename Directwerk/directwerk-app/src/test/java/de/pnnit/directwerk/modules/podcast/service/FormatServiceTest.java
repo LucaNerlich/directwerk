@@ -203,6 +203,30 @@ class FormatServiceTest {
     }
 
     @Test
+    void updateFormatSortOrderChangeRequestsRssRefresh() {
+        Format format = format(1L, true);
+        format.setSortOrder(0);
+        when(formatRepository.findByIdAndTenantIdForUpdate(1L, 10L)).thenReturn(Optional.of(format));
+        when(formatRepository.save(any(Format.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        formatService.updateFormat(10L, 1L, null, null, null, null, 2, null, null);
+
+        verify(rssFeedRefreshScheduler).requestRefreshAfterCommit(10L);
+    }
+
+    @Test
+    void updateFormatUnchangedSortOrderDoesNotRequestRssRefresh() {
+        Format format = format(1L, true);
+        format.setSortOrder(1);
+        when(formatRepository.findByIdAndTenantIdForUpdate(1L, 10L)).thenReturn(Optional.of(format));
+        when(formatRepository.save(any(Format.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        formatService.updateFormat(10L, 1L, null, null, null, null, 1, null, null);
+
+        verify(rssFeedRefreshScheduler, never()).requestRefreshAfterCommit(10L);
+    }
+
+    @Test
     void requireFormatThrowsWhenMissing() {
         when(formatRepository.findByIdAndTenantId(404L, 10L)).thenReturn(Optional.empty());
 
