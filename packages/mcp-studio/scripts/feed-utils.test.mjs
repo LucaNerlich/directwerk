@@ -181,6 +181,12 @@ test('long feed titles truncate consistently for the create body and dedupe keys
     assert.equal(titleKey(long), titleKey(stored))
     assert.ok(draftTitlesOf([{status: 'DRAFT', title: stored}]).has(titleKey(long)))
     assert.equal(storedTitle('  Short   Title '), 'Short Title')
+
+    const boundary = `${'a'.repeat(254)} b`
+    const boundaryStored = storedTitle(boundary)
+    assert.equal(boundaryStored, 'a'.repeat(254))
+    assert.equal(storedTitle(boundaryStored), boundaryStored)
+    assert.equal(titleKey(boundary), titleKey(boundaryStored))
 })
 
 test('draftTitlesOf normalizes the titles of draft episodes only', () => {

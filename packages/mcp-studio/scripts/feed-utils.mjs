@@ -215,7 +215,7 @@ export const MAX_TITLE_LENGTH = 255
 
 /** Normalizes a feed episode title to the form the API stores (255 chars max). */
 export function storedTitle(value) {
-    return (value ?? '').replace(/\s+/g, ' ').trim().slice(0, MAX_TITLE_LENGTH)
+    return (value ?? '').replace(/\s+/g, ' ').trim().slice(0, MAX_TITLE_LENGTH).trim()
 }
 
 /** Dedupe key matching a stored title, case-insensitively. */
