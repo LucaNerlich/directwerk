@@ -164,6 +164,26 @@ describe('ProductEditor slug autofill', () => {
     })
 })
 
+describe('ProductEditor slug autofill', () => {
+    it('derives the slug from the title when a new product leaves it empty', async () => {
+        vi.mocked(createProduct).mockClear()
+        vi.mocked(createProduct).mockResolvedValue({id: 4} as SubscriptionProduct)
+        renderWithLocale(<ProductEditor />)
+
+        expect(screen.getByLabelText('Slug')).not.toBeRequired()
+        fireEvent.change(screen.getByLabelText('Titel'), {
+            target: {value: 'Fan Club'},
+        })
+        fireEvent.click(screen.getByRole('button', {name: 'Speichern'}))
+
+        await waitFor(() =>
+            expect(createProduct).toHaveBeenCalledWith(
+                expect.objectContaining({slug: 'fan-club', title: 'Fan Club'}),
+            ),
+        )
+    })
+})
+
 describe('ProductEditor Stripe sync', () => {
     it('keeps unsaved form drafts when syncing with Stripe', async () => {
         const persisted = {
@@ -175,11 +195,10 @@ describe('ProductEditor Stripe sync', () => {
             description: '',
             priceCents: 1490,
             currency: 'EUR',
-            billingInterval: 'MONTHLY',
+            billingInterval: 'MONTH',
             active: true,
             stripePriceId: null,
             stripeProductId: null,
-            createdAt: '2026-01-01T00:00:00Z',
         } as unknown as SubscriptionProduct
         vi.mocked(listProducts).mockResolvedValueOnce([persisted])
         vi.mocked(syncProductStripe).mockClear()

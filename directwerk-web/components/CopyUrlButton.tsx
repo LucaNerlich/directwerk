@@ -1,4 +1,5 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import {Button} from '@directwerk/ui/components/button'
 import {useCopyToClipboard} from '@directwerk/ui/hooks/use-copy-to-clipboard'
@@ -20,7 +21,7 @@ export default function CopyUrlButton({
     const {common} = useDictionary()
 
     return (
-        <span className="inline-flex flex-col gap-1">
+        <span className={style({display: 'inline-flex', flexDirection: 'column', gap: 4})}>
             <Button
                 aria-label={
                     context === undefined
@@ -41,7 +42,7 @@ export default function CopyUrlButton({
                 {state === 'copied' ? common.copySuccessSr : null}
             </span>
             {state === 'failed' ? (
-                <span className="max-w-55 text-xs leading-5 text-muted-foreground" role="status">
+                <span className={style({maxWidth: 220, fontSize: 'ui-xs', color: 'neutral-subdued'})} role="status">
                     {common.copyFailed}
                 </span>
             ) : null}

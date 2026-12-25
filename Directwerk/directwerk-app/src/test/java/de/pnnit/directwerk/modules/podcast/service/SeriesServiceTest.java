@@ -21,6 +21,7 @@ import de.pnnit.directwerk.modules.core.repository.TenantMembershipRepository;
 import de.pnnit.directwerk.modules.core.repository.TenantRepository;
 import de.pnnit.directwerk.modules.core.service.MembershipPermissionService;
 import de.pnnit.directwerk.modules.digital.service.HtmlSanitizer;
+import de.pnnit.directwerk.modules.podcast.entity.EpisodeStatus;
 import de.pnnit.directwerk.modules.podcast.entity.PodcastSeries;
 import de.pnnit.directwerk.modules.podcast.entity.SeriesStatus;
 import de.pnnit.directwerk.modules.podcast.job.RssFeedRefreshJobProducer;
@@ -124,7 +125,7 @@ class SeriesServiceTest {
     void updateDeniedForStrangerWithOwnOnlyRestriction() {
         PodcastSeries series = series();
         series.setCreatedBy(99L);
-        when(podcastSeriesRepository.findByIdAndTenantId(SERIES_ID, TENANT_ID))
+        when(podcastSeriesRepository.findByIdAndTenantIdForUpdate(SERIES_ID, TENANT_ID))
                 .thenReturn(Optional.of(series));
         when(overrideRepository.findByTenantIdAndUserId(TENANT_ID, 5L)).thenReturn(List.of(
                 override(ContentEntityType.SERIES, ContentOperation.UPDATE, RestrictionScope.OTHERS_ONLY)));
@@ -135,6 +136,24 @@ class SeriesServiceTest {
                 .isInstanceOf(ContentAccessDeniedException.class)
                 .extracting(ex -> ((ContentAccessDeniedException) ex).getCode())
                 .isEqualTo(ContentAccessDeniedException.NOT_CONTENT_OWNER);
+        verify(podcastSeriesRepository, never()).save(any(PodcastSeries.class));
+    }
+
+    @Test
+    void withdrawSeriesIsRejectedWhileScheduledEpisodesExist() {
+        PodcastSeries series = series();
+        series.setStatus(SeriesStatus.PUBLISHED);
+        when(podcastSeriesRepository.findByIdAndTenantIdForUpdate(SERIES_ID, TENANT_ID))
+                .thenReturn(Optional.of(series));
+        when(episodeRepository.existsByTenantIdAndSeriesIdAndStatus(
+                TENANT_ID, SERIES_ID, EpisodeStatus.SCHEDULED)).thenReturn(true);
+        authenticate(5L, Role.EDITOR);
+
+        assertThatThrownBy(() -> seriesService.updateSeries(
+                        TENANT_ID, SERIES_ID, null, null, null, null, null, null, null, null, SeriesStatus.DRAFT))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("scheduled");
+        assertThat(series.getStatus()).isEqualTo(SeriesStatus.PUBLISHED);
         verify(podcastSeriesRepository, never()).save(any(PodcastSeries.class));
     }
 

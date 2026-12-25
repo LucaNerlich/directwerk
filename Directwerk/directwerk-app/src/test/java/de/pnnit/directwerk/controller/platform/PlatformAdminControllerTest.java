@@ -3,6 +3,7 @@ package de.pnnit.directwerk.controller.platform;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -19,6 +20,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
 import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwsHeader;
@@ -134,6 +136,17 @@ class PlatformAdminControllerTest {
                         .header("Authorization", "Bearer " + mintPlatformAdminToken(firstAdminUserId)))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.errors[0].code").value("CANNOT_REVOKE_SELF"));
+    }
+
+    @Test
+    void inviteAdminRejectsOverlongName() throws Exception {
+        mockMvc.perform(post("/api/v1/platform/admins/invite")
+                        .header("Authorization", "Bearer " + mintPlatformAdminToken(firstAdminUserId))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"new-admin@example.com\",\"name\":\"" + "a".repeat(256) + "\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors[0].code").value("VALIDATION_ERROR"))
+                .andExpect(jsonPath("$.errors[0].field").value("name"));
     }
 
     @Test

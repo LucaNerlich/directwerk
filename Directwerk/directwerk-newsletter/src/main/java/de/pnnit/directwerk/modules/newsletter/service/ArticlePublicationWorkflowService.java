@@ -252,7 +252,7 @@ public class ArticlePublicationWorkflowService extends PublicationWorkflow<Artic
 
     @Override
     protected boolean shouldNotify(Article article, boolean notifySubscribers) {
-        // Match NewsletterNotificationService: draft-overlaid ACTIVE lists (Studio contract).
+        // Shared with NewsletterNotificationService: draft-overlaid ACTIVE lists (Studio contract).
         // ARCHIVED-only attachments must not claim email_notified_at and then send nothing.
         return notifySubscribers
                 && articleService.hasActiveNewsletterAudience(article.getTenant().getId(), article);

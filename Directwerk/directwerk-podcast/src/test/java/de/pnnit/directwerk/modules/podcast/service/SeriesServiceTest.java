@@ -116,7 +116,7 @@ class SeriesServiceTest {
         tenant.setSlug("alpha");
         existing.setTenant(tenant);
         existing.setSlug("my-show");
-        when(podcastSeriesRepository.findByIdAndTenantId(5L, 10L)).thenReturn(java.util.Optional.of(existing));
+        when(podcastSeriesRepository.findByIdAndTenantIdForUpdate(5L, 10L)).thenReturn(java.util.Optional.of(existing));
         when(podcastSeriesRepository.save(any(PodcastSeries.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -154,7 +154,7 @@ class SeriesServiceTest {
         episode.setTenant(tenant);
         episode.setSeries(existing);
         episode.setStatus(EpisodeStatus.PUBLISHED);
-        when(podcastSeriesRepository.findByIdAndTenantId(5L, 10L)).thenReturn(java.util.Optional.of(existing));
+        when(podcastSeriesRepository.findByIdAndTenantIdForUpdate(5L, 10L)).thenReturn(java.util.Optional.of(existing));
         when(podcastSeriesRepository.save(any(PodcastSeries.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
         when(episodeRepository.findByTenantIdAndSeriesId(10L, 5L)).thenReturn(List.of(episode));

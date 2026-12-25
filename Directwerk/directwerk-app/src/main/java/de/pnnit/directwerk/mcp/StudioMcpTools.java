@@ -275,7 +275,7 @@ public class StudioMcpTools {
         tools.add(tool("preview_series_purge", "Preview hard-deleting a series and the media a purge would wipe", """
                 {"type":"object","properties":{"seriesId":{"type":"integer","minimum":1}},"required":["seriesId"],"additionalProperties":false}
                 """, (ctx, req) -> api.get(ctx, "/api/v1/series/" + longArg(args(req), "seriesId") + "/purge", null)));
-        tools.add(tool("purge_series", "Hard-delete a series, its episodes, and unreferenced media. confirmSlug must match the series slug.", """
+        tools.add(tool("purge_series", "Queue hard-deleting a series, its episodes, and unreferenced media in the background; returns the job id. confirmSlug must match the series slug.", """
                 {"type":"object","properties":{"seriesId":{"type":"integer","minimum":1},"confirmSlug":{"type":"string","minLength":1,"maxLength":64}},"required":["seriesId","confirmSlug"],"additionalProperties":false}
                 """, (ctx, req) -> {
             Map<String, Object> a = args(req);

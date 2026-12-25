@@ -136,6 +136,40 @@ describe('tenant detail member list (#1255)', () => {
         expect(getPlatformTenantUsersPage).toHaveBeenCalledWith('9', 1, 50)
     })
 
+    it('does not show the empty state while members are loading', async () => {
+        usePlatformQuery.mockImplementation((_fetcher: unknown, options: {queryKey?: string}) => {
+            const key = String(options?.queryKey ?? '')
+            if (key.startsWith('tenant:9:members')) {
+                return {data: null, error: null, isLoading: true, reload: vi.fn()}
+            }
+            return {data: null, error: null, isLoading: false, reload: vi.fn()}
+        })
+
+        await renderPage()
+
+        expect(screen.queryByText('No users')).not.toBeInTheDocument()
+    })
+
+    it('does not show the empty state when members fail to load', async () => {
+        usePlatformQuery.mockImplementation((_fetcher: unknown, options: {queryKey?: string}) => {
+            const key = String(options?.queryKey ?? '')
+            if (key.startsWith('tenant:9:members')) {
+                return {
+                    data: null,
+                    error: 'Could not load tenant members.',
+                    isLoading: false,
+                    reload: vi.fn(),
+                }
+            }
+            return {data: null, error: null, isLoading: false, reload: vi.fn()}
+        })
+
+        await renderPage()
+
+        expect(screen.getByText('Could not load tenant members.')).toBeInTheDocument()
+        expect(screen.queryByText('No users')).not.toBeInTheDocument()
+    })
+
     it('disables both pager buttons when there is only one page', async () => {
         usePlatformQuery.mockImplementation((_fetcher: unknown, options: {queryKey?: string}) => {
             const key = String(options?.queryKey ?? '')

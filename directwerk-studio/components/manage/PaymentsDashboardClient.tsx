@@ -1,4 +1,6 @@
 'use client'
+import LocaleButtonLink from '@/components/i18n/LocaleButtonLink'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import LocaleLink from '@/components/i18n/LocaleLink'
 import {useDictionary} from '@/components/i18n/LocaleProvider'
@@ -211,9 +213,9 @@ export default function PaymentsDashboardClient(): React.JSX.Element {
         <PageStack>
             <PageHeader
                 actions={
-                    <Button nativeButton={false} render={<LocaleLink href="/settings/stripe" />} size="lg">
+                    <LocaleButtonLink size="lg" href={"/settings/stripe"}>
                         Stripe
-                    </Button>
+                    </LocaleButtonLink>
                 }
                 description={m.uebersichtAktiveMitgliederZahlungsrueckstaend}
                 eyebrow={m.subscriptionsEyebrow}
@@ -236,11 +238,11 @@ export default function PaymentsDashboardClient(): React.JSX.Element {
                 </Alert>
             ) : null}
             {dashboard === null && errorMessage === null ? (
-                <div className="flex flex-col gap-4" aria-busy="true">
-                    <p className="text-sm text-muted-foreground" role="status">{dict.common.loadingShort}</p>
-                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-hidden="true">
+                <div className={style({display: 'flex', flexDirection: 'column', gap: 16})} aria-busy="true">
+                    <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">{dict.common.loadingShort}</p>
+                    <div className={style({display: 'grid', gap: 12, gridTemplateColumns: {default: 'auto', sm: 'repeat(2, 1fr)', lg: 'repeat(3, 1fr)'}})} aria-hidden="true">
                         {[0, 1, 2].map((index) => (
-                            <Skeleton className="h-28 w-full" key={index} />
+                            <Skeleton className={style({height: 112, width: 'full'})} key={index} />
                         ))}
                     </div>
                 </div>
@@ -251,7 +253,7 @@ export default function PaymentsDashboardClient(): React.JSX.Element {
                     <Card>
                         <CardHeader>
                             <CardTitle>
-                                <span className="flex flex-wrap items-center gap-2">
+                                <span className={style({display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8})}>
                                     Stripe
                                     <Badge variant={stripeStatusVariant(dashboard.stripe.status)}>
                                         {stripeStatusLabel(dashboard.stripe.status, stripeLabels)}
@@ -260,32 +262,32 @@ export default function PaymentsDashboardClient(): React.JSX.Element {
                             </CardTitle>
                             <CardDescription>{dashboard.stripe.message}</CardDescription>
                         </CardHeader>
-                        <CardContent className="flex flex-col gap-3">
-                        <p className="text-sm text-muted-foreground">
+                        <CardContent className={style({display: 'flex', flexDirection: 'column', gap: 12})}>
+                        <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
                             Zahlungen möglich: {dashboard.stripe.chargesEnabled ? 'Ja' : 'Nein'}
                             {' · '}
                             Auszahlungen möglich: {dashboard.stripe.payoutsEnabled ? 'Ja' : 'Nein'}
                         </p>
-                        <p className="text-xs text-muted-foreground">
+                        <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})}>
                             Erst wenn Stripe verbunden ist und Zahlungen möglich sind, können Hörerinnen und Hörer per Checkout kaufen.
                         </p>
                         {dashboard.stripe.status !== 'CONNECTED' ? (
                             <p>
-                                <Button nativeButton={false} render={<LocaleLink href="/settings/stripe" />}>
+                                <LocaleButtonLink href={"/settings/stripe"}>
                                     {dict.settings.stripeVerbinden}
-                                </Button>
+                                </LocaleButtonLink>
                             </p>
                         ) : null}
                         </CardContent>
                     </Card>
 
-                    <section aria-labelledby="billing-stats-heading" className="flex flex-col gap-4">
+                    <section aria-labelledby="billing-stats-heading" className={style({display: 'flex', flexDirection: 'column', gap: 16})}>
                         <SectionHeader
                             id="billing-stats-heading"
                             title={m.kennzahlen}
                             description={m.aktiveZugaengeZahlungsrueckstaendeGeschaetzte}
                         />
-                    <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    <ul className={style({display: 'grid', gap: 12, gridTemplateColumns: {default: 'auto', sm: 'repeat(2, 1fr)', lg: 'repeat(3, 1fr)'}})}>
                         <li>
                             <StatCard
                                 hint="Aktive Abonnements"
@@ -335,16 +337,16 @@ export default function PaymentsDashboardClient(): React.JSX.Element {
                     </ul>
                     </section>
 
-                    <div className="flex flex-wrap gap-2">
-                        <Button nativeButton={false} render={<LocaleLink href="/manage/products" />} variant="outline">
+                    <div className={style({display: 'flex', flexWrap: 'wrap', gap: 8})}>
+                        <LocaleButtonLink variant="outline" href={"/manage/products"}>
                             {m.productsTitle}
-                        </Button>
-                        <Button nativeButton={false} render={<LocaleLink href="/manage/grants" />} variant="outline">
+                        </LocaleButtonLink>
+                        <LocaleButtonLink variant="outline" href={"/manage/grants"}>
                             {m.grantsTitle}
-                        </Button>
-                        <Button nativeButton={false} render={<LocaleLink href="/manage/subscribers" />} variant="outline">
+                        </LocaleButtonLink>
+                        <LocaleButtonLink variant="outline" href={"/manage/subscribers"}>
                             {m.subscribersTitle}
-                        </Button>
+                        </LocaleButtonLink>
                     </div>
 
                     {dashboard.memberships.length === 0 ? (
@@ -352,13 +354,13 @@ export default function PaymentsDashboardClient(): React.JSX.Element {
                             title={m.keineMitgliedschaften}
                             description={m.legeProduktPreisVerbindeStripeVergebe}
                             action={
-                                <Button nativeButton={false} render={<LocaleLink href="/manage/products/new" />}>
+                                <LocaleButtonLink href={"/manage/products/new"}>
                                     {m.createProduct}
-                                </Button>
+                                </LocaleButtonLink>
                             }
                         />
                     ) : (
-                        <section aria-labelledby="memberships-heading" className="flex flex-col gap-4">
+                        <section aria-labelledby="memberships-heading" className={style({display: 'flex', flexDirection: 'column', gap: 16})}>
                             {dashboard.stats.totalMemberships > dashboard.memberships.length ? (
                                 <Alert>
                                     <AlertDescription>
@@ -366,7 +368,7 @@ export default function PaymentsDashboardClient(): React.JSX.Element {
                                         {dashboard.stats.totalMemberships} Mitgliedschaften (nach
                                         Status sortiert); Suche und Filter gelten nur für diese
                                         Seite.{' '}
-                                        <LocaleLink className="underline underline-offset-4" href="/manage/subscribers">
+                                        <LocaleLink className={style({textDecoration: 'underline'})} href="/manage/subscribers">
                                             Alle Mitglieder durchsuchen
                                         </LocaleLink>
                                     </AlertDescription>
@@ -386,8 +388,8 @@ export default function PaymentsDashboardClient(): React.JSX.Element {
                                     ) : undefined
                                 }
                             />
-                            <div className="grid gap-3 md:grid-cols-3">
-                                <label className="grid gap-2 text-sm font-medium" htmlFor="membership-search">
+                            <div className={style({display: 'grid', gap: 12, gridTemplateColumns: {default: 'auto', md: 'repeat(3, 1fr)'}})}>
+                                <label className={style({display: 'grid', gap: 8, fontSize: 'body-sm', fontWeight: 'medium'})} htmlFor="membership-search">
                                     {m.searchLabel}
                                     <Input
                                         id="membership-search"
@@ -397,7 +399,7 @@ export default function PaymentsDashboardClient(): React.JSX.Element {
                                         value={query}
                                     />
                                 </label>
-                                <label className="grid gap-2 text-sm font-medium" htmlFor="membership-status">
+                                <label className={style({display: 'grid', gap: 8, fontSize: 'body-sm', fontWeight: 'medium'})} htmlFor="membership-status">
                                     {m.statusLabel}
                                     <SelectControl
                                         id="membership-status"
@@ -412,7 +414,7 @@ export default function PaymentsDashboardClient(): React.JSX.Element {
                                         <option value="EXPIRED">Abgelaufen</option>
                                     </SelectControl>
                                 </label>
-                                <label className="grid gap-2 text-sm font-medium" htmlFor="membership-source">
+                                <label className={style({display: 'grid', gap: 8, fontSize: 'body-sm', fontWeight: 'medium'})} htmlFor="membership-source">
                                     {m.sourceLabel}
                                     <SelectControl
                                         id="membership-source"
@@ -425,7 +427,7 @@ export default function PaymentsDashboardClient(): React.JSX.Element {
                                     </SelectControl>
                                 </label>
                             </div>
-                            <p className="text-sm text-muted-foreground">
+                            <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
                                 {visibleMemberships.length} von {dashboard.memberships.length} angezeigt
                                 {dashboard.stats.totalMemberships > dashboard.memberships.length
                                     ? ` · ${dashboard.stats.totalMemberships} insgesamt`
@@ -459,7 +461,7 @@ export default function PaymentsDashboardClient(): React.JSX.Element {
                                                   : 'unbefristet',
                                         ],
                                         actions: canRevoke(row) ? (
-                                            <div className="flex shrink-0 flex-wrap gap-2">
+                                            <div className={style({display: 'flex', flexShrink: 0, flexWrap: 'wrap', gap: 8})}>
                                                 <Button
                                                     disabled={isBusy}
                                                     onClick={() => {

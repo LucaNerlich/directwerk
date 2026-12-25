@@ -120,6 +120,12 @@ public class ContentNotifyJobHandler implements JobHandler {
                 MembershipStatus.ACTIVE
         );
         for (TenantMembership membership : recipients) {
+            // Re-check per recipient: the fan-out can be long, and an unpublish committing
+            // mid-loop must stop the remaining sends (#1409 review).
+            if (publishState != null && !publishState.isPublished(tenantId, payload.contentId())) {
+                publishState.clearEmailNotificationClaim(tenantId, payload.contentId());
+                return;
+            }
             Long userId = membership.getUser().getId();
             // Claim first: exists-then-enqueue-then-claim raced a second fan-out, and the
             // enclosing transaction rolls the claim back if the enqueue throws (#1035 review).

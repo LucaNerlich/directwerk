@@ -66,11 +66,11 @@ describe('SubscribersClient', () => {
         await waitFor(() =>
             expect(screen.getByText('Noch keine Abonnenten')).toBeInTheDocument(),
         )
-        expect(screen.getByRole('button', {name: /Zu den Produkten/})).toHaveAttribute(
+        expect(screen.getByRole('link', {name: /Zu den Produkten/})).toHaveAttribute(
             'href',
             '/de/manage/products',
         )
-        expect(screen.getByRole('button', {name: /Freischaltung vergeben/})).toHaveAttribute(
+        expect(screen.getByRole('link', {name: /Freischaltung vergeben/})).toHaveAttribute(
             'href',
             '/de/manage/grants',
         )

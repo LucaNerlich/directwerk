@@ -1,4 +1,5 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import {useEffect, useRef, useState} from 'react'
 
@@ -111,7 +112,7 @@ export default function MemberRightsEditor({
 
     if (!isEditor) {
         return (
-            <p className="text-sm text-muted-foreground" role="note">
+            <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="note">
                 {user.roles.includes('TENANT_ADMIN')
                     ? team.tenantAdminsImmerVollzugriffEinschraenkungen
                     : team.einschraenkungenGeltenRedakteure}
@@ -121,7 +122,7 @@ export default function MemberRightsEditor({
 
     if (isLoading) {
         return (
-            <p className="text-sm text-muted-foreground" role="status">
+            <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">
                 Rechte werden geladen…
             </p>
         )
@@ -155,26 +156,26 @@ export default function MemberRightsEditor({
     }
 
     return (
-        <div className="grid gap-3">
-            <p className="text-xs text-muted-foreground">
+        <div className={style({display: 'grid', gap: 12})}>
+            <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})}>
                 Lesen ist für Redakteure immer erlaubt. „Nur eigene“ beschränkt eine Aktion auf
                 selbst erstellte Inhalte (ältere Inhalte ohne Autor zählen als fremd).
             </p>
             {RBAC_ENTITY_TYPES.map((entity) => (
-                <details className="grid gap-2 rounded-lg border p-3" key={entity} open={entity === 'EPISODE'}>
-                    <summary className="cursor-pointer text-sm font-medium">
+                <details className={style({display: 'grid', gap: 8, borderRadius: 'lg', padding: 12})} key={entity} open={entity === 'EPISODE'}>
+                    <summary className={style({cursor: 'pointer', fontSize: 'body-sm', fontWeight: 'medium'})}>
                         {rbacEntityLabel(entity)}
                     </summary>
-                    <div className="grid gap-2 sm:grid-cols-2">
+                    <div className={style({display: 'grid', gap: 8, gridTemplateColumns: {default: 'auto', sm: 'repeat(2, 1fr)'}})}>
                         {RBAC_RESTRICTABLE_OPERATIONS.map((operation) => {
                             const supportsOwnOnly = RBAC_OWN_ONLY_OPERATIONS.includes(operation)
                             const value = matrix[entity]?.[operation] ?? 'FULL'
                             return (
-                                <label className="grid gap-1 text-sm" key={operation}>
-                                    <span className="font-medium">{rbacOperationLabel(operation)}</span>
+                                <label className={style({display: 'grid', gap: 4, fontSize: 'body-sm'})} key={operation}>
+                                    <span className={style({fontWeight: 'medium'})}>{rbacOperationLabel(operation)}</span>
                                     <select
                                         aria-label={`${rbacEntityLabel(entity)}: ${rbacOperationLabel(operation)}`}
-                                        className="native-select"
+                                        className="dw-select"
                                         disabled={isSaving}
                                         onChange={(event) =>
                                             setAccess(entity, operation, event.target.value as RbacEffectiveAccess)
@@ -203,7 +204,7 @@ export default function MemberRightsEditor({
                     <AlertDescription>{statusMessage}</AlertDescription>
                 </Alert>
             ) : null}
-            <div className="flex flex-wrap gap-2">
+            <div className={style({display: 'flex', flexWrap: 'wrap', gap: 8})}>
                 <Button disabled={isSaving || !loaded} onClick={() => void handleSave()} type="button">
                     {isSaving ? 'Speichert…' : team.rechteSpeichern}
                 </Button>

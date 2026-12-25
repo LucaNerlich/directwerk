@@ -1,4 +1,6 @@
 'use client'
+import LocaleButtonLink from '@/components/i18n/LocaleButtonLink'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import {HTML_SLUG_PATTERN} from '@directwerk/api/constants'
 import SelectControl from '@/components/studio/SelectControl'
@@ -242,12 +244,15 @@ export default function SeriesEditor({seriesId}: SeriesEditorProps): React.JSX.E
     })
 
     function handleCoverUpload(file: File | null): Promise<void> {
+        if (isSaving) {
+            return Promise.resolve()
+        }
         setErrorMessage(null)
         return coverUpload.upload(file)
     }
 
     async function handlePublishSeries(): Promise<void> {
-        if (effectiveId === undefined) {
+        if (effectiveId === undefined || coverUpload.isUploading) {
             return
         }
         await runAction(
@@ -268,11 +273,11 @@ export default function SeriesEditor({seriesId}: SeriesEditorProps): React.JSX.E
 
     if (loadError) {
         return (
-            <PageStack className="gap-6">
+            <PageStack className={style({gap: 24})}>
                 <Alert variant="destructive">
                     <AlertDescription>{loadError}</AlertDescription>
                     <Button
-                        className="mt-3"
+                        className={style({marginTop: 12})}
                         onClick={reload}
                         type="button"
                         variant="outline"
@@ -280,7 +285,7 @@ export default function SeriesEditor({seriesId}: SeriesEditorProps): React.JSX.E
                         Erneut versuchen
                     </Button>
                 </Alert>
-                <p className="text-sm text-muted-foreground">
+                <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
                     <LocaleLink href="/podcast/series">Zurück zur Übersicht</LocaleLink>
                 </p>
             </PageStack>
@@ -288,12 +293,12 @@ export default function SeriesEditor({seriesId}: SeriesEditorProps): React.JSX.E
     }
 
     return (
-        <PageStack className="gap-6">
+        <PageStack className={style({gap: 24})}>
             <PageHeader
                 actions={
-                    <Button nativeButton={false} render={<LocaleLink href="/podcast/series" />} variant="outline">
+                    <LocaleButtonLink variant="outline" href={"/podcast/series"}>
                         Zur Übersicht
-                    </Button>
+                    </LocaleButtonLink>
                 }
                 description={dict.podcast.titelCoverFeedMetadatenEinmalEinrichten}
                 eyebrow={dict.podcast.setupTitle}
@@ -311,14 +316,14 @@ export default function SeriesEditor({seriesId}: SeriesEditorProps): React.JSX.E
                 </Alert>
             )}
 
-            <form className="grid w-full max-w-2xl gap-6" onSubmit={(event) => void handleSubmit(event)}>
-                <section aria-labelledby="series-basics-heading" className="grid gap-4">
+            <form className={style({display: 'grid', width: 'full', maxWidth: 672, gap: 24})} onSubmit={(event) => void handleSubmit(event)}>
+                <section aria-labelledby="series-basics-heading" className={style({display: 'grid', gap: 16})}>
                     <SectionHeader
                         description={dict.podcast.soSehenHoererSendungAppsVerzeichnissen}
                         id="series-basics-heading"
                         title="Grundlagen"
                     />
-                    <label className="grid gap-2 text-sm font-medium" htmlFor="series-title">
+                    <label className={style({display: 'grid', gap: 8, fontSize: 'body-sm', fontWeight: 'medium'})} htmlFor="series-title">
                         <span>Titel</span>
                     </label>
                     <Input
@@ -334,8 +339,8 @@ export default function SeriesEditor({seriesId}: SeriesEditorProps): React.JSX.E
                         required
                         maxLength={255}
                     />
-                    <div className="grid gap-2">
-                        <label className="grid gap-2 text-sm font-medium" htmlFor="series-slug">
+                    <div className={style({display: 'grid', gap: 8})}>
+                        <label className={style({display: 'grid', gap: 8, fontSize: 'body-sm', fontWeight: 'medium'})} htmlFor="series-slug">
                             <span>Slug</span>
                         </label>
                         <Input
@@ -346,11 +351,11 @@ export default function SeriesEditor({seriesId}: SeriesEditorProps): React.JSX.E
                             pattern={HTML_SLUG_PATTERN}
                             maxLength={64}
                         />
-                        <p className="text-xs font-normal text-muted-foreground">
+                        <p className={style({fontSize: 'ui-xs', fontWeight: 'normal', color: 'neutral-subdued'})}>
                             Kleinbuchstaben, Zahlen und Bindestriche. Wird in Feed-URL und Links verwendet.
                         </p>
                     </div>
-                    <label className="grid gap-2 text-sm font-medium" htmlFor="series-description">
+                    <label className={style({display: 'grid', gap: 8, fontSize: 'body-sm', fontWeight: 'medium'})} htmlFor="series-description">
                         <span>Beschreibung</span>
                         <Textarea
                             id="series-description"
@@ -358,11 +363,11 @@ export default function SeriesEditor({seriesId}: SeriesEditorProps): React.JSX.E
                             value={values.description}
                             onChange={(event) => setField('description', event.target.value)}
                         />
-                        <span className="text-xs font-normal text-muted-foreground">
+                        <span className={style({fontSize: 'ui-xs', fontWeight: 'normal', color: 'neutral-subdued'})}>
                             Kurzbeschreibung für Podcast-Apps und Verzeichnisse.
                         </span>
                     </label>
-                    <label className="grid gap-2 text-sm font-medium" htmlFor="series-language">
+                    <label className={style({display: 'grid', gap: 8, fontSize: 'body-sm', fontWeight: 'medium'})} htmlFor="series-language">
                         <span>Sprache</span>
                         <Input
                             id="series-language"
@@ -371,18 +376,18 @@ export default function SeriesEditor({seriesId}: SeriesEditorProps): React.JSX.E
                             maxLength={8}
                             required
                         />
-                        <span className="text-xs font-normal text-muted-foreground">
+                        <span className={style({fontSize: 'ui-xs', fontWeight: 'normal', color: 'neutral-subdued'})}>
                             ISO-Code, z. B. „de“ oder „en“.
                         </span>
                     </label>
                 </section>
-                <section aria-labelledby="series-feed-heading" className="grid gap-4">
+                <section aria-labelledby="series-feed-heading" className={style({display: 'grid', gap: 16})}>
                     <SectionHeader
                         description="Apple & Co. lesen diese Angaben aus dem RSS-Feed."
                         id="series-feed-heading"
                         title="Feed-Details"
                     />
-                    <label className="grid gap-2 text-sm font-medium" htmlFor="series-itunes-category">
+                    <label className={style({display: 'grid', gap: 8, fontSize: 'body-sm', fontWeight: 'medium'})} htmlFor="series-itunes-category">
                         <span>iTunes-Kategorie</span>
                         <Input
                             id="series-itunes-category"
@@ -390,11 +395,11 @@ export default function SeriesEditor({seriesId}: SeriesEditorProps): React.JSX.E
                             onChange={(event) => setField('itunesCategory', event.target.value)}
                             maxLength={128}
                         />
-                        <span className="font-normal text-muted-foreground">
+                        <span className={style({fontWeight: 'normal', color: 'neutral-subdued'})}>
                             Apple-Podcast-Kategorie des Feeds (z. B. Comedy, News).
                         </span>
                     </label>
-                    <label className="grid gap-2 text-sm font-medium" htmlFor="series-explicit">
+                    <label className={style({display: 'grid', gap: 8, fontSize: 'body-sm', fontWeight: 'medium'})} htmlFor="series-explicit">
                         <span>Explicit-Inhalte</span>
                         <SelectControl
                             id="series-explicit"
@@ -404,13 +409,13 @@ export default function SeriesEditor({seriesId}: SeriesEditorProps): React.JSX.E
                             <option value="false">Nein (clean)</option>
                             <option value="true">Ja (explicit)</option>
                         </SelectControl>
-                        <span className="font-normal text-muted-foreground">
+                        <span className={style({fontWeight: 'normal', color: 'neutral-subdued'})}>
                             Apple verlangt diese Angabe im Feed. Nur auf „Ja“ stellen, wenn die
                             Sendung explizite Inhalte enthält.
                         </span>
                     </label>
                 </section>
-                <section aria-labelledby="series-cover-heading" className="grid gap-2">
+                <section aria-labelledby="series-cover-heading" className={style({display: 'grid', gap: 8})}>
                     <SectionHeader
                         description="Quadratisch, mindestens 1400 × 1400 px empfohlen."
                         id="series-cover-heading"
@@ -419,14 +424,14 @@ export default function SeriesEditor({seriesId}: SeriesEditorProps): React.JSX.E
                     {coverPreviewUrl !== null ? (
                         <img
                             alt=""
-                            className="block max-w-48 rounded-md"
+                            className={style({display: 'block', maxWidth: 192, borderRadius: 'default'})}
                             src={coverPreviewUrl}
                         />
                     ) : null}
                     <Input
                         accept="image/png,image/jpeg,image/webp"
                         aria-label="Titelbild hochladen"
-                        disabled={coverUpload.isUploading}
+                        disabled={isSaving || coverUpload.isUploading}
                         onChange={(event) => {
                             const file = event.target.files?.[0] ?? null
                             void handleCoverUpload(file)
@@ -434,7 +439,7 @@ export default function SeriesEditor({seriesId}: SeriesEditorProps): React.JSX.E
                         }}
                         type="file"
                     />
-                    <span className="text-xs font-normal text-muted-foreground">
+                    <span className={style({fontSize: 'ui-xs', fontWeight: 'normal', color: 'neutral-subdued'})}>
                         Max. {mediaLimitLabelFor(coverUpload.limits, 'IMAGE')}.
                     </span>
                     <MediaLibraryPicker
@@ -455,26 +460,26 @@ export default function SeriesEditor({seriesId}: SeriesEditorProps): React.JSX.E
                         />
                     ) : null}
                 </section>
-                <section aria-labelledby="series-access-heading" className="grid gap-2">
+                <section aria-labelledby="series-access-heading" className={style({display: 'grid', gap: 8})}>
                     <SectionHeader
                         description={dict.podcast.standardNeueFolgenSendungProFolge}
                         id="series-access-heading"
                         title="Zugriff"
                     />
-                    <label className="grid gap-2 text-sm font-medium">
+                    <label className={style({display: 'grid', gap: 8, fontSize: 'body-sm', fontWeight: 'medium'})}>
                         <span>Mindest-Stufe für Folgen (Standard)</span>
                         <LevelSelect
                             onChange={(value) => setField('defaultRequiredLevelSortOrder', value)}
                             value={values.defaultRequiredLevelSortOrder}
                         />
-                        <span className="font-normal text-muted-foreground">
+                        <span className={style({fontWeight: 'normal', color: 'neutral-subdued'})}>
                             Standard-Mindest-Stufe für neue Folgen dieser Sendung. Zugriff hat,
                             wessen höchste Stufe ≥ Mindest-Stufe ist. „Öffentlich“ = jede aktive
                             Stufe.
                         </span>
                     </label>
                 </section>
-                <section aria-labelledby="series-publish-heading" className="grid gap-3">
+                <section aria-labelledby="series-publish-heading" className={style({display: 'grid', gap: 12})}>
                     <SectionHeader
                         description={isNew ? 'Anlegen und optional sofort veröffentlichen.' : 'Speichern, Status wechseln und Feed prüfen.'}
                         id="series-publish-heading"
@@ -487,16 +492,16 @@ export default function SeriesEditor({seriesId}: SeriesEditorProps): React.JSX.E
                             hint="Direkt nach dem Veröffentlichen kann der Feed noch 404 liefern, bis der Snapshot geschrieben ist."
                         />
                     ) : values.status === 'DRAFT' ? (
-                        <p className="text-sm text-muted-foreground">
+                        <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
                             Der öffentliche Feed erscheint, sobald die Sendung
                             veröffentlicht ist.
                         </p>
                     ) : null}
                     {isNew ? (
-                        <label className="flex cursor-pointer items-center gap-2 text-sm font-medium">
+                        <label className={style({display: 'flex', cursor: 'pointer', alignItems: 'center', gap: 8, fontSize: 'body-sm', fontWeight: 'medium'})}>
                             <Input
                                 checked={values.publishOnCreate}
-                                className="size-4 shrink-0"
+                                className={style({size: 16, flexShrink: 0})}
                                 onChange={(event) => setField('publishOnCreate', event.target.checked)}
                                 type="checkbox"
                             />
@@ -507,7 +512,7 @@ export default function SeriesEditor({seriesId}: SeriesEditorProps): React.JSX.E
                             {values.status === 'DRAFT' ? (
                                 <div>
                                     <Button
-                                        disabled={isSaving}
+                                        disabled={isSaving || coverUpload.isUploading}
                                         onClick={() => void handlePublishSeries()}
                                         type="button"
                                     >
@@ -515,7 +520,7 @@ export default function SeriesEditor({seriesId}: SeriesEditorProps): React.JSX.E
                                     </Button>
                                 </div>
                             ) : null}
-                            <label className="grid gap-2 text-sm font-medium">
+                            <label className={style({display: 'grid', gap: 8, fontSize: 'body-sm', fontWeight: 'medium'})}>
                                 <span>Status</span>
                                 <SelectControl
                                     value={values.status}

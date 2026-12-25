@@ -1,12 +1,14 @@
 'use client'
 
-import {ExternalLinkIcon} from 'lucide-react'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
+
+import OpenIn from '@react-spectrum/s2/icons/OpenIn'
+import {LinkButton} from '@react-spectrum/s2/LinkButton'
 import {useRouter} from 'next/navigation'
 import {useState} from 'react'
 
 import {Alert, AlertDescription} from '@directwerk/ui/components/alert'
 import {Button} from '@directwerk/ui/components/button'
-import {ButtonGroup} from '@directwerk/ui/components/button-group'
 import {clearAllCachedTenantData} from '@directwerk/api/client/useCachedTenantQuery'
 import {publicSiteOrigin} from '@directwerk/api/urls/publicContentUrls'
 import {getClientTenantHost} from '@directwerk/api/tenant'
@@ -36,10 +38,11 @@ async function endStudioSession(): Promise<boolean> {
     }
 }
 
+const actionButton = style({minWidth: 0, flexGrow: 1, flexBasis: 0})
+
 export default function LogoutButton({
     publicSiteUrl = null,
 }: {
-    /** Tenant public -web origin from site config; null when not configured. */
     publicSiteUrl?: string | null
 }) {
     const router = useRouter()
@@ -50,9 +53,12 @@ export default function LogoutButton({
     const publicHref = safeLinkHref(publicSiteOrigin(publicSiteUrl))
 
     return (
-        <div className="flex min-w-0 flex-col gap-2">
+        <div className={style({display: 'flex', minWidth: 0, flexDirection: 'column', gap: 8})}>
             {me !== null ? (
-                <p className="truncate px-1 text-xs text-muted-foreground" title={me.email}>
+                <p
+                    className={style({truncate: true, paddingX: 4, fontSize: 'ui-xs', color: 'neutral-subdued'})}
+                    title={me.email}
+                >
                     {t(dict.shell.signedInAs, {email: me.email})}
                 </p>
             ) : null}
@@ -61,54 +67,43 @@ export default function LogoutButton({
                     <AlertDescription>{actionError}</AlertDescription>
                 </Alert>
             ) : null}
-            <div className="flex min-w-0 items-stretch gap-2">
-                <ButtonGroup
-                    aria-label={dict.shell.accountActionsAria}
-                    className="min-w-0 flex-1"
-                >
-                    <ModeToggle />
-                    {publicHref !== null ? (
-                        <Button
-                            className="min-w-0 flex-1"
-                            size="icon-sm"
-                            title={dict.shell.openPublicSite}
-                            variant="outline"
-                            aria-label={dict.shell.openPublicSite}
-                            nativeButton={false}
-                            render={
-                                <a
-                                    href={publicHref}
-                                    rel="noopener noreferrer"
-                                    target="_blank"
-                                />
-                            }
-                        >
-                            <ExternalLinkIcon />
-                        </Button>
-                    ) : (
-                        <Button
-                            type="button"
-                            className="min-w-0 flex-1"
-                            disabled
-                            size="icon-sm"
-                            title={dict.shell.publicSiteUnavailable}
-                            variant="outline"
-                            aria-label={dict.shell.publicSiteUnavailable}
-                        >
-                            <ExternalLinkIcon />
-                        </Button>
-                    )}
-                </ButtonGroup>
+            <div
+                aria-label={dict.shell.accountActionsAria}
+                className={style({display: 'flex', minWidth: 0, alignItems: 'stretch', gap: 8})}
+                role="group"
+            >
+                <ModeToggle />
+                {publicHref !== null ? (
+                    <LinkButton
+                        aria-label={dict.shell.openPublicSite}
+                        fillStyle="outline"
+                        href={publicHref}
+                        rel="noopener noreferrer"
+                                    size="S"
+                        styles={actionButton}
+                        target="_blank"
+                        variant="secondary"
+                    >
+                        <OpenIn aria-hidden="true" />
+                    </LinkButton>
+                ) : (
+                    <Button
+                        aria-label={dict.shell.publicSiteUnavailable}
+                        className={actionButton}
+                        disabled
+                        size="icon-sm"
+                        title={dict.shell.publicSiteUnavailable}
+                        type="button"
+                        variant="outline"
+                    >
+                        <OpenIn aria-hidden="true" />
+                    </Button>
+                )}
                 <Button
-                    type="button"
-                    className="min-w-0 flex-1 justify-start"
-                    variant="outline"
+                    className={style({minWidth: 0, flexGrow: 1, flexBasis: 0, justifyContent: 'start'})}
                     onClick={() => {
                         void (async () => {
                             setActionError(null)
-                            // Abort a refresh that is already in flight before the logout
-                            // request: clearSessionTokens() only runs after it succeeds, and a
-                            // refresh landing in between would write a rotated cookie (#1197).
                             invalidatePendingRefresh()
                             const loggedOut = await endStudioSession()
                             if (!loggedOut) {
@@ -120,6 +115,8 @@ export default function LogoutButton({
                             router.push(localize('/login'))
                         })()
                     }}
+                    type="button"
+                    variant="outline"
                 >
                     {dict.shell.logout}
                 </Button>

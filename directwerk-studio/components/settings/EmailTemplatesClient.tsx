@@ -1,4 +1,5 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import SelectControl from '@/components/studio/SelectControl'
 
@@ -14,13 +15,14 @@ import {Skeleton} from '@directwerk/ui/components/skeleton'
 
 import Form from 'next/form'
 import {useRouter} from 'next/navigation'
-import {useActionState, useEffect, useState} from 'react'
+import {useActionState, useEffect, useLayoutEffect, useRef, useState} from 'react'
 
 import {getContentEmailTemplate, upsertContentEmailTemplate} from '@/lib/api/tenantSettingsApi'
 import type {ContentEmailTemplate, ContentEmailTemplateType} from '@directwerk/api/types'
 
 import {useAuthRequired} from '@directwerk/api/auth/useAuthRequired'
 import {useDictionary} from '@/components/i18n/LocaleProvider'
+import type {Dictionary} from '@/lib/i18n/dictionary'
 
 interface TemplateFormState {
     error: string | null
@@ -36,6 +38,10 @@ export default function EmailTemplatesClient(): React.JSX.Element {
     const router = useRouter()
     const authRedirect = useAuthRequired()
     const [contentType, setContentType] = useState<ContentEmailTemplateType>('EPISODE')
+    const contentTypeRef = useRef(contentType)
+    useLayoutEffect(() => {
+        contentTypeRef.current = contentType
+    }, [contentType])
     const [template, setTemplate] = useState<ContentEmailTemplate | null>(null)
     const [loadError, setLoadError] = useState<string | null>(null)
     const [isLoading, setIsLoading] = useState(true)
@@ -71,6 +77,90 @@ export default function EmailTemplatesClient(): React.JSX.Element {
         }
     }, [contentType, router])
 
+    return (
+        <PageStack>
+            <PageHeader
+                eyebrow={dict.nav.verwaltung.settings}
+                title="E-Mail-Vorlagen"
+                description={dict.settings.vorlagenBenachrichtigungenNeuenFolgenBeitrae}
+            />
+
+            <div className={style({display: 'grid', width: 'full', maxWidth: 576, gap: 8})}>
+                <Label htmlFor="contentType">Inhaltstyp</Label>
+                <SelectControl
+                    id="contentType"
+                    onChange={(event) =>
+                        setContentType(event.target.value as ContentEmailTemplateType)
+                    }
+                    value={contentType}
+                >
+                    {CONTENT_TYPES.map((type) => (
+                        <option key={type} value={type}>
+                            {type === 'EPISODE' ? 'Folge' : 'Beitrag'}
+                        </option>
+                    ))}
+                </SelectControl>
+                <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})}>
+                    {contentType === 'EPISODE'
+                        ? dict.settings.abonnentenVersendetSobaldNeueFolgeErscheint
+                        : dict.settings.abonnentenVersendetSobaldNeuerBeitragErsche}
+                </p>
+            </div>
+
+            {isLoading ? (
+                <div className={style({display: 'grid', gap: 12})} aria-busy="true">
+                    <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">Wird geladen…</p>
+                    <Skeleton className={style({height: 40, width: 'full', maxWidth: 576})} />
+                    <Skeleton className={style({height: 192, width: 'full', maxWidth: 576})} />
+                </div>
+            ) : null}
+            {loadError !== null ? (
+                <Alert variant="destructive">
+                    <AlertDescription>{loadError}</AlertDescription>
+                </Alert>
+            ) : null}
+
+            {!isLoading && loadError === null ? (
+                <Card className={style({maxWidth: 576})}>
+                    <CardHeader>
+                        <CardTitle>{contentType === 'EPISODE' ? dict.settings.vorlageNeueFolge : dict.settings.vorlageNeuerBeitrag}</CardTitle>
+                        <CardDescription>Betreff und HTML-Inhalt der Benachrichtigungs-E-Mail.</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        <TemplateForm
+                            key={contentType}
+                            authRedirect={authRedirect}
+                            contentType={contentType}
+                            dict={dict}
+                            onSaved={(updated) => {
+                                if (updated.contentType === contentTypeRef.current) {
+                                    setTemplate(updated)
+                                }
+                            }}
+                            template={template}
+                        />
+                    </CardContent>
+                </Card>
+            ) : null}
+        </PageStack>
+    )
+}
+
+interface TemplateFormProps {
+    authRedirect: (error: unknown) => boolean
+    contentType: ContentEmailTemplateType
+    dict: Dictionary
+    onSaved: (template: ContentEmailTemplate) => void
+    template: ContentEmailTemplate | null
+}
+
+function TemplateForm({
+    authRedirect,
+    contentType,
+    dict,
+    onSaved,
+    template,
+}: TemplateFormProps): React.JSX.Element {
     async function saveAction(
         _previous: TemplateFormState,
         formData: FormData,
@@ -89,7 +179,7 @@ export default function EmailTemplatesClient(): React.JSX.Element {
                 contentType,
                 {subjectTemplate, bodyHtml},
             )
-            setTemplate(updated)
+            onSaved(updated)
             return {error: null, success: dict.settings.vorlageGespeichert}
         } catch (error: unknown) {
             if (authRedirect(error)) return INITIAL_STATE
@@ -106,119 +196,69 @@ export default function EmailTemplatesClient(): React.JSX.Element {
     const [state, formAction, pending] = useActionState(saveAction, INITIAL_STATE)
 
     return (
-        <PageStack>
-            <PageHeader
-                eyebrow={dict.nav.verwaltung.settings}
-                title="E-Mail-Vorlagen"
-                description={dict.settings.vorlagenBenachrichtigungenNeuenFolgenBeitrae}
-            />
-
-            <div className="grid w-full max-w-xl gap-2">
-                <Label htmlFor="contentType">Inhaltstyp</Label>
-                <SelectControl
-                    id="contentType"
-                    onChange={(event) =>
-                        setContentType(event.target.value as ContentEmailTemplateType)
-                    }
-                    value={contentType}
-                >
-                    {CONTENT_TYPES.map((type) => (
-                        <option key={type} value={type}>
-                            {type === 'EPISODE' ? 'Folge' : 'Beitrag'}
-                        </option>
-                    ))}
-                </SelectControl>
-                <p className="text-xs text-muted-foreground">
-                    {contentType === 'EPISODE'
-                        ? dict.settings.abonnentenVersendetSobaldNeueFolgeErscheint
-                        : dict.settings.abonnentenVersendetSobaldNeuerBeitragErsche}
+        <Form action={formAction} className={style({display: 'grid', width: 'full', gap: 20})}>
+            {/* Uncontrolled inputs need remounting when the template updates in place. */}
+            <div className={style({display: 'grid', gap: 8})}>
+                <Label htmlFor="subjectTemplate">Betreff</Label>
+                <Input
+                    key={template?.subjectTemplate ?? ''}
+                    aria-describedby="subjectTemplate-help"
+                    defaultValue={template?.subjectTemplate ?? ''}
+                    id="subjectTemplate"
+                    maxLength={512}
+                    name="subjectTemplate"
+                    placeholder={contentType === 'EPISODE' ? 'Neue Folge: {{title}}' : 'Neuer Beitrag: {{title}}'}
+                    required
+                    type="text"
+                />
+                <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})} id="subjectTemplate-help">
+                    {'{{title}}'} wird durch den Titel der Folge bzw. des Beitrags ersetzt.
                 </p>
             </div>
-
-            {isLoading ? (
-                <div className="grid gap-3" aria-busy="true">
-                    <p className="text-sm text-muted-foreground" role="status">Wird geladen…</p>
-                    <Skeleton className="h-10 w-full max-w-xl" />
-                    <Skeleton className="h-48 w-full max-w-xl" />
-                </div>
-            ) : null}
-            {loadError !== null ? (
+            <div className={style({display: 'grid', gap: 8})}>
+                <Label htmlFor="bodyHtml">HTML-Inhalt</Label>
+                <Textarea
+                    key={template?.bodyHtml ?? ''}
+                    aria-describedby="bodyHtml-help"
+                    defaultValue={template?.bodyHtml ?? ''}
+                    id="bodyHtml"
+                    name="bodyHtml"
+                    required
+                    rows={12}
+                />
+                <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})} id="bodyHtml-help">
+                    {contentType === 'EPISODE' ? (
+                        <>
+                            HTML für den E-Mail-Text. Erforderliche Platzhalter:{' '}
+                            {'{{title}}'}, {'{{excerpt}}'}, {'{{contentUrl}}'},{' '}
+                            {'{{preferencesUrl}}'}, {'{{recipientName}}'}, {'{{siteTitle}}'},{' '}
+                            {'{{tenantName}}'}, {'{{primaryColor}}'}.
+                        </>
+                    ) : (
+                        <>
+                            HTML für den E-Mail-Text. Erforderliche Platzhalter:{' '}
+                            {'{{title}}'}, {'{{excerpt}}'}, {'{{contentUrl}}'},{' '}
+                            {'{{unsubscribeUrl}}'}, {'{{recipientName}}'}, {'{{siteTitle}}'},{' '}
+                            {'{{tenantName}}'}, {'{{primaryColor}}'}.
+                        </>
+                    )}
+                </p>
+            </div>
+            {state.error ? (
                 <Alert variant="destructive">
-                    <AlertDescription>{loadError}</AlertDescription>
+                    <AlertDescription>{state.error}</AlertDescription>
                 </Alert>
             ) : null}
-
-            {!isLoading && loadError === null ? (
-                <Card className="max-w-xl">
-                    <CardHeader>
-                        <CardTitle>{contentType === 'EPISODE' ? dict.settings.vorlageNeueFolge : dict.settings.vorlageNeuerBeitrag}</CardTitle>
-                        <CardDescription>Betreff und HTML-Inhalt der Benachrichtigungs-E-Mail.</CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                <Form action={formAction} className="grid w-full gap-5" key={contentType}>
-                    <div className="grid gap-2">
-                        <Label htmlFor="subjectTemplate">Betreff</Label>
-                        <Input
-                            aria-describedby="subjectTemplate-help"
-                            defaultValue={template?.subjectTemplate ?? ''}
-                            id="subjectTemplate"
-                            maxLength={512}
-                            name="subjectTemplate"
-                            placeholder={contentType === 'EPISODE' ? 'Neue Folge: {{title}}' : 'Neuer Beitrag: {{title}}'}
-                            required
-                            type="text"
-                        />
-                        <p className="text-xs text-muted-foreground" id="subjectTemplate-help">
-                            {'{{title}}'} wird durch den Titel der Folge bzw. des Beitrags ersetzt.
-                        </p>
-                    </div>
-                    <div className="grid gap-2">
-                        <Label htmlFor="bodyHtml">HTML-Inhalt</Label>
-                        <Textarea
-                            aria-describedby="bodyHtml-help"
-                            defaultValue={template?.bodyHtml ?? ''}
-                            id="bodyHtml"
-                            name="bodyHtml"
-                            required
-                            rows={12}
-                        />
-                        <p className="text-xs text-muted-foreground" id="bodyHtml-help">
-                            {contentType === 'EPISODE' ? (
-                                <>
-                                    HTML für den E-Mail-Text. Erforderliche Platzhalter:{' '}
-                                    {'{{title}}'}, {'{{excerpt}}'}, {'{{contentUrl}}'},{' '}
-                                    {'{{preferencesUrl}}'}, {'{{recipientName}}'}, {'{{siteTitle}}'},{' '}
-                                    {'{{tenantName}}'}, {'{{primaryColor}}'}.
-                                </>
-                            ) : (
-                                <>
-                                    HTML für den E-Mail-Text. Erforderliche Platzhalter:{' '}
-                                    {'{{title}}'}, {'{{excerpt}}'}, {'{{contentUrl}}'},{' '}
-                                    {'{{unsubscribeUrl}}'}, {'{{recipientName}}'}, {'{{siteTitle}}'},{' '}
-                                    {'{{tenantName}}'}, {'{{primaryColor}}'}.
-                                </>
-                            )}
-                        </p>
-                    </div>
-                    {state.error ? (
-                        <Alert variant="destructive">
-                            <AlertDescription>{state.error}</AlertDescription>
-                        </Alert>
-                    ) : null}
-                    {state.success ? (
-                        <Alert role="status">
-                            <AlertDescription>{state.success}</AlertDescription>
-                        </Alert>
-                    ) : null}
-                    <div>
-                    <Button disabled={pending} type="submit">
-                        {pending ? 'Speichern…' : 'Speichern'}
-                    </Button>
-                    </div>
-                </Form>
-                    </CardContent>
-                </Card>
+            {state.success ? (
+                <Alert role="status">
+                    <AlertDescription>{state.success}</AlertDescription>
+                </Alert>
             ) : null}
-        </PageStack>
+            <div>
+                <Button disabled={pending} type="submit">
+                    {pending ? 'Speichern…' : 'Speichern'}
+                </Button>
+            </div>
+        </Form>
     )
 }

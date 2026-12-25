@@ -1,4 +1,5 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import {useEffect, useId, useState} from 'react'
 
@@ -101,7 +102,7 @@ export default function MediaAssetRenameDialog({
 
     return (
         <Dialog onOpenChange={onOpenChange} open={open}>
-            <DialogContent className="sm:max-w-md" closeLabel={dict.media.schliessen}>
+            <DialogContent className={style({maxWidth: {sm: 448}})} closeLabel={dict.media.schliessen}>
                 <DialogHeader>
                     <DialogTitle>{dict.media.dateiUmbenennen}</DialogTitle>
                     <DialogDescription>
@@ -112,7 +113,7 @@ export default function MediaAssetRenameDialog({
                             : dict.media.dateiUmbenennen2}
                     </DialogDescription>
                 </DialogHeader>
-                <label className="grid gap-2 text-sm font-medium" htmlFor={filenameId}>
+                <label className={style({display: 'grid', gap: 8, fontSize: 'body-sm', fontWeight: 'medium'})} htmlFor={filenameId}>
                     <span>{dict.media.dateiname}</span>
                     <Input
                         aria-invalid={trimmed.length > 0 && !valid}
@@ -126,11 +127,11 @@ export default function MediaAssetRenameDialog({
                     />
                 </label>
                 {proposedFromReference !== null ? (
-                    <div className="space-y-2 rounded-md border px-3 py-3 text-sm">
-                        <p className="text-xs text-muted-foreground">
+                    <div className={style({display: 'flex', flexDirection: 'column', gap: 8, borderRadius: 'default', paddingX: 12, paddingY: 12, fontSize: 'body-sm'})}>
+                        <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})}>
                             {dict.media.vonReferenzUmbenennenHinweis}
                         </p>
-                        <p className="font-medium">
+                        <p className={style({fontWeight: 'medium'})}>
                             {t(dict.media.vonReferenzUmbenennenVorschlag, {
                                 filename: proposedFromReference,
                             })}
@@ -149,12 +150,12 @@ export default function MediaAssetRenameDialog({
                     </div>
                 ) : null}
                 {trimmed.length > 0 && !valid ? (
-                    <p className="text-xs text-destructive" role="alert">
+                    <p className={style({fontSize: 'ui-xs', color: 'negative'})} role="alert">
                         {dict.media.dateinameUngueltig}
                     </p>
                 ) : null}
                 {errorMessage !== null ? (
-                    <p className="text-sm text-destructive" role="alert">
+                    <p className={style({fontSize: 'body-sm', color: 'negative'})} role="alert">
                         {errorMessage}
                     </p>
                 ) : null}

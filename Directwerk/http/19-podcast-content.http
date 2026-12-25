@@ -870,9 +870,10 @@ Accept: application/json
 ###
 
 ### @name purgePodcastSeries
-# Destructive: hard-deletes the series, its episodes, series-scoped access rules,
-# and media that become unreferenced. confirmSlug must match the series slug.
-# Run last — later series/episode calls will 404.
+# Destructive: queues a background job that hard-deletes the series, its episodes,
+# series-scoped access rules, and media that become unreferenced. confirmSlug must
+# match the series slug. Returns 202 with the job id.
+# Run last — the series is gone once the worker processes the job.
 POST {{baseUrl}}/api/v1/series/{{podcastSeriesId}}/purge
 Host: {{tenantAHost}}
 Authorization: Bearer {{tenantAAccessToken}}
@@ -886,11 +887,12 @@ Accept: application/json
 > {%
     client.test("Purge podcast series", function() {
         client.assert(
-            response.status === 200 || response.status === 400 || response.status === 404,
+            response.status === 202 || response.status === 400 || response.status === 404,
             "Expected purge response"
         );
-        if (response.status === 200) {
-            client.assert(typeof response.body.data.deletedEpisodeCount === "number", "Expected deletedEpisodeCount");
+        if (response.status === 202) {
+            client.assert(typeof response.body.data.jobId === "string", "Expected jobId");
+            client.assert(response.body.data.seriesId === Number(client.global.get("podcastSeriesId")) || typeof response.body.data.seriesId === "number", "Expected seriesId");
         }
     });
 %}

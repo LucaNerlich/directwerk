@@ -1,9 +1,10 @@
 'use client'
+import ButtonLink from '@/components/ButtonLink'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import Link from 'next/link'
 
 import {Alert, AlertDescription} from '@directwerk/ui/components/alert'
-import {buttonVariants} from '@directwerk/ui/components/button'
 
 import {useSubscriberAuth} from '@/lib/auth/useSubscriberAuth'
 import {useDictionary, useLocale} from '@/lib/i18n/LocaleProvider'
@@ -31,11 +32,11 @@ export default function SubscriberContextBanner({
     if (isAuthenticated) {
         return (
             <Alert>
-                <AlertDescription className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <AlertDescription className={style({display: 'flex', flexDirection: {default: 'column', sm: 'row'}, gap: 12, alignItems: {sm: 'center'}, justifyContent: {sm: 'space-between'}})}>
                     <span>{subscriberBanner.authenticatedMessage}</span>
-                    <Link className={buttonVariants({size: 'sm', variant: 'outline'})} href={localizedPath(lang, '/account')}>
+                    <ButtonLink href={localizedPath(lang, '/account')} variant={'outline'} size={'sm'}>
                         {nav.toAccount}
-                    </Link>
+                    </ButtonLink>
                 </AlertDescription>
             </Alert>
         )
@@ -43,15 +44,15 @@ export default function SubscriberContextBanner({
 
     return (
         <Alert>
-            <AlertDescription className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <AlertDescription className={style({display: 'flex', flexDirection: {default: 'column', sm: 'row'}, gap: 12, alignItems: {sm: 'center'}, justifyContent: {sm: 'space-between'}})}>
                 <span>{subscriberBanner.guestMessage}</span>
-                <div className="flex flex-wrap gap-2">
-                    <Link className={buttonVariants({size: 'sm'})} href={localizedPath(lang, '/login')}>
+                <div className={style({display: 'flex', flexWrap: 'wrap', gap: 8})}>
+                    <ButtonLink href={localizedPath(lang, '/login')} size={'sm'}>
                         {nav.login}
-                    </Link>
-                    <Link className={buttonVariants({size: 'sm', variant: 'outline'})} href={localizedPath(lang, '/register')}>
+                    </ButtonLink>
+                    <ButtonLink href={localizedPath(lang, '/register')} variant={'outline'} size={'sm'}>
                         {nav.register}
-                    </Link>
+                    </ButtonLink>
                 </div>
             </AlertDescription>
         </Alert>

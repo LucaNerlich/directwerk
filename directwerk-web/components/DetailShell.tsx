@@ -1,11 +1,13 @@
 'use client'
+import ButtonLink from '@/components/ButtonLink'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import Link from 'next/link'
 import {usePathname} from 'next/navigation'
 import type {ReactNode} from 'react'
 
 import {Alert, AlertDescription} from '@directwerk/ui/components/alert'
-import {Button, buttonVariants} from '@directwerk/ui/components/button'
+import {Button} from '@directwerk/ui/components/button'
 import EmptyState from '@directwerk/ui/components/empty-state'
 import PageStack from '@directwerk/ui/components/page-stack'
 import SectionHeader from '@directwerk/ui/components/section-header'
@@ -38,24 +40,21 @@ export function DetailLockedPanel({
     const pathname = usePathname()
     const {common, nav} = useDictionary()
     return (
-        <section className="flex flex-col gap-3 rounded-xl border bg-card p-5">
+        <section className={style({display: 'flex', flexDirection: 'column', gap: 12, borderRadius: 'xl', backgroundColor: 'layer-1', padding: 20})}>
             <SectionHeader title={title} />
             {description !== undefined ? (
-                <div className="text-sm leading-6 text-muted-foreground">{description}</div>
+                <div className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>{description}</div>
             ) : null}
-            <div className="flex flex-wrap gap-2">
+            <div className={style({display: 'flex', flexWrap: 'wrap', gap: 8})}>
                 {!isAuthenticated ? (
-                    <Button nativeButton={false} render={<Link href={loginHref(lang, pathname)} />}>
+                    <ButtonLink href={loginHref(lang, pathname)}>
                         {nav.login}
-                    </Button>
+                    </ButtonLink>
                 ) : null}
-                <Button
-                    nativeButton={false}
-                    render={<Link href={unlockHref(lang)} />}
-                    variant={isAuthenticated ? 'default' : 'outline'}
-                >
+                <ButtonLink
+                    variant={isAuthenticated ? 'default' : 'outline'} href={unlockHref(lang)}>
                     {common.viewMembership}
-                </Button>
+                </ButtonLink>
             </div>
         </section>
     )
@@ -89,16 +88,16 @@ export default function DetailShell({
     const pathname = usePathname()
     const {common, nav} = useDictionary()
     return (
-        <PageStack className="page-container">
+        <PageStack className="dw-page-container">
             <Link
-                className="text-sm text-muted-foreground hover:text-foreground"
+                className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}
                 href={backHref}
             >
                 {backLabel}
             </Link>
             {isLoading ? <DetailSkeleton /> : null}
             {errorMessage !== null ? (
-                <div className="flex max-w-3xl flex-col gap-3">
+                <div className={style({display: 'flex', maxWidth: 768, flexDirection: 'column', gap: 12})}>
                     <Alert variant="destructive">
                         <AlertDescription>{errorMessage}</AlertDescription>
                     </Alert>
@@ -114,20 +113,15 @@ export default function DetailShell({
                     title={notFound.title}
                     description={notFound.description}
                     action={
-                        <div className="flex flex-wrap items-center justify-center gap-2">
+                        <div className={style({display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 8})}>
                             {!isAuthenticated ? (
-                                <Link className={buttonVariants()} href={loginHref(lang, pathname)}>
+                                <ButtonLink href={loginHref(lang, pathname)}>
                                     {nav.login}
-                                </Link>
+                                </ButtonLink>
                             ) : null}
-                            <Link
-                                className={buttonVariants({
-                                    variant: isAuthenticated ? 'default' : 'outline',
-                                })}
-                                href={unlockHref(lang)}
-                            >
+                            <ButtonLink href={unlockHref(lang)} variant={isAuthenticated ? 'default' : 'outline'}>
                                 {common.viewMembership}
-                            </Link>
+                            </ButtonLink>
                             <Button onClick={onRetry} type="button" variant="ghost">
                                 {common.retry}
                             </Button>

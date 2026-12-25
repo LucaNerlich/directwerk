@@ -1,4 +1,5 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import {useState} from 'react'
 
@@ -46,14 +47,14 @@ export default function FeedBuilderMock({
                   .replace('{total}', String(formats.length))
 
     return (
-        <div className="dw-glass rounded-3xl p-6 sm:p-8">
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground">
+        <div className={style({borderRadius: 'xl', padding: {default: 24, sm: 32}}) + ' dw-glass'}>
+            <p className={style({fontSize: 'ui-xs', fontWeight: 'bold', textTransform: 'uppercase', color: 'neutral-subdued'})}>
                 {copy.eyebrow}
             </p>
-            <p className="mt-3 text-xl font-semibold tracking-tight">{copy.title}</p>
-            <fieldset className="mt-6">
-                <legend className="text-sm font-medium">{copy.legend}</legend>
-                <div className="mt-3 flex flex-wrap gap-2">
+            <p className={style({marginTop: 12, fontSize: 'heading-lg', fontWeight: 'bold'})}>{copy.title}</p>
+            <fieldset className={style({marginTop: 24})}>
+                <legend className={style({fontSize: 'body-sm', fontWeight: 'medium'})}>{copy.legend}</legend>
+                <div className={style({marginTop: 12, display: 'flex', flexWrap: 'wrap', gap: 8})}>
                     {formats.map((format) => {
                         const active = selected.has(format)
                         return (
@@ -61,8 +62,8 @@ export default function FeedBuilderMock({
                                 aria-pressed={active}
                                 className={
                                     active
-                                        ? 'rounded-full bg-primary px-4 py-2 text-sm font-medium text-primary-foreground'
-                                        : 'dw-glass-chip rounded-full px-4 py-2 text-sm font-medium'
+                                        ? style({borderRadius: 'full', backgroundColor: 'accent', paddingX: 16, paddingY: 8, fontSize: 'body-sm', fontWeight: 'medium', color: 'white'})
+                                        : style({borderRadius: 'full', paddingX: 16, paddingY: 8, fontSize: 'body-sm', fontWeight: 'medium'}) + ' dw-glass-chip'
                                 }
                                 key={format}
                                 onClick={() => toggle(format)}
@@ -74,22 +75,22 @@ export default function FeedBuilderMock({
                     })}
                 </div>
             </fieldset>
-            <div className="mt-6 rounded-xl border border-foreground/10 bg-background/60 p-4">
-                <p className="text-xs font-medium text-muted-foreground">
+            <div className={style({marginTop: 24, borderRadius: 'xl', borderWidth: 1, borderStyle: 'solid', borderColor: 'gray-200', padding: 16, backgroundColor: 'layer-1'})}>
+                <p className={style({fontSize: 'ui-xs', fontWeight: 'medium', color: 'neutral-subdued'})}>
                     {copy.urlLabel} {formatCountLabel}:
                 </p>
-                <p className="mt-2 break-all font-mono text-xs leading-5" role="status">
+                <p className={style({marginTop: 8, wordBreak: 'break-all', fontFamily: 'code', fontSize: 'ui-xs'})} role="status">
                     {buildFeedUrl(selected)}
                 </p>
                 <button
-                    className="mt-3 rounded-full border border-foreground/15 px-4 py-1.5 text-sm font-medium hover:bg-accent"
+                    className={style({marginTop: 12, borderRadius: 'full', borderWidth: 1, borderStyle: 'solid', borderColor: 'gray-200', paddingX: 16, paddingY: 4, fontSize: 'body-sm', fontWeight: 'medium'})}
                     onClick={() => void copyToClipboard(buildFeedUrl(selected))}
                     type="button"
                 >
                     {state === 'copied' ? copy.copied : copy.copyUrl}
                 </button>
             </div>
-            <p className="mt-4 text-xs leading-5 text-muted-foreground">{copy.footnote}</p>
+            <p className={style({marginTop: 16, fontSize: 'ui-xs', color: 'neutral-subdued'})}>{copy.footnote}</p>
         </div>
     )
 }

@@ -747,6 +747,80 @@ class StripeWebhookServiceTest {
     }
 
     @Test
+    void unpaidOneTimeCheckoutCompletedIsSkippedUntilAsyncPaymentSucceeds() {
+        StripeOperations.StripeWebhookPayload unpaid = new StripeOperations.StripeWebhookPayload(
+                "evt_unpaid_one_time",
+                "checkout.session.completed",
+                "acct_1",
+                "cus_1",
+                null,
+                "price_1",
+                null,
+                null,
+                true,
+                true,
+                true,
+                Map.of("tenant_id", "7", "user_id", "3", "product_id", "11"),
+                "pi_1",
+                false,
+                "unpaid",
+                true
+        );
+        when(stripeOperations.parseWebhook("{}", "sig")).thenReturn(unpaid);
+        when(processedWebhookEventRepository.insertIfAbsent(
+                "evt_unpaid_one_time", "checkout.session.completed", "acct_1")).thenReturn(1);
+        when(stripeConnectService.findByStripeAccountId("acct_1")).thenReturn(account(7L, "acct_1"));
+        SubscriptionProduct product = new SubscriptionProduct();
+        product.setId(11L);
+        when(subscriptionProductRepository.findByIdAndTenantId(11L, 7L)).thenReturn(Optional.of(product));
+
+        service.applyParsedEvent(service.parseAndValidate("{}", "sig"));
+
+        verify(stripeSubscriptionSyncService, never()).upsertStripeSubscription(
+                any(), any(), any(), any(), any(), any(), any(), any(),
+                anyBoolean(), anyBoolean(), anyBoolean()
+        );
+
+        StripeOperations.StripeWebhookPayload paid = new StripeOperations.StripeWebhookPayload(
+                "evt_paid_one_time",
+                "checkout.session.async_payment_succeeded",
+                "acct_1",
+                "cus_1",
+                null,
+                "price_1",
+                null,
+                null,
+                true,
+                true,
+                true,
+                Map.of("tenant_id", "7", "user_id", "3", "product_id", "11"),
+                "pi_2",
+                false,
+                "paid",
+                true
+        );
+        when(stripeOperations.parseWebhook("{}", "sig")).thenReturn(paid);
+        when(processedWebhookEventRepository.insertIfAbsent(
+                "evt_paid_one_time", "checkout.session.async_payment_succeeded", "acct_1")).thenReturn(1);
+
+        service.applyParsedEvent(service.parseAndValidate("{}", "sig"));
+
+        verify(stripeSubscriptionSyncService).upsertStripeSubscription(
+                eq(7L),
+                eq(3L),
+                eq(11L),
+                isNull(),
+                eq("cus_1"),
+                eq(SubscriptionStatus.ACTIVE),
+                isNull(),
+                eq("pi_2"),
+                eq(false),
+                eq(true),
+                eq(true)
+        );
+    }
+
+    @Test
     void checkoutCompletedDoesNotResurrectCanceledSubscription() {
         // #536: a paid checkout-completed (or its delayed async_payment_succeeded) used to skip
         // the canceled-row guard entirely and re-grant paid access.

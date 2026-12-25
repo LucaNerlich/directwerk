@@ -1,4 +1,6 @@
 'use client'
+import {LinkButton} from '@react-spectrum/s2/LinkButton'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import {useEffect, useState} from 'react'
 
@@ -60,9 +62,15 @@ function recentPublished(
 
 function UmamiOpenButton({umamiHostUrl, websiteId}: {umamiHostUrl: string; websiteId: string}): React.JSX.Element {
     return (
-        <Button nativeButton={false} render={<a href={`${umamiHostUrl}/websites/${websiteId}`} rel="noreferrer" target="_blank" />} variant="outline">
+        <LinkButton
+            href={`${umamiHostUrl}/websites/${websiteId}`}
+            rel="noreferrer"
+            target="_blank"
+            variant="secondary"
+            fillStyle="outline"
+        >
             In Umami öffnen
-        </Button>
+        </LinkButton>
     )
 }
 
@@ -112,8 +120,8 @@ function UmamiLiveStats({
     const recent = stats.pageviews.slice(-14)
     const max = Math.max(1, ...recent.map((point) => point.y))
     return (
-        <div className="flex flex-col gap-4">
-            <div className="grid gap-4 sm:grid-cols-3">
+        <div className={style({display: 'flex', flexDirection: 'column', gap: 16})}>
+            <div className={style({display: 'grid', gap: 16, gridTemplateColumns: {default: 'auto', sm: 'repeat(3, 1fr)'}})}>
                 <StatCard
                     label="Besucher"
                     value={stats.stats.visitors}
@@ -148,25 +156,25 @@ function UmamiLiveStats({
             {recent.length > 0 ? (
                 <Card>
                     <CardHeader>
-                        <CardTitle className="text-base">Aufrufe pro Tag</CardTitle>
+                        <CardTitle className={style({fontSize: 'body'})}>Aufrufe pro Tag</CardTitle>
                         <CardDescription>{`Tageswerte der ${rangeHint(stats.range)}.`}</CardDescription>
                     </CardHeader>
                     <CardContent>
-                        <ol className="flex flex-col gap-1.5">
+                        <ol className={style({display: 'flex', flexDirection: 'column', gap: 4})}>
                             {recent.map((point) => (
                                 <li
-                                    className="grid grid-cols-[5.5rem_1fr_3rem] items-center gap-2 text-xs"
+                                    className={style({display: 'grid', gridTemplateColumns: '5.5rem 1fr 3rem', alignItems: 'center', gap: 8, fontSize: 'ui-xs'})}
                                     key={point.t}
                                 >
-                                    <span className="text-muted-foreground">
+                                    <span className={style({color: 'neutral-subdued'})}>
                                         {formatDate(point.t)}
                                     </span>
                                     <span
                                         aria-hidden="true"
-                                        className="h-2 rounded-sm bg-primary/70"
+                                        className={style({height: 8, borderRadius: 'sm', backgroundColor: 'accent-subtle'})}
                                         style={{width: `${Math.max(2, Math.round((point.y / max) * 100))}%`}}
                                     />
-                                    <span className="text-right font-medium tabular-nums">
+                                    <span className={style({textAlign: 'end', fontWeight: 'medium'})}>
                                         {point.y}
                                     </span>
                                 </li>
@@ -337,12 +345,12 @@ export default function AnalyticsDashboardClient({
 
     if (isLoading) {
         return (
-            <div aria-busy="true" aria-live="polite" className="flex flex-col gap-4" role="status">
+            <div aria-busy="true" aria-live="polite" className={style({display: 'flex', flexDirection: 'column', gap: 16})} role="status">
                 <span className="sr-only">{a.loadingStats}</span>
-                <div className="grid gap-4 sm:grid-cols-3" aria-hidden="true">
-                    <Skeleton className="h-24" />
-                    <Skeleton className="h-24" />
-                    <Skeleton className="h-24" />
+                <div className={style({display: 'grid', gap: 16, gridTemplateColumns: {default: 'auto', sm: 'repeat(3, 1fr)'}})} aria-hidden="true">
+                    <Skeleton className={style({height: 96})} />
+                    <Skeleton className={style({height: 96})} />
+                    <Skeleton className={style({height: 96})} />
                 </div>
             </div>
         )
@@ -353,7 +361,7 @@ export default function AnalyticsDashboardClient({
             <Alert variant="destructive">
                 <AlertDescription>{errorMessage}</AlertDescription>
                 <Button
-                    className="mt-3"
+                    className={style({marginTop: 12})}
                     onClick={() => {
                         setAttempt((value) => value + 1)
                     }}
@@ -370,14 +378,14 @@ export default function AnalyticsDashboardClient({
     const publishedArticles = recentPublished(articles)
 
     return (
-        <div className="flex flex-col gap-8">
+        <div className={style({display: 'flex', flexDirection: 'column', gap: 32})}>
             {showWrite || showPodcast ? (
-                <section aria-label={a.contentSection} className="flex flex-col gap-4">
+                <section aria-label={a.contentSection} className={style({display: 'flex', flexDirection: 'column', gap: 16})}>
                     <SectionHeader
                         description={a.veroeffentlichteInhalteEntwuerfeGeplanteBeit}
                         title={a.contentSection}
                     />
-                    <div className="grid gap-4 sm:grid-cols-3">
+                    <div className={style({display: 'grid', gap: 16, gridTemplateColumns: {default: 'auto', sm: 'repeat(3, 1fr)'}})}>
                         {showWrite ? (
                             <>
                                 <StatCard
@@ -419,26 +427,26 @@ export default function AnalyticsDashboardClient({
                         ) : null}
                     </div>
                     {publishedEpisodes.length > 0 || publishedArticles.length > 0 ? (
-                        <div className="grid gap-4 lg:grid-cols-2">
+                        <div className={style({display: 'grid', gap: 16, gridTemplateColumns: {default: 'auto', lg: 'repeat(2, 1fr)'}})}>
                             {publishedArticles.length > 0 ? (
                                 <Card>
                                     <CardHeader>
-                                        <CardTitle className="text-base">Neueste Beiträge</CardTitle>
+                                        <CardTitle className={style({fontSize: 'body'})}>Neueste Beiträge</CardTitle>
                                         <CardDescription>
                                             Die zuletzt veröffentlichten Beiträge.
                                         </CardDescription>
                                     </CardHeader>
                                     <CardContent>
-                                        <ul className="flex flex-col gap-2 text-sm">
+                                        <ul className={style({display: 'flex', flexDirection: 'column', gap: 8, fontSize: 'body-sm'})}>
                                             {publishedArticles.map((item) => (
                                                 <li
-                                                    className="flex items-baseline justify-between gap-3"
+                                                    className={style({display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 12})}
                                                     key={(item as ArticleSummary).id}
                                                 >
-                                                    <span className="truncate font-medium">
+                                                    <span className={style({truncate: true, fontWeight: 'medium'})}>
                                                         {(item as ArticleSummary).title}
                                                     </span>
-                                                    <span className="shrink-0 text-muted-foreground">
+                                                    <span className={style({flexShrink: 0, color: 'neutral-subdued'})}>
                                                         {formatDate(item.publishedAt)}
                                                     </span>
                                                 </li>
@@ -450,22 +458,22 @@ export default function AnalyticsDashboardClient({
                             {publishedEpisodes.length > 0 ? (
                                 <Card>
                                     <CardHeader>
-                                        <CardTitle className="text-base">Neueste Folgen</CardTitle>
+                                        <CardTitle className={style({fontSize: 'body'})}>Neueste Folgen</CardTitle>
                                         <CardDescription>
                                             Die zuletzt veröffentlichten Folgen.
                                         </CardDescription>
                                     </CardHeader>
                                     <CardContent>
-                                        <ul className="flex flex-col gap-2 text-sm">
+                                        <ul className={style({display: 'flex', flexDirection: 'column', gap: 8, fontSize: 'body-sm'})}>
                                             {publishedEpisodes.map((item) => (
                                                 <li
-                                                    className="flex items-baseline justify-between gap-3"
+                                                    className={style({display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 12})}
                                                     key={(item as EpisodeSummary).id}
                                                 >
-                                                    <span className="truncate font-medium">
+                                                    <span className={style({truncate: true, fontWeight: 'medium'})}>
                                                         {(item as EpisodeSummary).title}
                                                     </span>
-                                                    <span className="shrink-0 text-muted-foreground">
+                                                    <span className={style({flexShrink: 0, color: 'neutral-subdued'})}>
                                                         {formatDate(item.publishedAt)}
                                                     </span>
                                                 </li>
@@ -480,13 +488,13 @@ export default function AnalyticsDashboardClient({
             ) : null}
 
             {subscriptionEnabled ? (
-                <section aria-label="Publikum und Umsatz" className="flex flex-col gap-4">
+                <section aria-label="Publikum und Umsatz" className={style({display: 'flex', flexDirection: 'column', gap: 16})}>
                     <SectionHeader
                         description={a.audienceRevenueDescription}
                         title={a.audienceRevenue}
                     />
                     {billing !== null ? (
-                        <div className="grid gap-4 sm:grid-cols-3">
+                        <div className={style({display: 'grid', gap: 16, gridTemplateColumns: {default: 'auto', sm: 'repeat(3, 1fr)'}})}>
                             <StatCard
                                 label="Aktive Mitgliedschaften"
                                 value={billing.stats.activeSubscriptions}
@@ -509,13 +517,13 @@ export default function AnalyticsDashboardClient({
                         </div>
                     ) : billingFailure === 'forbidden' ? (
                         <Card>
-                            <CardContent className="pt-6 text-sm text-muted-foreground">
+                            <CardContent className={style({paddingTop: 24, fontSize: 'body-sm', color: 'neutral-subdued'})}>
                                 Abo-Kennzahlen sind nur für Tenant-Admins sichtbar.
                             </CardContent>
                         </Card>
                     ) : billingFailure === 'failed' ? (
                         <Card>
-                            <CardContent className="flex flex-col items-start gap-3 pt-6 text-sm text-muted-foreground">
+                            <CardContent className={style({display: 'flex', flexDirection: 'column', alignItems: 'start', gap: 12, paddingTop: 24, fontSize: 'body-sm', color: 'neutral-subdued'})}>
                                 <p>Abo-Kennzahlen konnten nicht geladen werden.</p>
                                 <Button
                                     onClick={() => {
@@ -530,7 +538,7 @@ export default function AnalyticsDashboardClient({
                         </Card>
                     ) : (
                         <Card aria-busy="true">
-                            <CardContent className="pt-6 text-sm text-muted-foreground" role="status">
+                            <CardContent className={style({paddingTop: 24, fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">
                                 Abo-Kennzahlen werden geladen…
                             </CardContent>
                         </Card>
@@ -538,13 +546,13 @@ export default function AnalyticsDashboardClient({
                 </section>
             ) : null}
 
-            <section aria-label={a.reachUmami} className="flex flex-col gap-4">
+            <section aria-label={a.reachUmami} className={style({display: 'flex', flexDirection: 'column', gap: 16})}>
                 <SectionHeader
                     description={a.reachDescription}
                     title={a.reachUmami}
                     action={
                         umamiActive ? (
-                            <span className="flex gap-1" role="group" aria-label="Zeitraum">
+                            <span className={style({display: 'flex', gap: 4})} role="group" aria-label="Zeitraum">
                                 {UMAMI_RANGES.map((option) => (
                                     <Button
                                         key={option.value}
@@ -564,7 +572,7 @@ export default function AnalyticsDashboardClient({
                 {umamiActive && analytics !== null ? (
                     umamiStatus === 'loading' ? (
                         <Card aria-busy="true">
-                            <CardContent className="pt-6 text-sm text-muted-foreground" role="status">
+                            <CardContent className={style({paddingTop: 24, fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">
                                 Live-Kennzahlen werden geladen…
                             </CardContent>
                         </Card>
@@ -573,13 +581,13 @@ export default function AnalyticsDashboardClient({
                     ) : (
                         <Card>
                             <CardHeader>
-                                <CardTitle className="text-base">Messung aktiv</CardTitle>
+                                <CardTitle className={style({fontSize: 'body'})}>Messung aktiv</CardTitle>
                                 <CardDescription>
                                     {`Reichweite wird über ${analytics.umamiHostUrl} gemessen.`}
                                 </CardDescription>
                             </CardHeader>
-                            <CardContent className="flex flex-col gap-3 text-sm">
-                                <p className="text-muted-foreground">
+                            <CardContent className={style({display: 'flex', flexDirection: 'column', gap: 12, fontSize: 'body-sm'})}>
+                                <p className={style({color: 'neutral-subdued'})}>
                                     {umamiKeyMissing
                                         ? 'Live-Kennzahlen sind noch nicht verfügbar: Auf dem API-Server fehlen die Umami-Zugangsdaten (DIRECTWERK_ANALYTICS_UMAMI_USERNAME/DIRECTWERK_ANALYTICS_UMAMI_PASSWORD).'
                                         : 'Live-Kennzahlen konnten nicht geladen werden.'}
@@ -596,12 +604,12 @@ export default function AnalyticsDashboardClient({
                 ) : (
                     <Card>
                         <CardHeader>
-                            <CardTitle className="text-base">Noch nicht eingerichtet</CardTitle>
+                            <CardTitle className={style({fontSize: 'body'})}>Noch nicht eingerichtet</CardTitle>
                             <CardDescription>
                                 Verknüpfe eine Umami-Website, um Reichweite zu messen.
                             </CardDescription>
                         </CardHeader>
-                        <CardContent className="flex flex-col gap-2 text-sm text-muted-foreground">
+                        <CardContent className={style({display: 'flex', flexDirection: 'column', gap: 8, fontSize: 'body-sm', color: 'neutral-subdued'})}>
                             <p>
                                 {analyticsModuleEnabled
                                     ? a.hinterlegeUmamiWebsiteBrandingDanach

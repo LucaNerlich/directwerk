@@ -723,7 +723,7 @@ export interface paths {
         put?: never;
         /**
          * Purge a series
-         * @description Hard-deletes the series, its episodes, series-scoped access rules, and media that become unreferenced. Shared media is kept. Requires confirmSlug to match the series slug. Soft unpublish stays available separately.
+         * @description Queues a background job that hard-deletes the series, its episodes, series-scoped access rules, and media that become unreferenced. Shared media is kept. Requires confirmSlug to match the series slug. Soft unpublish stays available separately.
          */
         post: operations["purgeSeries"];
         delete?: never;
@@ -1046,6 +1046,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["forceVerifyDomain"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/storage/cleanup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["cleanupOrphans"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4453,25 +4469,20 @@ export interface components {
         PurgeSeriesRequest: {
             confirmSlug: string;
         };
-        ResponseSeriesPurgeResultView: {
+        ResponseSeriesPurgeQueuedView: {
             /** Format: int32 */
             statusCode?: number;
             statusMessage?: string;
-            data?: components["schemas"]["SeriesPurgeResultView"];
+            data?: components["schemas"]["SeriesPurgeQueuedView"];
             errors?: components["schemas"]["ErrorDetail"][];
             metadata?: {
                 [key: string]: unknown;
             };
         };
-        SeriesPurgeResultView: {
+        SeriesPurgeQueuedView: {
+            jobId?: string;
             /** Format: int64 */
             seriesId?: number;
-            /** Format: int32 */
-            deletedEpisodeCount?: number;
-            /** Format: int32 */
-            deletedAccessRuleCount?: number;
-            deletedAssetIds?: number[];
-            retainedAssetIds?: number[];
         };
         TokenRequest: {
             token: string;
@@ -4746,6 +4757,19 @@ export interface components {
             headers?: {
                 [key: string]: string;
             };
+        };
+        ResponseStorageCleanupQueuedView: {
+            /** Format: int32 */
+            statusCode?: number;
+            statusMessage?: string;
+            data?: components["schemas"]["StorageCleanupQueuedView"];
+            errors?: components["schemas"]["ErrorDetail"][];
+            metadata?: {
+                [key: string]: unknown;
+            };
+        };
+        StorageCleanupQueuedView: {
+            jobId?: string;
         };
         EnqueueJobRequest: {
             queue: string;
@@ -8156,13 +8180,13 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Series purged */
-            200: {
+            /** @description Purge queued */
+            202: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["ResponseSeriesPurgeResultView"];
+                    "*/*": components["schemas"]["ResponseSeriesPurgeQueuedView"];
                 };
             };
             /** @description confirmSlug missing or does not match (SERIES_PURGE_CONFIRM_MISMATCH) */
@@ -8171,7 +8195,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["ResponseSeriesPurgeResultView"];
+                    "*/*": components["schemas"]["ResponseSeriesPurgeQueuedView"];
                 };
             };
             /** @description Unknown id, or id belongs to another tenant (SERIES_NOT_FOUND) */
@@ -8180,7 +8204,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["ResponseSeriesPurgeResultView"];
+                    "*/*": components["schemas"]["ResponseSeriesPurgeQueuedView"];
                 };
             };
         };
@@ -8698,6 +8722,35 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ResponseDomainView"];
+                };
+            };
+        };
+    };
+    cleanupOrphans: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Storage cleanup job queued */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResponseStorageCleanupQueuedView"];
+                };
+            };
+            /** @description Object storage is disabled or not configured */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ResponseStorageCleanupQueuedView"];
                 };
             };
         };

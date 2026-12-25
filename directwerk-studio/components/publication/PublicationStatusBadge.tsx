@@ -1,3 +1,4 @@
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 import {Badge} from '@directwerk/ui/components/badge'
 
 import type {PublicationStatus} from '@directwerk/api/types'
@@ -17,7 +18,7 @@ export default function PublicationStatusBadge({status}: {status: PublicationSta
           : 'secondary'
 
     return (
-        <Badge className="uppercase tracking-wide" variant={variant}>
+        <Badge className={style({textTransform: 'uppercase'})} variant={variant}>
             {LABELS[status]}
         </Badge>
     )

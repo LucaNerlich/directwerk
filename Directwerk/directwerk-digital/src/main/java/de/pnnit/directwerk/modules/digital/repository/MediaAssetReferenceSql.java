@@ -71,6 +71,33 @@ final class MediaAssetReferenceSql {
             """;
 
     /**
+     * Bulk variant of {@link #FIND_ATTACHED_REFERENCES}: column order is
+     * {@code asset_id}, {@code kind}, {@code entity_id}.
+     */
+    static final String FIND_ATTACHED_REFERENCES_BY_ASSET_IDS = """
+            SELECT e.audio_asset_id AS asset_id, CAST('EPISODE_AUDIO' AS VARCHAR) AS kind, e.id AS entity_id
+            FROM episodes e WHERE e.audio_asset_id IN (:assetIds)
+            UNION ALL
+            SELECT e.cover_asset_id, CAST('EPISODE_COVER' AS VARCHAR), e.id
+            FROM episodes e WHERE e.cover_asset_id IN (:assetIds)
+            UNION ALL
+            SELECT s.cover_asset_id, CAST('SERIES_COVER' AS VARCHAR), s.id
+            FROM podcast_series s WHERE s.cover_asset_id IN (:assetIds)
+            UNION ALL
+            SELECT f.cover_asset_id, CAST('FORMAT_COVER' AS VARCHAR), f.id
+            FROM formats f WHERE f.cover_asset_id IN (:assetIds)
+            UNION ALL
+            SELECT a.hero_asset_id, CAST('ARTICLE_HERO' AS VARCHAR), a.id
+            FROM articles a WHERE a.hero_asset_id IN (:assetIds)
+            UNION ALL
+            SELECT d.asset_id, CAST('DIGITAL_PUBLICATION' AS VARCHAR), d.id
+            FROM digital_publications d WHERE d.asset_id IN (:assetIds)
+            UNION ALL
+            SELECT m.id, CAST('MEDIA_EPISODE_LINK' AS VARCHAR), m.episode_id
+            FROM media_assets m WHERE m.id IN (:assetIds) AND m.episode_id IS NOT NULL
+            """;
+
+    /**
      * Working-draft JSON is not a foreign key, so the attachment predicate above does not see it.
      * Series purge must still keep an asset another episode or article draft names.
      * {@code ->>} matches both numeric and string ids.
@@ -89,6 +116,29 @@ final class MediaAssetReferenceSql {
                 WHERE a.tenant_id = :tenantId
                   AND a.working_draft ->> 'heroAssetId' = CAST(:assetId AS VARCHAR)
             )
+            """;
+
+    /** Bulk variant of {@link #HAS_WORKING_DRAFT_REFERENCE_OUTSIDE_SERIES}: matching asset ids. */
+    static final String FIND_WORKING_DRAFT_REFERENCED_IDS_OUTSIDE_SERIES = """
+            SELECT m.id FROM media_assets m
+            WHERE m.tenant_id = :tenantId
+              AND m.id IN (:assetIds)
+              AND (
+                    EXISTS (
+                        SELECT 1 FROM episodes e
+                        WHERE e.tenant_id = :tenantId
+                          AND e.series_id <> :seriesId
+                          AND (
+                                e.working_draft ->> 'audioAssetId' = CAST(m.id AS VARCHAR)
+                                OR e.working_draft ->> 'coverAssetId' = CAST(m.id AS VARCHAR)
+                              )
+                    )
+                    OR EXISTS (
+                        SELECT 1 FROM articles a
+                        WHERE a.tenant_id = :tenantId
+                          AND a.working_draft ->> 'heroAssetId' = CAST(m.id AS VARCHAR)
+                    )
+                  )
             """;
 
     static final String HAS_WORKING_DRAFT_REFERENCE = """

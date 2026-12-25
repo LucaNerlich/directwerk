@@ -9,9 +9,12 @@ import de.pnnit.directwerk.modules.core.util.OffsetLimitPageRequest;
 import de.pnnit.directwerk.modules.core.util.SlugNormalizer;
 import de.pnnit.directwerk.modules.digital.entity.MediaAsset;
 import de.pnnit.directwerk.modules.podcast.PodcastModule;
+import de.pnnit.directwerk.modules.podcast.entity.EpisodeStatus;
 import de.pnnit.directwerk.modules.podcast.entity.Format;
+import de.pnnit.directwerk.modules.podcast.entity.SeriesStatus;
 import de.pnnit.directwerk.modules.podcast.job.RssFeedRefreshJobProducer;
 import de.pnnit.directwerk.modules.podcast.exception.FormatNotFoundException;
+import de.pnnit.directwerk.modules.podcast.repository.EpisodeRepository;
 import de.pnnit.directwerk.modules.podcast.repository.FormatRepository;
 import java.util.List;
 import java.util.Objects;
@@ -27,6 +30,7 @@ public class FormatService {
     private static final int MAX_NAME_LENGTH = 255;
 
     private final FormatRepository formatRepository;
+    private final EpisodeRepository episodeRepository;
     private final TenantRepository tenantRepository;
     private final PodcastCoverAssetResolver podcastCoverAssetResolver;
     private final RssFeedRefreshJobProducer rssFeedRefreshScheduler;
@@ -46,14 +50,12 @@ public class FormatService {
         return formatRepository.findByTenantIdOrderBySortOrderAscIdAsc(tenantId);
     }
 
-    /** Page bound with an offset for the anonymous catalog (#1194). */
+    /** Public feed-builder catalog bound to a page: active formats with published episodes. */
     @Transactional(readOnly = true)
-    public List<Format> listFormats(Long tenantId, boolean activeOnly, int limit, int offset) {
+    public List<Format> listPublicFormats(Long tenantId, int limit, int offset) {
         Pageable page = OffsetLimitPageRequest.of(limit, offset);
-        if (activeOnly) {
-            return formatRepository.findByTenantIdAndActiveTrueOrderBySortOrderAscIdAsc(tenantId, page);
-        }
-        return formatRepository.findByTenantIdOrderBySortOrderAscIdAsc(tenantId, page);
+        return formatRepository.findPublicFormatsByTenantId(
+                tenantId, EpisodeStatus.PUBLISHED, SeriesStatus.PUBLISHED, page);
     }
 
     @Transactional(readOnly = true)
@@ -82,6 +84,7 @@ public class FormatService {
         if (formatRepository.existsByTenantIdAndSlug(tenantId, slug)) {
             throw new ConflictException(ConflictCodes.FORMAT_SLUG_EXISTS, "Format slug already exists: " + slug);
         }
+        requireNoScheduledEpisodesWithoutFormat(tenantId);
 
         Format format = new Format();
         format.setTenant(tenantRepository.getReferenceById(tenantId));
@@ -108,10 +111,20 @@ public class FormatService {
             Boolean active,
             Long coverAssetId
     ) {
-        Format format = requireFormat(tenantId, formatId);
+        Format format = formatRepository.findByIdAndTenantIdForUpdate(formatId, tenantId)
+                .orElseThrow(() -> new FormatNotFoundException(formatId));
         Integer previousRequiredLevel = format.getRequiredLevelSortOrder();
+        int previousSortOrder = format.getSortOrder();
         boolean previousActive = format.isActive();
         MediaAsset previousCover = format.getCoverAsset();
+        if (active != null && !active && format.isActive()
+                && episodeRepository.existsByTenantIdAndFormatsIdAndStatus(
+                        tenantId, formatId, EpisodeStatus.SCHEDULED)) {
+            // Issue #1563: a scheduled episode assigned to this format fails publish validation
+            // once the format is inactive, so the worker would retry it forever.
+            throw new IllegalArgumentException(
+                    "Cannot deactivate a format used by scheduled episodes");
+        }
         if (rawSlug != null) {
             String slug = SlugNormalizer.normalize(rawSlug);
             if (formatRepository.existsByTenantIdAndSlugAndIdNot(tenantId, slug, formatId)) {
@@ -132,6 +145,9 @@ public class FormatService {
             format.setSortOrder(FieldConstraints.requireNonNegative(sortOrder, "sortOrder"));
         }
         if (active != null) {
+            if (active && !format.isActive()) {
+                requireNoScheduledEpisodesWithoutFormat(tenantId);
+            }
             format.setActive(active);
         }
         if (coverAssetId != null) {
@@ -141,7 +157,8 @@ public class FormatService {
         boolean levelChanged = !Objects.equals(previousRequiredLevel, saved.getRequiredLevelSortOrder());
         boolean activeChanged = previousActive != saved.isActive();
         boolean coverChanged = !Objects.equals(previousCover, saved.getCoverAsset());
-        if (levelChanged || activeChanged || coverChanged) {
+        boolean sortOrderChanged = previousSortOrder != saved.getSortOrder();
+        if (levelChanged || activeChanged || coverChanged || sortOrderChanged) {
             rssFeedRefreshScheduler.requestRefreshAfterCommit(tenantId);
         }
         return saved;
@@ -151,6 +168,17 @@ public class FormatService {
     @RequiresModule(PodcastModule.KEY)
     public Format deactivateFormat(Long tenantId, Long formatId) {
         return updateFormat(tenantId, formatId, null, null, null, null, null, false, null);
+    }
+
+    /**
+     * Activating a format makes a format mandatory at publish time, so a scheduled episode with
+     * no format would fail due-time validation and be retried forever (#1563).
+     */
+    private void requireNoScheduledEpisodesWithoutFormat(Long tenantId) {
+        if (episodeRepository.existsByTenantIdAndStatusAndFormatsEmpty(tenantId, EpisodeStatus.SCHEDULED)) {
+            throw new IllegalArgumentException(
+                    "Cannot activate a format while scheduled episodes have no format assigned");
+        }
     }
 
     private static String normalizeName(String name) {

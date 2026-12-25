@@ -1,4 +1,5 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import {Button} from '@directwerk/ui/components/button'
 
@@ -38,25 +39,25 @@ export default function EpisodeAudioPlayer({
     }
 
     return (
-        <div className="flex flex-col gap-4">
-            <div className="flex items-center gap-3">
+        <div className={style({display: 'flex', flexDirection: 'column', gap: 16})}>
+            <div className={style({display: 'flex', alignItems: 'center', gap: 12})}>
                 <Button
                     aria-label={
                         showingPlaying ? catalog.playerPause : catalog.playerPlay
                     }
-                    className="size-12 shrink-0 rounded-full"
+                    className={style({size: 48, flexShrink: 0, borderRadius: 'full'})}
                     onClick={handlePrimary}
                     size="icon-lg"
                     type="button"
                     variant="default"
                 >
                     {showingPlaying ? (
-                        <PauseGlyph className="size-5" />
+                        <PauseGlyph className={style({size: 20})} />
                     ) : (
-                        <PlayGlyph className="size-5" />
+                        <PlayGlyph className={style({size: 20})} />
                     )}
                 </Button>
-                <p className="min-w-0 flex-1 truncate text-sm text-muted-foreground">
+                <p className={style({minWidth: 0, flexGrow: 1, flexBasis: 0, truncate: true, fontSize: 'body-sm', color: 'neutral-subdued'})}>
                     {isThisTrack
                         ? showingPlaying
                             ? catalog.playerNowPlaying

@@ -2,6 +2,7 @@ import {readRequestCookie} from '@directwerk/api/auth/cookies'
 import {createLogoutRoute} from '@directwerk/api/server'
 
 import {TENANT_HOST_COOKIE, TENANT_REFRESH_COOKIE, revokeTenantRefreshToken} from '@/lib/server/api'
+import {verifyTenantHostBinding} from '@/lib/server/tenantHostBinding'
 
 /**
  * Ends only the tenant session (the platform session stays signed in).
@@ -15,7 +16,7 @@ export const POST = createLogoutRoute({
     revoke: [
         async (request) => {
             const tenantRefresh = readRequestCookie(request, TENANT_REFRESH_COOKIE)
-            const tenantHost = readRequestCookie(request, TENANT_HOST_COOKIE)
+            const tenantHost = verifyTenantHostBinding(readRequestCookie(request, TENANT_HOST_COOKIE))
             if (tenantRefresh !== null && tenantHost !== null) {
                 await revokeTenantRefreshToken(tenantRefresh, tenantHost)
             }

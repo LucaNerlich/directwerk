@@ -1,4 +1,6 @@
 'use client'
+import ButtonLink from '@/components/ButtonLink'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import Link from 'next/link'
 import {Suspense, useState} from 'react'
@@ -84,7 +86,7 @@ function DefaultFeedActions({
 }): React.JSX.Element {
     const {common} = useDictionary()
     return (
-        <div className="flex flex-wrap gap-2">
+        <div className={style({display: 'flex', flexWrap: 'wrap', gap: 8})}>
             <Button
                 disabled={togglePending || rotatePending}
                 onClick={onToggle}
@@ -127,9 +129,9 @@ function PrivateFeedEmptyState({kind}: {kind: 'podcast' | 'articles'}): React.JS
                     : feeds.privateEmptyArticlesDesc
             }
             action={
-                <Button nativeButton={false} render={<Link href={localizedPath(lang, '/pricing')} />}>
+                <ButtonLink href={localizedPath(lang, '/pricing')}>
                     {nav.viewPlans}
-                </Button>
+                </ButtonLink>
             }
         />
     )
@@ -349,26 +351,26 @@ export default function FeedsPage() {
     }): React.JSX.Element {
         return (
             <ListPanelRow key={feed.id}>
-                <div className="min-w-0 flex-1 space-y-3">
-                    <div className="flex flex-wrap items-center gap-2">
-                        <p className="font-medium">{feed.title}</p>
+                <div className={style({minWidth: 0, flexGrow: 1, flexBasis: 0, display: 'flex', flexDirection: 'column', gap: 12})}>
+                    <div className={style({display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8})}>
+                        <p className={style({fontWeight: 'medium'})}>{feed.title}</p>
                         <Badge>{common.standard}</Badge>
                         <Badge variant={feed.enabled ? 'secondary' : 'outline'}>
                             {feed.enabled ? common.active : common.disabled}
                         </Badge>
                     </div>
-                    <p className="text-sm text-muted-foreground">
+                    <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
                         {feeds.defaultFeedMeta}
                     </p>
-                    <p className="text-sm text-muted-foreground">
+                    <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
                         {interpolate(common.updatedAt, {
                             date: formatPublishedAt(feed.updatedAt, lang, format),
                         })}
                     </p>
-                    <div className={feed.enabled ? undefined : 'opacity-70'}>
+                    <div className={feed.enabled ? undefined : style({opacity: 0.7})}>
                         <FeedUrlDisplay url={feed.url} />
                         {!feed.enabled ? (
-                            <p className="mt-2 text-sm text-muted-foreground">
+                            <p className={style({marginTop: 8, fontSize: 'body-sm', color: 'neutral-subdued'})}>
                                 {feeds.defaultFeedDisabledBefore}
                                 {readerHint}
                                 {feeds.defaultFeedDisabledAfter}
@@ -389,7 +391,7 @@ export default function FeedsPage() {
 
     function renderPodcastPrivateSection(): React.JSX.Element {
         return (
-            <section className="flex flex-col gap-4">
+            <section className={style({display: 'flex', flexDirection: 'column', gap: 16})}>
                 <SectionHeader
                     action={<Badge>{common.privateForYou}</Badge>}
                     description={feeds.defaultPodcastDesc}
@@ -423,7 +425,7 @@ export default function FeedsPage() {
                             podcastPrivateError === null &&
                             (defaultPodcastPrivate === null ? (
                                 podcastEmptyPreparing ? (
-                                    <p className="text-sm text-muted-foreground" role="status">
+                                    <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">
                                         {feeds.onboardingPreparing}
                                     </p>
                                 ) : (
@@ -458,7 +460,7 @@ export default function FeedsPage() {
                 defaultPodcastPrivate !== null
             ) {
                 return (
-                    <p className="text-sm text-muted-foreground">
+                    <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
                         {feeds.customDisabledPodcast}
                     </p>
                 )
@@ -500,7 +502,7 @@ export default function FeedsPage() {
                 )}
 
                 {!isSeriesLoading && seriesErrorMessage === null && (
-                    <section className="flex flex-col gap-4">
+                    <section className={style({display: 'flex', flexDirection: 'column', gap: 16})}>
                         <SectionHeader
                             action={
                                 <Badge variant="outline">
@@ -512,9 +514,9 @@ export default function FeedsPage() {
                         />
                         <ListPanel>
                             <ListPanelRow>
-                                <div className="min-w-0 flex-1">
-                                    <div className="flex flex-wrap items-center gap-2">
-                                        <p className="font-medium">
+                                <div className={style({minWidth: 0, flexGrow: 1, flexBasis: 0})}>
+                                    <div className={style({display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8})}>
+                                        <p className={style({fontWeight: 'medium'})}>
                                             {feeds.allFreeEpisodes}
                                         </p>
                                         <Badge variant="outline">
@@ -522,11 +524,11 @@ export default function FeedsPage() {
                                         </Badge>
                                     </div>
                                     {podcastFeedUrl !== null ? (
-                                        <div className="mt-3">
+                                        <div className={style({marginTop: 12})}>
                                             <FeedUrlDisplay url={podcastFeedUrl} />
                                         </div>
                                     ) : (
-                                        <p className="mt-2 text-sm text-muted-foreground">
+                                        <p className={style({marginTop: 8, fontSize: 'body-sm', color: 'neutral-subdued'})}>
                                             {feeds.noPublicPodcastFeed}
                                         </p>
                                     )}
@@ -534,7 +536,7 @@ export default function FeedsPage() {
                             </ListPanelRow>
                             {series.length === 0 ? (
                                 <ListPanelRow>
-                                    <p className="text-sm text-muted-foreground">
+                                    <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
                                         {feeds.noSeriesPublished}
                                     </p>
                                 </ListPanelRow>
@@ -543,9 +545,9 @@ export default function FeedsPage() {
                                     const feedUrl = item.rssUrl
                                     return (
                                         <ListPanelRow key={item.id}>
-                                            <div className="min-w-0 flex-1">
-                                                <div className="flex flex-wrap items-center gap-2">
-                                                    <p className="font-medium">
+                                            <div className={style({minWidth: 0, flexGrow: 1, flexBasis: 0})}>
+                                                <div className={style({display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8})}>
+                                                    <p className={style({fontWeight: 'medium'})}>
                                                         {item.title}
                                                     </p>
                                                     <Badge variant="outline">
@@ -553,11 +555,11 @@ export default function FeedsPage() {
                                                     </Badge>
                                                 </div>
                                                 {feedUrl !== null ? (
-                                                    <div className="mt-3">
+                                                    <div className={style({marginTop: 12})}>
                                                         <FeedUrlDisplay url={feedUrl} />
                                                     </div>
                                                 ) : (
-                                                    <p className="mt-2 text-sm text-muted-foreground">
+                                                    <p className={style({marginTop: 8, fontSize: 'body-sm', color: 'neutral-subdued'})}>
                                                         {feeds.noSeriesFeed}
                                                     </p>
                                                 )}
@@ -575,7 +577,7 @@ export default function FeedsPage() {
 
     function renderArticlePrivateSection(): React.JSX.Element {
         return (
-            <section className="flex flex-col gap-4">
+            <section className={style({display: 'flex', flexDirection: 'column', gap: 16})}>
                 <SectionHeader
                     action={<Badge>{common.privateForYou}</Badge>}
                     description={feeds.defaultArticlesDesc}
@@ -609,7 +611,7 @@ export default function FeedsPage() {
                             articlePrivateError === null &&
                             (defaultArticlePrivate === null ? (
                                 articleEmptyPreparing ? (
-                                    <p className="text-sm text-muted-foreground" role="status">
+                                    <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">
                                         {feeds.onboardingPreparing}
                                     </p>
                                 ) : (
@@ -644,7 +646,7 @@ export default function FeedsPage() {
                 defaultArticlePrivate !== null
             ) {
                 return (
-                    <p className="text-sm text-muted-foreground">
+                    <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
                         {feeds.customDisabledArticles}
                     </p>
                 )
@@ -677,7 +679,7 @@ export default function FeedsPage() {
             return null
         }
         return (
-            <section className="flex flex-col gap-4">
+            <section className={style({display: 'flex', flexDirection: 'column', gap: 16})}>
                 <SectionHeader
                     action={
                         <Badge variant="outline">{common.publicForAll}</Badge>
@@ -687,9 +689,9 @@ export default function FeedsPage() {
                 />
                 <ListPanel>
                     <ListPanelRow>
-                        <div className="min-w-0 flex-1">
-                            <div className="flex flex-wrap items-center gap-2">
-                                <p className="font-medium">
+                        <div className={style({minWidth: 0, flexGrow: 1, flexBasis: 0})}>
+                            <div className={style({display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8})}>
+                                <p className={style({fontWeight: 'medium'})}>
                                     {feeds.allFreeArticles}
                                 </p>
                                 <Badge variant="outline">
@@ -697,11 +699,11 @@ export default function FeedsPage() {
                                 </Badge>
                             </div>
                             {articleFeedUrl !== null ? (
-                                <div className="mt-3">
+                                <div className={style({marginTop: 12})}>
                                     <FeedUrlDisplay url={articleFeedUrl} />
                                 </div>
                             ) : (
-                                <p className="mt-2 text-sm text-muted-foreground">
+                                <p className={style({marginTop: 8, fontSize: 'body-sm', color: 'neutral-subdued'})}>
                                     {feeds.noPublicArticleFeed}
                                 </p>
                             )}
@@ -713,7 +715,7 @@ export default function FeedsPage() {
     }
 
     return (
-        <PageStack className="page-container">
+        <PageStack className="dw-page-container">
             <PageHeader title={pageCopy.title} description={pageCopy.description} />
 
             <SubscriberContextBanner showWhenAuthenticated={false} />
