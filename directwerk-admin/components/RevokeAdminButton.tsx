@@ -1,4 +1,5 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import {useState} from 'react'
 
@@ -66,7 +67,7 @@ export default function RevokeAdminButton({
             <Button disabled={isRevoking || disabled} onClick={() => void handleRevoke()} title={disabledReason ?? undefined} type="button" variant="destructive">
                 {isRevoking ? 'Revoking…' : 'Revoke'}
             </Button>
-            {disabled && disabledReason ? <p className="text-xs text-muted-foreground">{disabledReason}</p> : null}
+            {disabled && disabledReason ? <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})}>{disabledReason}</p> : null}
             {error ? <Alert aria-live="polite" variant="destructive"><AlertDescription>{error}</AlertDescription></Alert> : null}
         </>
     )

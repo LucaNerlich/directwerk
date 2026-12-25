@@ -1,4 +1,5 @@
 'use client'
+import ButtonLink from '@/components/ButtonLink'
 
 import Link from 'next/link'
 
@@ -19,12 +20,12 @@ export default function LocalizedNotFound(): React.JSX.Element {
     const lang = useLocale()
     const {nav, notFound} = useDictionary()
     return (
-        <PageStack className="page-container">
+        <PageStack className="dw-page-container">
             <EmptyState
                 action={
-                    <Button nativeButton={false} render={<Link href={localizedPath(lang, '/')} />}>
+                    <ButtonLink href={localizedPath(lang, '/')}>
                         {nav.toHome}
-                    </Button>
+                    </ButtonLink>
                 }
                 description={notFound.description}
                 title={notFound.title}

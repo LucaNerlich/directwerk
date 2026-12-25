@@ -56,7 +56,7 @@ describe('MarketingHeader', () => {
         ).toHaveAttribute('data-next-link')
         expect(
             screen.getByRole('link', {name: 'Gespräch vereinbaren'}),
-        ).toHaveAttribute('data-next-link')
+        ).toHaveAttribute('href', '/de#contact')
         expect(
             screen.getByRole('link', {name: 'Entwickler'}),
         ).not.toHaveAttribute('aria-current')
@@ -91,6 +91,6 @@ describe('MarketingHeader', () => {
         ).toHaveAttribute('href', '/de#features')
         expect(
             within(mobile).getByText('Gespräch vereinbaren').closest('a'),
-        ).toHaveAttribute('data-next-link')
+        ).toHaveAttribute('href', '/de#contact')
     })
 })

@@ -1,4 +1,5 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import {Alert, AlertDescription} from '@directwerk/ui/components/alert'
 import {Button} from '@directwerk/ui/components/button'
@@ -33,7 +34,7 @@ function WorkspaceAvatar({workspace}: {workspace: StudioWorkspace}): React.JSX.E
         return (
             <img
                 alt=""
-                className="size-10 shrink-0 rounded-full object-cover"
+                className={style({size: 40, flexShrink: 0, borderRadius: 'full', objectFit: 'cover'})}
                 height={40}
                 onError={() => {
                     setImageFailed(true)
@@ -47,7 +48,7 @@ function WorkspaceAvatar({workspace}: {workspace: StudioWorkspace}): React.JSX.E
     return (
         <span
             aria-hidden="true"
-            className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-base font-semibold text-primary"
+            className={style({display: 'flex', size: 40, flexShrink: 0, alignItems: 'center', justifyContent: 'center', borderRadius: 'full', backgroundColor: 'accent-subtle', fontSize: 'body', fontWeight: 'bold', color: 'accent'})}
         >
             {workspaceInitial(workspace.name)}
         </span>
@@ -71,8 +72,8 @@ export default function WorkspaceChooser({
     const isOpening = openingHost !== null
 
     return (
-        <div className="grid gap-4">
-            <ul aria-label={dict.auth.availableWorkspaces} className="grid gap-2">
+        <div className={style({display: 'grid', gap: 16})}>
+            <ul aria-label={dict.auth.availableWorkspaces} className={style({display: 'grid', gap: 8})}>
                 {workspaces.map((workspace) => {
                     const isActive = openingHost === workspace.host
                     return (
@@ -82,7 +83,7 @@ export default function WorkspaceChooser({
                                     'workspace.name': workspace.name,
                                     'workspace.host': workspace.host,
                                 })}
-                                className="h-auto w-full justify-start gap-3 p-3 text-left"
+                                className={style({height: 'auto', width: 'full', justifyContent: 'start', gap: 12, padding: 12, textAlign: 'start'})}
                                 disabled={isOpening}
                                 onClick={() => {
                                     onSelect(workspace)
@@ -91,12 +92,12 @@ export default function WorkspaceChooser({
                                 variant="outline"
                             >
                                 <WorkspaceAvatar workspace={workspace} />
-                                <span className="flex min-w-0 flex-1 flex-col items-start gap-0.5">
-                                    <span className="w-full truncate font-medium">
+                                <span className={style({display: 'flex', minWidth: 0, flexGrow: 1, flexBasis: 0, flexDirection: 'column', alignItems: 'start', gap: 2})}>
+                                    <span className={style({width: 'full', truncate: true, fontWeight: 'medium'})}>
                                         {workspace.name}
                                     </span>
                                     <span
-                                        className="w-full truncate text-xs text-muted-foreground"
+                                        className={style({width: 'full', truncate: true, fontSize: 'ui-xs', color: 'neutral-subdued'})}
                                         title={workspace.host}
                                     >
                                         {workspace.host}
@@ -105,7 +106,7 @@ export default function WorkspaceChooser({
                                 {isActive ? (
                                     <span
                                         aria-live="polite"
-                                        className="shrink-0 text-xs text-muted-foreground"
+                                        className={style({flexShrink: 0, fontSize: 'ui-xs', color: 'neutral-subdued'})}
                                         role="status"
                                     >
                                         {dict.auth.opening}

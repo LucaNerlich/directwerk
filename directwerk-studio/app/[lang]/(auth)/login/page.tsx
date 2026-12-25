@@ -1,4 +1,5 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import Form from 'next/form'
 import LocaleLink from '@/components/i18n/LocaleLink'
@@ -37,11 +38,11 @@ const INITIAL_STATE: LoginState = {error: null}
 function AuthFormSkeleton(): React.JSX.Element {
     const dict = useDictionary()
     return (
-        <div aria-busy="true" aria-live="polite" className="grid gap-4" role="status">
+        <div aria-busy="true" aria-live="polite" className={style({display: 'grid', gap: 16})} role="status">
             <span className="sr-only">{dict.auth.loginFormLoading}</span>
-            <Skeleton className="h-10 w-full" aria-hidden="true" />
-            <Skeleton className="h-10 w-full" aria-hidden="true" />
-            <Skeleton className="h-10 w-full" aria-hidden="true" />
+            <Skeleton className={style({height: 40, width: 'full'})} aria-hidden="true" />
+            <Skeleton className={style({height: 40, width: 'full'})} aria-hidden="true" />
+            <Skeleton className={style({height: 40, width: 'full'})} aria-hidden="true" />
         </div>
     )
 }
@@ -173,15 +174,15 @@ function LoginForm() {
             footer={
                 <span>
                     {dict.auth.inviteReceived}{' '}
-                    <LocaleLink className="underline" href="/accept-invite">
+                    <LocaleLink className={style({textDecoration: 'underline'})} href="/accept-invite">
                         {dict.auth.acceptInvite}
                     </LocaleLink>
                     {' · '}
-                    <LocaleLink className="underline" href="/imprint">
+                    <LocaleLink className={style({textDecoration: 'underline'})} href="/imprint">
                         {dict.auth.imprint}
                     </LocaleLink>
                     {' · '}
-                    <LocaleLink className="underline" href="/privacy">
+                    <LocaleLink className={style({textDecoration: 'underline'})} href="/privacy">
                         {dict.auth.privacy}
                     </LocaleLink>
                 </span>
@@ -193,8 +194,8 @@ function LoginForm() {
                     <AlertDescription>{dict.auth.studioEditorsOnly}</AlertDescription>
                 </Alert>
             ) : null}
-            <Form action={formAction} className="grid gap-4">
-                <div className="grid gap-2">
+            <Form action={formAction} className={style({display: 'grid', gap: 16})}>
+                <div className={style({display: 'grid', gap: 8})}>
                     <Label htmlFor="login-email">{dict.auth.email}</Label>
                     <Input
                         autoComplete="username"
@@ -206,7 +207,7 @@ function LoginForm() {
                         type="email"
                     />
                 </div>
-                <div className="grid gap-2">
+                <div className={style({display: 'grid', gap: 8})}>
                     <Label htmlFor="login-password">{dict.auth.password}</Label>
                     <Input
                         autoComplete="current-password"
@@ -218,7 +219,7 @@ function LoginForm() {
                         type="password"
                     />
                 </div>
-                <Button className="w-full" disabled={isPending} type="submit">
+                <Button className={style({width: 'full'})} disabled={isPending} type="submit">
                     {isPending ? dict.auth.signingIn : dict.auth.continue}
                 </Button>
             </Form>

@@ -1,4 +1,6 @@
 'use client'
+import LocaleButtonLink from '@/components/i18n/LocaleButtonLink'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import LocaleLink from '@/components/i18n/LocaleLink'
 import {useDictionary} from '@/components/i18n/LocaleProvider'
@@ -86,10 +88,10 @@ export default function BonusLibraryClient(): React.JSX.Element {
                     title={b.title}
                     description={b.veroeffentlichbareDokumenteAbonnentenTitel}
                 />
-                <p className="text-sm text-muted-foreground" role="status">{dict.common.loading}</p>
-                <div className="grid gap-4" aria-hidden="true">
-                    <Skeleton className="h-20 w-full" />
-                    <Skeleton className="h-20 w-full" />
+                <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">{dict.common.loading}</p>
+                <div className={style({display: 'grid', gap: 16})} aria-hidden="true">
+                    <Skeleton className={style({height: 80, width: 'full'})} />
+                    <Skeleton className={style({height: 80, width: 'full'})} />
                 </div>
             </PageStack>
         )
@@ -119,13 +121,9 @@ export default function BonusLibraryClient(): React.JSX.Element {
             />
         ),
         actions: (
-            <Button
-                nativeButton={false}
-                render={<LocaleLink href={`/bonus/${publication.id}`} />}
-                variant="outline"
-            >
+            <LocaleButtonLink variant="outline" href={`/bonus/${publication.id}`}>
                 {dict.common.edit}
-            </Button>
+            </LocaleButtonLink>
         ),
     }))
 
@@ -136,16 +134,16 @@ export default function BonusLibraryClient(): React.JSX.Element {
                 title={b.title}
                 description={b.legeDokumenteBonusInhalteSetzeFrei}
                 actions={
-                    <Button nativeButton={false} render={<LocaleLink href="/bonus/new" />} size="lg">
+                    <LocaleButtonLink size="lg" href={"/bonus/new"}>
                         {b.neueBonusdatei}
-                    </Button>
+                    </LocaleButtonLink>
                 }
             />
             {errorMessage !== null ? (
                 <Alert variant="destructive">
                     <AlertDescription>{errorMessage}</AlertDescription>
                     <Button
-                        className="mt-3"
+                        className={style({marginTop: 12})}
                         onClick={() => setReloadToken((value) => value + 1)}
                         type="button"
                         variant="outline"
@@ -159,23 +157,20 @@ export default function BonusLibraryClient(): React.JSX.Element {
                     title={b.keineBonusdateien}
                     description={b.ladeZuerstPdfMediathekHochDann}
                     action={
-                        <div className="flex flex-wrap justify-center gap-2">
-                            <Button nativeButton={false} render={<LocaleLink href="/bonus/new" />}>
+                        <div className={style({display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 8})}>
+                            <LocaleButtonLink href={"/bonus/new"}>
                                 {b.createCta}
-                            </Button>
-                            <Button
-                                nativeButton={false}
-                                render={<LocaleLink href="/media" />}
-                                variant="outline"
-                            >
+                            </LocaleButtonLink>
+                            <LocaleButtonLink
+                                variant="outline" href={"/media"}>
                                 {b.toMediaLibrary}
-                            </Button>
+                            </LocaleButtonLink>
                         </div>
                     }
                 />
             ) : null}
             {publications.length > 0 ? (
-                <section aria-labelledby="bonus-files-heading" className="flex flex-col gap-4">
+                <section aria-labelledby="bonus-files-heading" className={style({display: 'flex', flexDirection: 'column', gap: 16})}>
                     <SectionHeader
                         id="bonus-files-heading"
                         title={t(b.bonusdateien, {'publications.length': publications.length})}
@@ -187,14 +182,14 @@ export default function BonusLibraryClient(): React.JSX.Element {
                         showSelection={false}
                         viewMode={viewMode}
                     />
-                    <p className="text-sm text-muted-foreground">
+                    <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
                         {b.paidNeedRule}{' '}
-                        <LocaleLink className="underline" href="/manage/products">
+                        <LocaleLink className={style({textDecoration: 'underline'})} href="/manage/products">
                             {b.digitalAssetRule}
                         </LocaleLink>{' '}
                         {b.onPackage}
                     </p>
-                    <Badge variant="outline" className="w-fit">
+                    <Badge variant="outline" className={style({width: 'fit'})}>
                         {b.moduleBadge}
                     </Badge>
                 </section>

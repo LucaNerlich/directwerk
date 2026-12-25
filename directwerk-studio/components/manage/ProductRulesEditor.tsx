@@ -1,4 +1,5 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import SelectControl from '@/components/studio/SelectControl'
 
@@ -169,7 +170,7 @@ export default function ProductRulesEditor({
                     <CardTitle>Zugriffsregeln (PACKAGE)</CardTitle>
                 </CardHeader>
                 <CardContent>
-                    <p className="text-sm text-muted-foreground" role="status">Regeln laden…</p>
+                    <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">Regeln laden…</p>
                 </CardContent>
             </Card>
         )
@@ -185,9 +186,9 @@ export default function ProductRulesEditor({
                     Datei aus der Mediathek frei.
                 </CardDescription>
             </CardHeader>
-            <CardContent className="grid gap-4">
+            <CardContent className={style({display: 'grid', gap: 16})}>
             {drafts.length === 0 && loaded ? (
-                <p className="text-sm text-muted-foreground">
+                <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
                     Noch keine Regeln. Ein Paket ohne Regeln schaltet keine bezahlten Inhalte frei.
                 </p>
             ) : null}
@@ -197,7 +198,7 @@ export default function ProductRulesEditor({
                         {errorMessage}
                         {!loaded ? (
                             <Button
-                                className="ml-3"
+                                className={style({marginStart: 12})}
                                 onClick={() => setLoadAttempt((current) => current + 1)}
                                 size="sm"
                                 type="button"
@@ -216,13 +217,13 @@ export default function ProductRulesEditor({
             ) : null}
 
             {drafts.length > 0 ? (
-            <ul className="grid gap-3">
+            <ul className={style({display: 'grid', gap: 12})}>
             {drafts.map((draft, index) => (
                 <li
-                    className="grid gap-3 rounded-xl border bg-muted/20 p-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end"
+                    className={style({display: 'grid', gap: 12, borderRadius: 'xl', backgroundColor: 'neutral-subtle', padding: 16, gridTemplateColumns: {default: 'auto', sm: '1fr 1fr auto'}, alignItems: {sm: 'end'}})}
                     key={`rule-${index}`}
                 >
-                    <div className="grid gap-2">
+                    <div className={style({display: 'grid', gap: 8})}>
                     <Label htmlFor={`rule-scope-${index}`}>Bereich (Regel {index + 1})</Label>
                     <SelectControl
                         id={`rule-scope-${index}`}
@@ -243,12 +244,12 @@ export default function ProductRulesEditor({
                     </SelectControl>
                     </div>
                     {draft.scopeType === 'ALL_PODCASTS' ? (
-                        <p className="text-sm text-muted-foreground sm:pb-2">
+                        <p className={style({fontSize: 'body-sm', color: 'neutral-subdued', paddingBottom: {sm: 8}})}>
                             Gilt für alle Podcasts — kein Ziel nötig.
                         </p>
                     ) : null}
                     {draft.scopeType === 'PODCAST_SERIES' ? (
-                        <div className="grid gap-2">
+                        <div className={style({display: 'grid', gap: 8})}>
                         <Label htmlFor={`rule-target-${index}`}>Sendung</Label>
                         <SelectControl
                             id={`rule-target-${index}`}
@@ -267,7 +268,7 @@ export default function ProductRulesEditor({
                         </div>
                     ) : null}
                     {draft.scopeType === 'FORMAT' ? (
-                        <div className="grid gap-2">
+                        <div className={style({display: 'grid', gap: 8})}>
                         <Label htmlFor={`rule-target-${index}`}>Format</Label>
                         <SelectControl
                             id={`rule-target-${index}`}
@@ -286,7 +287,7 @@ export default function ProductRulesEditor({
                         </div>
                     ) : null}
                     {draft.scopeType === 'DIGITAL_ASSET' ? (
-                        <div className="grid gap-2">
+                        <div className={style({display: 'grid', gap: 8})}>
                         <Label htmlFor={`rule-target-${index}`}>Bonusdatei</Label>
                         <SelectControl
                             id={`rule-target-${index}`}
@@ -305,7 +306,7 @@ export default function ProductRulesEditor({
                         </div>
                     ) : null}
                     {draft.scopeType === 'CATEGORY' ? (
-                        <div className="grid gap-2">
+                        <div className={style({display: 'grid', gap: 8})}>
                         <Label htmlFor={`rule-target-${index}`}>Kategorie</Label>
                         <SelectControl
                             id={`rule-target-${index}`}
@@ -341,7 +342,7 @@ export default function ProductRulesEditor({
             </ul>
             ) : null}
 
-            <div className="flex flex-wrap gap-2">
+            <div className={style({display: 'flex', flexWrap: 'wrap', gap: 8})}>
                 <Button
                     onClick={() =>
                         setDrafts((current) => [

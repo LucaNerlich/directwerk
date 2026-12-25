@@ -1,4 +1,5 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import {useEffect, useLayoutEffect, useRef, useState} from 'react'
 
@@ -418,7 +419,7 @@ function CategoriesStep({
     }
 
     return (
-        <section className="flex max-w-2xl flex-col gap-4">
+        <section className={style({display: 'flex', maxWidth: 672, flexDirection: 'column', gap: 16})}>
             <SectionHeader
                 title={preview.channel.title}
                 description={`${preview.articles.length} Beiträge gefunden. Optional Kategorien zuweisen — oder direkt weiter.`}
@@ -431,7 +432,7 @@ function CategoriesStep({
                     disabled={busy}
                 />
             ) : (
-                <p className="text-sm text-muted-foreground">Noch keine Kategorien vorhanden.</p>
+                <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>Noch keine Kategorien vorhanden.</p>
             )}
             <OptionalCreateNameField
                 canCreate={canCreateCategories}
@@ -441,7 +442,7 @@ function CategoriesStep({
                 onChange={setNewCategoryName}
                 disabled={busy}
             />
-            <div className="flex gap-2">
+            <div className={style({display: 'flex', gap: 8})}>
                 <Button
                     disabled={busy}
                     onClick={() => {
@@ -476,7 +477,7 @@ function CategoriesStep({
                         paidLabel={dict.write.allPaid}
                         levelLabel="Mindest-Stufe für alle"
                     />
-                    <label className="flex items-center gap-2 text-sm">
+                    <label className={style({display: 'flex', alignItems: 'center', gap: 8, fontSize: 'body-sm'})}>
                         <input
                             checked={importHero}
                             disabled={busy}
@@ -485,7 +486,7 @@ function CategoriesStep({
                         />
                         Titelbilder nach S3 streamen
                     </label>
-                    <label className="flex items-center gap-2 text-sm">
+                    <label className={style({display: 'flex', alignItems: 'center', gap: 8, fontSize: 'body-sm'})}>
                         <input
                             checked={importInlineImages}
                             disabled={busy}
@@ -540,8 +541,8 @@ function ArticleItemFields({
     const {busy, dict} = chrome
     return (
         <>
-            <label className="grid gap-1.5">
-                <span className="text-sm font-medium">Titel</span>
+            <label className={style({display: 'grid', gap: 4})}>
+                <span className={style({fontSize: 'body-sm', fontWeight: 'medium'})}>Titel</span>
                 <Input
                     disabled={busy}
                     maxLength={255}
@@ -549,8 +550,8 @@ function ArticleItemFields({
                     value={articleTitle}
                 />
             </label>
-            <label className="grid gap-1.5">
-                <span className="text-sm font-medium">Slug</span>
+            <label className={style({display: 'grid', gap: 4})}>
+                <span className={style({fontSize: 'body-sm', fontWeight: 'medium'})}>Slug</span>
                 <Input
                     disabled={busy}
                     maxLength={64}
@@ -559,8 +560,8 @@ function ArticleItemFields({
                     value={articleSlug}
                 />
             </label>
-            <label className="grid gap-1.5">
-                <span className="text-sm font-medium">Teaser</span>
+            <label className={style({display: 'grid', gap: 4})}>
+                <span className={style({fontSize: 'body-sm', fontWeight: 'medium'})}>Teaser</span>
                 <Textarea
                     disabled={busy}
                     onChange={(event) => setArticleExcerpt(event.target.value)}
@@ -568,8 +569,8 @@ function ArticleItemFields({
                     value={articleExcerpt}
                 />
             </label>
-            <label className="grid gap-1.5">
-                <span className="text-sm font-medium">Text</span>
+            <label className={style({display: 'grid', gap: 4})}>
+                <span className={style({fontSize: 'body-sm', fontWeight: 'medium'})}>Text</span>
                 <Textarea
                     disabled={busy}
                     onChange={(event) => setArticleBody(event.target.value)}
@@ -588,7 +589,7 @@ function ArticleItemFields({
                 paidLabel={dict.common.access.paid}
                 levelLabel="Mindest-Stufe"
             />
-            <label className="flex items-center gap-2 text-sm">
+            <label className={style({display: 'flex', alignItems: 'center', gap: 8, fontSize: 'body-sm'})}>
                 <input
                     checked={importHero}
                     disabled={busy || currentArticle.imageUrl == null}
@@ -597,7 +598,7 @@ function ArticleItemFields({
                 />
                 Titelbild nach S3 streamen
             </label>
-            <label className="flex items-center gap-2 text-sm">
+            <label className={style({display: 'flex', alignItems: 'center', gap: 8, fontSize: 'body-sm'})}>
                 <input
                     checked={importInlineImages}
                     disabled={busy}

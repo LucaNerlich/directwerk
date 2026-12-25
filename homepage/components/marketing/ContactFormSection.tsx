@@ -1,9 +1,11 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import Link from 'next/link'
 import {useState} from 'react'
 
-import {Button, buttonVariants} from '@directwerk/ui/components/button'
+import ButtonLink from '@/components/ButtonLink'
+import {Button} from '@directwerk/ui/components/button'
 import {Input} from '@directwerk/ui/components/input'
 import {Label} from '@directwerk/ui/components/label'
 import {Textarea} from '@directwerk/ui/components/textarea'
@@ -91,36 +93,36 @@ export default function ContactFormSection(): React.JSX.Element {
     return (
         <section className="marketing-section" id="contact">
             <div className="marketing-container">
-                <div className="rounded-2xl border bg-primary px-8 py-12 text-primary-foreground sm:px-12">
-                    <p className="text-xs font-semibold uppercase tracking-[0.24em] text-primary-foreground/70">
+                <div className={style({borderRadius: 'xl', borderWidth: 1, borderStyle: 'solid', borderColor: 'gray-300', backgroundColor: 'accent', paddingX: {default: 32, sm: 48}, paddingY: 48, color: 'white'})}>
+                    <p className={style({fontSize: 'ui-xs', fontWeight: 'bold', textTransform: 'uppercase', color: 'white'})}>
                         {copy.eyebrow}
                     </p>
-                    <h2 className="mt-4 max-w-xl text-balance text-3xl font-semibold tracking-tight">
+                    <h2 className={style({marginTop: 16, maxWidth: 576, textWrap: 'balance', fontSize: 'heading-2xl', fontWeight: 'bold'})}>
                         {copy.title}
                     </h2>
-                    <p className="mt-4 max-w-lg text-primary-foreground/80">{copy.body}</p>
+                    <p className={style({marginTop: 16, maxWidth: 512, color: 'white'})}>{copy.body}</p>
 
-                    <form className="mt-8 grid max-w-xl gap-4" onSubmit={handleSubmit}>
-                        <div className="grid gap-2">
-                            <Label className="text-primary-foreground" htmlFor="contact-name">
+                    <form className={style({marginTop: 32, display: 'grid', maxWidth: 576, gap: 16})} onSubmit={handleSubmit}>
+                        <div className={style({display: 'grid', gap: 8})}>
+                            <Label className={style({color: 'white'})} htmlFor="contact-name">
                                 {copy.name}
                             </Label>
                             <Input
                                 autoComplete="name"
-                                className="border-primary-foreground/20 bg-primary-foreground text-primary"
+                                className="contact-input-light"
                                 id="contact-name"
                                 maxLength={120}
                                 name="name"
                                 required
                             />
                         </div>
-                        <div className="grid gap-2">
-                            <Label className="text-primary-foreground" htmlFor="contact-email">
+                        <div className={style({display: 'grid', gap: 8})}>
+                            <Label className={style({color: 'white'})} htmlFor="contact-email">
                                 {copy.email}
                             </Label>
                             <Input
                                 autoComplete="email"
-                                className="border-primary-foreground/20 bg-primary-foreground text-primary"
+                                className="contact-input-light"
                                 id="contact-email"
                                 maxLength={254}
                                 name="email"
@@ -128,12 +130,12 @@ export default function ContactFormSection(): React.JSX.Element {
                                 type="email"
                             />
                         </div>
-                        <div className="grid gap-2">
-                            <Label className="text-primary-foreground" htmlFor="contact-message">
+                        <div className={style({display: 'grid', gap: 8})}>
+                            <Label className={style({color: 'white'})} htmlFor="contact-message">
                                 {copy.message}
                             </Label>
                             <Textarea
-                                className="min-h-32 border-primary-foreground/20 bg-primary-foreground text-primary"
+                                className="contact-input-light"
                                 id="contact-message"
                                 maxLength={5000}
                                 name="message"
@@ -141,7 +143,7 @@ export default function ContactFormSection(): React.JSX.Element {
                             />
                         </div>
 
-                        <div className="rounded-lg border border-primary-foreground/20 bg-primary-foreground/95 p-3 text-primary">
+                        <div className="contact-altcha">
                             <AltchaWidget
                                 failureLabel={copy.altchaFailed}
                                 onVerifiedChange={setCaptchaVerified}
@@ -150,37 +152,35 @@ export default function ContactFormSection(): React.JSX.Element {
                         </div>
 
                         {status === 'success' ? (
-                            <p className="text-sm text-primary-foreground" role="status">
+                            <p className={style({fontSize: 'body-sm', color: 'white'})} role="status">
                                 {copy.success}
                             </p>
                         ) : null}
 
                         {status === 'error' && errorMessage ? (
-                            <p className="text-sm text-red-200" role="alert">
+                            <p className={style({borderRadius: 'default', backgroundColor: 'negative', paddingX: 12, paddingY: 8, fontSize: 'body-sm', color: 'white'})} role="alert">
                                 {errorMessage}
                             </p>
                         ) : null}
 
-                        <div className="flex flex-wrap gap-3">
+                        <div className={style({display: 'flex', flexWrap: 'wrap', gap: 12})}>
                             <Button
-                                className="bg-primary-foreground text-primary hover:bg-primary-foreground/90"
                                 disabled={status === 'submitting' || !captchaVerified}
                                 size="lg"
+                                staticColor="white"
                                 type="submit"
+                                variant="secondary"
                             >
                                 {status === 'submitting' ? copy.submitting : copy.submit}
                             </Button>
-                            <Link
-                                className={buttonVariants({
-                                    variant: 'outline',
-                                    size: 'lg',
-                                    className:
-                                        'border-primary-foreground/30 bg-transparent text-primary-foreground hover:bg-primary-foreground/10',
-                                })}
+                            <ButtonLink
                                 href={hrefFor(lang, '/developers')}
+                                size="lg"
+                                staticColor="white"
+                                variant="outline"
                             >
                                 {copy.apiExcerpt}
-                            </Link>
+                            </ButtonLink>
                         </div>
                     </form>
                 </div>

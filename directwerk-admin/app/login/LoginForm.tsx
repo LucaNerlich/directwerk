@@ -1,4 +1,5 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import Form from 'next/form'
 import {useRouter} from 'next/navigation'
@@ -72,7 +73,7 @@ export default function LoginForm() {
     return (
         <Form
             action={formAction}
-            className="space-y-4"
+            className={style({display: 'flex', flexDirection: 'column', gap: 16})}
             onSubmit={() => {
                 // Abort a tenant refresh before the server clears the cookies: one that lands
                 // after the clear would write a rotated cookie back and restore the old session
@@ -80,7 +81,7 @@ export default function LoginForm() {
                 invalidatePendingTenantRefresh()
             }}
         >
-            <div className="space-y-2">
+            <div className={style({display: 'flex', flexDirection: 'column', gap: 8})}>
                 <Label htmlFor="email">Email</Label>
                 <Input
                     autoComplete="username"
@@ -92,7 +93,7 @@ export default function LoginForm() {
                     type="email"
                 />
             </div>
-            <div className="space-y-2">
+            <div className={style({display: 'flex', flexDirection: 'column', gap: 8})}>
                 <Label htmlFor="password">Password</Label>
                 <Input
                     autoComplete="current-password"
@@ -109,7 +110,7 @@ export default function LoginForm() {
                     <AlertDescription>{state.error}</AlertDescription>
                 </Alert>
             ) : null}
-            <Button className="w-full" disabled={pending} type="submit">
+            <Button className={style({width: 'full'})} disabled={pending} type="submit">
                 {pending ? 'Signing in…' : 'Sign in'}
             </Button>
         </Form>

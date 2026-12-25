@@ -4,7 +4,7 @@ import {createAuthedRequest} from '@directwerk/api/client/authedRequest'
 import {envelopeResult, parseApiEnvelope} from '@directwerk/api/envelope'
 import {platformTenantAdminPolicy} from '@directwerk/api/client/policies'
 import {API_CONTRACT_ERROR, AUTH_REQUIRED} from '@directwerk/api/constants'
-import type {ApiEnvelope} from '@directwerk/api/types'
+import type {ApiEnvelope, DirectoryListPage} from '@directwerk/api/types'
 import {
     getTenantSessionHost,
 } from '@/lib/auth/tenantTokenStore'
@@ -57,6 +57,18 @@ export async function getTenantEnvelope<T>(
     invalidMessage: string,
 ): Promise<T> {
     return envelopeResult(parser, await tenantFetchRaw(path, {method: 'GET'}), invalidMessage).data
+}
+
+export async function getTenantPage<T>(
+    path: string,
+    parser: (value: unknown) => DirectoryListPage<T> | null,
+    invalidMessage: string,
+): Promise<DirectoryListPage<T>> {
+    const page = parser(await tenantFetchRaw(path, {method: 'GET'}))
+    if (page === null) {
+        throw new Error(invalidMessage)
+    }
+    return page
 }
 
 export async function getTenantData<T>(path: string): Promise<T> {

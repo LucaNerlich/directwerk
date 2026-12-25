@@ -1,4 +1,5 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import {Alert, AlertDescription} from '@directwerk/ui/components/alert'
 import {Button} from '@directwerk/ui/components/button'
@@ -37,15 +38,15 @@ function draftItems(
 
 function QueueSkeleton({loadingLabel}: {loadingLabel: string}): React.JSX.Element {
     return (
-        <div aria-busy="true" aria-live="polite" className="flex flex-col gap-4" role="status">
+        <div aria-busy="true" aria-live="polite" className={style({display: 'flex', flexDirection: 'column', gap: 16})} role="status">
             <span className="sr-only">{loadingLabel}</span>
-            <div className="grid gap-4 sm:grid-cols-3" aria-hidden="true">
-                <Skeleton className="h-24" />
-                <Skeleton className="h-24" />
-                <Skeleton className="h-24" />
+            <div className={style({display: 'grid', gap: 16, gridTemplateColumns: {default: 'auto', sm: 'repeat(3, 1fr)'}})} aria-hidden="true">
+                <Skeleton className={style({height: 96})} />
+                <Skeleton className={style({height: 96})} />
+                <Skeleton className={style({height: 96})} />
             </div>
-            <Skeleton className="h-12" aria-hidden="true" />
-            <Skeleton className="h-12" aria-hidden="true" />
+            <Skeleton className={style({height: 48})} aria-hidden="true" />
+            <Skeleton className={style({height: 48})} aria-hidden="true" />
         </div>
     )
 }
@@ -66,7 +67,7 @@ export default function OverviewQueue({desks}: OverviewQueueProps): React.JSX.El
 
     if (loading) {
         return (
-            <section aria-label={home.upNext} className="flex flex-col gap-6">
+            <section aria-label={home.upNext} className={style({display: 'flex', flexDirection: 'column', gap: 24})}>
                 <SectionHeader
                     description={home.upNextDescription}
                     title={home.upNext}
@@ -98,7 +99,7 @@ export default function OverviewQueue({desks}: OverviewQueueProps): React.JSX.El
         showSeriesGuidance || showEpisodeGuidance || showArticleGuidance
 
     return (
-        <section aria-label={home.upNext} className="flex flex-col gap-6">
+        <section aria-label={home.upNext} className={style({display: 'flex', flexDirection: 'column', gap: 24})}>
             <SectionHeader
                 description={home.upNextDescription}
                 title={home.upNext}
@@ -107,7 +108,7 @@ export default function OverviewQueue({desks}: OverviewQueueProps): React.JSX.El
                 <Alert variant="destructive">
                     <AlertDescription>{overviewError}</AlertDescription>
                     <Button
-                        className="mt-3"
+                        className={style({marginTop: 12})}
                         onClick={reload}
                         type="button"
                         variant="outline"
@@ -118,7 +119,7 @@ export default function OverviewQueue({desks}: OverviewQueueProps): React.JSX.El
             ) : null}
 
             {hasQueuedItems ? (
-                <div className="grid gap-4 sm:grid-cols-3">
+                <div className={style({display: 'grid', gap: 16, gridTemplateColumns: {default: 'auto', sm: 'repeat(3, 1fr)'}})}>
                     {showWrite ? (
                         <StatCard
                             label={home.articleDrafts}
@@ -168,7 +169,7 @@ export default function OverviewQueue({desks}: OverviewQueueProps): React.JSX.El
                     title={dict.podcast.emptyShowsTitle}
                     description={home.createShowFirst}
                     action={
-                        <LocaleLink className="underline" href="/podcast/series/new">
+                        <LocaleLink className={style({textDecoration: 'underline'})} href="/podcast/series/new">
                             Erste Sendung anlegen
                         </LocaleLink>
                     }
@@ -180,7 +181,7 @@ export default function OverviewQueue({desks}: OverviewQueueProps): React.JSX.El
                     title={home.noEpisodeYet}
                     description={home.showReadyNeedEpisode}
                     action={
-                        <LocaleLink className="underline" href="/podcast/episodes/new">
+                        <LocaleLink className={style({textDecoration: 'underline'})} href="/podcast/episodes/new">
                             Erste Folge anlegen
                         </LocaleLink>
                     }
@@ -192,7 +193,7 @@ export default function OverviewQueue({desks}: OverviewQueueProps): React.JSX.El
                     title={dict.write.noArticleYet}
                     description={home.writeFirstArticle}
                     action={
-                        <LocaleLink className="underline" href="/write/articles/new">
+                        <LocaleLink className={style({textDecoration: 'underline'})} href="/write/articles/new">
                             Ersten Beitrag schreiben
                         </LocaleLink>
                     }
@@ -207,7 +208,7 @@ export default function OverviewQueue({desks}: OverviewQueueProps): React.JSX.El
             ) : null}
 
             {draftSeries.length > 0 ? (
-                <div className="flex flex-col gap-3">
+                <div className={style({display: 'flex', flexDirection: 'column', gap: 12})}>
                     <SectionHeader as="h3" title={home.showsToPublish} />
                     <EntityListView
                         ariaLabel={home.showsToPublish}
@@ -216,7 +217,7 @@ export default function OverviewQueue({desks}: OverviewQueueProps): React.JSX.El
                         viewMode={viewMode}
                     />
                     {draftSeriesCount > draftSeries.length ? (
-                        <LocaleLink className="text-sm underline" href="/podcast/series">
+                        <LocaleLink className={style({fontSize: 'body-sm', textDecoration: 'underline'})} href="/podcast/series">
                             {home.viewAll}
                         </LocaleLink>
                     ) : null}
@@ -224,7 +225,7 @@ export default function OverviewQueue({desks}: OverviewQueueProps): React.JSX.El
             ) : null}
 
             {awaitingEpisodes.length > 0 ? (
-                <div className="flex flex-col gap-3">
+                <div className={style({display: 'flex', flexDirection: 'column', gap: 12})}>
                     <SectionHeader as="h3" title={home.episodeDrafts} />
                     <EntityListView
                         ariaLabel={home.episodeDrafts}
@@ -233,7 +234,7 @@ export default function OverviewQueue({desks}: OverviewQueueProps): React.JSX.El
                         viewMode={viewMode}
                     />
                     {awaitingEpisodeCount > awaitingEpisodes.length ? (
-                        <LocaleLink className="text-sm underline" href="/podcast/episodes">
+                        <LocaleLink className={style({fontSize: 'body-sm', textDecoration: 'underline'})} href="/podcast/episodes">
                             {home.viewAll}
                         </LocaleLink>
                     ) : null}
@@ -241,7 +242,7 @@ export default function OverviewQueue({desks}: OverviewQueueProps): React.JSX.El
             ) : null}
 
             {awaitingArticles.length > 0 ? (
-                <div className="flex flex-col gap-3">
+                <div className={style({display: 'flex', flexDirection: 'column', gap: 12})}>
                     <SectionHeader as="h3" title={home.articleDrafts} />
                     <EntityListView
                         ariaLabel={home.articleDrafts}
@@ -250,7 +251,7 @@ export default function OverviewQueue({desks}: OverviewQueueProps): React.JSX.El
                         viewMode={viewMode}
                     />
                     {awaitingArticleCount > awaitingArticles.length ? (
-                        <LocaleLink className="text-sm underline" href="/write/articles">
+                        <LocaleLink className={style({fontSize: 'body-sm', textDecoration: 'underline'})} href="/write/articles">
                             {home.viewAll}
                         </LocaleLink>
                     ) : null}

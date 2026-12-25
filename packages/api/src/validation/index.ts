@@ -34,7 +34,7 @@ export {
     parseSeriesEnvelope,
     parseSeriesListEnvelope,
     parseSeriesPurgePreviewEnvelope,
-    parseSeriesPurgeResultEnvelope,
+    parseSeriesPurgeQueuedEnvelope,
     parseMediaAsset,
     parseMediaAssetEnvelope,
     parseMediaAssetReference,

@@ -1,4 +1,5 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import {useCallback, useMemo, useState, type ReactNode} from 'react'
 
@@ -233,14 +234,14 @@ export default function PublicationListClient<T extends PublicationListEntity>({
 
     if (isLoading) {
         return (
-            <p className="text-sm text-muted-foreground" role="status">
+            <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">
                 {loadingMessage}
             </p>
         )
     }
 
     return (
-        <PageStack className="gap-6">
+        <PageStack className={style({gap: 24})}>
             <PageHeader
                 eyebrow={header.eyebrow}
                 title={header.title}
@@ -251,7 +252,7 @@ export default function PublicationListClient<T extends PublicationListEntity>({
                 <Alert variant="destructive">
                     <AlertDescription>{displayError}</AlertDescription>
                     <Button
-                        className="mt-3"
+                        className={style({marginTop: 12})}
                         onClick={handleRetryClick}
                         type="button"
                         variant="outline"
@@ -261,7 +262,7 @@ export default function PublicationListClient<T extends PublicationListEntity>({
                 </Alert>
             )}
             {statusMessage !== null && (
-                <p className="text-sm text-muted-foreground" role="status">
+                <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">
                     {statusMessage}
                 </p>
             )}

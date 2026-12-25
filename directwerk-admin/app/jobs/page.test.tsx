@@ -2,7 +2,7 @@ import {cleanup, fireEvent, render, screen, waitFor, within} from '@testing-libr
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 
 import JobsPage from '@/app/jobs/page'
-import {getPlatformJobList} from '@/lib/api/client'
+import {getPlatformJobList, postPlatformData} from '@/lib/api/client'
 
 const {mockRouter} = vi.hoisted(() => ({
     mockRouter: {replace: vi.fn()},
@@ -16,9 +16,11 @@ vi.mock('next/navigation', () => ({
 
 vi.mock('@/lib/api/client', () => ({
     getPlatformJobList: vi.fn(),
+    postPlatformData: vi.fn(),
 }))
 
 const getPlatformJobListMock = vi.mocked(getPlatformJobList)
+const postPlatformDataMock = vi.mocked(postPlatformData)
 
 beforeEach(() => {
     getPlatformJobListMock.mockResolvedValue({
@@ -27,10 +29,14 @@ beforeEach(() => {
         offset: 0,
         limit: 20,
     })
+    postPlatformDataMock.mockResolvedValue({
+        jobId: '11111111-1111-4111-8111-111111111111',
+    })
 })
 
 afterEach(() => {
     cleanup()
+    vi.restoreAllMocks()
     vi.clearAllMocks()
 })
 
@@ -61,6 +67,7 @@ describe('JobsPage', () => {
             {label: 'media-s3-delete', value: 'media-s3-delete'},
             {label: 'media-cdn-purge', value: 'media-cdn-purge'},
             {label: 'media-staging-cleanup', value: 'media-staging-cleanup'},
+            {label: 'media-orphan-cleanup', value: 'media-orphan-cleanup'},
         ])
 
         await waitFor(() => {
@@ -122,6 +129,45 @@ describe('JobsPage', () => {
                 limit: 20,
             })
         })
+    })
+
+    it('triggers the S3 orphan cleanup job after confirmation', async () => {
+        const confirmMock = vi.spyOn(window, 'confirm').mockReturnValue(true)
+        render(<JobsPage />)
+
+        await waitFor(() => {
+            expect(getPlatformJobListMock).toHaveBeenCalled()
+        })
+        fireEvent.click(
+            screen.getByRole('button', {name: 'Scan and clean S3 storage'}),
+        )
+
+        await waitFor(() => {
+            expect(postPlatformDataMock).toHaveBeenCalledWith('storage/cleanup', {})
+        })
+        expect(confirmMock).toHaveBeenCalled()
+        expect(
+            await screen.findByRole('link', {
+                name: '11111111-1111-4111-8111-111111111111',
+            }),
+        ).toHaveAttribute(
+            'href',
+            '/jobs/11111111-1111-4111-8111-111111111111',
+        )
+    })
+
+    it('does not trigger storage cleanup when confirmation is cancelled', async () => {
+        vi.spyOn(window, 'confirm').mockReturnValue(false)
+        render(<JobsPage />)
+
+        await waitFor(() => {
+            expect(getPlatformJobListMock).toHaveBeenCalled()
+        })
+        fireEvent.click(
+            screen.getByRole('button', {name: 'Scan and clean S3 storage'}),
+        )
+
+        expect(postPlatformDataMock).not.toHaveBeenCalled()
     })
 
     it('shows the loading skeleton while retrying after a failure', async () => {

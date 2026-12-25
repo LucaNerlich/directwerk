@@ -122,3 +122,22 @@ Accept: application/json
         }
     });
 %}
+
+###
+
+### @name platformQueueStorageCleanup
+POST {{baseUrl}}/api/v1/platform/storage/cleanup
+Authorization: Bearer {{platformAccessToken}}
+Accept: application/json
+
+> {%
+    client.test("Platform queue storage cleanup", function() {
+        client.assert(
+            response.status === 202 || response.status === 503,
+            "Expected 202 queued or 503 when storage is disabled"
+        );
+        if (response.status === 202) {
+            client.assert(typeof response.body.data.jobId === "string", "Expected jobId");
+        }
+    });
+%}

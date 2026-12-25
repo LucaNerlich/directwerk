@@ -1,4 +1,5 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import Form from 'next/form'
 import LocaleLink from '@/components/i18n/LocaleLink'
@@ -62,17 +63,17 @@ function AcceptInviteForm() {
     )
 
     return (
-        <div className="grid gap-4">
+        <div className={style({display: 'grid', gap: 16})}>
             {tokenFromQuery.length > 0 ? (
-                <p className="text-sm text-muted-foreground" role="status">
+                <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">
                     {dict.auth.inviteTokenAdopted}
                 </p>
             ) : null}
-            <Form action={formAction} className="grid gap-4">
+            <Form action={formAction} className={style({display: 'grid', gap: 16})}>
                 {tokenFromQuery.length > 0 ? (
                     <input type="hidden" name="token" value={tokenFromQuery} />
                 ) : (
-                    <div className="grid gap-2">
+                    <div className={style({display: 'grid', gap: 8})}>
                         <Label htmlFor="token">{dict.auth.inviteToken}</Label>
                         <Input
                             autoComplete="off"
@@ -84,10 +85,10 @@ function AcceptInviteForm() {
                         />
                     </div>
                 )}
-                <div className="grid gap-2">
+                <div className={style({display: 'grid', gap: 8})}>
                     <Label htmlFor="name">
                         {dict.auth.name}{' '}
-                        <span className="text-muted-foreground">({dict.common.optional})</span>
+                        <span className={style({color: 'neutral-subdued'})}>({dict.common.optional})</span>
                     </Label>
                     <Input
                         autoComplete="name"
@@ -97,7 +98,7 @@ function AcceptInviteForm() {
                         type="text"
                     />
                 </div>
-                <div className="grid gap-2">
+                <div className={style({display: 'grid', gap: 8})}>
                     <Label htmlFor="password">{dict.auth.password}</Label>
                     <Input
                         autoComplete="new-password"
@@ -109,7 +110,7 @@ function AcceptInviteForm() {
                         type="password"
                     />
                 </div>
-                <Button className="w-full" disabled={isPending || state.success} type="submit">
+                <Button className={style({width: 'full'})} disabled={isPending || state.success} type="submit">
                     {isPending ? dict.auth.accepting : dict.auth.acceptInvite}
                 </Button>
             </Form>
@@ -133,13 +134,13 @@ function AcceptInviteFallback(): React.JSX.Element {
         <div
             aria-busy="true"
             aria-live="polite"
-            className="grid gap-4"
+            className={style({display: 'grid', gap: 16})}
             role="status"
         >
             <span className="sr-only">{dict.auth.inviteFormLoading}</span>
-            <Skeleton className="h-10 w-full" aria-hidden="true" />
-            <Skeleton className="h-10 w-full" aria-hidden="true" />
-            <Skeleton className="h-10 w-full" aria-hidden="true" />
+            <Skeleton className={style({height: 40, width: 'full'})} aria-hidden="true" />
+            <Skeleton className={style({height: 40, width: 'full'})} aria-hidden="true" />
+            <Skeleton className={style({height: 40, width: 'full'})} aria-hidden="true" />
         </div>
     )
 }
@@ -150,7 +151,7 @@ export default function AcceptInvitePage() {
         <AuthCard
             description={dict.auth.setPasswordToJoin}
             footer={
-                <LocaleLink className="underline" href="/login">
+                <LocaleLink className={style({textDecoration: 'underline'})} href="/login">
                     {dict.auth.backToLogin}
                 </LocaleLink>
             }

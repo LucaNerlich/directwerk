@@ -1,4 +1,5 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import {useCallback, useEffect, useRef, useState, type FormEvent} from 'react'
 
@@ -18,10 +19,14 @@ import {
     deleteTenantData,
     getTenantData,
     getTenantEnvelope,
+    getTenantPage,
     postTenantData,
     putTenantData,
 } from '@/lib/api/tenantClient'
-import {parseProductListEnvelope} from '@directwerk/api/validation/catalog'
+import {
+    parseProductListEnvelope,
+    parseSubscriptionGrantPage,
+} from '@directwerk/api/validation/catalog'
 import {AUTH_REQUIRED, CONFLICT, REQUEST_FAILED} from '@directwerk/api/constants'
 import type {
     OfferingType,
@@ -48,6 +53,28 @@ interface TenantProductsPanelProps {
  */
 function normalizeHost(host: string): string {
     return host.trim().toLowerCase().split(':')[0] ?? ''
+}
+
+const GRANT_PAGE_SIZE = 100
+
+/** Loads every manual grant page so grants beyond the first page stay reachable. */
+async function loadAllGrants(): Promise<SubscriptionGrant[]> {
+    const first = await getTenantPage(
+        `tenant/subscriptions?page=0&size=${GRANT_PAGE_SIZE}`,
+        parseSubscriptionGrantPage,
+        'Could not load grants.',
+    )
+    const grants = [...first.content]
+    const pageCount = Math.ceil(first.totalElements / first.size)
+    for (let page = 1; page < pageCount; page += 1) {
+        const next = await getTenantPage(
+            `tenant/subscriptions?page=${page}&size=${GRANT_PAGE_SIZE}`,
+            parseSubscriptionGrantPage,
+            'Could not load grants.',
+        )
+        grants.push(...next.content)
+    }
+    return grants
 }
 
 /**
@@ -90,6 +117,8 @@ export default function TenantProductsPanel({
     // Guards against slow responses for a previous tenant session
     // overwriting the current one (see audit page pattern).
     const latestRequestId = useRef(0)
+    const grantsRequestId = useRef(0)
+    const productsLoadFailed = useRef(false)
     const productsSession = useRef<{host: string; sessionKey: number} | null>(null)
     const sessionIdentity = useRef({
         generation: 0,
@@ -152,6 +181,7 @@ export default function TenantProductsPanel({
         setSessionHost(host)
         setIsLoading(true)
         setError(null)
+        productsLoadFailed.current = false
         // Drop previous-tenant data synchronously so it never flashes while
         // the new tenant's products load.
         setProducts([])
@@ -189,6 +219,7 @@ export default function TenantProductsPanel({
                 if (latestRequestId.current !== requestId) {
                     return
                 }
+                productsLoadFailed.current = true
                 if (
                     requestError instanceof Error &&
                     requestError.message === AUTH_REQUIRED
@@ -205,6 +236,30 @@ export default function TenantProductsPanel({
                     return
                 }
                 setIsLoading(false)
+            })
+
+        const grantRequestId = ++grantsRequestId.current
+        loadAllGrants()
+            .then((loadedGrants) => {
+                if (
+                    latestRequestId.current !== requestId ||
+                    grantsRequestId.current !== grantRequestId
+                ) {
+                    return
+                }
+                setGrants(loadedGrants)
+            })
+            .catch(() => {
+                if (
+                    latestRequestId.current !== requestId ||
+                    grantsRequestId.current !== grantRequestId
+                ) {
+                    return
+                }
+                if (productsLoadFailed.current) {
+                    return
+                }
+                setError('Could not load grants.')
             })
     }, [sessionKey])
 
@@ -406,6 +461,7 @@ export default function TenantProductsPanel({
             if (!isCurrentSession(requestSession)) {
                 return
             }
+            grantsRequestId.current += 1
             setGrants((current) => [grant, ...current])
             setGrantEmail('')
             setStatus(`Granted ${grant.email} → ${grant.productTitle}`)
@@ -439,6 +495,7 @@ export default function TenantProductsPanel({
             if (!isCurrentSession(requestSession)) {
                 return
             }
+            grantsRequestId.current += 1
             setGrants((current) =>
                 current.map((grant) =>
                     grant.id === subscriptionId ? revoked : grant
@@ -493,7 +550,7 @@ export default function TenantProductsPanel({
                         {tenant.name} (tenant {tenant.id})
                     </CardDescription>
                 </CardHeader>
-                <CardContent className="space-y-4">
+                <CardContent className={style({display: 'flex', flexDirection: 'column', gap: 16})}>
                     <Alert variant="destructive">
                         <AlertDescription>
                             Active tenant session is{' '}
@@ -506,7 +563,7 @@ export default function TenantProductsPanel({
                         </AlertDescription>
                     </Alert>
                     {viewedTenantHosts.size > 0 ? (
-                        <p className="text-sm text-muted-foreground">
+                        <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
                             Host{viewedTenantHosts.size === 1 ? '' : 's'} for
                             this tenant:{' '}
                             {[...viewedTenantHosts].join(', ')}
@@ -528,7 +585,7 @@ export default function TenantProductsPanel({
                     manual subscription grants.
                 </CardDescription>
             </CardHeader>
-            <CardContent className="space-y-6">
+            <CardContent className={style({display: 'flex', flexDirection: 'column', gap: 24})}>
             {error ? (
                 <>
                     <Alert aria-live="polite" variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>
@@ -540,18 +597,18 @@ export default function TenantProductsPanel({
                 </>
             ) : null}
             {status ? (
-                <p aria-live="polite" role="status" className="text-sm text-muted-foreground">
+                <p aria-live="polite" role="status" className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
                     {status}
                 </p>
             ) : null}
-            {isLoading ? <p aria-live="polite" className="text-sm text-muted-foreground">Loading products…</p> : null}
+            {isLoading ? <p aria-live="polite" className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>Loading products…</p> : null}
 
             <SectionHeader
                 description="LEVEL products gate by tier; PACKAGE products gate by access rules below."
                 title="Create product"
             />
-            <form className="grid gap-4 sm:grid-cols-2" onSubmit={(event) => void handleCreate(event)}>
-                <div className="space-y-2">
+            <form className={style({display: 'grid', gap: 16, gridTemplateColumns: {default: 'auto', sm: 'repeat(2, 1fr)'}})} onSubmit={(event) => void handleCreate(event)}>
+                <div className={style({display: 'flex', flexDirection: 'column', gap: 8})}>
                     <Label htmlFor="admin-product-slug">Slug</Label>
                     <Input
                         id="admin-product-slug"
@@ -560,7 +617,7 @@ export default function TenantProductsPanel({
                         value={newSlug}
                     />
                 </div>
-                <div className="space-y-2">
+                <div className={style({display: 'flex', flexDirection: 'column', gap: 8})}>
                     <Label htmlFor="admin-product-title">Title</Label>
                     <Input
                         id="admin-product-title"
@@ -569,7 +626,7 @@ export default function TenantProductsPanel({
                         value={newTitle}
                     />
                 </div>
-                <div className="space-y-2">
+                <div className={style({display: 'flex', flexDirection: 'column', gap: 8})}>
                     <Label htmlFor="admin-product-sort">Sort order</Label>
                     <Input
                         id="admin-product-sort"
@@ -578,9 +635,9 @@ export default function TenantProductsPanel({
                         value={newSortOrder}
                     />
                 </div>
-                <div className="space-y-2">
+                <div className={style({display: 'flex', flexDirection: 'column', gap: 8})}>
                     <Label htmlFor="admin-product-type">Offering type</Label>
-                    <select className="native-select"
+                    <select className="dw-select" 
                         id="admin-product-type"
                         onChange={(event) =>
                             setNewOfferingType(
@@ -593,7 +650,7 @@ export default function TenantProductsPanel({
                         <option value="PACKAGE">PACKAGE</option>
                     </select>
                 </div>
-                <Button className="w-fit sm:col-span-2" type="submit">Create</Button>
+                <Button className={style({width: 'fit', gridColumnStart: {default: 'auto', sm: 'span 2'}, gridColumnEnd: {default: 'auto', sm: 'span 2'}})} type="submit">Create</Button>
             </form>
 
             <SectionHeader
@@ -622,8 +679,8 @@ export default function TenantProductsPanel({
                         {products.map((product) => (
                             <TableRow key={product.id}>
                                 <TableCell>
-                                    <span className="font-medium">{product.title}</span>
-                                    <span className="block text-xs text-muted-foreground">{product.slug}</span>
+                                    <span className={style({fontWeight: 'medium'})}>{product.title}</span>
+                                    <span className={style({display: 'block', fontSize: 'ui-xs', color: 'neutral-subdued'})}>{product.slug}</span>
                                 </TableCell>
                                 <TableCell>{product.offeringType}</TableCell>
                                 <TableCell>{product.sortOrder}</TableCell>
@@ -666,7 +723,7 @@ export default function TenantProductsPanel({
             )}
 
             {selectedProductId !== null ? (
-                <div className="space-y-3">
+                <div className={style({display: 'flex', flexDirection: 'column', gap: 12})}>
                     <SectionHeader
                         description="PACKAGE products only. Saving replaces all rules for this product."
                         title={`Rules for product ${selectedProductId}`}
@@ -675,8 +732,8 @@ export default function TenantProductsPanel({
                         <ListPanel aria-label={`Access rules for product ${selectedProductId}`}>
                             {rules.map((rule) => (
                                 <ListPanelRow key={rule.id}>
-                                    <span className="text-sm">
-                                        <span className="font-medium">{rule.scopeType}</span>
+                                    <span className={style({fontSize: 'body-sm'})}>
+                                        <span className={style({fontWeight: 'medium'})}>{rule.scopeType}</span>
                                         {rule.scopeId !== null
                                             ? ` #${rule.scopeId}`
                                             : ''}
@@ -686,14 +743,14 @@ export default function TenantProductsPanel({
                             ))}
                         </ListPanel>
                     ) : (
-                        <p className="text-sm text-muted-foreground">
+                        <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
                             {rulesLoading ? 'Loading rules…' : 'No rules yet.'}
                         </p>
                     )}
-                    <div className="flex flex-wrap items-end gap-3">
-                        <div className="space-y-2">
+                    <div className={style({display: 'flex', flexWrap: 'wrap', alignItems: 'end', gap: 12})}>
+                        <div className={style({display: 'flex', flexDirection: 'column', gap: 8})}>
                             <Label htmlFor="admin-rule-scope">Replace with</Label>
-                            <select className="native-select"
+                            <select className="dw-select" 
                                 id="admin-rule-scope"
                                 onChange={(event) =>
                                     setRuleScopeType(event.target.value)
@@ -709,7 +766,7 @@ export default function TenantProductsPanel({
                             </select>
                         </div>
                         {ruleScopeType !== 'ALL_PODCASTS' ? (
-                            <div className="space-y-2">
+                            <div className={style({display: 'flex', flexDirection: 'column', gap: 8})}>
                                 <Label htmlFor="admin-rule-scope-id">Scope ID</Label>
                                 <Input
                                     id="admin-rule-scope-id"
@@ -739,8 +796,8 @@ export default function TenantProductsPanel({
                 description="Manual grants require an active tenant member. Stripe, Patreon, and Steady grant automatically via webhooks."
                 title="Grant subscription"
             />
-            <form className="grid gap-4 sm:grid-cols-2" onSubmit={(event) => void handleGrant(event)}>
-                <div className="space-y-2">
+            <form className={style({display: 'grid', gap: 16, gridTemplateColumns: {default: 'auto', sm: 'repeat(2, 1fr)'}})} onSubmit={(event) => void handleGrant(event)}>
+                <div className={style({display: 'flex', flexDirection: 'column', gap: 8})}>
                     <Label htmlFor="admin-grant-email">Email</Label>
                     <Input
                         id="admin-grant-email"
@@ -750,9 +807,9 @@ export default function TenantProductsPanel({
                         value={grantEmail}
                     />
                 </div>
-                <div className="space-y-2">
+                <div className={style({display: 'flex', flexDirection: 'column', gap: 8})}>
                     <Label htmlFor="admin-grant-product">Product</Label>
-                    <select className="native-select"
+                    <select className="dw-select" 
                         id="admin-grant-product"
                         onChange={(event) =>
                             setGrantProductId(event.target.value)
@@ -769,7 +826,7 @@ export default function TenantProductsPanel({
                             ))}
                     </select>
                 </div>
-                <Button className="w-fit sm:col-span-2" disabled={activeProducts.length === 0} title={activeProducts.length === 0 ? 'Create an active product first.' : undefined} type="submit">Grant</Button>
+                <Button className={style({width: 'fit', gridColumnStart: {default: 'auto', sm: 'span 2'}, gridColumnEnd: {default: 'auto', sm: 'span 2'}})} disabled={activeProducts.length === 0} title={activeProducts.length === 0 ? 'Create an active product first.' : undefined} type="submit">Grant</Button>
             </form>
 
             {grants.length > 0 ? (

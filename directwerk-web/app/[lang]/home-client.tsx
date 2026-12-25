@@ -1,13 +1,13 @@
 'use client'
+import ButtonLink from '@/components/ButtonLink'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import Link from 'next/link'
 import {useEffect, useRef, useState} from 'react'
 
-import {buttonVariants} from '@directwerk/ui/components/button'
 import EmptyState from '@directwerk/ui/components/empty-state'
 import FeatureCard from '@directwerk/ui/components/feature-card'
 import SectionHeader from '@directwerk/ui/components/section-header'
-import {cn} from '@directwerk/ui/lib/utils'
 
 import AccessPolicyBadge from '@/components/AccessPolicyBadge'
 import BrandLogo from '@/components/BrandLogo'
@@ -187,62 +187,43 @@ export default function HomeClient({
                 <div
                     aria-busy="true"
                     aria-label={common.loadingHome}
-                    className="page-container"
+                    className="dw-page-container"
                     role="status"
                 >
                     <HeroSkeleton />
                 </div>
             ) : (
                 <section className="dw-home-hero">
-                    <div className="mx-auto grid w-full max-w-6xl items-center gap-10 px-4 sm:px-6 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-14">
-                        <div className="dw-home-hero-panel dw-glass min-w-0 space-y-6 rounded-3xl p-6 sm:p-8">
+                    <div className={style({marginX: 'auto', display: 'grid', width: 'full', maxWidth: 1152, alignItems: 'center', gap: {default: 40, lg: 56}, paddingX: {default: 16, sm: 24}, gridTemplateColumns: {default: 'auto', lg: 'minmax(0,1.05fr) minmax(0,0.95fr)'}})}>
+                        <div className={style({minWidth: 0, display: 'flex', flexDirection: 'column', gap: 24, borderRadius: 'xl', padding: {default: 24, sm: 32}}) + ' dw-glass dw-home-hero-panel'}>
                             <BrandLogo
-                                className="max-h-20 max-w-[min(100%,16rem)]"
+                                className={style({maxHeight: 80, maxWidth: 'min(100%,16rem)'})}
                                 logoUrl={config.branding.logoUrl}
                                 name={title}
                                 priority={heroImageSrc === null}
                             />
-                            <h1 className="[overflow-wrap:anywhere] text-pretty text-4xl font-semibold tracking-tight text-[color:var(--dw-brand-ink)] sm:text-5xl lg:text-6xl">
+                            <h1 className={style({overflowWrap: 'anywhere', textWrap: 'pretty', fontWeight: 'bold', color: 'neutral', fontSize: {default: 'heading-2xl', sm: 'heading-2xl', lg: 'heading-3xl'}})}>
                                 {title}
                             </h1>
-                            <p className="max-w-xl text-pretty text-base leading-7 text-muted-foreground sm:text-lg">
+                            <p className={style({maxWidth: 576, textWrap: 'pretty', fontSize: {default: 'body', sm: 'body-lg'}, color: 'neutral-subdued'})}>
                                 {showPodcast ? home.taglinePodcast : home.taglineArticles}
                             </p>
-                            <div className="flex flex-wrap gap-3">
-                                <Link
-                                    className={buttonVariants({size: 'lg'})}
-                                    href={primaryHref}
-                                >
+                            <div className={style({display: 'flex', flexWrap: 'wrap', gap: 12})}>
+                                <ButtonLink href={primaryHref} size={'lg'}>
                                     {primaryLabel}
-                                </Link>
+                                </ButtonLink>
                                 {showPricing ? (
-                                    <Link
-                                        className={buttonVariants({
-                                            variant: 'outline',
-                                            size: 'lg',
-                                            className:
-                                                'border-[color:var(--dw-brand-glass-border)] bg-[color-mix(in_oklab,var(--background)_55%,transparent)] backdrop-blur-md',
-                                        })}
-                                        href={localizedPath(lang, '/pricing')}
-                                    >
+                                    <ButtonLink href={localizedPath(lang, '/pricing')} variant={'outline'} size={'lg'}>
                                         {nav.membership}
-                                    </Link>
+                                    </ButtonLink>
                                 ) : (
-                                    <Link
-                                        className={buttonVariants({
-                                            variant: 'outline',
-                                            size: 'lg',
-                                            className:
-                                                'border-[color:var(--dw-brand-glass-border)] bg-[color-mix(in_oklab,var(--background)_55%,transparent)] backdrop-blur-md',
-                                        })}
-                                        href={localizedPath(lang, '/register')}
-                                    >
+                                    <ButtonLink href={localizedPath(lang, '/register')} variant={'outline'} size={'lg'}>
                                         {nav.register}
-                                    </Link>
+                                    </ButtonLink>
                                 )}
                             </div>
                         </div>
-                        <div className="dw-home-hero-media mx-auto w-full max-w-md lg:mx-0 lg:max-w-none">
+                        <div className={style({marginX: {default: 'auto', lg: 0}, width: 'full', maxWidth: {default: 448, lg: 'none'}})}>
                             {heroImageSrc !== null ? (
                                 <HomeHeroImage
                                     alt={heroImageAlt}
@@ -260,19 +241,19 @@ export default function HomeClient({
                 </section>
             )}
 
-            <div className="page-container !pt-2">
-                <div className="mx-auto max-w-6xl">
+            <div className="dw-page-container">
+                <div className={style({marginX: 'auto', maxWidth: 1152})}>
                     <SubscriberContextBanner />
                 </div>
 
                 {quickLinks.length > 0 && !isLoading ? (
                     <nav
                         aria-label={nav.quickAccess}
-                        className="dw-neo mx-auto mt-6 flex max-w-6xl flex-wrap gap-x-4 gap-y-2 rounded-2xl px-4 py-3 text-sm text-muted-foreground"
+                        className={style({marginX: 'auto', marginTop: 24, display: 'flex', maxWidth: 1152, flexWrap: 'wrap', columnGap: 16, rowGap: 8, borderRadius: 'xl', paddingX: 16, paddingY: 12, fontSize: 'body-sm', color: 'neutral-subdued'}) + ' dw-neo'}
                     >
                         {quickLinks.map((item) => (
                             <Link
-                                className="underline-offset-4 hover:text-foreground hover:underline"
+                                
                                 href={item.href}
                                 key={item.href}
                             >
@@ -286,19 +267,19 @@ export default function HomeClient({
                     <div
                         aria-busy="true"
                         aria-label={common.loadingContent}
-                        className="mx-auto mt-10 max-w-6xl"
+                        className={style({marginX: 'auto', marginTop: 40, maxWidth: 1152})}
                         role="status"
                     >
                         <CardGridSkeleton cards={2} columns={2} />
                     </div>
                 ) : latestEpisode !== null || latestArticle !== null ? (
-                    <section className="mx-auto mt-10 grid max-w-6xl gap-4 sm:grid-cols-2">
+                    <section className={style({marginX: 'auto', marginTop: 40, display: 'grid', maxWidth: 1152, gap: 16, gridTemplateColumns: {default: 'auto', sm: 'repeat(2, 1fr)'}})}>
                         {latestEpisode !== null ? (
                             <FeatureCard
                                 className="dw-neo"
                                 description={
                                     <>
-                                        <span className="inline-flex flex-wrap items-center gap-2">
+                                        <span className={style({display: 'inline-flex', flexWrap: 'wrap', alignItems: 'center', gap: 8})}>
                                             <AccessPolicyBadge
                                                 policy={latestEpisode.accessPolicy}
                                                 isEntitled={
@@ -317,7 +298,7 @@ export default function HomeClient({
                                                 ? ` · ${formatDuration(latestEpisode.durationSeconds)}`
                                                 : null}
                                         </span>
-                                        <span className="mt-3 block">
+                                        <span className={style({marginTop: 12, display: 'block'})}>
                                             <Link href={localizedPath(lang, '/episodes')}>
                                                 {nav.allEpisodes}
                                             </Link>
@@ -327,7 +308,7 @@ export default function HomeClient({
                                 eyebrow={home.latestEpisodeEyebrow}
                                 title={
                                     <Link
-                                        className="hover:underline"
+                                        
                                         href={localizedPath(
                                             lang,
                                             `/episodes/${encodeURIComponent(latestEpisode.slug)}`,
@@ -346,7 +327,7 @@ export default function HomeClient({
                                 className="dw-glass"
                                 description={
                                     <>
-                                        <span className="inline-flex flex-wrap items-center gap-2">
+                                        <span className={style({display: 'inline-flex', flexWrap: 'wrap', alignItems: 'center', gap: 8})}>
                                             <AccessPolicyBadge
                                                 policy={latestArticle.accessPolicy}
                                                 isEntitled={
@@ -363,11 +344,11 @@ export default function HomeClient({
                                         </span>
                                         {latestArticle.excerpt !== null &&
                                         latestArticle.excerpt.length > 0 ? (
-                                            <span className="mt-2 line-clamp-2 block">
+                                            <span className={style({marginTop: 8, display: 'block', lineClamp: 2})}>
                                                 {latestArticle.excerpt}
                                             </span>
                                         ) : null}
-                                        <span className="mt-3 block">
+                                        <span className={style({marginTop: 12, display: 'block'})}>
                                             <Link href={localizedPath(lang, '/articles')}>
                                                 {nav.allArticles}
                                             </Link>
@@ -377,7 +358,7 @@ export default function HomeClient({
                                 eyebrow={home.latestArticleEyebrow}
                                 title={
                                     <Link
-                                        className="hover:underline"
+                                        
                                         href={localizedPath(
                                             lang,
                                             `/articles/${encodeURIComponent(latestArticle.slug)}`,
@@ -392,16 +373,16 @@ export default function HomeClient({
                 ) : null}
 
                 {showPricing && products.length > 0 ? (
-                    <section className="mx-auto mt-10 max-w-6xl space-y-4">
+                    <section className={style({marginX: 'auto', marginTop: 40, maxWidth: 1152, display: 'flex', flexDirection: 'column', gap: 16})}>
                         <SectionHeader
                             description={home.productsDescription}
                             title={home.productsTitle}
                         />
-                        <ul className="grid gap-3 sm:grid-cols-3">
+                        <ul className={style({display: 'grid', gap: 12, gridTemplateColumns: {default: 'auto', sm: 'repeat(3, 1fr)'}})}>
                             {products.map((product) => (
                                 <li key={product.slug}>
                                     <FeatureCard
-                                        className={cn('dw-glass')}
+                                        className="dw-glass"
                                         description={
                                             <>
                                                 {product.offeringType === 'LEVEL'
@@ -417,7 +398,7 @@ export default function HomeClient({
                                                 )}
                                                 {product.description !== null &&
                                                 product.description.length > 0 ? (
-                                                    <span className="mt-2 line-clamp-3 block">
+                                                    <span className={style({marginTop: 8, display: 'block', lineClamp: 3})}>
                                                         {product.description}
                                                     </span>
                                                 ) : null}
@@ -428,7 +409,7 @@ export default function HomeClient({
                                 </li>
                             ))}
                         </ul>
-                        <p className="text-sm">
+                        <p className={style({fontSize: 'body-sm'})}>
                             <Link href={localizedPath(lang, '/pricing')}>
                                 {home.allMemberships}
                             </Link>
@@ -437,14 +418,14 @@ export default function HomeClient({
                 ) : null}
 
                 {showFeeds ? (
-                    <p className="mx-auto mt-10 max-w-6xl text-sm text-muted-foreground">
+                    <p className={style({marginX: 'auto', marginTop: 40, maxWidth: 1152, fontSize: 'body-sm', color: 'neutral-subdued'})}>
                         {showPodcast && showArticles
                             ? home.feedHintBoth
                             : showPodcast
                               ? home.feedHintPodcast
                               : home.feedHintArticles}
                         <Link
-                            className="font-medium text-foreground underline-offset-4 hover:underline"
+                            className={style({fontWeight: 'medium', color: 'neutral'})}
                             href={localizedPath(lang, '/feeds')}
                         >
                             {home.openFeeds}
@@ -456,18 +437,15 @@ export default function HomeClient({
                 (showPodcast || showArticles) &&
                 latestEpisode === null &&
                 latestArticle === null ? (
-                    <div className="mx-auto mt-8 max-w-6xl">
+                    <div className={style({marginX: 'auto', marginTop: 32, maxWidth: 1152})}>
                         <EmptyState
                             title={home.emptyTitle}
                             description={home.emptyDescription}
                             action={
                                 showPricing ? (
-                                    <Link
-                                        className={buttonVariants({variant: 'outline'})}
-                                        href={localizedPath(lang, '/pricing')}
-                                    >
+                                    <ButtonLink href={localizedPath(lang, '/pricing')} variant={'outline'}>
                                         {common.viewMembership}
-                                    </Link>
+                                    </ButtonLink>
                                 ) : undefined
                             }
                         />

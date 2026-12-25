@@ -1,3 +1,4 @@
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 import Image from 'next/image'
 
 import {isAllowedFeedUrl} from '@directwerk/api/validation/primitives'
@@ -28,12 +29,12 @@ export default function CatalogMediaThumb({
             alt={alt}
             className={
                 size === 'lg'
-                    ? 'aspect-square w-full max-w-xs rounded-xl object-cover'
+                    ? style({aspectRatio: 'square', width: 'full', maxWidth: 320, borderRadius: 'xl', objectFit: 'cover'})
                     : size === 'md'
-                      ? 'aspect-square w-full rounded-lg object-cover'
+                      ? style({aspectRatio: 'square', width: 'full', borderRadius: 'lg', objectFit: 'cover'})
                       : size === 'side'
-                        ? 'size-36 shrink-0 rounded-xl object-cover sm:size-40'
-                        : 'size-14 shrink-0 rounded-lg object-cover'
+                        ? style({size: {default: 144, sm: 160}, flexShrink: 0, borderRadius: 'xl', objectFit: 'cover'})
+                        : style({size: 56, flexShrink: 0, borderRadius: 'lg', objectFit: 'cover'})
             }
             height={pixels}
             preload={priority}

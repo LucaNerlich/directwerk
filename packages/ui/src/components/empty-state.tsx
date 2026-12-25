@@ -1,12 +1,33 @@
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 import type {ReactNode} from 'react'
 
-import {cn} from '#lib/utils'
+const wrapper = style({
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: 208,
+    paddingX: 24,
+    paddingY: 40,
+    textAlign: 'center',
+    borderRadius: 'xl',
+    backgroundColor: 'layer-1',
+})
+const icon = style({
+    marginBottom: 16,
+    padding: 12,
+    borderRadius: 'full',
+    color: 'neutral-subdued',
+})
+const title = style({font: 'heading'})
+const description = style({font: 'body-sm', color: 'neutral-subdued', maxWidth: 448, marginTop: 8})
+const action = style({marginTop: 20})
 
 export default function EmptyState({
-    icon,
-    title,
-    description,
-    action,
+    icon: iconNode,
+    title: titleText,
+    description: descriptionText,
+    action: actionNode,
     className,
 }: {
     icon?: ReactNode
@@ -16,25 +37,13 @@ export default function EmptyState({
     className?: string
 }): React.JSX.Element {
     return (
-        <div
-            className={cn(
-                'flex min-h-52 flex-col items-center justify-center rounded-xl border border-dashed bg-muted/30 px-6 py-10 text-center',
-                className,
-            )}
-            data-dw-surface="empty"
-        >
-            {icon !== undefined ? (
-                <div className="mb-4 rounded-full border bg-background p-3 text-muted-foreground">
-                    {icon}
-                </div>
+        <div className={wrapper + (className ? ` ${className}` : '')} data-dw-surface="empty">
+            {iconNode !== undefined ? <div className={icon}>{iconNode}</div> : null}
+            <h2 className={title}>{titleText}</h2>
+            {descriptionText !== undefined ? (
+                <div className={description}>{descriptionText}</div>
             ) : null}
-            <h2 className="text-lg font-semibold">{title}</h2>
-            {description !== undefined ? (
-                <div className="mt-2 max-w-md text-sm leading-6 text-muted-foreground">
-                    {description}
-                </div>
-            ) : null}
-            {action !== undefined ? <div className="mt-5">{action}</div> : null}
+            {actionNode !== undefined ? <div className={action}>{actionNode}</div> : null}
         </div>
     )
 }

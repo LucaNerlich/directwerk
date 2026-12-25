@@ -19,6 +19,16 @@ vi.mock('@/lib/api/tenantSettingsApi', () => ({
     upsertContentEmailTemplate: (...args: unknown[]) => upsertContentEmailTemplate(...args),
 }))
 
+async function fillAndSave(
+    user: ReturnType<typeof userEvent.setup>,
+    subject: string,
+    body: string,
+): Promise<void> {
+    fireEvent.change(await screen.findByLabelText('Betreff'), {target: {value: subject}})
+    fireEvent.change(screen.getByLabelText('HTML-Inhalt'), {target: {value: body}})
+    await user.click(screen.getByRole('button', {name: 'Speichern'}))
+}
+
 describe('EmailTemplatesClient', () => {
     beforeEach(() => {
         vi.clearAllMocks()
@@ -34,19 +44,10 @@ describe('EmailTemplatesClient', () => {
         const user = userEvent.setup()
         renderWithLocale(<EmailTemplatesClient />)
 
-        fireEvent.change(await screen.findByLabelText('Betreff'), {
-            target: {value: 'Neue Folge: {{title}}'},
-        })
-        fireEvent.change(screen.getByLabelText('HTML-Inhalt'), {
-            target: {value: '<p>{{title}}</p>'},
-        })
-        fireEvent.submit(screen.getByLabelText('Betreff').closest('form') as HTMLFormElement)
-
+        await fillAndSave(user, 'Neue Folge: {{title}}', '<p>{{title}}</p>')
         expect(await screen.findByText('Vorlage gespeichert.')).toBeInTheDocument()
 
-        await user.click(screen.getByRole('combobox'))
-        await user.click(await screen.findByRole('option', {name: 'Beitrag'}))
-
+        await user.selectOptions(screen.getByRole('combobox'), 'ARTICLE')
         await waitFor(() =>
             expect(getContentEmailTemplate).toHaveBeenCalledWith('ARTICLE'),
         )
@@ -75,13 +76,7 @@ describe('EmailTemplatesClient', () => {
         )
         renderWithLocale(<EmailTemplatesClient />)
 
-        fireEvent.change(await screen.findByLabelText('Betreff'), {
-            target: {value: 'Neue Folge: {{title}}'},
-        })
-        fireEvent.change(screen.getByLabelText('HTML-Inhalt'), {
-            target: {value: '<p>{{title}}</p>'},
-        })
-        fireEvent.submit(screen.getByLabelText('Betreff').closest('form') as HTMLFormElement)
+        await fillAndSave(user, 'Neue Folge: {{title}}', '<p>{{title}}</p>')
         await waitFor(() =>
             expect(upsertContentEmailTemplate).toHaveBeenCalledWith('EPISODE', {
                 subjectTemplate: 'Neue Folge: {{title}}',
@@ -89,12 +84,9 @@ describe('EmailTemplatesClient', () => {
             }),
         )
 
-        await user.click(screen.getByRole('combobox'))
-        await user.click(await screen.findByRole('option', {name: 'Beitrag'}))
+        await user.selectOptions(screen.getByRole('combobox'), 'ARTICLE')
         await waitFor(() =>
-            expect(screen.getByLabelText('Betreff')).toHaveValue(
-                'Neuer Beitrag: {{title}}',
-            ),
+            expect(screen.getByLabelText('Betreff')).toHaveValue('Neuer Beitrag: {{title}}'),
         )
 
         await act(async () => {
@@ -105,12 +97,8 @@ describe('EmailTemplatesClient', () => {
             })
         })
 
-        expect(
-            (screen.getByLabelText('Betreff') as HTMLInputElement).defaultValue,
-        ).toBe('Neuer Beitrag: {{title}}')
-        expect(
-            (screen.getByLabelText('HTML-Inhalt') as HTMLTextAreaElement).defaultValue,
-        ).toBe('<p>Artikel</p>')
+        expect(screen.getByLabelText('Betreff')).toHaveValue('Neuer Beitrag: {{title}}')
+        expect(screen.getByLabelText('HTML-Inhalt')).toHaveValue('<p>Artikel</p>')
     })
 
     it('applies a save that resolves after switching away and back to the same type', async () => {
@@ -137,13 +125,7 @@ describe('EmailTemplatesClient', () => {
         )
         renderWithLocale(<EmailTemplatesClient />)
 
-        fireEvent.change(await screen.findByLabelText('Betreff'), {
-            target: {value: 'Neue Folge: {{title}}'},
-        })
-        fireEvent.change(screen.getByLabelText('HTML-Inhalt'), {
-            target: {value: '<p>Neu</p>'},
-        })
-        fireEvent.submit(screen.getByLabelText('Betreff').closest('form') as HTMLFormElement)
+        await fillAndSave(user, 'Neue Folge: {{title}}', '<p>Neu</p>')
         await waitFor(() =>
             expect(upsertContentEmailTemplate).toHaveBeenCalledWith('EPISODE', {
                 subjectTemplate: 'Neue Folge: {{title}}',
@@ -151,14 +133,12 @@ describe('EmailTemplatesClient', () => {
             }),
         )
 
-        await user.click(screen.getByRole('combobox'))
-        await user.click(await screen.findByRole('option', {name: 'Beitrag'}))
+        await user.selectOptions(screen.getByRole('combobox'), 'ARTICLE')
         await waitFor(() =>
             expect(screen.getByLabelText('Betreff')).toHaveValue('Neuer Beitrag: {{title}}'),
         )
 
-        await user.click(screen.getByRole('combobox'))
-        await user.click(await screen.findByRole('option', {name: 'Folge'}))
+        await user.selectOptions(screen.getByRole('combobox'), 'EPISODE')
         await waitFor(() =>
             expect(screen.getByLabelText('Betreff')).toHaveValue('Alte Folge: {{title}}'),
         )
@@ -179,17 +159,12 @@ describe('EmailTemplatesClient', () => {
         const user = userEvent.setup()
         renderWithLocale(<EmailTemplatesClient />)
 
-        fireEvent.submit(
-            (await screen.findByLabelText('Betreff')).closest('form') as HTMLFormElement,
-        )
-
+        await fillAndSave(user, '   ', '   ')
         expect(
             await screen.findByText('Betreff und Inhalt sind erforderlich.'),
         ).toBeInTheDocument()
 
-        await user.click(screen.getByRole('combobox'))
-        await user.click(await screen.findByRole('option', {name: 'Beitrag'}))
-
+        await user.selectOptions(screen.getByRole('combobox'), 'ARTICLE')
         await waitFor(() =>
             expect(
                 screen.queryByText('Betreff und Inhalt sind erforderlich.'),

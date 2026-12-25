@@ -4,6 +4,100 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.9.4] - 2026-12-25
+
+### Fixed
+
+- The public podcast feed builder and web catalog no longer list formats that have no published episodes, such as formats left behind after purging a Sendung.
+
+## [0.9.3] - 2026-12-25
+
+### Fixed
+
+- Shared UI, Studio, admin, web and homepage: unnecessary borders were removed, table row borders no longer overlap, and header buttons and labels are aligned and centered.
+
+## [0.9.2] - 2026-12-25
+
+### Fixed
+
+- Stripe checkouts with a delayed one-time payment no longer leave an incomplete subscription row; the row is created when the async payment succeeds.
+- New product and category forms in Studio can be created with an empty slug, falling back to a generated slug instead of being blocked by native form validation.
+- Media uploads now reject the upload promise when a 2xx response carries an invalid media payload, instead of leaving the UI stuck waiting.
+- Missing episode detail pages on the public site now return 404 instead of rendering an empty client shell with 200.
+- Documentation diagrams now use the emitted vp-diagram class so their spacing and responsive SVG sizing apply.
+
+### Changed
+
+- Active newsletter audience resolution is shared between article publish checks and notification fan-out.
+- Removed the unused AdminShell wrapper from the shared UI package.
+
+## [0.9.1] - 2026-12-25
+
+### Fixed
+
+- Production Next.js containers now start cleanly after the React Spectrum S2 migration: the parcel macro webpack plugin loads only during builds, so `next start` no longer needs it.
+
+## [0.9.0] - 2026-12-25
+
+### Fixed
+
+- Container builds for Studio, admin, web and homepage now include pnpm patch files, so image builds succeed after the UI migration.
+
+### Changed
+
+- Shared UI, admin, Studio, web and homepage migrated to React Spectrum S2; Tailwind, Base UI and legacy UI layers and styles were removed, and Node 24+ is required for app builds.
+
+## [0.8.3] - 2026-12-25
+
+### Added
+
+- Platform-admin on-demand S3 orphan cleanup job: scans tenant object-storage prefixes, deletes old objects no live media asset references (including tombstoned leftovers), and purges public CDN URLs.
+
+### Fixed
+
+- Podcast series purge no longer fails with a media-asset episode foreign-key error and completes in the background, so Studio no longer waits for deletion.
+- Application startup with object storage enabled no longer fails on a circular bean dependency in the series purge job handler.
+
+## [0.8.2] - 2026-12-25
+
+### Fixed
+
+- Podcast series purge previews now load quickly for large Sendungen instead of timing out in Studio.
+
+### Changed
+
+- Podcast series purge now runs as a background job and returns `202` with the job id immediately, so Studio no longer waits for the deletion to finish.
+
+## [0.8.1] - 2026-12-25
+
+### Fixed
+
+- Private and custom RSS feeds: newly created feed snapshots now build when no presence row exists yet, so the tokenized feed URL no longer returns 404.
+
+## [0.8.0] - 2026-12-23
+
+### Added
+
+- Podcast series purge: editors confirm a Sendung by typing its slug, then delete its episodes, access rules and unreferenced media while shared files stay; available in Studio, the REST API and MCP.
+
+### Fixed
+
+- Publishing and notifications: unpublishing applies working drafts; scheduled jobs re-check that items are still due and stop for suspended tenants; notification previews require public episodes; newsletter and email fan-out skips unpublished content and paid articles never derive email excerpts from the body; empty-recipient claims are cleared and disabled email jobs fail visibly.
+- Billing and subscriptions: checkout is idempotent before a row exists and clears stale subscription ids; plan changes merge into the existing product row; expired active subscriptions no longer block checkout; every mapped checkout status runs the reactivation guard; Stripe catalog creates use deterministic idempotency keys; handled undeserialized events fail instead of being ignored.
+- Accounts and memberships: membership mutations serialize under a tenant lock; re-invites clear acceptance and stale restrictions; invited memberships cannot be deactivated; login-capable admin counts are accurate; failed logins no longer rebind the tenant host, and platform login or session clear resets tenant state.
+- Feed sync and import: non-HTTP feed URLs are blocked before curl download; HTTP errors fail sync instead of reporting an empty feed; future pubDates are dropped from imported drafts; duplicate and failed imports clean up assets; feed snapshots refresh on category and token changes; the RSS item cap applies after dropping ineligible episodes.
+- Media and storage: S3 deletes wait for transaction commit; asset rows lock during folder moves and renames; abandoned PENDING staging assets are archived without orphan S3 objects; slug-race imports discard assets on rollback; upload keys derive extensions from the MIME type; successful uploads survive refresh errors and transient token failures; archived and tombstoned assets stop counting as live storage; late media pages fetch private previews.
+- API validation and security: null list elements are rejected, taxonomy ID sets are bounded, and slug validation is shared with a 64-character unique limit; manifest asset paths stay inside the manifest or source directory; Umami unsubscribe tokens stay out of session replay and auth token caching is scoped per allowed host; Studio detail pages use canonical ID parsing.
+- Studio and admin UI: team and subscriber views stay mounted on list reload, manual grants load in tenant product panels, admin-only feeds/formats/newsletter views are gated, dirty editors warn before history navigation, the media picker supports arrow-key navigation and focus return and shows load failures, and dialogs, labels, auth redirects and stale-response races are fixed.
+- Web, docs and email: public catalog pages paginate, SSR theme and locale switching stay deterministic while preserving query, hash and html lang, admin login redirects preserve query filters, docs reserve the layout-top height once and serve cleanUrls config statically, and contact/register body caps, Reply-To/Mailgun sending and ALTCHA reset are fixed.
+- Queue and MCP tooling: failed enqueue races retry cleanly and lapsed leases renew for the owning worker; MCP actions encode query parameters, honor list_series offset, resolve server paths from the project root and bound loopback concurrency with timeouts; export-openapi accepts the documented separator.
+
+### Changed
+
+- Studio dashboard loads from one overview request and article list pages no longer send full bodies to the client; homepage internal links navigate client-side.
+- Dead code, unused helpers and obsolete configuration were removed across the API, queue, MCP, Studio, admin, docs and scripts.
+- Workspace update and Gradle dependency scripts handle monorepo packages and double-quoted or path-form dependencies.
+
 ## [0.7.0] - 2026-12-02
 
 ### Added

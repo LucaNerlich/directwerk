@@ -1,4 +1,5 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import Link from 'next/link'
 import {useRouter, useSearchParams} from 'next/navigation'
@@ -182,7 +183,7 @@ function PricingContent({
     )
 
     return (
-        <PageStack className="page-container">
+        <PageStack className="dw-page-container">
             <PageHeader
                 title={billing.title}
                 description={
@@ -195,7 +196,7 @@ function PricingContent({
             />
             <SubscriberContextBanner showWhenAuthenticated={false} />
 
-            <section className="grid gap-3 sm:grid-cols-3">
+            <section className={style({display: 'grid', gap: 12, gridTemplateColumns: {default: 'auto', sm: 'repeat(3, 1fr)'}})}>
                 <StatCard
                     hint={billing.step1Hint}
                     label={billing.step1Label}
@@ -240,12 +241,12 @@ function PricingContent({
                 </Alert>
             ) : null}
             {!isLoading && levels.length > 0 && !hasLevelProducts ? (
-                <section className="flex flex-col gap-4">
+                <section className={style({display: 'flex', flexDirection: 'column', gap: 16})}>
                     <SectionHeader
                         description={billing.levelsDescription}
                         title={billing.levelsTitle}
                     />
-                    <ol className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    <ol className={style({display: 'grid', gap: 12, gridTemplateColumns: {default: 'auto', sm: 'repeat(2, 1fr)', lg: 'repeat(3, 1fr)'}})}>
                         {levels.map((level) => (
                             <li key={level.id}>
                                 <StatCard
@@ -265,19 +266,19 @@ function PricingContent({
                         description={billing.emptyProductsDescription}
                     />
                 ) : (
-                    <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                    <div className={style({display: 'grid', gap: 20, gridTemplateColumns: {default: 'auto', sm: 'repeat(2, 1fr)', lg: 'repeat(3, 1fr)'}})}>
                         {products.map((product) => (
-                            <Card key={product.slug} className="flex flex-col">
-                                <CardHeader className="space-y-3">
-                                    <div className="flex flex-wrap items-center gap-2">
+                            <Card key={product.slug} className={style({display: 'flex', flexDirection: 'column'})}>
+                                <CardHeader className={style({display: 'flex', flexDirection: 'column', gap: 12})}>
+                                    <div className={style({display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8})}>
                                         <Badge variant="outline">
                                             {product.offeringType === 'LEVEL' ? common.level : common.package}
                                         </Badge>
                                     </div>
-                                    <CardTitle className="text-xl">{product.title}</CardTitle>
+                                    <CardTitle className={style({fontSize: 'heading-lg'})}>{product.title}</CardTitle>
                                 </CardHeader>
-                                <CardContent className="flex-1 text-sm text-muted-foreground">
-                                    <p className="text-lg font-semibold text-foreground">
+                                <CardContent className={style({flexGrow: 1, flexBasis: 0, fontSize: 'body-sm', color: 'neutral-subdued'})}>
+                                    <p className={style({fontSize: 'body-lg', fontWeight: 'bold', color: 'neutral'})}>
                                         {formatMoney(
                                             product.priceCents,
                                             product.currency,
@@ -287,12 +288,12 @@ function PricingContent({
                                         )}
                                     </p>
                                     {product.description !== null && product.description !== '' ? (
-                                        <p className="mt-3 leading-6">{product.description}</p>
+                                        <p className={style({marginTop: 12})}>{product.description}</p>
                                     ) : null}
                                 </CardContent>
                                 <CardFooter>
                                     <Button
-                                        className="w-full"
+                                        className={style({width: 'full'})}
                                         disabled={busySlug === product.slug || product.priceCents === null}
                                         onClick={() => {
                                             void handleCheckout(product.slug)
@@ -313,7 +314,7 @@ function PricingContent({
                     </div>
                 )
             ) : null}
-            <p className="text-sm text-muted-foreground">
+            <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
                 <Link href={localizedPath(lang, '/register')}>{billing.footerRegister}</Link>
                 {' · '}
                 <Link href={localizedPath(lang, '/account')}>{billing.footerAccount}</Link>
@@ -335,7 +336,7 @@ export default function PricingClient({
     return (
         <Suspense
             fallback={
-                <PageStack className="page-container">
+                <PageStack className="dw-page-container">
                     <div role="status" aria-busy="true" aria-label={common.loadingPricing}>
                         <CardGridSkeleton cards={3} columns={3} />
                     </div>

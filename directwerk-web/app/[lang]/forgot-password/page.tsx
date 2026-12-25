@@ -1,4 +1,5 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import Form from 'next/form'
 import Link from 'next/link'
@@ -100,13 +101,13 @@ export default function ForgotPasswordPage() {
             title={auth.forgotTitle}
             description={auth.forgotDescription}
             footer={
-                <Link className="underline" href={localizedPath(lang, '/login')}>
+                <Link className={style({textDecoration: 'underline'})} href={localizedPath(lang, '/login')}>
                     {auth.forgotBackToLogin}
                 </Link>
             }
         >
-            <Form action={formAction} className="space-y-4" noValidate>
-                <div className="space-y-2">
+            <Form action={formAction} className={style({display: 'flex', flexDirection: 'column', gap: 16})} noValidate>
+                <div className={style({display: 'flex', flexDirection: 'column', gap: 8})}>
                     <Label htmlFor="email">{common.email}</Label>
                     <Input
                         aria-describedby={state.fieldErrors.email !== undefined ? 'email-error' : undefined}
@@ -121,7 +122,7 @@ export default function ForgotPasswordPage() {
                         spellCheck={false}
                     />
                     {state.fieldErrors.email !== undefined ? (
-                        <p className="text-xs text-destructive" id="email-error">
+                        <p className={style({fontSize: 'ui-xs', color: 'negative'})} id="email-error">
                             {state.fieldErrors.email}
                         </p>
                     ) : null}
@@ -131,7 +132,7 @@ export default function ForgotPasswordPage() {
                         <AlertDescription>{state.formError}</AlertDescription>
                     </Alert>
                 ) : null}
-                <Button className="w-full" type="submit" disabled={resendDisabled}>
+                <Button className={style({width: 'full'})} type="submit" disabled={resendDisabled}>
                     {isPending
                         ? auth.forgotPending
                         : cooldown > 0
@@ -140,7 +141,7 @@ export default function ForgotPasswordPage() {
                             ? auth.forgotResend
                             : auth.forgotSubmit}
                 </Button>
-                <p className="text-xs text-muted-foreground">
+                <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})}>
                     {auth.loginRateLimitHint}
                 </p>
             </Form>
@@ -150,7 +151,7 @@ export default function ForgotPasswordPage() {
                     {state.resetHref !== null && SHOW_DEV_RESET_LINK && (
                         <>
                             {' '}
-                            <Link className="underline" href={state.resetHref}>{account.devResetLink}</Link>
+                            <Link className={style({textDecoration: 'underline'})} href={state.resetHref}>{account.devResetLink}</Link>
                         </>
                     )}
                 </AlertDescription></Alert>

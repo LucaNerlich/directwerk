@@ -1,4 +1,5 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import {useEffect, useState} from 'react'
 
@@ -125,7 +126,7 @@ export default function MediaAssetDetailPanel({
     return (
         <Sheet onOpenChange={onOpenChange} open={open}>
             <SheetContent
-                className="w-full overflow-y-auto sm:max-w-lg"
+                className={style({width: 'full', overflowY: 'auto', maxWidth: {sm: 512}})}
                 closeLabel={dict.media.schliessen}
                 side="right"
             >
@@ -134,72 +135,72 @@ export default function MediaAssetDetailPanel({
                     <SheetDescription>{dict.media.dateidetailsBeschreibung}</SheetDescription>
                 </SheetHeader>
 
-                <div className="flex flex-col gap-4 px-4">
+                <div className={style({display: 'flex', flexDirection: 'column', gap: 16, paddingX: 16})}>
                     {asset !== null ? (
-                        <dl className="grid gap-2 text-sm">
-                            <div className="flex justify-between gap-4">
-                                <dt className="text-muted-foreground">{dict.media.referenzMetaTyp}</dt>
+                        <dl className={style({display: 'grid', gap: 8, fontSize: 'body-sm'})}>
+                            <div className={style({display: 'flex', justifyContent: 'space-between', gap: 16})}>
+                                <dt className={style({color: 'neutral-subdued'})}>{dict.media.referenzMetaTyp}</dt>
                                 <dd>{assetTypeLabel(asset.assetType)}</dd>
                             </div>
-                            <div className="flex justify-between gap-4">
-                                <dt className="text-muted-foreground">{dict.media.referenzMetaStatus}</dt>
+                            <div className={style({display: 'flex', justifyContent: 'space-between', gap: 16})}>
+                                <dt className={style({color: 'neutral-subdued'})}>{dict.media.referenzMetaStatus}</dt>
                                 <dd>{mediaStatusLabel(asset.status)}</dd>
                             </div>
-                            <div className="flex justify-between gap-4">
-                                <dt className="text-muted-foreground">{dict.media.referenzMetaSichtbarkeit}</dt>
+                            <div className={style({display: 'flex', justifyContent: 'space-between', gap: 16})}>
+                                <dt className={style({color: 'neutral-subdued'})}>{dict.media.referenzMetaSichtbarkeit}</dt>
                                 <dd>{visibilityLabel(asset.visibility)}</dd>
                             </div>
-                            <div className="flex justify-between gap-4">
-                                <dt className="text-muted-foreground">{dict.media.referenzMetaGroesse}</dt>
+                            <div className={style({display: 'flex', justifyContent: 'space-between', gap: 16})}>
+                                <dt className={style({color: 'neutral-subdued'})}>{dict.media.referenzMetaGroesse}</dt>
                                 <dd>{formatBytes(asset.sizeBytes) ?? '—'}</dd>
                             </div>
                         </dl>
                     ) : null}
 
-                    <section aria-labelledby="media-references-heading" className="space-y-3">
-                        <h3 className="text-sm font-medium" id="media-references-heading">
+                    <section aria-labelledby="media-references-heading" className={style({display: 'flex', flexDirection: 'column', gap: 12})}>
+                        <h3 className={style({fontSize: 'body-sm', fontWeight: 'medium'})} id="media-references-heading">
                             {dict.media.verwendungen}
                         </h3>
                         {isLoading ? (
-                            <p className="text-sm text-muted-foreground" role="status">
+                            <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">
                                 {dict.media.referenzenWerdenGeladen}
                             </p>
                         ) : null}
                         {errorMessage !== null ? (
-                            <p className="text-sm text-destructive" role="alert">
+                            <p className={style({fontSize: 'body-sm', color: 'negative'})} role="alert">
                                 {errorMessage}
                             </p>
                         ) : null}
                         {!isLoading && references !== null && references.length === 0 ? (
-                            <div className="rounded-md border border-dashed px-3 py-4 text-sm">
-                                <p className="font-medium">{dict.media.keineVerwendungen}</p>
-                                <p className="mt-1 text-muted-foreground">
+                            <div className={style({borderRadius: 'default', paddingX: 12, paddingY: 16, fontSize: 'body-sm'})}>
+                                <p className={style({fontWeight: 'medium'})}>{dict.media.keineVerwendungen}</p>
+                                <p className={style({marginTop: 4, color: 'neutral-subdued'})}>
                                     {dict.media.keineVerwendungenHinweis}
                                 </p>
                             </div>
                         ) : null}
                         {!isLoading && references !== null && references.length > 0 ? (
-                            <ul className="divide-y rounded-md border">
+                            <ul className={style({borderRadius: 'default'})}>
                                 {references.map((ref) => {
                                     const href = studioHrefForReference(ref)
                                     return (
                                         <li
-                                            className="flex items-start justify-between gap-3 px-3 py-2"
+                                            className={style({display: 'flex', alignItems: 'start', justifyContent: 'space-between', gap: 12, paddingX: 12, paddingY: 8})}
                                             key={`${ref.kind}-${ref.id}`}
                                         >
-                                            <div className="min-w-0 space-y-1">
+                                            <div className={style({minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4})}>
                                                 <Badge variant="outline">
                                                     {kindLabel(ref.kind, dict.media)}
                                                 </Badge>
                                                 {href !== null ? (
                                                     <LocaleLink
-                                                        className="block truncate text-sm font-medium underline-offset-2 hover:underline"
+                                                        className={style({display: 'block', truncate: true, fontSize: 'body-sm', fontWeight: 'medium'})}
                                                         href={href}
                                                     >
                                                         {ref.title || `#${ref.id}`}
                                                     </LocaleLink>
                                                 ) : (
-                                                    <p className="truncate text-sm font-medium">
+                                                    <p className={style({truncate: true, fontSize: 'body-sm', fontWeight: 'medium'})}>
                                                         {ref.title || `#${ref.id}`}
                                                     </p>
                                                 )}
@@ -209,7 +210,7 @@ export default function MediaAssetDetailPanel({
                                 })}
                             </ul>
                         ) : null}
-                        <p className="text-xs text-muted-foreground">
+                        <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})}>
                             {dict.media.referenzenHtmlHinweis}
                         </p>
                     </section>

@@ -1,4 +1,6 @@
 'use client'
+import ButtonLink from '@/components/ButtonLink'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import Link from 'next/link'
 import {useEffect, useMemo, useState} from 'react'
@@ -106,7 +108,7 @@ export default function EpisodesClient({
         groups.length > 1 || groups.some((group) => group.key !== 'uncategorized')
 
     return (
-        <PageStack className="page-container">
+        <PageStack className="dw-page-container">
             <PageHeader
                 eyebrow={catalog.episodesEyebrow}
                 title={catalog.episodesTitle}
@@ -131,13 +133,13 @@ export default function EpisodesClient({
             {!isLoading && errorMessage === null ? (
                 <>
                     {series.length > 0 ? (
-                        <section className="flex flex-col gap-4">
+                        <section className={style({display: 'flex', flexDirection: 'column', gap: 16})}>
                             <SectionHeader
                                 description={
                                     <>
                                         {catalog.seriesDescriptionBefore}{' '}
                                         <Link
-                                            className="underline-offset-4 hover:underline"
+                                            
                                             href={localizedPath(lang, '/feeds')}
                                         >
                                             {nav.manageFeedsLink}
@@ -149,8 +151,8 @@ export default function EpisodesClient({
                             <ListPanel>
                                 {series.map((item) => (
                                     <ListPanelRow key={item.id}>
-                                        <div className="min-w-0 flex-1 space-y-2">
-                                            <p className="font-medium">{item.title}</p>
+                                        <div className={style({minWidth: 0, flexGrow: 1, flexBasis: 0, display: 'flex', flexDirection: 'column', gap: 8})}>
+                                            <p className={style({fontWeight: 'medium'})}>{item.title}</p>
                                             <ContentMetaLine
                                                 items={[
                                                     item.language !== null
@@ -163,7 +165,7 @@ export default function EpisodesClient({
                                             />
                                             {item.description !== null &&
                                             item.description.length > 0 ? (
-                                                <p className="line-clamp-2 text-sm text-muted-foreground">
+                                                <p className={style({lineClamp: 2, fontSize: 'body-sm', color: 'neutral-subdued'})}>
                                                     {item.description}
                                                 </p>
                                             ) : null}
@@ -174,7 +176,7 @@ export default function EpisodesClient({
                         </section>
                     ) : null}
 
-                    <section className="flex flex-col gap-4">
+                    <section className={style({display: 'flex', flexDirection: 'column', gap: 16})}>
                         <SectionHeader
                             description={interpolate(catalog.visibleCountEpisodes, {
                                 count: browsing ? filtered.length : episodes.length,
@@ -195,9 +197,9 @@ export default function EpisodesClient({
                                 title={catalog.noEpisodesTitle}
                                 action={
                                     !isAuthenticated ? (
-                                        <Button nativeButton={false} render={<Link href={localizedPath(lang, '/login')} />}>
+                                        <ButtonLink href={localizedPath(lang, '/login')}>
                                             {nav.login}
-                                        </Button>
+                                        </ButtonLink>
                                     ) : undefined
                                 }
                             />
@@ -272,7 +274,7 @@ export default function EpisodesClient({
                                         }
                                         title={
                                             <Link
-                                                className="hover:underline"
+                                                
                                                 href={localizedPath(lang, `/episodes/${encodeURIComponent(featured.slug)}`)}
                                             >
                                                 {featured.episodeNumber !== null
@@ -282,7 +284,7 @@ export default function EpisodesClient({
                                             </Link>
                                         }
                                         description={
-                                            <span className="inline-flex flex-wrap items-center gap-2">
+                                            <span className={style({display: 'inline-flex', flexWrap: 'wrap', alignItems: 'center', gap: 8})}>
                                                 <AccessPolicyBadge
                                                     policy={featured.accessPolicy}
                                                     isEntitled={
@@ -307,7 +309,7 @@ export default function EpisodesClient({
                                             </span>
                                         }
                                     >
-                                        <div className="flex flex-wrap gap-2">
+                                        <div className={style({display: 'flex', flexWrap: 'wrap', gap: 8})}>
                                             {featured.audioCdnUrl !== null ? (
                                                 <EpisodeListenButton episode={featured} />
                                             ) : featured.accessPolicy === 'PAID' ? (
@@ -320,9 +322,9 @@ export default function EpisodesClient({
                                 ) : null}
                                 {filtered.length > 0
                                     ? groups.map((group) => (
-                                          <div className="flex flex-col gap-3" key={group.key}>
+                                          <div className={style({display: 'flex', flexDirection: 'column', gap: 12})} key={group.key}>
                                               {showGroupLabels ? (
-                                                  <h3 className="text-base font-semibold tracking-tight">
+                                                  <h3 className={style({fontSize: 'body', fontWeight: 'bold'})}>
                                                       {group.label}
                                                   </h3>
                                               ) : null}
@@ -395,7 +397,7 @@ export default function EpisodesClient({
                                                                           }
                                                                       />
                                                                   ) : (
-                                                                      <span className="text-xs text-muted-foreground">
+                                                                      <span className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})}>
                                                                           {catalog.noAudio}
                                                                       </span>
                                                                   )

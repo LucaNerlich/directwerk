@@ -1,4 +1,5 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import {Button} from '@directwerk/ui/components/button'
 
@@ -37,19 +38,19 @@ export default function PublishedLinksPanel({
     return (
         <section
             aria-label={title}
-            className="grid gap-3 rounded-xl border bg-muted/20 p-4"
+            className={style({display: 'grid', gap: 12, borderRadius: 'xl', backgroundColor: 'neutral-subtle', padding: 16})}
         >
-            <p className="text-sm font-semibold">{title}</p>
+            <p className={style({fontSize: 'body-sm', fontWeight: 'bold'})}>{title}</p>
             {links.map((link) => (
-                <div className="grid gap-1.5" key={link.url}>
-                    <p className="text-xs font-medium text-muted-foreground">{link.label}</p>
-                    <p className="break-all text-xs">
+                <div className={style({display: 'grid', gap: 4})} key={link.url}>
+                    <p className={style({fontSize: 'ui-xs', fontWeight: 'medium', color: 'neutral-subdued'})}>{link.label}</p>
+                    <p className={style({wordBreak: 'break-all', fontSize: 'ui-xs'})}>
                         <code>{link.url}</code>
                     </p>
-                    <div className="flex flex-wrap items-center gap-2">
+                    <div className={style({display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8})}>
                         {safeLinkHref(link.url) !== null ? (
                             <a
-                                className="text-sm font-medium text-primary underline-offset-4 hover:underline"
+                                className={style({fontSize: 'body-sm', fontWeight: 'medium', color: 'accent'})}
                                 href={link.url}
                                 rel="noreferrer"
                                 target="_blank"
@@ -76,15 +77,15 @@ export default function PublishedLinksPanel({
                         </Button>
                     </div>
                     {copiedUrl === link.url ? (
-                        <p className="text-xs text-muted-foreground" role="status">
+                        <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})} role="status">
                             Link kopiert.
                         </p>
                     ) : null}
                 </div>
             ))}
-            {hint !== undefined ? <p className="text-xs text-muted-foreground">{hint}</p> : null}
+            {hint !== undefined ? <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})}>{hint}</p> : null}
             {errorMessage !== null ? (
-                <p className="text-xs text-destructive" role="alert">
+                <p className={style({fontSize: 'ui-xs', color: 'negative'})} role="alert">
                     {errorMessage}
                 </p>
             ) : null}

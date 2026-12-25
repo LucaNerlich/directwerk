@@ -1,4 +1,6 @@
 'use client'
+import LocaleButtonLink from '@/components/i18n/LocaleButtonLink'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import LocaleLink from '@/components/i18n/LocaleLink'
 import {useDictionary} from '@/components/i18n/LocaleProvider'
@@ -37,7 +39,7 @@ export default function CategoryListClient(): React.JSX.Element {
             title: category.name,
             href: isTenantAdmin ? `/manage/categories/${category.id}` : undefined,
             description: (
-                <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs">
+                <code className={style({borderRadius: 'default', backgroundColor: 'neutral-subtle', paddingX: 4, paddingY: 2, fontFamily: 'code', fontSize: 'ui-xs'})}>
                     {category.slug}
                 </code>
             ),
@@ -52,9 +54,9 @@ export default function CategoryListClient(): React.JSX.Element {
                 description={m.optionaleThemenTagsFolgenBeitraegeGetrennt}
                 actions={
                     isTenantAdmin ? (
-                        <Button nativeButton={false} render={<LocaleLink href="/manage/categories/new" />} size="lg">
+                        <LocaleButtonLink size="lg" href={"/manage/categories/new"}>
                             {m.neueKategorie}
-                        </Button>
+                        </LocaleButtonLink>
                     ) : undefined
                 }
             />
@@ -70,10 +72,10 @@ export default function CategoryListClient(): React.JSX.Element {
                 </Alert>
             ) : null}
             {isLoading && !errorMessage ? (
-                <div className="grid gap-3" aria-busy="true">
-                    <p className="text-sm text-muted-foreground" role="status">{dict.common.loadingShort}</p>
-                    <Skeleton className="h-16 w-full" />
-                    <Skeleton className="h-16 w-full" />
+                <div className={style({display: 'grid', gap: 12})} aria-busy="true">
+                    <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">{dict.common.loadingShort}</p>
+                    <Skeleton className={style({height: 64, width: 'full'})} />
+                    <Skeleton className={style({height: 64, width: 'full'})} />
                 </div>
             ) : null}
             {categories && categories.length === 0 ? (
@@ -82,9 +84,9 @@ export default function CategoryListClient(): React.JSX.Element {
                     description={m.kategorienOptionalIhnenSortierstBeitraege}
                     action={
                         isTenantAdmin ? (
-                            <Button nativeButton={false} render={<LocaleLink href="/manage/categories/new" />}>
+                            <LocaleButtonLink href={"/manage/categories/new"}>
                                 {m.createFirstCategory}
-                            </Button>
+                            </LocaleButtonLink>
                         ) : undefined
                     }
                 />

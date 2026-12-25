@@ -1,3 +1,4 @@
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 import {Button} from '@directwerk/ui/components/button'
 
 import {safeLinkHref} from '@/lib/url/safeUrl'
@@ -19,10 +20,10 @@ export default function FeedUrlActions({
     url: string
 }): React.JSX.Element {
     return (
-        <div className="flex flex-wrap items-center gap-2">
+        <div className={style({display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8})}>
             {safeLinkHref(url) !== null ? (
                 <a
-                    className="text-sm font-medium text-primary underline-offset-4 hover:underline"
+                    className={style({fontSize: 'body-sm', fontWeight: 'medium', color: 'accent'})}
                     href={url}
                     rel="noreferrer"
                     target="_blank"

@@ -1,6 +1,10 @@
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 import type {ReactNode} from 'react'
 
-import {cn} from '#lib/utils'
+const wrapper = style({
+    width: 'full',
+    overflowX: 'auto',
+})
 
 export default function ResponsiveTable({
     children,
@@ -14,16 +18,8 @@ export default function ResponsiveTable({
     return (
         <div
             aria-label={label}
-            className={cn(
-                'w-full overflow-x-auto rounded-xl border bg-card shadow-sm',
-                className,
-            )}
+            className={wrapper + (className ? ` ${className}` : '')}
             role={label === undefined ? undefined : 'region'}
-            // Issue #402 (a11y half): tabIndex was applied unconditionally, so a caller that
-            // passed no label got a focusable scroll region with no accessible name. Only make it
-            // focusable when it is an announced region. The remaining redundancy — Table already
-            // renders its own overflow-x-auto container — needs all call sites updated together
-            // and is tracked separately.
             tabIndex={label === undefined ? undefined : 0}
         >
             {children}

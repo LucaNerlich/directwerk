@@ -1,4 +1,8 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
+
+const stepActive = style({borderRadius: 'pill', backgroundColor: 'accent', paddingX: 8, paddingY: 4, color: 'white'})
+const stepInactive = style({borderRadius: 'pill', backgroundColor: 'neutral-subtle', paddingX: 8, paddingY: 4})
 
 import {Button} from '@directwerk/ui/components/button'
 import {Input} from '@directwerk/ui/components/input'
@@ -17,16 +21,12 @@ export function RssWizardStepPills({
     step: string
 }): React.JSX.Element {
     return (
-        <ol className="flex flex-wrap gap-2 text-xs font-medium text-muted-foreground">
+        <ol className={style({display: 'flex', flexWrap: 'wrap', gap: 8, fontSize: 'ui-xs', fontWeight: 'medium', color: 'neutral-subdued'})}>
             {steps.map(({id, label}) => (
                 <li
                     aria-current={step === id ? 'step' : undefined}
                     key={id}
-                    className={
-                        step === id
-                            ? 'rounded-full bg-primary px-2.5 py-1 text-primary-foreground'
-                            : 'rounded-full bg-muted px-2.5 py-1'
-                    }
+                    className={step === id ? stepActive : stepInactive}
                 >
                     {label}
                 </li>
@@ -47,10 +47,10 @@ export function IdCheckboxList({
     disabled: boolean
 }): React.JSX.Element {
     return (
-        <ul className="grid gap-2">
+        <ul className={style({display: 'grid', gap: 8})}>
             {items.map((item) => (
                 <li key={item.id}>
-                    <label className="flex items-center gap-2 text-sm">
+                    <label className={style({display: 'flex', alignItems: 'center', gap: 8, fontSize: 'body-sm'})}>
                         <input
                             checked={selectedIds.has(item.id)}
                             disabled={disabled}
@@ -110,15 +110,15 @@ export function AccessPolicyFields({
                 <option value="PAID">{paidLabel}</option>
             </SelectControl>
             {accessPolicy === 'PAID' ? (
-                <label className="grid gap-1.5">
-                    <span className="text-sm font-medium">{levelLabel}</span>
+                <label className={style({display: 'grid', gap: 4})}>
+                    <span className={style({fontSize: 'body-sm', fontWeight: 'medium'})}>{levelLabel}</span>
                     <LevelSelect
                         disabled={disabled}
                         onChange={onRequiredLevelChange}
                         value={requiredLevelSortOrder}
                     />
                     {levelHint != null ? (
-                        <span className="text-xs text-muted-foreground">{levelHint}</span>
+                        <span className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})}>{levelHint}</span>
                     ) : null}
                 </label>
             ) : null}
@@ -142,10 +142,10 @@ export function BulkImportPanel({
     children: React.ReactNode
 }): React.JSX.Element {
     return (
-        <div className="grid gap-3 rounded-xl border bg-muted/20 p-4">
+        <div className={style({display: 'grid', gap: 12, borderRadius: 'xl', backgroundColor: 'neutral-subtle', padding: 16})}>
             <div>
-                <p className="text-sm font-medium">Stapelimport im Hintergrund</p>
-                <p className="mt-1 text-sm text-muted-foreground">
+                <p className={style({fontSize: 'body-sm', fontWeight: 'medium'})}>Stapelimport im Hintergrund</p>
+                <p className={style({marginTop: 4, fontSize: 'body-sm', color: 'neutral-subdued'})}>
                     {pendingCount} neue {itemNounPlural} mit diesen Einstellungen importieren
                     {alreadyImportedCount > 0
                         ? ` (${alreadyImportedCount} bereits vorhanden werden übersprungen)`
@@ -189,8 +189,8 @@ export function OptionalCreateNameField({
 }): React.JSX.Element | null {
     if (canCreate) {
         return (
-            <label className="grid gap-1.5">
-                <span className="text-sm font-medium">{label}</span>
+            <label className={style({display: 'grid', gap: 4})}>
+                <span className={style({fontSize: 'body-sm', fontWeight: 'medium'})}>{label}</span>
                 <Input
                     disabled={disabled}
                     maxLength={255}
@@ -202,7 +202,7 @@ export function OptionalCreateNameField({
         )
     }
     if (adminOnlyHint != null) {
-        return <p className="text-sm text-muted-foreground">{adminOnlyHint}</p>
+        return <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>{adminOnlyHint}</p>
     }
     return null
 }

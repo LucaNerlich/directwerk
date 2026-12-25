@@ -1,4 +1,6 @@
 'use client'
+import LocaleButtonLink from '@/components/i18n/LocaleButtonLink'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import SelectControl from '@/components/studio/SelectControl'
 import TenantAdminGuard from '@/components/studio/TenantAdminGuard'
@@ -130,8 +132,8 @@ function CategoryEditorForm({categoryId}: CategoryEditorProps): React.JSX.Elemen
                     title={isNew ? 'Neue Kategorie' : 'Kategorie bearbeiten'}
                     description={dict.manage.themenTagsFolgenBeitraegeGetrenntPodcast}
                 />
-                <p className="text-sm text-muted-foreground" role="status">Laden…</p>
-                <Skeleton className="h-64 w-full max-w-xl" />
+                <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">Laden…</p>
+                <Skeleton className={style({height: 256, width: 'full', maxWidth: 576})} />
             </PageStack>
         )
     }
@@ -142,7 +144,7 @@ function CategoryEditorForm({categoryId}: CategoryEditorProps): React.JSX.Elemen
                 <Alert variant="destructive">
                     <AlertDescription>
                         {loadError}{' '}
-                        <LocaleLink className="underline underline-offset-4" href="/manage/categories">
+                        <LocaleLink className={style({textDecoration: 'underline'})} href="/manage/categories">
                             Zurück zur Liste
                         </LocaleLink>
                     </AlertDescription>
@@ -162,9 +164,9 @@ function CategoryEditorForm({categoryId}: CategoryEditorProps): React.JSX.Elemen
                 title={isNew ? 'Neue Kategorie' : 'Kategorie bearbeiten'}
                 description={dict.manage.themenTagsFolgenBeitraegeGetrenntPodcast}
                 actions={
-                    <Button nativeButton={false} render={<LocaleLink href="/manage/categories" />} variant="outline">
+                    <LocaleButtonLink variant="outline" href={"/manage/categories"}>
                         Zurück zur Liste
-                    </Button>
+                    </LocaleButtonLink>
                 }
             />
 
@@ -179,14 +181,14 @@ function CategoryEditorForm({categoryId}: CategoryEditorProps): React.JSX.Elemen
                 </Alert>
             ) : null}
 
-            <Card className="max-w-xl">
+            <Card className={style({maxWidth: 576})}>
                 <CardHeader>
                     <CardTitle>Details</CardTitle>
                     <CardDescription>Name, Kennung und optionale Oberkategorie.</CardDescription>
                 </CardHeader>
                 <CardContent>
-            <form className="grid gap-5" onSubmit={(event) => void handleSubmit(event)}>
-                <div className="grid gap-2">
+            <form className={style({display: 'grid', gap: 20})} onSubmit={(event) => void handleSubmit(event)}>
+                <div className={style({display: 'grid', gap: 8})}>
                     <Label htmlFor="category-name">Name</Label>
                     <Input
                         aria-describedby="category-name-help"
@@ -198,11 +200,11 @@ function CategoryEditorForm({categoryId}: CategoryEditorProps): React.JSX.Elemen
                         type="text"
                         value={values.name}
                     />
-                    <p className="text-xs text-muted-foreground" id="category-name-help">
+                    <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})} id="category-name-help">
                         Anzeigename in Listen und Filtern.
                     </p>
                 </div>
-                <div className="grid gap-2">
+                <div className={style({display: 'grid', gap: 8})}>
                     <Label htmlFor="category-slug">Slug</Label>
                     <Input
                         aria-describedby="category-slug-help"
@@ -212,16 +214,15 @@ function CategoryEditorForm({categoryId}: CategoryEditorProps): React.JSX.Elemen
                         onChange={(event) => setField('slug', event.target.value)}
                         pattern={HTML_SLUG_PATTERN}
                         placeholder="z. B. interviews"
-                        required={isNew}
                         type="text"
                         value={values.slug}
                     />
-                    <p className="text-xs text-muted-foreground" id="category-slug-help">
+                    <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})} id="category-slug-help">
                         Technische Kennung aus Kleinbuchstaben, Zahlen und Bindestrichen.
                         {isNew ? ' Wird aus dem Namen vorgeschlagen, wenn du sie leer lässt.' : ' Nach dem Anlegen nicht mehr änderbar.'}
                     </p>
                 </div>
-                <div className="grid gap-2">
+                <div className={style({display: 'grid', gap: 8})}>
                     <Label htmlFor="category-parent">Übergeordnete Kategorie</Label>
                     <SelectControl
                         aria-describedby="category-parent-help"
@@ -236,11 +237,11 @@ function CategoryEditorForm({categoryId}: CategoryEditorProps): React.JSX.Elemen
                             </option>
                         ))}
                     </SelectControl>
-                    <p className="text-xs text-muted-foreground" id="category-parent-help">
+                    <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})} id="category-parent-help">
                         Optional. Nur aktive Oberkategorien ohne eigene Eltern stehen zur Auswahl.
                     </p>
                 </div>
-                <div className="flex flex-wrap gap-2">
+                <div className={style({display: 'flex', flexWrap: 'wrap', gap: 8})}>
                     <Button disabled={isSaving} type="submit">
                         {isSaving ? 'Speichert…' : 'Speichern'}
                     </Button>

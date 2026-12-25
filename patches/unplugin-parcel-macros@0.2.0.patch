@@ -1,0 +1,25 @@
+diff --git a/unplugin-macros.js b/unplugin-macros.js
+index 48446ec915333ac693bb50be4c13b990f58f11ea..27d00b7a9f87d64773989edb88348c6e6f59b361 100644
+--- a/unplugin-macros.js
++++ b/unplugin-macros.js
+@@ -29,15 +29,13 @@ module.exports = createUnplugin(() => {
+         return;
+       }
+ 
+-      // Remove old assets.
++      // Keep previously generated assets: Next compiles the same module in multiple layers and
++      // can still resolve imports emitted by an earlier transform while this one is running.
+       let currentAssets = assetsByFile.get(filePath);
+-      if (currentAssets) {
+-        for (let asset of currentAssets) {
+-          assets.delete(asset);
+-        }
++      if (!currentAssets) {
++        currentAssets = [];
++        assetsByFile.set(filePath, currentAssets);
+       }
+-      currentAssets = [];
+-      assetsByFile.set(filePath, currentAssets);
+ 
+       let imports = [];
+       await initSourceMap;

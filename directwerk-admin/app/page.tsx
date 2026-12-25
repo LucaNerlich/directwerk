@@ -1,4 +1,5 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import Link from 'next/link'
 
@@ -90,7 +91,7 @@ export default function HomePage(): React.JSX.Element {
             ) : null}
 
             {overview ? (
-                <section aria-label="Platform totals" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <section aria-label="Platform totals" className={style({display: 'grid', gap: 12, gridTemplateColumns: {default: 'auto', sm: 'repeat(2, 1fr)', lg: 'repeat(4, 1fr)'}})}>
                     <StatCard
                         footer={<Link href="/tenants">View tenants</Link>}
                         hint="Tenants in good standing"
@@ -119,7 +120,7 @@ export default function HomePage(): React.JSX.Element {
             ) : null}
 
             {overview && overview.moduleAdoption.length > 0 ? (
-                <section className="space-y-3">
+                <section className={style({display: 'flex', flexDirection: 'column', gap: 12})}>
                     <SectionHeader
                         description="How many tenants have each module enabled."
                         title="Module adoption"
@@ -135,7 +136,7 @@ export default function HomePage(): React.JSX.Element {
                             <TableBody>
                                 {overview.moduleAdoption.map((entry) => (
                                     <TableRow key={entry.moduleKey}>
-                                        <TableCell className="font-medium">
+                                        <TableCell className={style({fontWeight: 'medium'})}>
                                             {entry.moduleKey}
                                         </TableCell>
                                         <TableCell>{entry.tenantCount}</TableCell>
@@ -148,7 +149,7 @@ export default function HomePage(): React.JSX.Element {
             ) : null}
 
             {overview ? (
-                <section className="space-y-3">
+                <section className={style({display: 'flex', flexDirection: 'column', gap: 12})}>
                     <SectionHeader
                         action={<Link href="/audit">Full audit log</Link>}
                         description="Latest platform-admin actions."
