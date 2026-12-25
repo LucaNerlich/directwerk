@@ -22,7 +22,7 @@ runtime:
     - type: tests
       code: |-
         test("returns expected status", function() {
-          expect([200, 400, 404].includes(res.getStatus())).to.equal(true);
+          expect([202, 400, 404].includes(res.getStatus())).to.equal(true);
         });
 
 settings:
@@ -33,7 +33,8 @@ settings:
   forwardAuthorizationHeader: true
 
 docs: |-
-  Hard-deletes the series, its episodes, PODCAST_SERIES access rules, and media
-  that become unreferenced (S3 delete jobs). Shared media is kept.
+  Queues a background job that hard-deletes the series, its episodes,
+  PODCAST_SERIES access rules, and media that become unreferenced (S3 delete
+  jobs). Shared media is kept. Returns 202 with the job id.
   confirmSlug must match the series slug (400 SERIES_PURGE_CONFIRM_MISMATCH).
   Destructive — run last. Unpublish remains the reversible path.

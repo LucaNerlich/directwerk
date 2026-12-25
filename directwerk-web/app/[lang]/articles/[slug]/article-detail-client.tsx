@@ -1,4 +1,5 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import Link from 'next/link'
 import {usePathname} from 'next/navigation'
@@ -94,7 +95,7 @@ export default function ArticleDetailClient({
             }
         >
             {article !== null ? (
-                <article className="max-w-3xl space-y-8">
+                <article className={style({maxWidth: 768, display: 'flex', flexDirection: 'column', gap: 32})}>
                     <CatalogMediaThumb
                         alt={article.title}
                         priority
@@ -159,7 +160,7 @@ export default function ArticleDetailClient({
                             dangerouslySetInnerHTML={{__html: renderContentHtml(article.body)}}
                         />
                     ) : (
-                        <p className="text-sm text-muted-foreground">
+                        <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
                             {catalog.noArticleBody}
                         </p>
                     )}

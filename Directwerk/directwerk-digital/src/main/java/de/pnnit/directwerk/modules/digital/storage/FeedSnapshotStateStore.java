@@ -40,17 +40,17 @@ public class FeedSnapshotStateStore {
     /** Current invalidation generation; 0 when no presence row exists. */
     public long generation(Long tenantId, String kind, long subjectId) {
         requireTenantId(tenantId);
-        Long value = jdbcTemplate.queryForObject(
+        List<Long> generations = jdbcTemplate.query(
                 """
                 SELECT generation FROM rss_snapshot_presence
                 WHERE tenant_id = ? AND kind = ? AND subject_id = ?
                 """,
-                Long.class,
+                (rs, rowNum) -> rs.getLong("generation"),
                 tenantId,
                 kind,
                 subjectId
         );
-        return value == null ? 0L : value;
+        return generations.isEmpty() ? 0L : generations.getFirst();
     }
 
     /**

@@ -1,10 +1,12 @@
 'use client'
+import ButtonLink from '@/components/ButtonLink'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import Link from 'next/link'
 import {usePathname, useRouter} from 'next/navigation'
 import {useState, type ReactNode} from 'react'
 
-import {Button, buttonVariants} from '@directwerk/ui/components/button'
+import {Button} from '@directwerk/ui/components/button'
 import SiteShell from '@directwerk/ui/components/layout/site-shell'
 
 import BrandLogo from '@/components/BrandLogo'
@@ -27,7 +29,8 @@ interface NavItem {
     requiresAuth?: boolean
 }
 
-const mobileActionClass = 'min-h-11 w-full justify-start'
+const mobileActionClass = style({width: 'full', justifyContent: 'start'}) + ' dw-control-44'
+const navLinkClass = 'dw-control-44'
 
 export default function SiteHeader({
     children,
@@ -116,35 +119,31 @@ export default function SiteHeader({
                     ? dictionary.nav.myAccount
                     : item.label
             return (
-                <Link
-                    key={`${keyPrefix}:${item.href}`}
-                    href={href(item.href)}
-                    className={buttonVariants({
-                        variant: isActive ? 'secondary' : 'ghost',
-                        className: 'min-h-[44px] justify-start',
-                    })}
+                <ButtonLink
                     aria-current={isActive ? 'page' : undefined}
+                    className={keyPrefix === 'mobile' ? mobileActionClass : navLinkClass}
+                    href={href(item.href)}
+                    key={`${keyPrefix}:${item.href}`}
                     onClick={dismissMenu}
+                    variant={isActive ? 'secondary' : 'ghost'}
                 >
                     {label}
-                </Link>
+                </ButtonLink>
             )
         })
     }
 
     const accountActions = isAuthenticated ? (
         <>
-            <Link
-                className={buttonVariants({
-                    variant: 'ghost',
-                    size: 'sm',
-                    className: mobileActionClass,
-                })}
+            <ButtonLink
+                className={mobileActionClass}
                 href={href('/account')}
                 onClick={dismissMenu}
+                size={'sm'}
+                variant={'ghost'}
             >
                 {dictionary.nav.myAccount}
-            </Link>
+            </ButtonLink>
             <Button
                 type="button"
                 variant="outline"
@@ -160,27 +159,23 @@ export default function SiteHeader({
         </>
     ) : (
         <>
-            <Link
-                className={buttonVariants({
-                    variant: 'ghost',
-                    className: mobileActionClass,
-                })}
+            <ButtonLink
+                className={mobileActionClass}
                 href={href('/register')}
                 onClick={dismissMenu}
+                variant={'ghost'}
             >
                 {dictionary.nav.register}
-            </Link>
-            <Link
-                href={href('/login')}
-                className={buttonVariants({
-                    variant: 'outline',
-                    className: mobileActionClass,
-                })}
+            </ButtonLink>
+            <ButtonLink
                 aria-current={barePath === '/login' ? 'page' : undefined}
+                className={mobileActionClass}
+                href={href('/login')}
                 onClick={dismissMenu}
+                variant={'outline'}
             >
                 {dictionary.nav.login}
-            </Link>
+            </ButtonLink>
         </>
     )
 
@@ -191,12 +186,9 @@ export default function SiteHeader({
             <LanguageSwitcher />
             {isAuthenticated ? (
                 <>
-                    <Link
-                        className={buttonVariants({variant: 'ghost', size: 'sm'})}
-                        href={href('/account')}
-                    >
+                    <ButtonLink href={href('/account')} variant={'ghost'} size={'sm'}>
                         {dictionary.nav.myAccount}
-                    </Link>
+                    </ButtonLink>
                     <Button
                         type="button"
                         variant="outline"
@@ -210,19 +202,13 @@ export default function SiteHeader({
                 </>
             ) : (
                 <>
-                    <Link
-                        className={buttonVariants({variant: 'ghost', size: 'sm'})}
-                        href={href('/register')}
-                    >
+                    <ButtonLink href={href('/register')} variant={'ghost'} size={'sm'}>
                         {dictionary.nav.register}
-                    </Link>
-                    <Link
-                        href={href('/login')}
-                        className={buttonVariants({variant: 'outline'})}
-                        aria-current={barePath === '/login' ? 'page' : undefined}
-                    >
+                    </ButtonLink>
+                    <ButtonLink href={href('/login')}
+                        aria-current={barePath === '/login' ? 'page' : undefined} variant={'outline'}>
                         {dictionary.nav.login}
-                    </Link>
+                    </ButtonLink>
                 </>
             )}
         </>
@@ -244,15 +230,15 @@ export default function SiteHeader({
 
     return (
         <SiteShell
-            className="dw-web-shell bg-transparent"
+            className="dw-web-shell"
             brand={
-                <Link className="flex min-w-0 items-center gap-2 min-h-[44px]" href={href('/')}>
+                <Link className={style({display: 'flex', minWidth: 0, alignItems: 'center', gap: 8, minHeight: 44})} href={href('/')}>
                     <BrandLogo
-                        className="max-h-8"
+                        className={style({maxHeight: 32})}
                         logoUrl={config.branding.logoUrl}
                         name={brand}
                     />
-                    <span className="truncate text-lg font-semibold tracking-tight text-[color:var(--dw-brand-ink,var(--foreground))]">
+                    <span className={style({truncate: true, font: 'heading-sm', fontWeight: 'bold', color: 'neutral'})}>
                         {brand}
                     </span>
                 </Link>

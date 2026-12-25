@@ -27,6 +27,8 @@ type ThemeProviderState = {
     theme: Theme
     /** Resolved light/dark after applying system preference. */
     resolvedTheme: 'light' | 'dark'
+    /** False until the stored/system preference has been resolved on the client. */
+    hydrated: boolean
     setTheme: (theme: Theme) => void
 }
 
@@ -68,8 +70,8 @@ function applyThemeClass(resolved: 'light' | 'dark'): void {
 }
 
 /**
- * Class-based theme provider matching shared `@directwerk/ui` `.dark` tokens
- * (`theme.css` `@custom-variant dark`). Persists to localStorage.
+ * Class-based theme provider toggling the document `.dark` class for the
+ * globals' dark tokens. Persists to localStorage.
  *
  * Until the client mounts, the document class is owned by the SSR-safe
  * `themeInitScript` string (`lib/studio/theme-init-script.ts`) so this provider
@@ -83,6 +85,7 @@ export function ThemeProvider({
     const [theme, setThemeState] = useState<Theme | null>(null)
     // SSR has no window; start with the server value and resolve on mount.
     const [resolvedTheme, setResolvedTheme] = useState<'light' | 'dark'>('light')
+    const [hydrated, setHydrated] = useState(false)
 
     useEffect(() => {
         setThemeState(readStoredTheme(storageKey, defaultTheme))
@@ -96,6 +99,7 @@ export function ThemeProvider({
         const resolved = resolveTheme(theme)
         applyThemeClass(resolved)
         setResolvedTheme(resolved)
+        setHydrated(true)
 
         if (theme !== 'system') {
             return
@@ -127,9 +131,10 @@ export function ThemeProvider({
         () => ({
             theme: theme ?? defaultTheme,
             resolvedTheme,
+            hydrated,
             setTheme,
         }),
-        [theme, defaultTheme, resolvedTheme, setTheme],
+        [theme, defaultTheme, resolvedTheme, hydrated, setTheme],
     )
 
     return (

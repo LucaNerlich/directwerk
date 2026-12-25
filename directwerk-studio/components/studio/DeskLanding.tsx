@@ -1,4 +1,6 @@
 'use client'
+import LocaleButtonLink from '@/components/i18n/LocaleButtonLink'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import LocaleLink from '@/components/i18n/LocaleLink'
 import {useDictionary} from '@/components/i18n/LocaleProvider'
@@ -8,7 +10,6 @@ import type {ReactNode} from 'react'
 import {useState} from 'react'
 
 import {Alert, AlertDescription} from '@directwerk/ui/components/alert'
-import {Button} from '@directwerk/ui/components/button'
 import EmptyState from '@directwerk/ui/components/empty-state'
 import {EntityListSection} from '@directwerk/ui/components/entity-list-section'
 import type {EntityListViewItem} from '@directwerk/ui/components/entity-list-view'
@@ -98,18 +99,15 @@ export default function DeskLanding({
                     title={emptyState.title}
                     description={emptyState.description}
                     action={
-                        <Button
-                            nativeButton={false}
-                            render={<LocaleLink href={emptyState.actionHref} />}
-                        >
+                        <LocaleButtonLink href={emptyState.actionHref}>
                             {emptyState.actionLabel}
-                        </Button>
+                        </LocaleButtonLink>
                     }
                 />
             ) : null}
 
             {drafts !== undefined && drafts.items.length > 0 ? (
-                <section className="flex flex-col gap-3">
+                <section className={style({display: 'flex', flexDirection: 'column', gap: 12})}>
                     <SectionHeader title={drafts.title} />
                     <EntityListSection
                         items={drafts.items.slice(0, 5)}
@@ -119,7 +117,7 @@ export default function DeskLanding({
                         viewMode={drafts.viewMode}
                     />
                     {drafts.items.length > 5 ? (
-                        <p className="text-sm text-muted-foreground">
+                        <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
                             <LocaleLink href={drafts.showAllHref}>{drafts.showAllLabel}</LocaleLink>
                         </p>
                     ) : null}
@@ -129,7 +127,7 @@ export default function DeskLanding({
             {extra}
 
             {footer !== undefined ? (
-                <p className="text-sm text-muted-foreground">{footer}</p>
+                <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>{footer}</p>
             ) : null}
         </PageStack>
     )

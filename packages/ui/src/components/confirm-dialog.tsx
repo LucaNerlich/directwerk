@@ -12,11 +12,6 @@ import {
     DialogTitle,
 } from '#components/dialog'
 
-/**
- * Shared confirm dialog for destructive and consequential actions
- * (delete, revoke, publish). Keeps footer button order, pending states,
- * and the destructive confirm pattern consistent across apps.
- */
 export default function ConfirmDialog({
     open,
     onOpenChange,
@@ -44,16 +39,16 @@ export default function ConfirmDialog({
 }): React.JSX.Element {
     return (
         <Dialog
-            onOpenChange={(nextOpen, eventDetails) => {
+            onOpenChange={(nextOpen, details) => {
                 if (pending && !nextOpen) {
-                    eventDetails.cancel()
+                    details.cancel()
                     return
                 }
                 onOpenChange(nextOpen)
             }}
             open={open}
         >
-            <DialogContent closeLabel={closeLabel} className="sm:max-w-md">
+            <DialogContent closeLabel={closeLabel}>
                 <DialogHeader>
                     <DialogTitle>{title}</DialogTitle>
                     {description !== undefined ? (
@@ -75,9 +70,7 @@ export default function ConfirmDialog({
                         type="button"
                         variant={destructive ? 'destructive' : 'default'}
                     >
-                        {pending && pendingLabel !== undefined
-                            ? pendingLabel
-                            : confirmLabel}
+                        {pending && pendingLabel !== undefined ? pendingLabel : confirmLabel}
                     </Button>
                 </DialogFooter>
             </DialogContent>

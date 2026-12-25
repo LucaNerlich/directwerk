@@ -1,3 +1,4 @@
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 import SectionLabel from '@/components/marketing/SectionLabel'
 import type {Dictionary} from '@/lib/i18n/get-dictionary'
 
@@ -7,23 +8,23 @@ export default function ProblemSolutionSection({
     copy: Dictionary['problemSolution']
 }): React.JSX.Element {
     return (
-        <section className="marketing-section border-t border-foreground/10" id="features">
+        <section className={style({borderTopWidth: 1, borderStyle: 'solid', borderColor: 'gray-200'}) + ' marketing-section'} id="features">
             <div className="marketing-container">
                 <SectionLabel>{copy.sectionLabel}</SectionLabel>
-                <h2 className="mt-4 max-w-3xl text-balance text-3xl font-semibold tracking-tight sm:text-4xl">
+                <h2 className={style({marginTop: 16, maxWidth: 768, textWrap: 'balance', fontSize: {default: 'heading-2xl', sm: 'heading-3xl'}, fontWeight: 'bold'})}>
                     {copy.title}
                 </h2>
-                <div className="mt-10 grid gap-6 lg:grid-cols-3">
+                <div className={style({marginTop: 40, display: 'grid', gap: 24, gridTemplateColumns: {default: 'auto', lg: 'repeat(3, 1fr)'}})}>
                     {copy.pairs.map((item, index) => (
                         <article
-                            className="dw-neo rounded-2xl p-6"
+                            className={style({borderRadius: 'xl', padding: 24}) + ' dw-neo'}
                             key={item.problem.slice(0, 24)}
                         >
-                            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                            <p className={style({fontSize: 'ui-xs', fontWeight: 'bold', textTransform: 'uppercase', color: 'neutral-subdued'})}>
                                 {copy.challengeLabel.replace('{n}', String(index + 1))}
                             </p>
-                            <p className="mt-3 text-sm leading-6">{item.problem}</p>
-                            <p className="mt-4 text-sm font-medium leading-6">
+                            <p className={style({marginTop: 12, fontSize: 'body-sm'})}>{item.problem}</p>
+                            <p className={style({marginTop: 16, fontSize: 'body-sm', fontWeight: 'medium'})}>
                                 {item.solution}
                             </p>
                         </article>

@@ -1,4 +1,5 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import Form from 'next/form'
 import {useActionState, useEffect, useRef} from 'react'
@@ -48,8 +49,8 @@ export default function DomainForceVerifyForm({
                 </CardDescription>
             </CardHeader>
             <CardContent>
-            <Form action={formAction} className="space-y-4">
-                <div className="space-y-2">
+            <Form action={formAction} className={style({display: 'flex', flexDirection: 'column', gap: 16})}>
+                <div className={style({display: 'flex', flexDirection: 'column', gap: 8})}>
                     <Label htmlFor="domain-verify-host">Host</Label>
                     <Input
                         id="domain-verify-host"

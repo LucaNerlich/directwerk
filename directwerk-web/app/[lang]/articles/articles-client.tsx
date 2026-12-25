@@ -1,4 +1,6 @@
 'use client'
+import ButtonLink from '@/components/ButtonLink'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import Link from 'next/link'
 import {useEffect, useMemo, useState} from 'react'
@@ -97,7 +99,7 @@ export default function ArticlesClient({
         groups.length > 1 || groups.some((group) => group.key !== 'uncategorized')
 
     return (
-        <PageStack className="page-container">
+        <PageStack className="dw-page-container">
             <PageHeader
                 eyebrow={catalog.articlesEyebrow}
                 title={catalog.articlesTitle}
@@ -124,15 +126,15 @@ export default function ArticlesClient({
                     description={catalog.noArticlesDescription}
                     action={
                         !isAuthenticated ? (
-                            <Button nativeButton={false} render={<Link href={localizedPath(lang, '/login')} />}>
+                            <ButtonLink href={localizedPath(lang, '/login')}>
                                 {nav.login}
-                            </Button>
+                            </ButtonLink>
                         ) : undefined
                     }
                 />
             ) : null}
             {articles.length > 0 ? (
-                <section className="flex flex-col gap-4">
+                <section className={style({display: 'flex', flexDirection: 'column', gap: 16})}>
                     <SectionHeader
                         description={interpolate(catalog.visibleCountArticles, {
                             count: browsing ? filtered.length : articles.length,
@@ -200,7 +202,7 @@ export default function ArticlesClient({
                             }
                             title={
                                 <Link
-                                    className="hover:underline"
+                                    
                                     href={localizedPath(lang, `/articles/${encodeURIComponent(featured.slug)}`)}
                                 >
                                     {featured.title}
@@ -208,7 +210,7 @@ export default function ArticlesClient({
                             }
                             description={
                                 <>
-                                    <span className="inline-flex flex-wrap items-center gap-2">
+                                    <span className={style({display: 'inline-flex', flexWrap: 'wrap', alignItems: 'center', gap: 8})}>
                                         <AccessPolicyBadge
                                             policy={featured.accessPolicy}
                                             isEntitled={
@@ -226,25 +228,16 @@ export default function ArticlesClient({
                                     </span>
                                     {featured.excerpt !== null &&
                                     featured.excerpt.length > 0 ? (
-                                        <span className="mt-2 line-clamp-3 block">
+                                        <span className={style({marginTop: 8, display: 'block', lineClamp: 3})}>
                                             {featured.excerpt}
                                         </span>
                                     ) : null}
                                 </>
                             }
                         >
-                            <div className="flex flex-wrap gap-2">
+                            <div className={style({display: 'flex', flexWrap: 'wrap', gap: 8})}>
                                 {featured.bodyUnlocked ? (
-                                    <Button
-                                        nativeButton={false}
-                                        render={
-                                            <Link
-                                                href={localizedPath(lang, `/articles/${encodeURIComponent(featured.slug)}`)}
-                                            />
-                                        }
-                                    >
-                                        {common.read}
-                                    </Button>
+                                    <ButtonLink href={localizedPath(lang, `/articles/${encodeURIComponent(featured.slug)}`)} size="sm" variant="outline">{common.read}</ButtonLink>
                                 ) : featured.accessPolicy === 'PAID' ? (
                                     <LockedCatalogAction
                                         isAuthenticated={isAuthenticated}
@@ -255,9 +248,9 @@ export default function ArticlesClient({
                     ) : null}
                     {filtered.length > 0
                         ? groups.map((group) => (
-                              <div className="flex flex-col gap-3" key={group.key}>
+                              <div className={style({display: 'flex', flexDirection: 'column', gap: 12})} key={group.key}>
                                   {showGroupLabels ? (
-                                      <h3 className="text-base font-semibold tracking-tight">
+                                      <h3 className={style({fontSize: 'body', fontWeight: 'bold'})}>
                                           {group.label}
                                       </h3>
                                   ) : null}
@@ -302,20 +295,17 @@ export default function ArticlesClient({
                                                   excerpt={article.excerpt}
                                                   action={
                                                       article.bodyUnlocked ? (
-                                                          <Button
-                                                              nativeButton={false}
-                                                              render={<Link href={href} />}
+                                                          <ButtonLink
                                                               size="sm"
-                                                              variant="outline"
-                                                          >
+                                                              variant="outline" href={href}>
                                                               {common.read}
-                                                          </Button>
+                                                          </ButtonLink>
                                                       ) : isLocked ? (
                                                           <LockedCatalogAction
                                                               isAuthenticated={isAuthenticated}
                                                           />
                                                       ) : (
-                                                          <span className="text-xs text-muted-foreground">
+                                                          <span className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})}>
                                                               {catalog.noText}
                                                           </span>
                                                       )

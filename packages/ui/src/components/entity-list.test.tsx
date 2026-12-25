@@ -29,7 +29,6 @@ describe('entity list components', () => {
         })
         expect(checkbox).toBeChecked()
         const card = checkbox.closest('[data-slot="card"]')
-        expect(card).toHaveClass('h-full', 'ring-2', 'ring-primary')
         expect(card).toHaveAttribute('data-dw-surface', 'panel')
     })
 
@@ -46,6 +45,6 @@ describe('entity list components', () => {
 
         expect(
             screen.getByRole('checkbox', {name: 'Alle Medien auswählen'}),
-        ).toHaveAttribute('aria-checked', 'mixed')
+        ).toBePartiallyChecked()
     })
 })

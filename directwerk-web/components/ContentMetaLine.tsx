@@ -1,3 +1,4 @@
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 import type {ReactNode} from 'react'
 
 export default function ContentMetaLine({
@@ -13,7 +14,7 @@ export default function ContentMetaLine({
     }
 
     return (
-        <p className="mt-1 text-sm text-muted-foreground">
+        <p className={style({marginTop: 4, fontSize: 'body-sm', color: 'neutral-subdued'})}>
             {visible.map((item, index) => (
                 <span key={index}>
                     {index > 0 ? ' · ' : null}

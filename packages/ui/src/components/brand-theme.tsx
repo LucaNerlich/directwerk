@@ -33,29 +33,36 @@ export default function BrandTheme({
     className,
 }: {
     primaryHex?: string | null
-    /** Optional tenant secondary color → `--secondary` surfaces (buttons, badges, toggles). Unset keeps the theme default. */
     secondaryHex?: string | null
     children: ReactNode
     className?: string
 }): React.JSX.Element {
-    const primary = primaryHex !== null && primaryHex !== undefined &&
-        HEX_COLOR.test(primaryHex)
-        ? primaryHex
-        : '#3f352b'
-    const secondaryVars: Record<string, string> =
+    const primary =
+        primaryHex !== null && primaryHex !== undefined && HEX_COLOR.test(primaryHex)
+            ? primaryHex
+            : '#3f352b'
+    const secondary =
         secondaryHex !== null && secondaryHex !== undefined && HEX_COLOR.test(secondaryHex)
-            ? {
-                  '--secondary': secondaryHex,
-                  '--secondary-foreground': foregroundFor(secondaryHex),
-              }
-            : {}
+            ? secondaryHex
+            : '#3d6b78'
     const style = {
+        // New brand variables for custom app CSS.
+        '--dw-primary': primary,
+        '--dw-secondary': secondary,
+        // Legacy brand variables kept until the remaining Tailwind apps are migrated.
         '--primary': primary,
         '--ring': primary,
         '--sidebar-primary': primary,
         '--primary-foreground': foregroundFor(primary),
         '--sidebar-primary-foreground': foregroundFor(primary),
-        ...secondaryVars,
+        ...(secondaryHex !== null &&
+        secondaryHex !== undefined &&
+        HEX_COLOR.test(secondaryHex)
+            ? {
+                  '--secondary': secondaryHex,
+                  '--secondary-foreground': foregroundFor(secondaryHex),
+              }
+            : {}),
     } as CSSProperties
 
     return (
