@@ -18,7 +18,7 @@ import {join, resolve} from 'node:path'
 import {realpathSync} from 'node:fs'
 import {pathToFileURL} from 'node:url'
 
-import {allocateSlug, audioVisibility, downloadToFile, fetchFeed, day, draftTitlesOf, mediaFile, parseFeedDate, publishThenVerify, publicAudioEpisodes, storedDay} from './feed-utils.mjs'
+import {allocateSlug, audioVisibility, downloadToFile, fetchFeed, day, draftTitlesOf, mediaFile, parseFeedDate, publishThenVerify, publicAudioEpisodes, storedDay, storedTitle, titleKey} from './feed-utils.mjs'
 
 let skippedItems = 0
 const MAX_DESCRIPTION = 90000
@@ -76,10 +76,6 @@ function decodeXml(value) {
         .replace(/&amp;/g, '&')
 }
 
-function cleanTitle(value) {
-    return (value ?? '').replace(/\s+/g, ' ').trim()
-}
-
 function tag(block, name) {
     const match = block.match(new RegExp(`<${name}(?:\\s[^>]*)?>([\\s\\S]*?)</${name}>`, 'i'))
     return match ? decodeXml(match[1]).trim() : null
@@ -124,11 +120,11 @@ function parseFeed(xml) {
         const publishedAt = parseFeedDate(tag(block, 'pubDate'))
         if (publishedAt === null) {
             skippedItems++
-            console.warn(`   skipping item without a valid pubDate: ${cleanTitle(tag(block, 'title'))}`)
+            console.warn(`   skipping item without a valid pubDate: ${storedTitle(tag(block, 'title'))}`)
             continue
         }
         items.push({
-            title: cleanTitle(tag(block, 'title')),
+            title: storedTitle(tag(block, 'title')),
             guid: tag(block, 'guid') ?? url,
             description: tag(block, 'content:encoded') ?? tag(block, 'description') ?? '',
             publishedAt,
@@ -234,7 +230,7 @@ async function syncShow(show, options, tenantSlugs) {
     const xml = await fetchFeed(show.feedUrl)
     const items = parseFeed(xml)
     const existingEpisodes = await listAllEpisodes(show.seriesId)
-    const seen = new Set(existingEpisodes.map(episode => `${cleanTitle(episode.title).toLowerCase()}|${storedDay(episode)}`))
+    const seen = new Set(existingEpisodes.map(episode => `${titleKey(episode.title)}|${storedDay(episode)}`))
     // A draft with the same title counts as already imported, so a re-run does not create a
     // duplicate next to the draft (#1301).
     const draftTitles = draftTitlesOf(existingEpisodes)
@@ -287,7 +283,7 @@ async function syncShow(show, options, tenantSlugs) {
     }
 
     let pending = items.filter(item => {
-        const keyTitle = cleanTitle(item.title).toLowerCase()
+        const keyTitle = titleKey(item.title)
         return !seen.has(`${keyTitle}|${day(item.publishedAt)}`) && !draftTitles.has(keyTitle)
     })
     if (options.limit) {
@@ -336,7 +332,7 @@ async function syncShow(show, options, tenantSlugs) {
             const body = {
                 seriesId: show.seriesId,
                 slug,
-                title: item.title.slice(0, 255),
+                title: item.title,
                 description: (item.description || '').slice(0, MAX_DESCRIPTION) || undefined,
                 audioAssetId,
                 coverAssetId,

@@ -211,6 +211,18 @@ export function parseFeedDate(value) {
     return Number.isNaN(parsed.getTime()) ? null : parsed.toISOString()
 }
 
+export const MAX_TITLE_LENGTH = 255
+
+/** Normalizes a feed episode title to the form the API stores (255 chars max). */
+export function storedTitle(value) {
+    return (value ?? '').replace(/\s+/g, ' ').trim().slice(0, MAX_TITLE_LENGTH).trim()
+}
+
+/** Dedupe key matching a stored title, case-insensitively. */
+export function titleKey(value) {
+    return storedTitle(value).toLowerCase()
+}
+
 /**
  * Titles (normalized the way the sync compares them) of episodes that exist as a DRAFT.
  * A feed item with one of these titles counts as already imported (#1301).
@@ -221,7 +233,7 @@ export function draftTitlesOf(episodes) {
         if (episode?.status !== 'DRAFT') {
             continue
         }
-        titles.add((episode.title ?? '').replace(/\s+/g, ' ').trim().toLowerCase())
+        titles.add(titleKey(episode.title))
     }
     return titles
 }
