@@ -4,6 +4,21 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.9.2] - 2026-12-25
+
+### Fixed
+
+- Stripe checkouts with a delayed one-time payment no longer leave an incomplete subscription row; the row is created when the async payment succeeds.
+- New product and category forms in Studio can be created with an empty slug, falling back to a generated slug instead of being blocked by native form validation.
+- Media uploads now reject the upload promise when a 2xx response carries an invalid media payload, instead of leaving the UI stuck waiting.
+- Missing episode detail pages on the public site now return 404 instead of rendering an empty client shell with 200.
+- Documentation diagrams now use the emitted vp-diagram class so their spacing and responsive SVG sizing apply.
+
+### Changed
+
+- Active newsletter audience resolution is shared between article publish checks and notification fan-out.
+- Removed the unused AdminShell wrapper from the shared UI package.
+
 ## [0.9.1] - 2026-12-25
 
 ### Fixed
