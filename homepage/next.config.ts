@@ -1,12 +1,15 @@
 import path from 'node:path'
+import {createRequire} from 'node:module'
 import {fileURLToPath} from 'node:url'
 
 import type { NextConfig } from 'next'
-import macros from 'unplugin-parcel-macros'
 
 import {directwerkSecurityHeaders} from '../packages/next-config/security'
 import {extraOptimizePackageImports} from '../packages/next-config/optimizePackageImports'
 import {resolveApiBaseUrl} from './lib/marketing/apiUrl'
+
+const requireModule = createRequire(import.meta.url)
+let macroPlugin: unknown
 
 const monorepoRoot = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -35,7 +38,11 @@ try {
 const nextConfig: NextConfig = {
     reactCompiler: true,
     webpack(config) {
-        config.plugins.push(macros.webpack())
+        if (!macroPlugin) {
+            const macros = requireModule('unplugin-parcel-macros') as {webpack(): unknown}
+            macroPlugin = macros.webpack()
+        }
+        config.plugins.push(macroPlugin)
         return config
     },
     transpilePackages: ['@directwerk/ui'],

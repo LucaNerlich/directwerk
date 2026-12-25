@@ -1,5 +1,5 @@
 import path from 'node:path'
-import macros from 'unplugin-parcel-macros'
+import {createRequire} from 'node:module'
 import {fileURLToPath} from 'node:url'
 
 import {directwerkSecurityHeaders} from './security'
@@ -7,10 +7,21 @@ import {extraOptimizePackageImports} from './optimizePackageImports'
 
 export {createDirectwerkContentSecurityPolicy, directwerkSecurityHeaders} from './security'
 
+const requireModule = createRequire(import.meta.url)
+
 const directwerkTranspilePackages = ['@directwerk/ui', '@directwerk/api'] as const
 
-// One instance shared between Next's server and client webpack builds.
-const macroPlugin = macros.webpack()
+// The macro plugin is only needed for webpack builds. Loading it lazily keeps
+// `next start` working in production, where this package's build dependencies
+// are not installed.
+let macroPlugin: unknown
+function getMacroPlugin() {
+    if (!macroPlugin) {
+        const macros = requireModule('unplugin-parcel-macros') as {webpack(): unknown}
+        macroPlugin = macros.webpack()
+    }
+    return macroPlugin
+}
 
 const monorepoRoot = path.join(path.dirname(fileURLToPath(import.meta.url)), '../..')
 
@@ -26,7 +37,7 @@ export function createDirectwerkNextConfig() {
     return {
         reactCompiler: true,
         webpack(config: {plugins: unknown[]; optimization: {splitChunks?: {cacheGroups?: Record<string, unknown>}}}) {
-            config.plugins.push(macroPlugin)
+            config.plugins.push(getMacroPlugin())
             config.optimization.splitChunks ||= {}
             config.optimization.splitChunks.cacheGroups ||= {}
             config.optimization.splitChunks.cacheGroups.s2 = {
