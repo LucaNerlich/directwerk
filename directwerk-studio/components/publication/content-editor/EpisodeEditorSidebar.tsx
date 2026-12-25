@@ -1,4 +1,5 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import {Card, CardContent} from '@directwerk/ui/components/card'
 import {Input} from '@directwerk/ui/components/input'
@@ -134,13 +135,13 @@ export default function EpisodeEditorSidebar({
                 uploadProgress={coverUploadProgress}
             />
             <Card>
-                <CardContent className="flex flex-col gap-4 pt-(--card-spacing)">
+                <CardContent className={style({display: 'flex', flexDirection: 'column', gap: 16, paddingTop: 16})}>
                     <SectionHeader
                         as="h3"
                         description={dict.podcast.nummerFeedAufnahmeKategorien}
                         title="Einordnung"
                     />
-                    <label className="grid gap-2 text-sm font-medium">
+                    <label className={style({display: 'grid', gap: 8, fontSize: 'body-sm', fontWeight: 'medium'})}>
                         <span>Folgennummer</span>
                         <Input
                             disabled={controlsDisabled}
@@ -151,22 +152,22 @@ export default function EpisodeEditorSidebar({
                             type="number"
                             value={episodeNumber}
                         />
-                        <span className="text-xs font-normal text-muted-foreground">
+                        <span className={style({fontSize: 'ui-xs', fontWeight: 'normal', color: 'neutral-subdued'})}>
                             Optional. Bestimmt die Reihenfolge im Feed.
                         </span>
                         {episodeNumber.trim() === '' && storedEpisodeNumber !== null ? (
-                            <span className="text-xs font-normal text-muted-foreground">
+                            <span className={style({fontSize: 'ui-xs', fontWeight: 'normal', color: 'neutral-subdued'})}>
                                 Eine gespeicherte Nummer bleibt erhalten, wenn das Feld leer
                                 gespeichert wird.
                             </span>
                         ) : null}
                     </label>
                     {showEnclosure ? (
-                        <label className="grid gap-2 text-sm font-medium">
-                            <span className="flex cursor-pointer items-center gap-2">
+                        <label className={style({display: 'grid', gap: 8, fontSize: 'body-sm', fontWeight: 'medium'})}>
+                            <span className={style({display: 'flex', cursor: 'pointer', alignItems: 'center', gap: 8})}>
                                 <Input
                                     checked={enclosureEnabled}
-                                    className="size-4 shrink-0"
+                                    className={style({size: 16, flexShrink: 0})}
                                     disabled={controlsDisabled || isEnclosureSaving}
                                     onChange={(event) => {
                                         onEnclosureChange(event.target.checked)
@@ -175,7 +176,7 @@ export default function EpisodeEditorSidebar({
                                 />
                                 Audio im Feed (Enclosure)
                             </span>
-                            <span className="text-xs font-normal text-muted-foreground">
+                            <span className={style({fontSize: 'ui-xs', fontWeight: 'normal', color: 'neutral-subdued'})}>
                                 Ausgeschaltet bleibt die Folge im Feed ohne Audiodatei.
                             </span>
                         </label>

@@ -1,11 +1,11 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import Link from 'next/link'
 import {usePathname, useSearchParams} from 'next/navigation'
 
-import {buttonVariants} from '@directwerk/ui/components/button'
+import ButtonLink from '@/components/ButtonLink'
 import {writeLocaleCookie} from '@directwerk/ui/lib/i18n'
-import {cn} from '@directwerk/ui/lib/utils'
 
 import {LOCALE_COOKIE, type Locale, locales} from '@/lib/i18n/config'
 import {useDictionary, useLocale} from '@/lib/i18n/LocaleProvider'
@@ -33,14 +33,14 @@ export default function LanguageSwitcher({
     if (layout === 'row') {
         return (
             <div
-                className="flex min-h-11 w-full flex-col gap-1"
+                className={style({display: 'flex', minHeight: 44, width: 'full', flexDirection: 'column', gap: 4})}
                 role="navigation"
                 aria-label={dictionary.nav.language}
             >
-                <span className="px-2.5 text-xs font-medium text-muted-foreground">
+                <span className={style({paddingX: 8, fontSize: 'ui-xs', fontWeight: 'medium', color: 'neutral-subdued'})}>
                     {dictionary.nav.language}
                 </span>
-                <div className="grid grid-cols-2 gap-1">
+                <div className={style({display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 4})}>
                     {locales.map((locale) => {
                         const label =
                             locale === 'de'
@@ -49,23 +49,19 @@ export default function LanguageSwitcher({
                         const href = `${swapLocalePath(pathname, locale)}${search ? `?${search}` : ''}`
                         const isActive = locale === lang
                         return (
-                            <Link
-                                key={locale}
+                            <ButtonLink
+                                aria-current={isActive ? 'true' : undefined}
+                                className={style({width: 'full', justifyContent: 'center'}) + ' dw-control-44'}
                                 href={href}
                                 hrefLang={locale}
-                                className={cn(
-                                    buttonVariants({
-                                        variant: isActive ? 'secondary' : 'ghost',
-                                        className: 'min-h-11 justify-center',
-                                    }),
-                                )}
-                                aria-current={isActive ? 'true' : undefined}
+                                key={locale}
                                 onClick={() => {
                                     persistLocale(locale)
                                 }}
+                                variant={isActive ? 'secondary' : 'ghost'}
                             >
                                 {label}
-                            </Link>
+                            </ButtonLink>
                         )
                     })}
                 </div>
@@ -75,7 +71,7 @@ export default function LanguageSwitcher({
 
     return (
         <div
-            className="flex items-center gap-1 text-sm"
+            className={style({display: 'flex', alignItems: 'center', gap: 4, fontSize: 'body-sm'})}
             role="navigation"
             aria-label={dictionary.nav.language}
         >
@@ -89,11 +85,11 @@ export default function LanguageSwitcher({
                         key={locale}
                         href={href}
                         hrefLang={locale}
-                        className={
-                            isActive
-                                ? 'font-semibold text-foreground'
-                                : 'text-muted-foreground underline-offset-4 hover:underline'
-                        }
+                        className={style({
+                            textDecoration: 'none',
+                            color: {default: 'neutral-subdued', isActive: 'neutral'},
+                            fontWeight: {default: 'normal', isActive: 'bold'},
+                        })({isActive})}
                         aria-current={isActive ? 'true' : undefined}
                         onClick={() => {
                             persistLocale(locale)
@@ -106,7 +102,7 @@ export default function LanguageSwitcher({
                 index === 0
                     ? [node]
                     : [
-                          <span key={`sep-${index}`} className="text-muted-foreground" aria-hidden>
+                          <span key={`sep-${index}`} className={style({color: 'neutral-subdued'})} aria-hidden>
                               /
                           </span>,
                           node,

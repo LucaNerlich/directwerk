@@ -27,7 +27,7 @@ export async function generateMetadata({
 
 export default function PrivacyPage(): React.JSX.Element {
     return (
-        <PageStack className="page-container">
+        <PageStack className="dw-page-container">
             <LegalArticle page={PRIVACY} />
         </PageStack>
     )

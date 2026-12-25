@@ -9,23 +9,10 @@ import {
     type SelectHTMLAttributes,
 } from 'react'
 
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from '@directwerk/ui/components/select'
-
 type OptionElement = ReactElement<
     SelectHTMLAttributes<HTMLOptionElement> & {value?: string | number}
 >
 
-/**
- * Issue #418: previously extended SelectHTMLAttributes while honouring only a handful of them,
- * so a caller passing e.g. aria-invalid or onBlur had it silently dropped. The type now lists
- * exactly what the component supports; anything else is a compile error rather than a no-op.
- */
 interface SelectControlProps {
     children: ReactNode
     className?: string
@@ -39,7 +26,6 @@ interface SelectControlProps {
     'aria-describedby'?: string
     'aria-label'?: string
 }
-
 
 export default function SelectControl({
     children,
@@ -57,43 +43,28 @@ export default function SelectControl({
     const options = Children.toArray(children).filter(
         (child): child is OptionElement => isValidElement(child) && child.type === 'option',
     )
-    const rootValue = value === undefined ? undefined : String(value)
-    const rootDefaultValue =
-        defaultValue === undefined ? undefined : String(defaultValue)
-
     return (
-        <Select
-            defaultValue={rootDefaultValue}
+        <select
+            aria-describedby={ariaDescribedBy}
+            aria-label={ariaLabel}
+            className={className ? `dw-select ${className}` : 'dw-select'}
+            defaultValue={defaultValue === undefined ? undefined : String(defaultValue)}
             disabled={disabled}
+            id={id}
             name={name}
-            onValueChange={(nextValue) => {
-                onChange?.({
-                    target: {value: String(nextValue ?? '')},
-                    currentTarget: {value: String(nextValue ?? '')},
-                } as ChangeEvent<HTMLSelectElement>)
-            }}
+            onChange={onChange}
             required={required}
-            value={rootValue}
+            value={value === undefined ? undefined : String(value)}
         >
-            <SelectTrigger
-                aria-describedby={ariaDescribedBy}
-                aria-label={ariaLabel}
-                className={className ?? 'w-full'}
-                id={id}
-            >
-                <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-                {options.map((option, index) => (
-                    <SelectItem
-                        disabled={option.props.disabled}
-                        key={`${String(option.props.value ?? '')}-${index}`}
-                        value={String(option.props.value ?? '')}
-                    >
-                        {option.props.children}
-                    </SelectItem>
-                ))}
-            </SelectContent>
-        </Select>
+            {options.map((option, index) => (
+                <option
+                    disabled={option.props.disabled}
+                    key={`${String(option.props.value ?? '')}-${index}`}
+                    value={option.props.value}
+                >
+                    {option.props.children}
+                </option>
+            ))}
+        </select>
     )
 }

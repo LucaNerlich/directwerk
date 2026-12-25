@@ -566,8 +566,7 @@ describe('MediaLibraryClient', () => {
         expect(screen.getByText('interview-clip.mp3')).toBeInTheDocument()
         expect(screen.getByText('logo.png')).toBeInTheDocument()
 
-        await user.click(screen.getByLabelText('Typ filtern'))
-        await user.click(await screen.findByRole('option', {name: 'Bild'}))
+        await user.selectOptions(screen.getByLabelText('Typ filtern'), 'IMAGE')
         expect(screen.getByText('cover.png')).toBeInTheDocument()
         expect(screen.getByText('logo.png')).toBeInTheDocument()
         expect(screen.queryByText('interview-clip.mp3')).not.toBeInTheDocument()
@@ -845,8 +844,7 @@ describe('MediaLibraryClient', () => {
         await user.click(screen.getByRole('button', {name: 'Verschieben'}))
 
         const dialog = await screen.findByRole('dialog')
-        await user.click(within(dialog).getByRole('combobox'))
-        await user.click(await screen.findByRole('option', {name: /Interviews/}))
+        await user.selectOptions(within(dialog).getByRole('combobox'), '1')
         await user.click(within(dialog).getByRole('button', {name: 'Verschieben'}))
 
         await waitFor(() =>
@@ -871,8 +869,7 @@ describe('MediaLibraryClient', () => {
 
         await user.click(screen.getByRole('button', {name: 'Verschieben'}))
         const dialog = await screen.findByRole('dialog')
-        await user.click(within(dialog).getByRole('combobox'))
-        await user.click(await screen.findByRole('option', {name: /Interviews/}))
+        await user.selectOptions(within(dialog).getByRole('combobox'), '1')
         await user.click(within(dialog).getByRole('button', {name: 'Verschieben'}))
 
         await waitFor(() =>
@@ -900,10 +897,7 @@ describe('MediaLibraryClient', () => {
         await user.click(screen.getByRole('button', {name: 'Auswahl verschieben'}))
 
         const dialog = await screen.findByRole('dialog')
-        await user.click(within(dialog).getByRole('combobox'))
-        await user.click(
-            await screen.findByRole('option', {name: 'Bibliothek (oberste Ebene)'}),
-        )
+        await user.selectOptions(within(dialog).getByRole('combobox'), '__library_root__')
         await user.click(within(dialog).getByRole('button', {name: 'Verschieben'}))
 
         await waitFor(() =>

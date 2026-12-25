@@ -1,4 +1,5 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import Link from 'next/link'
 import {useEffect, useState} from 'react'
@@ -23,13 +24,14 @@ import {
 } from '@directwerk/ui/components/table'
 
 import {AdminLoadingText, TableSkeleton} from '@/components/AdminLoading'
-import {getPlatformJobList} from '@/lib/api/client'
+import {getPlatformJobList, postPlatformData} from '@/lib/api/client'
 import {usePlatformQuery} from '@/lib/api/usePlatformQuery'
 import {
     JOB_STATUSES,
     KNOWN_JOB_QUEUES,
     type JobListPage,
     type JobListQuery,
+    type StorageCleanupQueued,
 } from '@directwerk/api/types'
 import {formatTimestamp} from '@directwerk/api/format/datetime'
 import {validateJobListQuery} from '@/lib/validation'
@@ -46,6 +48,9 @@ export default function JobsPage() {
     // refetches (no skeleton after the first load; stale rows stay until the
     // new page resolves).
     const [page, setPage] = useState<JobListPage | null>(null)
+    const [cleanupPending, setCleanupPending] = useState(false)
+    const [cleanupError, setCleanupError] = useState<string | null>(null)
+    const [cleanupJobId, setCleanupJobId] = useState<string | null>(null)
 
     const {
         data,
@@ -100,6 +105,29 @@ export default function JobsPage() {
         setQuery(DEFAULT_QUERY)
     }
 
+    async function runStorageCleanup(): Promise<void> {
+        const confirmed = window.confirm(
+            'Scan the connected S3 storage for old media objects not referenced by any active asset row, then delete them and purge their public CDN URLs? RSS snapshots, staging uploads, folder markers and objects younger than one hour are skipped.',
+        )
+        if (!confirmed) {
+            return
+        }
+        setCleanupPending(true)
+        setCleanupError(null)
+        try {
+            const result = await postPlatformData<StorageCleanupQueued>(
+                'storage/cleanup',
+                {},
+            )
+            setCleanupJobId(result.jobId)
+            await loadJobs()
+        } catch {
+            setCleanupError('Could not queue storage cleanup.')
+        } finally {
+            setCleanupPending(false)
+        }
+    }
+
     function goToPreviousPage(): void {
         if (!page || page.offset === 0) {
             return
@@ -130,6 +158,49 @@ export default function JobsPage() {
         <PageStack>
                 <PageHeader description="Inspect background processing and delivery attempts." eyebrow="Operations" title="Queue jobs" />
 
+                <Card aria-labelledby="storage-cleanup-heading" role="region">
+                    <CardHeader>
+                        <CardTitle id="storage-cleanup-heading">S3 orphan cleanup</CardTitle>
+                        <CardDescription>
+                            Scan the connected object storage bucket for old media
+                            objects that no active asset row references, delete them and
+                            purge their public CDN URLs. RSS snapshots, staging
+                            uploads, folder markers and objects newer than one
+                            hour are skipped.
+                        </CardDescription>
+                    </CardHeader>
+                    <CardContent className={style({display: 'flex', flexDirection: 'column', gap: 12})}>
+                        <div>
+                            <Button
+                                disabled={cleanupPending}
+                                onClick={() => void runStorageCleanup()}
+                                type="button"
+                                variant="outline"
+                            >
+                                {cleanupPending
+                                    ? 'Queueing cleanup…'
+                                    : 'Scan and clean S3 storage'}
+                            </Button>
+                        </div>
+                        {cleanupError ? (
+                            <Alert variant="destructive">
+                                <AlertDescription>{cleanupError}</AlertDescription>
+                            </Alert>
+                        ) : null}
+                        {cleanupJobId ? (
+                            <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
+                                Cleanup job queued:{' '}
+                                <Link
+                                    className={style({fontWeight: 'medium'})}
+                                    href={`/jobs/${cleanupJobId}`}
+                                >
+                                    {cleanupJobId}
+                                </Link>
+                            </p>
+                        ) : null}
+                    </CardContent>
+                </Card>
+
                 <Card aria-labelledby="job-filters-heading" role="region">
                     <CardHeader>
                         <CardTitle id="job-filters-heading">Filters</CardTitle>
@@ -141,7 +212,7 @@ export default function JobsPage() {
                     </CardHeader>
                     <CardContent>
                     <form
-                        className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
+                        className={style({display: 'grid', gap: 16, gridTemplateColumns: {default: 'auto', sm: 'repeat(2, 1fr)', lg: 'repeat(4, 1fr)'}})}
                         // Remount on every filter change so Reset clears the uncontrolled
                         // selects too (the audit page uses the same key).
                         key={JSON.stringify(query)}
@@ -150,10 +221,10 @@ export default function JobsPage() {
                             applyFilters(new FormData(event.currentTarget))
                         }}
                     >
-                        <div className="space-y-2">
+                        <div className={style({display: 'flex', flexDirection: 'column', gap: 8})}>
                             <Label htmlFor="job-queue">Queue</Label>
-                            <select
-                                className="native-select"
+                            <select className="dw-select"
+                                
                                 defaultValue={query.queue ?? ''}
                                 id="job-queue"
                                 name="queue"
@@ -166,10 +237,10 @@ export default function JobsPage() {
                                 ))}
                             </select>
                         </div>
-                        <div className="space-y-2">
+                        <div className={style({display: 'flex', flexDirection: 'column', gap: 8})}>
                             <Label htmlFor="job-status">Status</Label>
-                            <select
-                                className="native-select"
+                            <select className="dw-select"
+                                
                                 defaultValue={query.status ?? ''}
                                 id="job-status"
                                 name="status"
@@ -182,7 +253,7 @@ export default function JobsPage() {
                                 ))}
                             </select>
                         </div>
-                        <div className="space-y-2">
+                        <div className={style({display: 'flex', flexDirection: 'column', gap: 8})}>
                             <Label htmlFor="job-offset">Offset</Label>
                             <Input
                                 id="job-offset"
@@ -193,7 +264,7 @@ export default function JobsPage() {
                                 defaultValue={query.offset ?? 0}
                             />
                         </div>
-                        <div className="space-y-2">
+                        <div className={style({display: 'flex', flexDirection: 'column', gap: 8})}>
                             <Label htmlFor="job-limit">Limit</Label>
                             <Input
                                 id="job-limit"
@@ -206,9 +277,9 @@ export default function JobsPage() {
                             />
                         </div>
                         {filterError ? (
-                            <Alert aria-live="polite" className="sm:col-span-2 lg:col-span-4" variant="destructive"><AlertDescription>{filterError}</AlertDescription></Alert>
+                            <Alert aria-live="polite" className={style({gridColumnStart: {default: 'auto', sm: 'span 2', lg: 'span 4'}, gridColumnEnd: {default: 'auto', sm: 'span 2', lg: 'span 4'}})} variant="destructive"><AlertDescription>{filterError}</AlertDescription></Alert>
                         ) : null}
-                        <div className="flex flex-wrap gap-2 sm:col-span-2 lg:col-span-4">
+                        <div className={style({display: 'flex', flexWrap: 'wrap', gap: 8, gridColumnStart: {default: 'auto', sm: 'span 2', lg: 'span 4'}, gridColumnEnd: {default: 'auto', sm: 'span 2', lg: 'span 4'}})}>
                             <Button type="submit">Apply filters</Button>
                             <Button onClick={resetFilters} type="button" variant="outline">Reset</Button>
                         </div>
@@ -235,7 +306,7 @@ export default function JobsPage() {
 
                 {page ? (
                     <>
-                        <p aria-live="polite" className="text-sm text-muted-foreground">
+                        <p aria-live="polite" className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
                             Showing {page.items.length} of {page.total} jobs
                             (offset {page.offset}, limit {page.limit}).
                         </p>
@@ -256,7 +327,7 @@ export default function JobsPage() {
                                     {page.items.map((job) => (
                                         <TableRow key={job.id}>
                                             <TableCell>
-                                                <Link className="font-medium underline-offset-4 hover:underline" href={`/jobs/${job.id}`}>
+                                                <Link className={style({fontWeight: 'medium'})} href={`/jobs/${job.id}`}>
                                                     {job.id}
                                                 </Link>
                                             </TableCell>
@@ -280,7 +351,7 @@ export default function JobsPage() {
                             />
                         )}
 
-                        <div className="flex flex-wrap gap-2">
+                        <div className={style({display: 'flex', flexWrap: 'wrap', gap: 8})}>
                             <Button
                                 aria-label="Previous jobs page"
                                 disabled={!hasPreviousPage}

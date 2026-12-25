@@ -1,4 +1,5 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import {usePathname, useRouter} from 'next/navigation'
 import {useEffect, useState} from 'react'
@@ -79,7 +80,7 @@ export default function AuthBootstrap({
 
     if (transientError && isProtectedPath(pathname)) {
         return (
-            <div className="page-container space-y-3 py-8">
+            <div className={style({display: 'flex', flexDirection: 'column', gap: 12, paddingY: 32}) + ' dw-page-container'}>
                 <Alert variant="destructive">
                     <AlertDescription>
                         {dictionary.common.authTransient}

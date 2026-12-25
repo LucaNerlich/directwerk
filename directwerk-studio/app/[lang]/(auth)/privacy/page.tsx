@@ -1,3 +1,4 @@
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 import type {Metadata} from 'next'
 
 import {PRIVACY} from '@directwerk/legal'
@@ -20,7 +21,7 @@ export async function generateMetadata({
 
 export default function StudioPrivacyPage(): React.JSX.Element {
     return (
-        <main className="mx-auto w-full max-w-3xl px-4 py-10">
+        <main className={style({marginX: 'auto', width: 'full', maxWidth: 768, paddingX: 16, paddingY: 40})}>
             <LegalArticle page={PRIVACY} />
         </main>
     )

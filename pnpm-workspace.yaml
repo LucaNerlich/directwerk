@@ -1,16 +1,18 @@
 packages:
-    - 'homepage'
-    - 'directwerk-admin'
-    - 'directwerk-docs'
-    - 'directwerk-studio'
-    - 'directwerk-web'
-    - 'packages/*'
+  - 'homepage'
+  - 'directwerk-admin'
+  - 'directwerk-docs'
+  - 'directwerk-studio'
+  - 'directwerk-web'
+  - 'packages/*'
+blockExoticSubdeps: true
 
 ignoredBuiltDependencies:
-    - sharp
-    - unrs-resolver
+  - sharp
+  - unrs-resolver
 minimumReleaseAge: 1440
 minimumReleaseAgeIgnoreMissingTime: false
+patchedDependencies:
+  unplugin-parcel-macros@0.2.0: patches/unplugin-parcel-macros@0.2.0.patch
 trustPolicy: no-downgrade
 trustPolicyIgnoreAfter: 525948
-blockExoticSubdeps: true

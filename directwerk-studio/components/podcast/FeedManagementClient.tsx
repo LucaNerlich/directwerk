@@ -1,4 +1,6 @@
 'use client'
+import LocaleButtonLink from '@/components/i18n/LocaleButtonLink'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import LocaleLink from '@/components/i18n/LocaleLink'
 import {useCallback, useEffect, useState} from 'react'
@@ -135,7 +137,7 @@ export default function FeedManagementClient(): React.JSX.Element {
     }
 
     if (isLoading) {
-        return <p className="text-sm text-muted-foreground">Feeds werden geladen…</p>
+        return <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>Feeds werden geladen…</p>
     }
 
     const seriesWithFeeds = series.filter(
@@ -186,7 +188,7 @@ export default function FeedManagementClient(): React.JSX.Element {
         trailing: <PublicationStatusBadge status={item.status} />,
         actions: (
             <LocaleLink
-                className="text-sm font-medium text-primary underline-offset-4 hover:underline"
+                className={style({fontSize: 'body-sm', fontWeight: 'medium', color: 'accent'})}
                 href={`/podcast/series/${item.id}`}
             >
                 Sendung veröffentlichen
@@ -250,7 +252,7 @@ export default function FeedManagementClient(): React.JSX.Element {
                 <Alert variant="destructive">
                     <AlertDescription>{errorMessage}</AlertDescription>
                     <Button
-                        className="mt-3"
+                        className={style({marginTop: 12})}
                         onClick={() => setReloadToken((value) => value + 1)}
                         type="button"
                         variant="outline"
@@ -263,9 +265,9 @@ export default function FeedManagementClient(): React.JSX.Element {
             {!hasAnyFeed && errorMessage === null ? (
                 <EmptyState
                     action={
-                        <Button nativeButton={false} render={<LocaleLink href="/podcast/series/new" />}>
+                        <LocaleButtonLink href={"/podcast/series/new"}>
                             Sendung anlegen
-                        </Button>
+                        </LocaleButtonLink>
                     }
                     description={dict.podcast.legeZuerstSendungVeroeffentlicheDanachErsch}
                     title={dict.podcast.emptyFeedsTitle}
@@ -281,7 +283,7 @@ export default function FeedManagementClient(): React.JSX.Element {
             ) : null}
 
             {generalFeedItems.length > 0 ? (
-                <section className="flex flex-col gap-4">
+                <section className={style({display: 'flex', flexDirection: 'column', gap: 16})}>
                     <SectionHeader title="Allgemeiner Feed" />
                     <EntityListView
                         ariaLabel="Allgemeiner Feed"
@@ -292,7 +294,7 @@ export default function FeedManagementClient(): React.JSX.Element {
             ) : null}
 
             {seriesFeedItems.length > 0 ? (
-                <section className="flex flex-col gap-4">
+                <section className={style({display: 'flex', flexDirection: 'column', gap: 16})}>
                     <SectionHeader
                         description={dict.podcast.oeffentlicherFeedJeSendungEnthaeltFreie}
                         title={dict.common.seriesFeeds}
@@ -306,7 +308,7 @@ export default function FeedManagementClient(): React.JSX.Element {
             ) : null}
 
             {draftSeriesItems.length > 0 ? (
-                <section className="flex flex-col gap-4">
+                <section className={style({display: 'flex', flexDirection: 'column', gap: 16})}>
                     <SectionHeader
                         description={dict.podcast.entwuerfeErscheinenOeffentlichenFeedVeroeffe}
                         title={dict.podcast.veroeffentlichteSendungen}
@@ -320,7 +322,7 @@ export default function FeedManagementClient(): React.JSX.Element {
             ) : null}
 
             {showSubscriberFeeds ? (
-                <section className="flex flex-col gap-4">
+                <section className={style({display: 'flex', flexDirection: 'column', gap: 16})}>
                     <SectionHeader
                         description={dict.podcast.jederPrivateFeedZeigtGenauFolgen}
                         title={dict.common.subscriberFeeds}
@@ -337,14 +339,14 @@ export default function FeedManagementClient(): React.JSX.Element {
                             viewMode={viewMode}
                         />
                     )}
-                    <p className="text-sm text-muted-foreground" aria-live="polite">
+                    <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} aria-live="polite">
                         {t(dict.common.feedsPageSummary, {
                             page: feedPage + 1,
                             shown: subscriberFeedItems.length,
                             total: feedTotal,
                         })}
                     </p>
-                    <div className="flex flex-wrap items-center gap-2">
+                    <div className={style({display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8})}>
                         <Button
                             aria-label={dict.common.previousPage}
                             disabled={feedPage === 0}

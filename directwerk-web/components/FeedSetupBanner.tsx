@@ -1,4 +1,5 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import {useEffect, useState} from 'react'
 import {useSearchParams} from 'next/navigation'
@@ -37,7 +38,7 @@ export default function FeedSetupBanner(): React.JSX.Element | null {
     return (
         <Alert>
             <AlertTitle>{feeds.setupBannerTitle}</AlertTitle>
-            <AlertDescription className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <AlertDescription className={style({display: 'flex', flexDirection: {default: 'column', sm: 'row'}, gap: 12, alignItems: {sm: 'start'}, justifyContent: {sm: 'space-between'}})}>
                 <span>{feeds.setupBannerDesc}</span>
                 <Button
                     onClick={() => {

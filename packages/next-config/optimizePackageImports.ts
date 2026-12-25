@@ -1,6 +1,6 @@
 /**
  * Extra packages for Next.js `experimental.optimizePackageImports`.
- * Next.js 16+ already optimizes lucide-react, date-fns, lodash-es, and others by default.
+ * Next.js 16+ already optimizes many popular packages by default.
  */
 export const extraOptimizePackageImports = [
     '@tiptap/react',

@@ -3,6 +3,7 @@ package de.pnnit.directwerk.modules.newsletter.service;
 import de.pnnit.directwerk.modules.content.WorkingDraftMaps;
 import de.pnnit.directwerk.modules.newsletter.entity.Article;
 import de.pnnit.directwerk.modules.newsletter.entity.NewsletterList;
+import de.pnnit.directwerk.modules.newsletter.entity.NewsletterListStatus;
 import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
@@ -31,5 +32,31 @@ final class ArticleNewsletterAudience {
         return article.getNewsletterLists().stream()
                 .map(NewsletterList::getId)
                 .collect(Collectors.toCollection(LinkedHashSet::new));
+    }
+
+    /**
+     * Effective list ids filtered to ACTIVE lists. Unknown or non-ACTIVE draft ids are skipped
+     * (same fail-soft as live ARCHIVED filters). Shared by publish-time audience checks and
+     * notification fan-out so the two cannot drift.
+     */
+    static Set<Long> activeListIds(
+            NewsletterListService newsletterListService, Long tenantId, Article article) {
+        Set<Long> effectiveIds = effectiveListIds(article);
+        if (effectiveIds.isEmpty()) {
+            return Set.of();
+        }
+        if (!hasDraftListOverlay(article)) {
+            return article.getNewsletterLists().stream()
+                    .filter(list -> list.getStatus() == NewsletterListStatus.ACTIVE)
+                    .map(NewsletterList::getId)
+                    .collect(Collectors.toCollection(LinkedHashSet::new));
+        }
+        Set<Long> active = new LinkedHashSet<>();
+        for (Long listId : effectiveIds) {
+            newsletterListService.findList(tenantId, listId)
+                    .filter(list -> list.getStatus() == NewsletterListStatus.ACTIVE)
+                    .ifPresent(list -> active.add(list.getId()));
+        }
+        return active;
     }
 }

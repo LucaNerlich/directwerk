@@ -1,9 +1,11 @@
 'use client'
+import ButtonLink from '@/components/ButtonLink'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import Link from 'next/link'
 
 import {Alert, AlertDescription} from '@directwerk/ui/components/alert'
-import {Button, buttonVariants} from '@directwerk/ui/components/button'
+import {Button} from '@directwerk/ui/components/button'
 import EmptyState from '@directwerk/ui/components/empty-state'
 import SectionHeader from '@directwerk/ui/components/section-header'
 
@@ -38,14 +40,14 @@ function defaultFeedOf<T extends {isDefault: boolean}>(feeds: T[]): T | null {
 function PodcastAppChecklist(): React.JSX.Element {
     const {feeds} = useDictionary()
     return (
-        <ul className="grid gap-2 sm:grid-cols-3">
+        <ul className={style({display: 'grid', gap: 8, gridTemplateColumns: {default: 'auto', sm: 'repeat(3, 1fr)'}})}>
             {[
                 feeds.onboardingAppApple,
                 feeds.onboardingAppSpotify,
                 feeds.onboardingAppAntennaPod,
             ].map((label) => (
                 <li
-                    className="rounded-lg border bg-muted/40 px-3 py-2 text-sm font-medium"
+                    className={style({borderRadius: 'lg', backgroundColor: 'neutral-subtle', paddingX: 12, paddingY: 8, fontSize: 'body-sm', fontWeight: 'medium'})}
                     key={label}
                 >
                     {label}
@@ -80,14 +82,14 @@ function FeedBlock({
     const {common, feeds, nav} = useDictionary()
 
     return (
-        <div className="space-y-3">
-            <div className="space-y-1">
-                <h3 className="text-base font-semibold">{title}</h3>
-                <p className="text-sm text-muted-foreground">{description}</p>
+        <div className={style({display: 'flex', flexDirection: 'column', gap: 12})}>
+            <div className={style({display: 'flex', flexDirection: 'column', gap: 4})}>
+                <h3 className={style({fontSize: 'body', fontWeight: 'bold'})}>{title}</h3>
+                <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>{description}</p>
             </div>
             {error !== null ? (
                 <Alert variant="destructive">
-                    <AlertDescription className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <AlertDescription className={style({display: 'flex', flexDirection: {default: 'column', sm: 'row'}, gap: 12, alignItems: {sm: 'center'}, justifyContent: {sm: 'space-between'}})}>
                         <span>{error}</span>
                         <Button onClick={onRetry} size="sm" type="button" variant="outline">
                             {common.retry}
@@ -96,10 +98,10 @@ function FeedBlock({
                 </Alert>
             ) : null}
             {isLoading || preparing ? (
-                <div className="space-y-2">
+                <div className={style({display: 'flex', flexDirection: 'column', gap: 8})}>
                     <ListPanelSkeleton rows={1} />
                     {preparing ? (
-                        <p className="text-sm text-muted-foreground" role="status">
+                        <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">
                             {feeds.onboardingPreparing}
                         </p>
                     ) : null}
@@ -107,16 +109,13 @@ function FeedBlock({
             ) : null}
             {!isLoading && !preparing && error === null && feed === null ? (
                 <EmptyState
-                    className="min-h-40 py-8"
+                    className={style({minHeight: 160, paddingY: 32})}
                     description={emptyDescription}
                     title={emptyTitle}
                     action={
-                        <Button
-                            nativeButton={false}
-                            render={<Link href={localizedPath(lang, '/pricing')} />}
-                        >
+                        <ButtonLink href={localizedPath(lang, '/pricing')}>
                             {nav.viewPlans}
-                        </Button>
+                        </ButtonLink>
                     }
                 />
             ) : null}
@@ -185,7 +184,7 @@ export default function PrivateFeedOnboarding({
     return (
         <section
             aria-labelledby="private-feed-onboarding-title"
-            className="flex flex-col gap-5 rounded-xl border bg-card p-5 shadow-sm"
+            className={style({display: 'flex', flexDirection: 'column', gap: 20, borderRadius: 'xl', backgroundColor: 'layer-1', padding: 20, boxShadow: 'elevated'})}
         >
             <SectionHeader
                 description={
@@ -245,15 +244,10 @@ export default function PrivateFeedOnboarding({
                 />
             ) : null}
 
-            <div className="flex flex-wrap gap-3">
-                <Link
-                    className={buttonVariants({
-                        variant: compact ? 'outline' : 'default',
-                    })}
-                    href={localizedPath(lang, '/feeds?setup=1')}
-                >
+            <div className={style({display: 'flex', flexWrap: 'wrap', gap: 12})}>
+                <ButtonLink href={localizedPath(lang, '/feeds?setup=1')} variant={compact ? 'outline' : 'default'}>
                     {nav.manageFeedsLink}
-                </Link>
+                </ButtonLink>
             </div>
         </section>
     )

@@ -163,3 +163,23 @@ describe('ProductEditor slug autofill', () => {
         )
     })
 })
+
+describe('ProductEditor slug autofill', () => {
+    it('derives the slug from the title when a new product leaves it empty', async () => {
+        vi.mocked(createProduct).mockClear()
+        vi.mocked(createProduct).mockResolvedValue({id: 4} as SubscriptionProduct)
+        renderWithLocale(<ProductEditor />)
+
+        expect(screen.getByLabelText('Slug')).not.toBeRequired()
+        fireEvent.change(screen.getByLabelText('Titel'), {
+            target: {value: 'Fan Club'},
+        })
+        fireEvent.click(screen.getByRole('button', {name: 'Speichern'}))
+
+        await waitFor(() =>
+            expect(createProduct).toHaveBeenCalledWith(
+                expect.objectContaining({slug: 'fan-club', title: 'Fan Club'}),
+            ),
+        )
+    })
+})

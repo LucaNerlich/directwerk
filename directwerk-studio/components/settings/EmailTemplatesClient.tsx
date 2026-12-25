@@ -1,4 +1,5 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import SelectControl from '@/components/studio/SelectControl'
 
@@ -113,7 +114,7 @@ export default function EmailTemplatesClient(): React.JSX.Element {
                 description={dict.settings.vorlagenBenachrichtigungenNeuenFolgenBeitrae}
             />
 
-            <div className="grid w-full max-w-xl gap-2">
+            <div className={style({display: 'grid', width: 'full', maxWidth: 576, gap: 8})}>
                 <Label htmlFor="contentType">Inhaltstyp</Label>
                 <SelectControl
                     id="contentType"
@@ -128,7 +129,7 @@ export default function EmailTemplatesClient(): React.JSX.Element {
                         </option>
                     ))}
                 </SelectControl>
-                <p className="text-xs text-muted-foreground">
+                <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})}>
                     {contentType === 'EPISODE'
                         ? dict.settings.abonnentenVersendetSobaldNeueFolgeErscheint
                         : dict.settings.abonnentenVersendetSobaldNeuerBeitragErsche}
@@ -136,10 +137,10 @@ export default function EmailTemplatesClient(): React.JSX.Element {
             </div>
 
             {isLoading ? (
-                <div className="grid gap-3" aria-busy="true">
-                    <p className="text-sm text-muted-foreground" role="status">Wird geladen…</p>
-                    <Skeleton className="h-10 w-full max-w-xl" />
-                    <Skeleton className="h-48 w-full max-w-xl" />
+                <div className={style({display: 'grid', gap: 12})} aria-busy="true">
+                    <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">Wird geladen…</p>
+                    <Skeleton className={style({height: 40, width: 'full', maxWidth: 576})} />
+                    <Skeleton className={style({height: 192, width: 'full', maxWidth: 576})} />
                 </div>
             ) : null}
             {loadError !== null ? (
@@ -149,14 +150,14 @@ export default function EmailTemplatesClient(): React.JSX.Element {
             ) : null}
 
             {!isLoading && loadError === null ? (
-                <Card className="max-w-xl">
+                <Card className={style({maxWidth: 576})}>
                     <CardHeader>
                         <CardTitle>{contentType === 'EPISODE' ? dict.settings.vorlageNeueFolge : dict.settings.vorlageNeuerBeitrag}</CardTitle>
                         <CardDescription>Betreff und HTML-Inhalt der Benachrichtigungs-E-Mail.</CardDescription>
                     </CardHeader>
                     <CardContent>
-                <Form action={formAction} className="grid w-full gap-5" key={contentType}>
-                    <div className="grid gap-2">
+                <Form action={formAction} className={style({display: 'grid', width: 'full', gap: 20})} key={contentType}>
+                    <div className={style({display: 'grid', gap: 8})}>
                         <Label htmlFor="subjectTemplate">Betreff</Label>
                         <Input
                             aria-describedby="subjectTemplate-help"
@@ -168,11 +169,11 @@ export default function EmailTemplatesClient(): React.JSX.Element {
                             required
                             type="text"
                         />
-                        <p className="text-xs text-muted-foreground" id="subjectTemplate-help">
+                        <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})} id="subjectTemplate-help">
                             {'{{title}}'} wird durch den Titel der Folge bzw. des Beitrags ersetzt.
                         </p>
                     </div>
-                    <div className="grid gap-2">
+                    <div className={style({display: 'grid', gap: 8})}>
                         <Label htmlFor="bodyHtml">HTML-Inhalt</Label>
                         <Textarea
                             aria-describedby="bodyHtml-help"
@@ -182,7 +183,7 @@ export default function EmailTemplatesClient(): React.JSX.Element {
                             required
                             rows={12}
                         />
-                        <p className="text-xs text-muted-foreground" id="bodyHtml-help">
+                        <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})} id="bodyHtml-help">
                             {contentType === 'EPISODE' ? (
                                 <>
                                     HTML für den E-Mail-Text. Erforderliche Platzhalter:{' '}

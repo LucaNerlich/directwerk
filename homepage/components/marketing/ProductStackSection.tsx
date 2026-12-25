@@ -1,3 +1,4 @@
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 import StatCard from '@directwerk/ui/components/stat-card'
 
 import SectionLabel from '@/components/marketing/SectionLabel'
@@ -12,14 +13,14 @@ export default function ProductStackSection({
         <section className="marketing-section" id="products">
             <div className="marketing-container">
                 <SectionLabel>{copy.sectionLabel}</SectionLabel>
-                <h2 className="mt-4 max-w-2xl text-balance text-3xl font-semibold tracking-tight sm:text-4xl">
+                <h2 className={style({marginTop: 16, maxWidth: 672, textWrap: 'balance', fontSize: {default: 'heading-2xl', sm: 'heading-3xl'}, fontWeight: 'bold'})}>
                     {copy.title}
                 </h2>
-                <p className="mt-4 max-w-2xl text-muted-foreground">{copy.body}</p>
-                <div className="mt-10 grid gap-4 sm:grid-cols-2">
+                <p className={style({marginTop: 16, maxWidth: 672, color: 'neutral-subdued'})}>{copy.body}</p>
+                <div className={style({marginTop: 40, display: 'grid', gap: 16, gridTemplateColumns: {default: 'auto', sm: 'repeat(2, 1fr)'}})}>
                     {copy.items.map((product) => (
                         <StatCard
-                            className="dw-neo border-0 shadow-none"
+                            className="dw-neo"
                             hint={product.copy}
                             key={product.name}
                             label={product.role}

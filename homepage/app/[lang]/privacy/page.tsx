@@ -1,3 +1,4 @@
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 import type {Metadata} from 'next'
 import {notFound} from 'next/navigation'
 
@@ -39,9 +40,9 @@ export default async function PrivacyPage({
     }
 
     return (
-        <div className="pb-16">
+        <div className={style({paddingBottom: 64})}>
             <section className="marketing-section">
-                <div className="marketing-container max-w-4xl">
+                <div className="marketing-container marketing-container-4xl">
                     <LegalArticle
                         page={getPrivacy()}
                         updatedLabel={rawLang === 'en' ? 'Last updated:' : 'Stand:'}

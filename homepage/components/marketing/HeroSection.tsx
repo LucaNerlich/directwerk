@@ -1,4 +1,5 @@
-import {buttonVariants} from '@directwerk/ui/components/button'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
+import ButtonLink from '@/components/ButtonLink'
 
 import type {Dictionary} from '@/lib/i18n/get-dictionary'
 import {LIVE_EXAMPLE_URL} from '@/lib/marketing/constants'
@@ -7,39 +8,39 @@ const WAVEFORM = [38, 62, 45, 78, 55, 90, 64, 42, 70, 52, 84, 60, 74, 48, 66, 80
 
 function PlayerMock({copy}: {copy: Dictionary['hero']}): React.JSX.Element {
     return (
-        <div className="dw-glass relative overflow-hidden rounded-3xl">
-            <div className="border-b border-foreground/10 bg-primary p-7 text-primary-foreground">
-                <p className="text-xs font-semibold uppercase tracking-[0.2em] opacity-70">
+        <div className={style({position: 'relative', overflow: 'hidden', borderRadius: 'xl'}) + ' dw-glass'}>
+            <div className={style({borderBottomWidth: 1, borderStyle: 'solid', borderColor: 'gray-200', backgroundColor: 'accent', padding: 28, color: 'white'})}>
+                <p className={style({fontSize: 'ui-xs', fontWeight: 'bold', textTransform: 'uppercase', opacity: 0.7})}>
                     {copy.playerShow}
                 </p>
-                <p className="mt-8 text-3xl font-semibold tracking-tight">
+                <p className={style({marginTop: 32, fontSize: 'heading-2xl', fontWeight: 'bold'})}>
                     {copy.playerEpisode}
                 </p>
-                <p className="mt-2 text-sm text-primary-foreground/75">
+                <p className={style({marginTop: 8, fontSize: 'body-sm', color: 'white'})}>
                     {copy.playerMeta}
                 </p>
             </div>
-            <div className="space-y-5 p-6 sm:p-7">
-                <div className="flex items-center gap-4">
+            <div className={style({display: 'flex', flexDirection: 'column', gap: 20, padding: {default: 24, sm: 28}})}>
+                <div className={style({display: 'flex', alignItems: 'center', gap: 16})}>
                     <span
                         aria-hidden="true"
-                        className="grid size-12 shrink-0 place-items-center rounded-full bg-primary text-lg text-primary-foreground"
+                        className={style({display: 'grid', size: 48, flexShrink: 0, placeItems: 'center', borderRadius: 'full', backgroundColor: 'accent', fontSize: 'body-lg', color: 'white'})}
                     >
                         ▶
                     </span>
                     <div
                         aria-hidden="true"
-                        className="flex h-12 flex-1 items-center gap-[3px]"
+                        className={style({display: 'flex', height: 48, flexGrow: 1, flexBasis: 0, alignItems: 'center', gap: 2})}
                     >
                         {WAVEFORM.map((height, index) => (
                             <span
-                                className="w-full rounded-full bg-primary/70"
+                                className={style({width: 'full', borderRadius: 'full', backgroundColor: 'accent-subtle'})}
                                 key={index}
                                 style={{height: `${height}%`, opacity: index < 9 ? 1 : 0.35}}
                             />
                         ))}
                     </div>
-                    <span className="shrink-0 font-mono text-xs text-muted-foreground">
+                    <span className={style({flexShrink: 0, fontFamily: 'code', fontSize: 'ui-xs', color: 'neutral-subdued'})}>
                         04:12
                     </span>
                 </div>
@@ -55,37 +56,35 @@ export default function HeroSection({
 }): React.JSX.Element {
     return (
         <section className="dw-home-hero">
-            <div className="marketing-container grid items-center gap-12 lg:grid-cols-[1.1fr_0.9fr]">
+            <div className={style({display: 'grid', alignItems: 'center', gap: 48, gridTemplateColumns: {default: 'auto', lg: '1.1fr 0.9fr'}}) + ' marketing-container'}>
                 <div>
                     <p className="dw-hero-brand">Directwerk</p>
-                    <p className="mt-4 text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+                    <p className={style({marginTop: 16, fontSize: 'ui-xs', fontWeight: 'bold', textTransform: 'uppercase', color: 'neutral-subdued'})}>
                         {copy.eyebrow}
                     </p>
-                    <h1 className="mt-5 max-w-3xl text-balance text-3xl font-semibold leading-[1.08] tracking-[-0.04em] sm:text-4xl lg:text-5xl">
+                    <h1 className={style({marginTop: 20, maxWidth: 768, textWrap: 'balance', fontSize: {default: 'heading-2xl', sm: 'heading-3xl', lg: 'heading-3xl'}, fontWeight: 'bold'})}>
                         {copy.titleLine1}
                         <br />
                         {copy.titleLine2}
                         <br />
                         {copy.titleLine3}
                     </h1>
-                    <p className="mt-7 max-w-xl text-pretty text-lg leading-8 text-muted-foreground">
+                    <p className={style({marginTop: 28, maxWidth: 576, textWrap: 'pretty', fontSize: 'body-lg', color: 'neutral-subdued'})}>
                         {copy.body}
                     </p>
-                    <div className="mt-8 flex flex-wrap gap-3">
-                        <a
-                            className={buttonVariants({size: 'lg'})}
-                            href="#features"
-                        >
+                    <div className={style({marginTop: 32, display: 'flex', flexWrap: 'wrap', gap: 12})}>
+                        <ButtonLink href="#features" size="lg">
                             {copy.ctaPrimary}
-                        </a>
-                        <a
-                            className={buttonVariants({variant: 'outline', size: 'lg'})}
+                        </ButtonLink>
+                        <ButtonLink
                             href={LIVE_EXAMPLE_URL}
                             rel="noopener noreferrer"
+                            size="lg"
                             target="_blank"
+                            variant="outline"
                         >
                             {copy.ctaSecondary}
-                        </a>
+                        </ButtonLink>
                     </div>
                 </div>
                 <PlayerMock copy={copy} />

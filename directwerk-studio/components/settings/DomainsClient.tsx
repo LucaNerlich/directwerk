@@ -1,4 +1,5 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import {Alert, AlertDescription} from '@directwerk/ui/components/alert'
 import {Badge} from '@directwerk/ui/components/badge'
@@ -99,10 +100,10 @@ export default function DomainsClient(): React.JSX.Element {
                     title={dict.nav.verwaltung.domains}
                     description={s.eigeneDomainsOeffentlicheWebsiteErstPruefen}
                 />
-                <p className="text-sm text-muted-foreground" role="status">
+                <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">
                     {dict.common.loading}
                 </p>
-                <Skeleton className="h-20 w-full" />
+                <Skeleton className={style({height: 80, width: 'full'})} />
             </PageStack>
         )
     }
@@ -185,8 +186,8 @@ export default function DomainsClient(): React.JSX.Element {
                             }
                         />
                     ) : (
-                        <section aria-labelledby="domains-list-heading" className="flex flex-col gap-4">
-                            <div className="flex flex-wrap items-end justify-between gap-3">
+                        <section aria-labelledby="domains-list-heading" className={style({display: 'flex', flexDirection: 'column', gap: 16})}>
+                            <div className={style({display: 'flex', flexWrap: 'wrap', alignItems: 'end', justifyContent: 'space-between', gap: 12})}>
                                 <SectionHeader
                                     id="domains-list-heading"
                                     title={t(s.domains, {'domains.length': domains.length})}

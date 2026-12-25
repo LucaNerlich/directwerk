@@ -1,4 +1,6 @@
 'use client'
+import LocaleButtonLink from '@/components/i18n/LocaleButtonLink'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import {SLUG_PATTERN} from '@directwerk/api/constants'
 import {Alert, AlertDescription} from '@directwerk/ui/components/alert'
@@ -10,7 +12,6 @@ import PageStack from '@directwerk/ui/components/page-stack'
 import SectionHeader from '@directwerk/ui/components/section-header'
 import {Textarea} from '@directwerk/ui/components/textarea'
 
-import LocaleLink from '@/components/i18n/LocaleLink'
 import type {KeyboardEvent, ReactNode} from 'react'
 import {useId, useState} from 'react'
 
@@ -31,6 +32,21 @@ import type {
 } from '@directwerk/api/types'
 import {renderContentHtml} from '@directwerk/api/content/renderContentHtml'
 import {useDictionary} from '@/components/i18n/LocaleProvider'
+
+const tabStyle = style({
+    display: 'inline-flex',
+    minHeight: 32,
+    cursor: 'default',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    borderRadius: 'default',
+    paddingX: 12,
+    font: 'ui-sm',
+    fontWeight: 'medium',
+    backgroundColor: {default: 'transparent', isSelected: 'neutral-subtle'},
+    color: {default: 'neutral-subdued', isSelected: 'neutral'},
+})
 
 interface PublicationEditorLayoutProps {
     kind: 'article' | 'episode'
@@ -221,20 +237,20 @@ export default function PublicationEditorLayout({
     }
 
     return (
-        <PageStack className="gap-0">
-            <div className="sticky top-12 z-20 rounded-xl bg-card/90 p-2 shadow-sm ring-1 ring-foreground/10 backdrop-blur supports-backdrop-filter:bg-card/80 md:top-3">
-                <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-2 px-1">
-                    <Button nativeButton={false} render={<LocaleLink href={resolvedBackHref} />} size="sm" variant="ghost">
+        <PageStack className={style({gap: 0})}>
+            <div className={style({position: 'sticky', top: {default: 48, md: 12}, zIndex: 20, borderRadius: 'xl', backgroundColor: 'layer-1', padding: 8, boxShadow: 'elevated'})}>
+                <div className={style({marginX: 'auto', display: 'flex', maxWidth: 1152, flexWrap: 'wrap', alignItems: 'center', gap: 8, paddingX: 4})}>
+                    <LocaleButtonLink size="sm" variant="ghost" href={resolvedBackHref}>
                         ← {resolvedBackLabel}
-                    </Button>
+                    </LocaleButtonLink>
                     <PublicationStatusBadge status={status} />
                     {isDirty && !isSaving ? (
                         <Badge variant="outline">{dict.common.unsaved}</Badge>
                     ) : null}
-                    <p aria-live="polite" className="min-w-16 text-xs text-muted-foreground" role="status">
+                    <p aria-live="polite" className={style({minWidth: 64, fontSize: 'ui-xs', color: 'neutral-subdued'})} role="status">
                         {isSaving ? dict.common.saving : (saveHint ?? '')}
                     </p>
-                    <div className="ml-auto flex flex-wrap items-center gap-2">
+                    <div className={style({marginStart: 'auto', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8})}>
                         {canEditFields ? (
                             <Button disabled={isSaving || readOnly} onClick={onSave} size="sm" type="button" variant="outline">
                                 {isSaving ? dict.common.saving : dict.common.save}
@@ -309,7 +325,7 @@ export default function PublicationEditorLayout({
                 showNotify={showNotify}
                 title={title}
             />
-            <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 py-6">
+            <div className={style({marginX: 'auto', display: 'flex', width: 'full', maxWidth: 1152, flexDirection: 'column', gap: 24, paddingY: 24})}>
             {errorMessage !== null && (
                 <Alert variant="destructive">
                     <AlertDescription>{rbacErrorMessage(new Error(errorMessage), dict.common.rbac.messages)}</AlertDescription>
@@ -325,9 +341,9 @@ export default function PublicationEditorLayout({
                     <AlertDescription>Vor dem Veröffentlichen: {blockedReason}</AlertDescription>
                 </Alert>
             ) : null}
-            <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+            <div className={style({display: 'grid', alignItems: 'start', gap: 24, gridTemplateColumns: {default: 'auto', lg: 'minmax(0,1fr) 20rem'}})}>
                 <Card>
-                    <CardContent className="flex flex-col gap-5 pt-(--card-spacing)">
+                    <CardContent className={style({display: 'flex', flexDirection: 'column', gap: 20, paddingTop: 16})}>
                         <SectionHeader
                             description={
                                 kind === 'episode'
@@ -353,18 +369,18 @@ export default function PublicationEditorLayout({
                                 </AlertDescription>
                             </Alert>
                         ) : null}
-                        <label className="grid gap-2">
-                            <span className="text-sm font-medium">Titel</span>
+                        <label className={style({display: 'grid', gap: 8})}>
+                            <span className={style({fontSize: 'body-sm', fontWeight: 'medium'})}>Titel</span>
                             <Input
                                 aria-describedby="publication-title-hint"
-                                className="text-lg font-semibold"
+                                className={style({fontSize: 'body-lg', fontWeight: 'bold'})}
                                 value={title}
                                 disabled={fieldsDisabled}
                                 maxLength={255}
                                 placeholder={dict.publication.titelEingeben}
                                 onChange={(event) => onTitleChange(event.target.value)}
                             />
-                            <span className="text-xs font-normal text-muted-foreground" id="publication-title-hint">
+                            <span className={style({fontSize: 'ui-xs', fontWeight: 'normal', color: 'neutral-subdued'})} id="publication-title-hint">
                                 Wird als Überschrift und im Feed angezeigt.
                             </span>
                         </label>
@@ -377,7 +393,7 @@ export default function PublicationEditorLayout({
                                     value={slug}
                                 />
                             ) : (
-                                <label className="grid gap-2 text-sm font-medium">
+                                <label className={style({display: 'grid', gap: 8, fontSize: 'body-sm', fontWeight: 'medium'})}>
                                     <span>Slug</span>
                                     <Input
                                         value={slug}
@@ -388,7 +404,7 @@ export default function PublicationEditorLayout({
                             )
                         ) : null}
                         {kind === 'article' ? (
-                            <label className="grid gap-2 text-sm font-medium">
+                            <label className={style({display: 'grid', gap: 8, fontSize: 'body-sm', fontWeight: 'medium'})}>
                                 <span>Auszug</span>
                                 <Textarea
                                     rows={3}
@@ -397,40 +413,38 @@ export default function PublicationEditorLayout({
                                     placeholder={dict.publication.teaserKartenEMailBenachrichtigungen}
                                     onChange={(event) => onExcerptChange?.(event.target.value)}
                                 />
-                                <span className="text-xs font-normal text-muted-foreground">
+                                <span className={style({fontSize: 'ui-xs', fontWeight: 'normal', color: 'neutral-subdued'})}>
                                     Teaser für Karten und E-Mail-Benachrichtigungen.
                                 </span>
                             </label>
                         ) : null}
-                        <div className="flex gap-1 border-b pb-3" role="tablist" aria-label="Inhalt oder Vorschau">
-                            <Button
+                        <div className={style({display: 'flex', gap: 4, paddingBottom: 12})} role="tablist" aria-label="Inhalt oder Vorschau">
+                            <button
                                 aria-controls={writePanelId}
                                 aria-selected={activeTab === 'write'}
+                                className={tabStyle({isSelected: activeTab === 'write'}) + ' dw-focus-ring'}
                                 id={writeTabId}
                                 onClick={() => setActiveTab('write')}
                                 onKeyDown={(event) => handleTabKeyDown(event, 'write')}
                                 role="tab"
-                                size="sm"
                                 tabIndex={activeTab === 'write' ? 0 : -1}
                                 type="button"
-                                variant={activeTab === 'write' ? 'secondary' : 'ghost'}
                             >
                                 Schreiben
-                            </Button>
-                            <Button
+                            </button>
+                            <button
                                 aria-controls={previewPanelId}
                                 aria-selected={activeTab === 'preview'}
+                                className={tabStyle({isSelected: activeTab === 'preview'}) + ' dw-focus-ring'}
                                 id={previewTabId}
                                 onClick={() => setActiveTab('preview')}
                                 onKeyDown={(event) => handleTabKeyDown(event, 'preview')}
                                 role="tab"
-                                size="sm"
                                 tabIndex={activeTab === 'preview' ? 0 : -1}
                                 type="button"
-                                variant={activeTab === 'preview' ? 'secondary' : 'ghost'}
                             >
                                 Vorschau
-                            </Button>
+                            </button>
                         </div>
                         <div
                             aria-labelledby={writeTabId}
@@ -454,20 +468,20 @@ export default function PublicationEditorLayout({
                         </div>
                         <div
                             aria-labelledby={previewTabId}
-                            className="grid gap-4"
+                            className={style({display: 'grid', gap: 16})}
                             hidden={activeTab !== 'preview'}
                             id={previewPanelId}
                             role="tabpanel"
                             tabIndex={activeTab === 'preview' ? 0 : -1}
                         >
-                                <p className="text-xs text-muted-foreground">
+                                <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})}>
                                     So sieht der Text ungefähr auf der öffentlichen Seite aus. Eingebettete Bilder stammen aus der Mediathek (öffentliche Dateien).
                                 </p>
                                 {previewLink !== null ? (
-                                    <p className="text-xs text-muted-foreground">
+                                    <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})}>
                                         {previewUrlHint ?? 'Öffentliche URL:'}{' '}
                                         <a
-                                            className="break-all text-primary underline underline-offset-4"
+                                            className={style({wordBreak: 'break-all', color: 'accent', textDecoration: 'underline'})}
                                             href={previewLink}
                                             rel="noreferrer"
                                             target="_blank"
@@ -476,19 +490,19 @@ export default function PublicationEditorLayout({
                                         </a>
                                     </p>
                                 ) : null}
-                                <article className="grid gap-3 rounded-xl border bg-muted/20 p-5">
+                                <article className={style({display: 'grid', gap: 12, borderRadius: 'xl', backgroundColor: 'neutral-subtle', padding: 20})}>
                                     {previewImageUrl !== null ? (
                                         <img
                                             alt={previewImageAlt}
-                                            className="aspect-video w-full rounded-lg object-cover"
+                                            className={style({aspectRatio: 'video', width: 'full', borderRadius: 'lg', objectFit: 'cover'})}
                                             src={previewImageUrl}
                                         />
                                     ) : null}
-                                    <h2 className="text-pretty text-2xl font-semibold tracking-tight">
+                                    <h2 className={style({textWrap: 'pretty', fontSize: 'title-2xl', fontWeight: 'bold'})}>
                                         {title.trim().length > 0 ? title : 'Ohne Titel'}
                                     </h2>
                                     {kind === 'article' && (previewExcerpt ?? excerpt ?? '').trim().length > 0 ? (
-                                        <p className="text-sm text-muted-foreground">
+                                        <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
                                             {previewExcerpt ?? excerpt}
                                         </p>
                                     ) : null}
@@ -498,18 +512,18 @@ export default function PublicationEditorLayout({
                                             dangerouslySetInnerHTML={{__html: sanitizedBody}}
                                         />
                                     ) : (
-                                        <p className="text-sm text-muted-foreground">
+                                        <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
                                             Noch kein Text — über „Schreiben“ Inhalte und Medien hinzufügen.
                                         </p>
                                     )}
                                 </article>
                         </div>
                         {kind === 'article' && onSeoDescriptionChange !== undefined ? (
-                            <details className="grid gap-2 rounded-lg border p-3">
-                                <summary className="cursor-pointer text-sm font-medium">
+                            <details className={style({display: 'grid', gap: 8, borderRadius: 'lg', padding: 12})}>
+                                <summary className={style({cursor: 'pointer', fontSize: 'body-sm', fontWeight: 'medium'})}>
                                     SEO-Einstellungen
                                 </summary>
-                                <label className="grid gap-2 text-sm font-medium">
+                                <label className={style({display: 'grid', gap: 8, fontSize: 'body-sm', fontWeight: 'medium'})}>
                                     <span>SEO-Beschreibung</span>
                                     <Textarea
                                         maxLength={512}
@@ -520,7 +534,7 @@ export default function PublicationEditorLayout({
                                             onSeoDescriptionChange(event.target.value)
                                         }
                                     />
-                                    <span className="text-xs font-normal text-muted-foreground">
+                                    <span className={style({fontSize: 'ui-xs', fontWeight: 'normal', color: 'neutral-subdued'})}>
                                         Meta-Beschreibung für Suchmaschinen (max. 512 Zeichen).
                                     </span>
                                 </label>
@@ -528,9 +542,9 @@ export default function PublicationEditorLayout({
                         ) : null}
                     </CardContent>
                 </Card>
-                <div className="flex min-w-0 flex-col gap-4">
+                <div className={style({display: 'flex', minWidth: 0, flexDirection: 'column', gap: 16})}>
                     <Card>
-                        <CardContent className="flex flex-col gap-4 pt-(--card-spacing)">
+                        <CardContent className={style({display: 'flex', flexDirection: 'column', gap: 16, paddingTop: 16})}>
                             <SectionHeader
                                 as="h3"
                                 description={dict.publication.werDarfLesenGiltSeiteFeed}
@@ -542,14 +556,14 @@ export default function PublicationEditorLayout({
                                 disabled={fieldsDisabled}
                             />
                             {onRequiredLevelChange !== undefined ? (
-                                <label className="grid gap-2 text-sm font-medium">
+                                <label className={style({display: 'grid', gap: 8, fontSize: 'body-sm', fontWeight: 'medium'})}>
                                     <span>Mindest-Stufe</span>
                                     <LevelSelect
                                         disabled={fieldsDisabled || accessPolicy === 'FREE'}
                                         onChange={onRequiredLevelChange}
                                         value={requiredLevelSortOrder ?? null}
                                     />
-                                    <span className="font-normal text-muted-foreground">
+                                    <span className={style({fontWeight: 'normal', color: 'neutral-subdued'})}>
                                         Niedrigste Stufe, die Zugriff erhält. Zugriff hat, wessen
                                         höchste Stufe ≥ Mindest-Stufe ist. „Öffentlich“ = jede aktive
                                         Stufe reicht.
@@ -562,24 +576,24 @@ export default function PublicationEditorLayout({
                         </CardContent>
                     </Card>
                     <Card>
-                        <CardContent className="flex flex-col gap-4 pt-(--card-spacing)">
+                        <CardContent className={style({display: 'flex', flexDirection: 'column', gap: 16, paddingTop: 16})}>
                             <SectionHeader
                                 as="h3"
                                 description={dict.publication.planenZurueckdatierenBenachrichtigen}
                                 title={dict.podcast.veroeffentlichung}
                             />
-                            <fieldset className="m-0 flex min-w-0 flex-col gap-3 border-0 p-0" disabled={isSaving || readOnly}>
+                            <fieldset className={style({margin: 0, display: 'flex', minWidth: 0, flexDirection: 'column', gap: 12, borderWidth: 0, padding: 0})} disabled={isSaving || readOnly}>
                                 <legend className="sr-only">Veröffentlichung</legend>
                                 {(isDraft || isScheduled) && (
-                                    <div className="flex flex-wrap items-end gap-2">
-                                        <label className="grid gap-2 text-sm font-medium">
+                                    <div className={style({display: 'flex', flexWrap: 'wrap', alignItems: 'end', gap: 8})}>
+                                        <label className={style({display: 'grid', gap: 8, fontSize: 'body-sm', fontWeight: 'medium'})}>
                                             <span>Veröffentlicht am</span>
                                             <Input
                                                 type="datetime-local"
                                                 value={publishedAt}
                                                 onChange={(event) => onPublishedAtChange(event.target.value)}
                                             />
-                                            <span className="text-xs font-normal text-muted-foreground">
+                                            <span className={style({fontSize: 'ui-xs', fontWeight: 'normal', color: 'neutral-subdued'})}>
                                                 Optional. Leer lassen für „jetzt“. Vergangenes Datum zum Backdaten.
                                             </span>
                                         </label>
@@ -587,8 +601,8 @@ export default function PublicationEditorLayout({
                                 )}
 
                                 {(isDraft || isScheduled) && (
-                                    <div className="flex flex-wrap items-end gap-2">
-                                        <label className="grid gap-2 text-sm font-medium">
+                                    <div className={style({display: 'flex', flexWrap: 'wrap', alignItems: 'end', gap: 8})}>
+                                        <label className={style({display: 'grid', gap: 8, fontSize: 'body-sm', fontWeight: 'medium'})}>
                                             <span>Geplant für</span>
                                             <Input
                                                 aria-describedby="publication-scheduled-hint"
@@ -597,7 +611,7 @@ export default function PublicationEditorLayout({
                                                 value={scheduledAt}
                                                 onChange={(event) => onScheduledAtChange(event.target.value)}
                                             />
-                                            <span className="text-xs font-normal text-muted-foreground" id="publication-scheduled-hint">
+                                            <span className={style({fontSize: 'ui-xs', fontWeight: 'normal', color: 'neutral-subdued'})} id="publication-scheduled-hint">
                                                 Zeitpunkt in deiner lokalen Zeitzone. Erst mit „Planen“ wirksam.
                                             </span>
                                         </label>
@@ -642,17 +656,17 @@ export default function PublicationEditorLayout({
                                     />
                                 ) : null}
                                 {publishValidationError !== null && (isDraft || isScheduled) ? (
-                                    <p className="text-xs text-destructive" role="alert">
+                                    <p className={style({fontSize: 'ui-xs', color: 'negative'})} role="alert">
                                         {publishValidationError}
                                     </p>
                                 ) : null}
                                 {scheduleValidationError !== null && (isDraft || isScheduled) ? (
-                                    <p className="text-xs text-destructive" role="alert">
+                                    <p className={style({fontSize: 'ui-xs', color: 'negative'})} role="alert">
                                         {scheduleValidationError}
                                     </p>
                                 ) : null}
                                 {blockedReason !== null && (isDraft || isScheduled) ? (
-                                    <p className="text-xs text-muted-foreground" role="status">
+                                    <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})} role="status">
                                         Vor dem Veröffentlichen: {blockedReason}
                                     </p>
                                 ) : null}

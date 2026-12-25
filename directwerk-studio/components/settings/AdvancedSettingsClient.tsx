@@ -1,4 +1,5 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import {Alert, AlertDescription} from '@directwerk/ui/components/alert'
 import {Button} from '@directwerk/ui/components/button'
@@ -115,31 +116,31 @@ export default function AdvancedSettingsClient(): React.JSX.Element {
                 title={dict.nav.verwaltung.advanced}
                 description={s.optionalesWebsiteTrackingOhneWebsite}
             />
-            <Card className="w-full max-w-xl">
+            <Card className={style({width: 'full', maxWidth: 576})}>
                 <CardHeader>
                     <CardTitle>{s.preferences}</CardTitle>
                     <CardDescription>{s.preferencesDescription}</CardDescription>
                 </CardHeader>
-                <CardContent className="grid gap-2">
+                <CardContent className={style({display: 'grid', gap: 8})}>
                     <Label>{dict.shell.language}</Label>
                     <LanguageSwitcher />
                 </CardContent>
             </Card>
-            {isLoading ? <Skeleton className="h-48 w-full max-w-xl" /> : null}
+            {isLoading ? <Skeleton className={style({height: 192, width: 'full', maxWidth: 576})} /> : null}
             {loadError !== null ? (
                 <Alert variant="destructive">
                     <AlertDescription>{loadError}</AlertDescription>
                 </Alert>
             ) : null}
             {!isLoading && loadError === null ? (
-                <Form action={formAction} className="grid w-full max-w-xl gap-6">
+                <Form action={formAction} className={style({display: 'grid', width: 'full', maxWidth: 576, gap: 24})}>
                     <Card>
                         <CardHeader>
                             <CardTitle>Analytics (Umami)</CardTitle>
                             <CardDescription>{s.optionalesWebsiteTrackingOhneWebsite}</CardDescription>
                         </CardHeader>
-                        <CardContent className="grid gap-5">
-                            <div className="grid gap-2">
+                        <CardContent className={style({display: 'grid', gap: 20})}>
+                            <div className={style({display: 'grid', gap: 8})}>
                                 <Label htmlFor="umamiWebsiteId">{s.umamiWebsiteId}</Label>
                                 <Input
                                     aria-describedby="umamiWebsiteId-help"
@@ -150,11 +151,11 @@ export default function AdvancedSettingsClient(): React.JSX.Element {
                                     name="umamiWebsiteId"
                                     type="text"
                                 />
-                                <p className="text-xs text-muted-foreground" id="umamiWebsiteId-help">
+                                <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})} id="umamiWebsiteId-help">
                                     {s.umamiWebsiteIdHilfe}
                                 </p>
                             </div>
-                            <div className="grid gap-2">
+                            <div className={style({display: 'grid', gap: 8})}>
                                 <Label htmlFor="umamiHostUrl">{s.umamiServer}</Label>
                                 <Input
                                     aria-describedby="umamiHostUrl-help"
@@ -166,7 +167,7 @@ export default function AdvancedSettingsClient(): React.JSX.Element {
                                     placeholder="https://umami.example.com"
                                     type="url"
                                 />
-                                <p className="text-xs text-muted-foreground" id="umamiHostUrl-help">
+                                <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})} id="umamiHostUrl-help">
                                     {s.umamiServerHilfe}
                                 </p>
                             </div>

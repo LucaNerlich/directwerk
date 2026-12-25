@@ -1,4 +1,6 @@
 'use client'
+import LocaleButtonLink from '@/components/i18n/LocaleButtonLink'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import LocaleLink from '@/components/i18n/LocaleLink'
 import {useDictionary} from '@/components/i18n/LocaleProvider'
@@ -57,9 +59,9 @@ export default function FormatListClient(): React.JSX.Element {
             <PageHeader
                 actions={
                     isTenantAdmin ? (
-                        <Button nativeButton={false} render={<LocaleLink href="/podcast/formats/new" />} size="lg">
+                        <LocaleButtonLink size="lg" href={"/podcast/formats/new"}>
                             {p.neuesFormat}
-                        </Button>
+                        </LocaleButtonLink>
                     ) : undefined
                 }
                 description={p.formateSortierenFolgenHauptfolge}
@@ -73,15 +75,15 @@ export default function FormatListClient(): React.JSX.Element {
                 </Alert>
             ) : null}
             {isLoading && !errorMessage ? (
-                <p className="text-sm text-muted-foreground" role="status">{p.formatsLoading}</p>
+                <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">{p.formatsLoading}</p>
             ) : null}
             {formats && formats.length === 0 ? (
                 <EmptyState
                     action={
                         isTenantAdmin ? (
-                            <Button nativeButton={false} render={<LocaleLink href="/podcast/formats/new" />}>
+                            <LocaleButtonLink href={"/podcast/formats/new"}>
                                 {p.createFirstFormat}
-                            </Button>
+                            </LocaleButtonLink>
                         ) : undefined
                     }
                     description={p.empfohlenAberOptionalFormatenHoererSpaeter}
@@ -89,15 +91,15 @@ export default function FormatListClient(): React.JSX.Element {
                 />
             ) : null}
             {formats && formats.length > 0 ? (
-                <div className="flex flex-col gap-4">
+                <div className={style({display: 'flex', flexDirection: 'column', gap: 16})}>
                     {formats.length > 1 ? (
-                        <div className="grid gap-1.5">
-                            <label className="text-sm font-medium" htmlFor={searchInputId}>
+                        <div className={style({display: 'grid', gap: 4})}>
+                            <label className={style({fontSize: 'body-sm', fontWeight: 'medium'})} htmlFor={searchInputId}>
                                 {p.formateDurchsuchen}
                             </label>
                             <Input
                                 aria-label={p.formateDurchsuchen}
-                                className="sm:max-w-xs"
+                                className={style({maxWidth: {sm: 320}})}
                                 id={searchInputId}
                                 onChange={(event) => setQuery(event.target.value)}
                                 placeholder={p.nameSlugSuchen}
@@ -128,7 +130,7 @@ export default function FormatListClient(): React.JSX.Element {
                 </div>
             ) : null}
 
-            <p className="text-sm text-muted-foreground">
+            <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
                 {p.setupDonePrompt}{' '}
                 <LocaleLink href="/podcast/episodes/new">{p.createNewEpisode}</LocaleLink>
                 {' · '}

@@ -44,6 +44,11 @@ class FeedSnapshotStateStoreIntegrationTest {
     }
 
     @Test
+    void missingPresenceRowHasGenerationZero() {
+        assertThat(store.generation(10L, "PRIVATE_FEED", 5L)).isZero();
+    }
+
+    @Test
     void anInvalidationDuringBuildKeepsTheRowStale() {
         assertThat(store.markWrittenIfUnchanged(10L, "PRIVATE_FEED", 5L, 0L)).isTrue();
         long generation = store.generation(10L, "PRIVATE_FEED", 5L);

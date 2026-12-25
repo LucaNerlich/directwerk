@@ -1,4 +1,6 @@
 'use client'
+import LocaleButtonLink from '@/components/i18n/LocaleButtonLink'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import {HTML_SLUG_PATTERN} from '@directwerk/api/constants'
 import SelectControl from '@/components/studio/SelectControl'
@@ -184,7 +186,7 @@ export default function ProductEditor({
                 <Alert variant="destructive">
                     <AlertDescription>
                         {loadError}{' '}
-                        <LocaleLink className="underline underline-offset-4" href="/manage/products">
+                        <LocaleLink className={style({textDecoration: 'underline'})} href="/manage/products">
                             Zurück zur Liste
                         </LocaleLink>
                     </AlertDescription>
@@ -201,8 +203,8 @@ export default function ProductEditor({
                     title={isNew ? dict.manage.neuesProdukt : dict.manage.produktBearbeiten}
                     description={dict.manage.titelTypPreisAbrechnungsintervallBestimmen}
                 />
-                <p className="text-sm text-muted-foreground" role="status">Laden…</p>
-                <Skeleton className="h-64 w-full max-w-2xl" />
+                <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">Laden…</p>
+                <Skeleton className={style({height: 256, width: 'full', maxWidth: 672})} />
             </PageStack>
         )
     }
@@ -214,9 +216,9 @@ export default function ProductEditor({
                 title={isNew ? dict.manage.neuesProdukt : dict.manage.produktBearbeiten}
                 description={dict.manage.typBestimmtWasProduktFreischaltetAbrechnung}
                 actions={
-                    <Button nativeButton={false} render={<LocaleLink href="/manage/products" />} variant="outline">
+                    <LocaleButtonLink variant="outline" href={"/manage/products"}>
                         Zurück zur Liste
-                    </Button>
+                    </LocaleButtonLink>
                 }
             />
 
@@ -231,14 +233,14 @@ export default function ProductEditor({
                 </Alert>
             ) : null}
 
-            <form className="flex w-full max-w-2xl flex-col gap-6" onSubmit={(event) => void handleSubmit(event)}>
+            <form className={style({display: 'flex', width: 'full', maxWidth: 672, flexDirection: 'column', gap: 24})} onSubmit={(event) => void handleSubmit(event)}>
                 <Card>
                     <CardHeader>
                         <CardTitle>Grundlagen</CardTitle>
                         <CardDescription>Name, Kennung und Typ des Produkts.</CardDescription>
                     </CardHeader>
-                    <CardContent className="grid gap-5">
-                <div className="grid gap-2">
+                    <CardContent className={style({display: 'grid', gap: 20})}>
+                <div className={style({display: 'grid', gap: 8})}>
                     <Label htmlFor="product-title">Titel</Label>
                     <Input
                         aria-describedby="product-title-help"
@@ -250,11 +252,11 @@ export default function ProductEditor({
                         type="text"
                         value={values.title}
                     />
-                    <p className="text-xs text-muted-foreground" id="product-title-help">
+                    <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})} id="product-title-help">
                         Öffentlicher Name im Checkout und in E-Mails.
                     </p>
                 </div>
-                <div className="grid gap-2">
+                <div className={style({display: 'grid', gap: 8})}>
                     <Label htmlFor="product-slug">Slug</Label>
                     <Input
                         aria-describedby="product-slug-help"
@@ -267,12 +269,12 @@ export default function ProductEditor({
                         type="text"
                         value={values.slug}
                     />
-                    <p className="text-xs text-muted-foreground" id="product-slug-help">
+                    <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})} id="product-slug-help">
                         Technische Kennung aus Kleinbuchstaben, Zahlen und Bindestrichen.
                         {isNew ? ' Wird aus dem Titel vorgeschlagen, wenn du sie leer lässt.' : ' Nach dem Anlegen nicht mehr änderbar.'}
                     </p>
                 </div>
-                <div className="grid gap-2">
+                <div className={style({display: 'grid', gap: 8})}>
                     <Label htmlFor="product-offering">Typ — was wird freigeschaltet?</Label>
                     <SelectControl
                         aria-describedby="product-offering-help"
@@ -286,13 +288,13 @@ export default function ProductEditor({
                         <option value="LEVEL">Stufe — Leiter, höhere Zahl schließt niedrigere ein</option>
                         <option value="PACKAGE">Paket — nur die Inhalte aus den Regeln</option>
                     </SelectControl>
-                    <p className="text-xs text-muted-foreground" id="product-offering-help">
+                    <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})} id="product-offering-help">
                         {values.offeringType === 'PACKAGE'
                             ? dict.manage.speichernRegelnSetzenOhneRegelnSchaltet
                             : dict.manage.stufenVergleichenSortierzahlMindestStufeZug}
                     </p>
                 </div>
-                <div className="grid gap-2">
+                <div className={style({display: 'grid', gap: 8})}>
                     <Label htmlFor="product-sort">Sortierzahl der Stufe</Label>
                     <Input
                         aria-describedby="product-sort-help"
@@ -302,12 +304,12 @@ export default function ProductEditor({
                         type="number"
                         value={values.sortOrder}
                     />
-                    <p className="text-xs text-muted-foreground" id="product-sort-help">
+                    <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})} id="product-sort-help">
                         Höhere Zahl = höhere Stufe (z. B. 10 Fan, 20 Supporter).
                         Zugriff auf bezahlte Inhalte hat, wessen höchste Stufe ≥ Mindest-Stufe der Folge oder des Formats ist.
                     </p>
                 </div>
-                <div className="grid gap-2">
+                <div className={style({display: 'grid', gap: 8})}>
                     <Label htmlFor="product-description">Beschreibung</Label>
                     <Input
                         aria-describedby="product-description-help"
@@ -318,7 +320,7 @@ export default function ProductEditor({
                         type="text"
                         value={values.description}
                     />
-                    <p className="text-xs text-muted-foreground" id="product-description-help">
+                    <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})} id="product-description-help">
                         Optional. Kurz erklären, was enthalten ist.
                     </p>
                 </div>
@@ -329,8 +331,8 @@ export default function ProductEditor({
                         <CardTitle>Preis &amp; Abrechnung</CardTitle>
                         <CardDescription>Betrag, Währung und Laufzeit für den Stripe-Checkout.</CardDescription>
                     </CardHeader>
-                    <CardContent className="grid gap-5">
-                <div className="grid gap-2">
+                    <CardContent className={style({display: 'grid', gap: 20})}>
+                <div className={style({display: 'grid', gap: 8})}>
                     <Label htmlFor="product-price">Preis</Label>
                     <Input
                         aria-describedby="product-price-help"
@@ -341,11 +343,11 @@ export default function ProductEditor({
                         type="text"
                         value={values.priceEuros}
                     />
-                    <p className="text-xs text-muted-foreground" id="product-price-help">
+                    <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})} id="product-price-help">
                         Betrag in der gewählten Währung, z. B. 14,90. Ohne Preis kein Stripe-Checkout.
                     </p>
                 </div>
-                <div className="grid gap-2">
+                <div className={style({display: 'grid', gap: 8})}>
                     <Label htmlFor="product-currency">Währung</Label>
                     <SelectControl
                         id="product-currency"
@@ -360,7 +362,7 @@ export default function ProductEditor({
                         <option value="GBP">GBP — Britisches Pfund</option>
                     </SelectControl>
                 </div>
-                <div className="grid gap-2">
+                <div className={style({display: 'grid', gap: 8})}>
                     <Label htmlFor="product-interval">Abrechnungsintervall — wie wird bezahlt?</Label>
                     <SelectControl
                         aria-describedby="product-interval-help"
@@ -375,29 +377,29 @@ export default function ProductEditor({
                         <option value="ONE_TIME">Einmalig — dauerhafter Zugang nach Zahlung</option>
                     </SelectControl>
                     {values.billingInterval === 'ONE_TIME' ? (
-                        <p className="text-xs text-muted-foreground" id="product-interval-help">
+                        <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})} id="product-interval-help">
                             Einmalzahlung bleibt gültig, bis du sie unter Zahlungen beendest
                             oder die Zahlung in Stripe vollständig erstattet wird.
                         </p>
                     ) : (
-                        <p className="text-xs text-muted-foreground" id="product-interval-help">
+                        <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})} id="product-interval-help">
                             Abos enden automatisch bei Kündigung oder fehlgeschlagener Zahlung.
                         </p>
                     )}
                 </div>
                 {!isNew ? (
-                    <Label className="flex items-center gap-2 font-normal">
-                        <Checkbox
-                            checked={values.active}
-                            id="product-active"
-                            onCheckedChange={(checked) => setField('active', checked === true)}
-                        />
-                        <span>Aktiv <span className="text-muted-foreground">(inaktive Produkte sind nicht kaufbar)</span></span>
-                    </Label>
+                    <Checkbox
+                        checked={values.active}
+                        className={style({fontWeight: 'normal'})}
+                        id="product-active"
+                        onCheckedChange={(checked) => setField('active', checked === true)}
+                    >
+                        <span>Aktiv <span className={style({color: 'neutral-subdued'})}>(inaktive Produkte sind nicht kaufbar)</span></span>
+                    </Checkbox>
                 ) : null}
                     </CardContent>
                 </Card>
-                <div className="flex flex-wrap gap-2">
+                <div className={style({display: 'flex', flexWrap: 'wrap', gap: 8})}>
                     <Button disabled={isSaving} type="submit">
                         {isSaving ? 'Speichern…' : 'Speichern'}
                     </Button>
@@ -446,8 +448,8 @@ export default function ProductEditor({
             />
 
             {!isNew && product !== null ? (
-                <Card className="max-w-2xl">
-                    <CardContent className="flex flex-wrap items-center gap-2 pt-6 text-sm text-muted-foreground">
+                <Card className={style({maxWidth: 672})}>
+                    <CardContent className={style({display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, paddingTop: 24, fontSize: 'body-sm', color: 'neutral-subdued'})}>
                         <span>{formatMoney(product.priceCents, product.currency, product.billingInterval)}</span>
                         <Badge variant={product.stripePriceId !== null ? 'default' : 'outline'}>
                             {product.stripePriceId !== null ? 'Stripe-Preis vorhanden' : 'noch nicht mit Stripe synchronisiert'}

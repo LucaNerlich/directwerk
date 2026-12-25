@@ -1,4 +1,5 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import {useActionState, useEffect, useRef, useState} from 'react'
 
@@ -137,15 +138,15 @@ export default function TenantUserActions({
     return (
         <>
             {user.roles.length > 1 ? (
-                <p className="text-sm text-muted-foreground" role="note">
+                <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="note">
                     Current roles: {user.roles.map((role) =>
                         isTenantInvitableRole(role) ? getTenantRoleLabel(role) : role
                     ).join(', ')}. Saving replaces them with one role.
                 </p>
             ) : null}
             {isTenantInvitableRole(currentRole) ? (
-                <form action={roleAction} className="flex min-w-64 flex-wrap gap-2">
-                    <select className="native-select w-auto flex-1" aria-label={`Role for ${user.email}`} defaultValue={currentRole} key={currentRole} name="role">
+                <form action={roleAction} className={style({display: 'flex', minWidth: 256, flexWrap: 'wrap', gap: 8})}>
+                    <select className={style({width: 'auto', flexGrow: 1, flexBasis: 0}) + ' dw-select'} aria-label={`Role for ${user.email}`} defaultValue={currentRole} key={currentRole} name="role">
                         {PLATFORM_TENANT_INVITABLE_ROLES.map((role) => (
                             <option key={role} value={role}>
                                 {getTenantRoleLabel(role)}
@@ -159,14 +160,14 @@ export default function TenantUserActions({
             ) : (
                 // A reader role is not staff; offering staff options as the default
                 // silently escalated a subscriber, and posting the reader role is rejected.
-                <p className="text-sm text-muted-foreground" role="note">
+                <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="note">
                     Reader role: {user.roles[0]}. Staff roles are granted by invitation.
                 </p>
             )}
             {roleState.error ? <Alert variant="destructive"><AlertDescription>{roleState.error}</AlertDescription></Alert> : null}
             {user.status === 'INVITED' ? (
                 <Button
-                    className="mt-2"
+                    className={style({marginTop: 8})}
                     disabled={isResendingInvite}
                     onClick={() => void handleResendInvite()}
                     type="button"
@@ -176,12 +177,12 @@ export default function TenantUserActions({
                 </Button>
             ) : null}
             {resendStatus ? (
-                <p aria-live="polite" className="mt-2 text-sm text-muted-foreground" role="status">
+                <p aria-live="polite" className={style({marginTop: 8, fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">
                     {resendStatus}
                 </p>
             ) : null}
             <Button
-                className="mt-2"
+                className={style({marginTop: 8})}
                 disabled={isTogglingStatus}
                 onClick={() => void handleToggleStatus()}
                 type="button"

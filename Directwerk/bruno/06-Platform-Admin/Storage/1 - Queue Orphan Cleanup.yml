@@ -1,0 +1,34 @@
+info:
+  name: 1 - Queue Orphan Cleanup
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/v1/platform/storage/cleanup"
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        test("returns expected status", function() {
+          expect([202, 503].includes(res.getStatus())).to.equal(true);
+          if (res.getStatus() === 202) {
+            expect(typeof res.getBody().data.jobId).to.equal("string");
+          }
+        });
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: true
+
+docs: |-
+  Queues the platform-scoped media-orphan-cleanup job. It scans every tenant's
+  public/ and private/ S3 prefixes for old objects not referenced by any
+  media_assets row, bulk-deletes them, and purges public CDN URLs. RSS
+  snapshots, staging uploads, folder markers and objects younger than one hour
+  are skipped. Returns 202 with the job id, or 503 when storage is disabled.

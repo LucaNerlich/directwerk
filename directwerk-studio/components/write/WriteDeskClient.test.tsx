@@ -46,7 +46,7 @@ describe('WriteDeskClient', () => {
             expect(screen.getByRole('heading', {name: 'Inhalte erstellen'})).toBeInTheDocument(),
         )
         expect(screen.getByText('So entsteht ein Beitrag')).toBeInTheDocument()
-        expect(screen.getAllByRole('button', {name: 'Neuer Beitrag'})[0]).toHaveAttribute(
+        expect(screen.getAllByRole('link', {name: 'Neuer Beitrag'})[0]).toHaveAttribute(
             'href', '/de/write/articles/new',
         )
     })
@@ -57,7 +57,7 @@ describe('WriteDeskClient', () => {
                 <WriteDeskClient />
             </MeProvider>,
         )
-        const createButtons = await screen.findAllByRole('button', {name: 'Kategorie anlegen'})
+        const createButtons = await screen.findAllByRole('link', {name: 'Kategorie anlegen'})
         expect(createButtons[0]).toHaveAttribute(
             'href', '/de/manage/categories/new',
         )
@@ -70,7 +70,7 @@ describe('WriteDeskClient', () => {
             </MeProvider>,
         )
         expect(await screen.findByRole('heading', {name: 'Inhalte erstellen'})).toBeInTheDocument()
-        expect(screen.queryByRole('button', {name: 'Kategorie anlegen'})).not.toBeInTheDocument()
+        expect(screen.queryByRole('link', {name: 'Kategorie anlegen'})).not.toBeInTheDocument()
     })
 
     it('links to all articles when more than five drafts exist', async () => {
