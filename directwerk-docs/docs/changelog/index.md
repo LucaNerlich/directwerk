@@ -10,6 +10,17 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.8.3] - 2026-12-25
+
+### Added
+
+- Platform-admin on-demand S3 orphan cleanup job: scans tenant object-storage prefixes, deletes old objects no live media asset references (including tombstoned leftovers), and purges public CDN URLs.
+
+### Fixed
+
+- Podcast series purge no longer fails with a media-asset episode foreign-key error and completes in the background, so Studio no longer waits for deletion.
+- Application startup with object storage enabled no longer fails on a circular bean dependency in the series purge job handler.
+
 ## [0.8.2] - 2026-12-25
 
 ### Fixed
