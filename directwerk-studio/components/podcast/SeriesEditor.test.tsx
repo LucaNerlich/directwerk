@@ -136,7 +136,7 @@ describe('SeriesEditor RSS URL', () => {
         vi.mocked(getMediaPreviewUrl).mockResolvedValueOnce('https://cdn.example/cover.png')
         let finishUpload: (asset: {id: number}) => void = () => undefined
         vi.mocked(uploadMediaFile).mockReturnValueOnce(
-            new Promise((resolve) => {
+            new Promise<{id: number}>((resolve) => {
                 finishUpload = resolve
             }) as ReturnType<typeof uploadMediaFile>,
         )
@@ -168,6 +168,34 @@ describe('SeriesEditor RSS URL', () => {
                 1,
                 expect.objectContaining({status: 'PUBLISHED', coverAssetId: 42}),
             ),
+        )
+    })
+
+    it('blocks cover selection while a publish request is in flight', async () => {
+        vi.mocked(updateSeries).mockClear()
+        let finishPublish: (series: SeriesDetail) => void = () => undefined
+        vi.mocked(updateSeries).mockReturnValueOnce(
+            new Promise<SeriesDetail>((resolve) => {
+                finishPublish = resolve
+            }) as ReturnType<typeof updateSeries>,
+        )
+        const published: SeriesDetail = {
+            id: 1, slug: 'show', title: 'Show', description: null, coverAssetId: null,
+            language: 'de', itunesCategory: null, itunesExplicit: false,
+            defaultRequiredLevelSortOrder: null, rssUrl: 'http://localhost:8080/feeds/tenant/show.xml',
+            status: 'PUBLISHED', createdBy: null, availableActions: ['EDIT'],
+        }
+        const user = userEvent.setup()
+        renderWithLocale(<SeriesEditor seriesId={1} />)
+
+        const publishButton = await screen.findByRole('button', {name: 'Sendung veröffentlichen'})
+        await user.click(publishButton)
+        await waitFor(() => expect(updateSeries).toHaveBeenCalledTimes(1))
+
+        expect(screen.getByLabelText('Titelbild hochladen')).toBeDisabled()
+        finishPublish(published)
+        await waitFor(() =>
+            expect(screen.getByLabelText('Titelbild hochladen')).toBeEnabled(),
         )
     })
 })
