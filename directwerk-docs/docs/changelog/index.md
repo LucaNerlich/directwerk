@@ -10,6 +10,12 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.8.1] - 2026-12-25
+
+### Fixed
+
+- Private and custom RSS feeds: newly created feed snapshots now build when no presence row exists yet, so the tokenized feed URL no longer returns 404.
+
 ## [0.8.0] - 2026-12-23
 
 ### Added
