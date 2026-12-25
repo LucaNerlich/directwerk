@@ -11,6 +11,7 @@ import {Badge} from '@directwerk/ui/components/badge'
 import {Button} from '@directwerk/ui/components/button'
 import {Card, CardContent, CardDescription, CardHeader, CardTitle} from '@directwerk/ui/components/card'
 import {Checkbox} from '@directwerk/ui/components/checkbox'
+import ConfirmDialog from '@directwerk/ui/components/confirm-dialog'
 import {Input} from '@directwerk/ui/components/input'
 import {Label} from '@directwerk/ui/components/label'
 import PageHeader from '@directwerk/ui/components/page-header'
@@ -33,6 +34,7 @@ import {formatMoney} from '@directwerk/api/format'
 
 import {useResourceEditor} from '@/lib/hooks/useResourceEditor'
 import {useDictionary} from '@/components/i18n/LocaleProvider'
+import {useState} from 'react'
 
 interface ProductEditorProps {
     productId?: number
@@ -99,6 +101,7 @@ export default function ProductEditor({
     productId,
 }: ProductEditorProps): React.JSX.Element {
     const dict = useDictionary()
+    const [confirmDeactivateOpen, setConfirmDeactivateOpen] = useState(false)
     const {
         entity: product,
         values,
@@ -416,7 +419,7 @@ export default function ProductEditor({
                         <>
                             <Button
                                 disabled={isSaving || isDeactivating}
-                                onClick={() => void handleDeactivate()}
+                                onClick={() => setConfirmDeactivateOpen(true)}
                                 type="button"
                                 variant="outline"
                             >
@@ -426,6 +429,23 @@ export default function ProductEditor({
                     ) : null}
                 </div>
             </form>
+            <ConfirmDialog
+                cancelLabel="Abbrechen"
+                confirmLabel="Produkt deaktivieren"
+                description="Das Produkt ist danach nicht mehr kaufbar. Du kannst es später wieder aktivieren."
+                destructive
+                onConfirm={() => {
+                    void handleDeactivate().finally(() => setConfirmDeactivateOpen(false))
+                }}
+                onOpenChange={(open) => {
+                    if (!open && isDeactivating) return
+                    setConfirmDeactivateOpen(open)
+                }}
+                open={confirmDeactivateOpen}
+                pending={isDeactivating}
+                pendingLabel="Deaktiviert…"
+                title="Produkt deaktivieren?"
+            />
 
             {!isNew && product !== null ? (
                 <Card className={style({maxWidth: 672})}>

@@ -3,7 +3,7 @@ import {renderWithLocale} from '@/lib/i18n/testUtils'
 import {afterEach, describe, expect, it, vi} from 'vitest'
 
 import TeamClient from '@/components/team/TeamClient'
-import {listTenantUsers, listUserRestrictions, replaceUserRestrictions} from '@/lib/api/tenantSettingsApi'
+import {deactivateTenantUser, listTenantUsers, listUserRestrictions, replaceUserRestrictions} from '@/lib/api/tenantSettingsApi'
 import {MeProvider} from '@/lib/auth/MeProvider'
 import type {TenantUser} from '@directwerk/api/types'
 
@@ -222,5 +222,20 @@ describe('TeamClient RBAC', () => {
         expect(screen.getByLabelText('Beiträge: Veröffentlichen')).toHaveValue('OWN_ONLY')
         expect(screen.getByLabelText('E-Mail')).toHaveValue('new@example.com')
         expect(screen.getByLabelText('Suchen')).toBeInTheDocument()
+    })
+
+    it('requires a second click before deactivating a team member', async () => {
+        vi.mocked(listTenantUsers).mockResolvedValue(pageOf(admin, editor))
+        listAllTenantEditorsMock.mockResolvedValue([editor])
+        vi.mocked(deactivateTenantUser).mockResolvedValue({...editor, status: 'DISABLED'})
+        renderTeam()
+
+        fireEvent.click(await screen.findByRole('button', {name: 'Deaktivieren'}))
+        expect(deactivateTenantUser).not.toHaveBeenCalled()
+
+        fireEvent.click(
+            await screen.findByRole('button', {name: 'Wirklich deaktivieren'}),
+        )
+        await waitFor(() => expect(deactivateTenantUser).toHaveBeenCalledWith(5))
     })
 })
