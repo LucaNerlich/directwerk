@@ -25,6 +25,7 @@ import de.pnnit.directwerk.modules.subscription.entity.ProductAccessRule;
 import de.pnnit.directwerk.modules.subscription.entity.ProductAccessScopeType;
 import de.pnnit.directwerk.modules.subscription.repository.ProductAccessRuleRepository;
 import de.pnnit.directwerk.security.DirectwerkUserPrincipal;
+import jakarta.persistence.EntityManager;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
@@ -61,6 +62,8 @@ class SeriesPurgeServiceTest {
     private MembershipPermissionService permissionService;
     @Mock
     private RssFeedRefreshJobProducer rssFeedRefreshScheduler;
+    @Mock
+    private EntityManager entityManager;
 
     @AfterEach
     void clearSecurity() {
@@ -175,6 +178,7 @@ class SeriesPurgeServiceTest {
 
         verify(episodeService).bulkDelete(TENANT_ID, List.of(7L));
         verify(podcastSeriesRepository).delete(series);
+        verify(entityManager).clear();
         verify(mediaAssetLifecycleApi).delete(any(MediaAssetLifecycleApi.DeleteCommand.class));
         verify(rssFeedRefreshScheduler).requestRefreshAfterCommit(TENANT_ID);
         assertThat(result.deletedEpisodeCount()).isEqualTo(1);
@@ -192,7 +196,8 @@ class SeriesPurgeServiceTest {
                 mediaAssetLifecycleApi,
                 productAccessRuleRepository,
                 permissionService,
-                rssFeedRefreshScheduler
+                rssFeedRefreshScheduler,
+                entityManager
         );
     }
 

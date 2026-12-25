@@ -21,6 +21,7 @@ import de.pnnit.directwerk.modules.subscription.entity.ProductAccessScopeType;
 import de.pnnit.directwerk.modules.subscription.repository.ProductAccessRuleRepository;
 import de.pnnit.directwerk.security.DirectwerkUserPrincipal;
 import de.pnnit.directwerk.security.SecurityUtils;
+import jakarta.persistence.EntityManager;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -49,6 +50,7 @@ public class SeriesPurgeService {
     private final ProductAccessRuleRepository productAccessRuleRepository;
     private final MembershipPermissionService permissionService;
     private final RssFeedRefreshJobProducer rssFeedRefreshScheduler;
+    private final EntityManager entityManager;
 
     @Transactional(readOnly = true)
     @RequiresModule(PodcastModule.KEY)
@@ -94,6 +96,10 @@ public class SeriesPurgeService {
 
         podcastSeriesRepository.delete(series);
         podcastSeriesRepository.flush();
+        // The episode-delete trigger nulls media_assets.episode_id in the database, but assets
+        // loaded into this persistence context still hold the deleted episode id; a later
+        // status update would write it back and violate fk_media_assets_tenant_episode.
+        entityManager.clear();
 
         DirectwerkUserPrincipal principal = SecurityUtils.requirePrincipal();
         List<Long> deletedAssetIds = new ArrayList<>();
