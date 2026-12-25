@@ -76,11 +76,10 @@ describe('DomainVerificationWizard', () => {
         })
         expect(screen.getByText('directwerk-verify=abc123')).toBeTruthy()
 
-        fireEvent.click(screen.getByRole('button', {name: 'Einmal prüfen'}))
-
-        await waitFor(() => {
-            expect(screen.getByText('Domain verifiziert')).toBeTruthy()
+        await act(async () => {
+            fireEvent.click(screen.getByRole('button', {name: 'Einmal prüfen'}))
         })
+        expect(screen.getByText('Domain verifiziert')).toBeTruthy()
         expect(screen.getByText('podcast.beispiel.de ist verifiziert.')).toBeTruthy()
 
         fireEvent.click(screen.getByRole('button', {name: 'Fertig'}))
