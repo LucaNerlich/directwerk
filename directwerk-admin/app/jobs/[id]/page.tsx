@@ -106,9 +106,8 @@ export default function JobPage({params}: JobPageProps) {
         }
     }
 
-    const canOperate =
-        job !== null &&
-        (job.status === 'PROCESSING' || job.status === 'QUEUED' || job.status === 'FAILED')
+    // Backend complete/fail only transition locked PROCESSING jobs; other states would 409.
+    const canOperate = job !== null && job.status === 'PROCESSING'
 
     return (
         <PageStack>
@@ -170,16 +169,17 @@ export default function JobPage({params}: JobPageProps) {
                                 >
                                     Mark failed
                                 </Button>
-                                {actionMessage !== null ? (
-                                    <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">
-                                        {actionMessage}
-                                    </p>
-                                ) : null}
                                 <p className={style({width: 'full', fontSize: 'body-sm', color: 'neutral-subdued'})}>
                                     Manual completion is for stuck jobs only —
                                     prefer letting the worker finish.
                                 </p>
                             </div>
+                        ) : null}
+
+                        {actionMessage !== null ? (
+                            <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">
+                                {actionMessage}
+                            </p>
                         ) : null}
 
                         <Card>
