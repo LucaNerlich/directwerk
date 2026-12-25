@@ -107,7 +107,7 @@ export function HeaderSearchButton({
         <Button
             type="button"
             variant="ghost"
-            className={(showLabel ? style({minHeight: 44, width: 'full', justifyContent: 'start', gap: 8}) : style({size: 44})) + (className ? ` ${className}` : '')}
+            className={(showLabel ? style({minHeight: 44, width: 'full', justifyContent: 'start', gap: 8}) : 'dw-icon-button') + (className ? ` ${className}` : '')}
             aria-label={dictionary.search.open}
             aria-expanded={expanded}
             aria-controls={SEARCH_LIST_ID}

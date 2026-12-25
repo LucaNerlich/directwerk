@@ -31,7 +31,7 @@ export default function MiniPlayer(): React.JSX.Element | null {
     return (
         <div
             aria-label={catalog.miniPlayerLabel}
-            className={'dw-mini-player ' + style({position: 'fixed', insetX: 0, bottom: 0, zIndex: 50, borderTopWidth: 1, borderStyle: 'solid', borderColor: 'gray-200', paddingX: {default: 12, sm: 16}, paddingY: 8})}
+            className={'dw-mini-player ' + style({position: 'fixed', insetX: 0, bottom: 0, zIndex: 50, paddingX: {default: 12, sm: 16}, paddingY: 8})}
             data-dw-mini-player=""
             role="region"
         >

@@ -46,9 +46,11 @@ export default function LocaleButtonLink({
 }): React.JSX.Element {
     const localize = useLocalizedPath()
     const mapped = VARIANT_MAP[variant]
+    const ghostClass = variant === 'ghost' || variant === 'link' ? 'dw-btn-ghost' : undefined
+    const mergedClassName = [className, ghostClass].filter(Boolean).join(' ') || undefined
     return (
         <LinkButton
-            UNSAFE_className={className}
+            UNSAFE_className={mergedClassName}
             fillStyle={mapped.fillStyle}
             href={localize(href)}
             size={SIZE_MAP[size]}

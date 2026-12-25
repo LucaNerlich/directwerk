@@ -56,10 +56,8 @@
 }
 
 .dw-mini-player {
-    border-color: var(--dw-brand-glass-border, var(--border));
     background: color-mix(in oklab, var(--primary) 10%, var(--dw-brand-glass, var(--background)));
     backdrop-filter: blur(18px) saturate(1.15);
-    box-shadow: 0 -1px 0 var(--dw-edge-highlight, color-mix(in oklab, white 40%, transparent));
     padding-bottom: max(0.625rem, env(safe-area-inset-bottom));
 }
 
@@ -100,7 +98,6 @@ body:has([data-dw-mini-player]) main { padding-bottom: 5.75rem; }
 .dw-glass-chip {
     background: color-mix(in oklab, var(--primary) 8%, var(--dw-brand-glass));
     backdrop-filter: blur(12px) saturate(1.25);
-    border: 1px solid var(--dw-brand-glass-border);
 }
 
 .dw-spinner {

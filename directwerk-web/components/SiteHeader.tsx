@@ -30,7 +30,7 @@ interface NavItem {
 }
 
 const mobileActionClass = style({minHeight: 44, width: 'full', justifyContent: 'start'})
-const navLinkClass = style({minHeight: 44, justifyContent: 'start'})
+const navLinkClass = style({minHeight: 44})
 
 export default function SiteHeader({
     children,

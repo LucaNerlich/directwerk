@@ -47,7 +47,7 @@ function PodcastAppChecklist(): React.JSX.Element {
                 feeds.onboardingAppAntennaPod,
             ].map((label) => (
                 <li
-                    className={style({borderRadius: 'lg', borderWidth: 1, borderStyle: 'solid', borderColor: 'gray-300', backgroundColor: 'neutral-subtle', paddingX: 12, paddingY: 8, fontSize: 'body-sm', fontWeight: 'medium'})}
+                    className={style({borderRadius: 'lg', backgroundColor: 'neutral-subtle', paddingX: 12, paddingY: 8, fontSize: 'body-sm', fontWeight: 'medium'})}
                     key={label}
                 >
                     {label}
@@ -184,7 +184,7 @@ export default function PrivateFeedOnboarding({
     return (
         <section
             aria-labelledby="private-feed-onboarding-title"
-            className={style({display: 'flex', flexDirection: 'column', gap: 20, borderRadius: 'xl', borderWidth: 1, borderStyle: 'solid', borderColor: 'gray-300', backgroundColor: 'layer-1', padding: 20, boxShadow: 'elevated'})}
+            className={style({display: 'flex', flexDirection: 'column', gap: 20, borderRadius: 'xl', backgroundColor: 'layer-1', padding: 20, boxShadow: 'elevated'})}
         >
             <SectionHeader
                 description={

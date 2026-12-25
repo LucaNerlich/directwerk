@@ -68,7 +68,7 @@ export default function CatalogRow({
 }): React.JSX.Element {
     return (
         <li
-            className={style({display: 'flex', height: 'full', flexDirection: 'column', gap: 12, borderRadius: 'xl', borderWidth: 1, borderStyle: 'solid', borderColor: 'gray-300', backgroundColor: 'layer-1', padding: 16, boxShadow: 'elevated'})}
+            className={style({display: 'flex', height: 'full', flexDirection: 'column', gap: 12, borderRadius: 'xl', backgroundColor: 'layer-1', padding: 16, boxShadow: 'elevated'})}
             data-dw-surface="panel"
         >
             <CatalogMediaThumb alt={imageAlt ?? ''} size="md" src={imageUrl} />

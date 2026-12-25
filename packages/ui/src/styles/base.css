@@ -254,6 +254,18 @@ body {
     border-top: 1px solid light-dark(rgb(225, 225, 225), rgb(50, 50, 50));
 }
 
+.dw-btn-ghost {
+    border-width: 0;
+}
+
+.dw-icon-button {
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    padding: 0;
+    justify-content: center;
+}
+
 /* Brand atmosphere for tenant-facing storefronts. */
 .dw-brand {
     --dw-brand-ink: var(--foreground, light-dark(#1c1712, #f4f1ec));
@@ -307,7 +319,6 @@ body {
 
 .dw-glass {
     background: var(--dw-brand-glass, color-mix(in oklab, light-dark(#fff, #1c1712) 72%, transparent));
-    border: 1px solid var(--dw-brand-glass-border, color-mix(in oklab, var(--dw-primary) 22%, light-dark(#ddd, #444)));
     -webkit-backdrop-filter: blur(18px) saturate(1.2);
     backdrop-filter: blur(18px) saturate(1.2);
 }
@@ -444,6 +455,5 @@ body {
 
 .dw-neo {
     background: color-mix(in oklab, var(--dw-primary) 7%, light-dark(#fff, #111));
-    border: 1px solid color-mix(in oklab, var(--dw-primary) 16%, transparent);
     box-shadow: 0 1px 2px color-mix(in oklab, black 7%, transparent), 0 8px 22px color-mix(in oklab, black 6%, transparent);
 }

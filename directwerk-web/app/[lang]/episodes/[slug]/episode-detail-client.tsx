@@ -159,7 +159,7 @@ export default function EpisodeDetailClient({
                             />
                         </div>
                     </div>
-                    <section className={style({display: 'flex', flexDirection: 'column', gap: 12, borderRadius: 'xl', borderWidth: 1, borderStyle: 'solid', borderColor: 'gray-300', backgroundColor: 'layer-1', padding: 20})}>
+                    <section className={style({display: 'flex', flexDirection: 'column', gap: 12, borderRadius: 'xl', backgroundColor: 'layer-1', padding: 20})}>
                         <SectionHeader title={common.player} />
                         {playerTrack !== null ? (
                             <EpisodeAudioPlayer track={playerTrack} />

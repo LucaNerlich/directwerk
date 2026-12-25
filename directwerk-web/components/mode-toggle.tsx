@@ -26,11 +26,10 @@ export default function ModeToggle({
             aria-label={label}
             className={(showLabel
                 ? style({minHeight: 44, width: 'full', justifyContent: 'start', gap: 8})
-                : style({size: 44})) + (className ? ` ${className}` : '')}
+                : 'dw-icon-button') + (className ? ` ${className}` : '')}
             onClick={() => {
                 setTheme(isDark ? 'light' : 'dark')
             }}
-            size={showLabel ? 'default' : 'icon-sm'}
             title={label}
             type="button"
             variant="ghost"

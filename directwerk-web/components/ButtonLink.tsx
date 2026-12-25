@@ -45,9 +45,11 @@ export default function ButtonLink({
     children?: ReactNode
 }): React.JSX.Element {
     const mapped = VARIANT_MAP[variant]
+    const ghostClass = variant === 'ghost' || variant === 'link' ? 'dw-btn-ghost' : undefined
+    const mergedClassName = [className, ghostClass].filter(Boolean).join(' ') || undefined
     return (
         <LinkButton
-            UNSAFE_className={className}
+            UNSAFE_className={mergedClassName}
             fillStyle={mapped.fillStyle}
             href={href}
             onPress={(event) => {

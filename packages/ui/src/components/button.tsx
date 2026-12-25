@@ -91,6 +91,8 @@ function Button({
     const mapped = isLegacyVariant
         ? VARIANT_MAP[variant as LegacyVariant]
         : {variant: variant as S2ButtonVariant, fillStyle}
+    const ghostClass = variant === 'ghost' || variant === 'link' ? 'dw-btn-ghost' : undefined
+    const mergedClassName = [className, ghostClass].filter(Boolean).join(' ') || undefined
     const common = {
         variant: mapped.variant,
         fillStyle: fillStyle ?? mapped.fillStyle,
@@ -98,7 +100,7 @@ function Button({
         isDisabled: isDisabled ?? disabled,
         isPending: isPending ?? pending,
         staticColor,
-        UNSAFE_className: className,
+        UNSAFE_className: mergedClassName,
         'data-slot': 'button',
         onPress:
             onClick !== undefined || onPress !== undefined

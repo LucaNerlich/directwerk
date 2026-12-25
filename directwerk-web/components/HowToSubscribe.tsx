@@ -16,7 +16,7 @@ interface HowToSubscribeProps {
     /** False hides the private-feed promise on RSS-only tenants (#1408). */
     showPrivate?: boolean
     /**
-     * When false, render steps without the bordered card wrapper (for nesting
+     * When false, render steps without the card wrapper (for nesting
      * inside PrivateFeedOnboarding).
      */
     framed?: boolean
@@ -83,7 +83,6 @@ export default function HowToSubscribe({
     const body = (
         <>
             {podcast ? <PodcastBlock showPrivate={showPrivate} /> : null}
-            {podcast && articles ? <div aria-hidden="true" className={style({borderTopWidth: 1, borderStyle: 'solid', borderColor: 'gray-300'})} /> : null}
             {articles ? <ArticlesBlock /> : null}
         </>
     )
@@ -91,7 +90,7 @@ export default function HowToSubscribe({
         return <div className={style({display: 'flex', flexDirection: 'column', gap: 24})}>{body}</div>
     }
     return (
-        <section className={style({display: 'flex', flexDirection: 'column', gap: 24, borderRadius: 'xl', borderWidth: 1, borderStyle: 'solid', borderColor: 'gray-300', backgroundColor: 'layer-1', padding: 20, boxShadow: 'elevated'})}>
+        <section className={style({display: 'flex', flexDirection: 'column', gap: 24, borderRadius: 'xl', backgroundColor: 'layer-1', padding: 20, boxShadow: 'elevated'})}>
             {body}
         </section>
     )

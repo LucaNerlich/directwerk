@@ -13,7 +13,7 @@ export default function AccountLoading(): React.JSX.Element {
             <div aria-busy="true" aria-label={common.loadingAccount} role="status" className={style({display: 'flex', flexDirection: 'column', gap: 24})}>
                 <div className={style({display: 'grid', gap: 12, gridTemplateColumns: {default: 'auto', sm: 'repeat(3, 1fr)'}})}>
                     {Array.from({length: 3}, (_, index) => (
-                        <div className={style({display: 'flex', flexDirection: 'column', gap: 12, borderRadius: 'xl', borderWidth: 1, borderStyle: 'solid', borderColor: 'gray-300', padding: 20})} key={index}>
+                        <div className={style({display: 'flex', flexDirection: 'column', gap: 12, borderRadius: 'xl', padding: 20})} key={index}>
                             <Skeleton className={style({height: 16, width: 96})} />
                             <Skeleton className={style({height: 28, width: 64})} />
                             <Skeleton className={style({height: 12, width: 'full'})} />

@@ -28,7 +28,7 @@ export function PublicFeedStrip({
     return (
         <section
             aria-label={common.subscribeFeedAria}
-            className={style({display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 12, rowGap: 8, borderRadius: 'xl', borderWidth: 1, borderStyle: 'solid', borderColor: 'gray-300', backgroundColor: 'layer-1', paddingX: 16, paddingY: 12, fontSize: 'body-sm', boxShadow: 'elevated'})}
+            className={style({display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 12, rowGap: 8, borderRadius: 'xl', backgroundColor: 'layer-1', paddingX: 16, paddingY: 12, fontSize: 'body-sm', boxShadow: 'elevated'})}
         >
             <span className={style({fontWeight: 'medium'})}>{catalog.publicFeedTitle}</span>
             <span

@@ -121,7 +121,7 @@ export default function NewsletterIndexClient({
                 {rows.map((list) => (
                     <li key={list.slug}>
                         <Link
-                            className={style({display: 'block', borderRadius: 'lg', borderWidth: 1, borderStyle: 'solid', borderColor: 'gray-300', paddingX: 16, paddingY: 12, transition: 'colors'})}
+                            className={style({display: 'block', borderRadius: 'lg', paddingX: 16, paddingY: 12, transition: 'colors'})}
                             href={localizedPath(lang, `/newsletter/${encodeURIComponent(list.slug)}`)}
                         >
                             <p className={style({fontWeight: 'medium', color: 'neutral'})}>{list.name}</p>

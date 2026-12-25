@@ -343,7 +343,7 @@ export default function AccountPage() {
                         <ul className={style({display: 'flex', flexDirection: 'column', gap: 8})}>
                             {access.activeLevels.map((level) => (
                                 <li
-                                    className={style({borderRadius: 'xl', borderWidth: 1, borderStyle: 'solid', borderColor: 'gray-300', backgroundColor: 'layer-1', padding: 16})}
+                                    className={style({borderRadius: 'xl', backgroundColor: 'layer-1', padding: 16})}
                                     key={level.id}
                                 >
                                     <p className={style({fontWeight: 'medium'})}>{level.title}</p>
@@ -361,7 +361,7 @@ export default function AccountPage() {
                         <ul className={style({display: 'flex', flexDirection: 'column', gap: 8})}>
                             {access.activePackages.map((pkg) => (
                                 <li
-                                    className={style({borderRadius: 'xl', borderWidth: 1, borderStyle: 'solid', borderColor: 'gray-300', backgroundColor: 'layer-1', padding: 16})}
+                                    className={style({borderRadius: 'xl', backgroundColor: 'layer-1', padding: 16})}
                                     key={pkg.id}
                                 >
                                     <p className={style({fontWeight: 'medium'})}>{pkg.title}</p>
@@ -468,7 +468,7 @@ export default function AccountPage() {
             </section>
 
             {emailNotifyAvailable && emailNotificationsEnabled !== null && (
-                <section className={style({display: 'flex', flexDirection: 'column', gap: 12, borderRadius: 'xl', borderWidth: 1, borderStyle: 'solid', borderColor: 'gray-300', backgroundColor: 'layer-1', padding: 20})}>
+                <section className={style({display: 'flex', flexDirection: 'column', gap: 12, borderRadius: 'xl', backgroundColor: 'layer-1', padding: 20})}>
                     <SectionHeader title={account.notificationsTitle} />
                     <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
                         {account.emailNotifyLabel}{' '}
@@ -511,7 +511,7 @@ export default function AccountPage() {
             )}
 
             {me !== null && (
-                <section className={style({display: 'flex', flexDirection: 'column', gap: 12, borderRadius: 'xl', borderWidth: 1, borderStyle: 'solid', borderColor: 'gray-300', backgroundColor: 'layer-1', padding: 20})}>
+                <section className={style({display: 'flex', flexDirection: 'column', gap: 12, borderRadius: 'xl', backgroundColor: 'layer-1', padding: 20})}>
                     <SectionHeader title={account.passwordTitle} />
                     <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
                         {account.passwordHelp} <strong>{me.email}</strong>.

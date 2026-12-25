@@ -8,7 +8,7 @@ const grid2 = style({display: 'grid', gap: 20, gridTemplateColumns: {default: 'a
 const grid3 = style({display: 'grid', gap: 20, gridTemplateColumns: {default: 'auto', sm: 'repeat(2, 1fr)', lg: 'repeat(3, 1fr)'}})
 
 /**
- * Renders a loading placeholder for a bordered list panel.
+ * Renders a loading placeholder for a list panel.
  *
  * @param rows - The number of placeholder rows to display; defaults to 4.
  * @returns The list panel skeleton.
@@ -19,10 +19,10 @@ export function ListPanelSkeleton({
     rows?: number
 }): React.JSX.Element {
     return (
-        <div className={style({overflow: 'hidden', borderRadius: 'xl', borderWidth: 1, borderStyle: 'solid', borderColor: 'gray-300'})}>
+        <div className={style({overflow: 'hidden', borderRadius: 'xl'})}>
             {Array.from({length: rows}, (_, index) => (
                 <div
-                    className={style({display: 'flex', alignItems: 'center', gap: 16, borderBottomWidth: 1, borderStyle: 'solid', borderColor: 'gray-200', paddingX: 16, paddingY: 16})}
+                    className={style({display: 'flex', alignItems: 'center', gap: 16, paddingX: 16, paddingY: 16})}
                     key={index}
                 >
                     <div className={style({minWidth: 0, flexGrow: 1, flexBasis: 0, display: 'flex', flexDirection: 'column', gap: 8})}>
@@ -54,7 +54,7 @@ export function CardGridSkeleton({
     return (
         <div className={gridClass}>
             {Array.from({length: cards}, (_, index) => (
-                <div className={style({display: 'flex', flexDirection: 'column', gap: 12, borderRadius: 'xl', borderWidth: 1, borderStyle: 'solid', borderColor: 'gray-300', padding: 20})} key={index}>
+                <div className={style({display: 'flex', flexDirection: 'column', gap: 12, borderRadius: 'xl', padding: 20})} key={index}>
                     <Skeleton className={style({height: 20, width: 64})} />
                     <Skeleton className={style({height: 24, width: '80%'})} />
                     <Skeleton className={style({height: 16, width: 'full'})} />
@@ -96,7 +96,7 @@ export function DetailSkeleton(): React.JSX.Element {
                 <Skeleton className={style({height: 16, width: 'full'})} />
                 <Skeleton className={style({height: 16, width: '66.667%'})} />
             </div>
-            <div className={style({borderRadius: 'xl', borderWidth: 1, borderStyle: 'solid', borderColor: 'gray-300', padding: 20})}>
+            <div className={style({borderRadius: 'xl', padding: 20})}>
                 <Skeleton className={style({height: 24, width: 96})} />
                 <Skeleton className={style({marginTop: 12, height: 48, width: 'full'})} />
             </div>
