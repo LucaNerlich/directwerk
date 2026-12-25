@@ -266,7 +266,7 @@ export default function IntegrationsClient(): React.JSX.Element {
                             <option value="US">US</option>
                         </SelectControl>
                     </label>
-                    <div className={style({display: 'grid', gap: 8, gridColumn: {default: 'auto', sm: 'span 2 / span 2'}})}>
+                    <div className={style({display: 'grid', gap: 8, gridColumnStart: {default: 'auto', sm: 'span 2'}, gridColumnEnd: {default: 'auto', sm: 'span 2'}})}>
                         <Label htmlFor="mg-key">API-Schlüssel</Label>
                         <Input
                             disabled={isSaving}
