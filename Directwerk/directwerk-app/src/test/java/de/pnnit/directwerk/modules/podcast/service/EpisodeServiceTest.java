@@ -278,6 +278,7 @@ class EpisodeServiceTest {
     void updateDraftCanClearCoverAsset() {
         Episode draft = episode(EpisodeStatus.DRAFT);
         draft.setCoverAsset(new MediaAsset());
+        when(episodeRepository.findByIdAndTenantIdForUpdate(EPISODE_ID, TENANT_ID)).thenReturn(Optional.of(draft));
         when(episodeRepository.findByIdAndTenantId(EPISODE_ID, TENANT_ID)).thenReturn(Optional.of(draft));
         when(episodeRepository.save(draft)).thenReturn(draft);
 
@@ -304,6 +305,7 @@ class EpisodeServiceTest {
     void updateDraftCanClearEpisodeNumber() {
         Episode draft = episode(EpisodeStatus.DRAFT);
         draft.setEpisodeNumber(7);
+        when(episodeRepository.findByIdAndTenantIdForUpdate(EPISODE_ID, TENANT_ID)).thenReturn(Optional.of(draft));
         when(episodeRepository.findByIdAndTenantId(EPISODE_ID, TENANT_ID)).thenReturn(Optional.of(draft));
         when(episodeRepository.save(draft)).thenReturn(draft);
 
@@ -390,10 +392,23 @@ class EpisodeServiceTest {
     }
 
     @Test
+    void replaceFormatsLocksEpisodeRowBeforeEditing() {
+        Episode draft = episode(EpisodeStatus.DRAFT);
+        when(episodeRepository.findByIdAndTenantIdForUpdate(EPISODE_ID, TENANT_ID)).thenReturn(Optional.of(draft));
+        when(episodeRepository.findByIdAndTenantId(EPISODE_ID, TENANT_ID)).thenReturn(Optional.of(draft));
+        when(episodeRepository.save(draft)).thenReturn(draft);
+
+        Episode updated = episodeService.replaceFormats(TENANT_ID, EPISODE_ID, Set.of());
+
+        assertThat(updated.getFormats()).isEmpty();
+        verify(episodeRepository).findByIdAndTenantIdForUpdate(EPISODE_ID, TENANT_ID);
+    }
+
+    @Test
     void updateDraftDeniedForStrangerWithOwnOnlyRestriction() {
         Episode draft = episode(EpisodeStatus.DRAFT);
         draft.setCreatedBy(99L);
-        when(episodeRepository.findByIdAndTenantId(EPISODE_ID, TENANT_ID)).thenReturn(Optional.of(draft));
+        when(episodeRepository.findByIdAndTenantIdForUpdate(EPISODE_ID, TENANT_ID)).thenReturn(Optional.of(draft));
         when(overrideRepository.findByTenantIdAndUserId(TENANT_ID, 5L)).thenReturn(List.of(
                 override(ContentEntityType.EPISODE, ContentOperation.UPDATE, RestrictionScope.OTHERS_ONLY)));
         authenticate(5L, Role.EDITOR);
@@ -410,6 +425,7 @@ class EpisodeServiceTest {
     void updateDraftAllowedForOwnerWithOwnOnlyRestriction() {
         Episode draft = episode(EpisodeStatus.DRAFT);
         draft.setCreatedBy(5L);
+        when(episodeRepository.findByIdAndTenantIdForUpdate(EPISODE_ID, TENANT_ID)).thenReturn(Optional.of(draft));
         when(episodeRepository.findByIdAndTenantId(EPISODE_ID, TENANT_ID)).thenReturn(Optional.of(draft));
         when(episodeRepository.save(draft)).thenReturn(draft);
         when(overrideRepository.findByTenantIdAndUserId(TENANT_ID, 5L)).thenReturn(List.of(

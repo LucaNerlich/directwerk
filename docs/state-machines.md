@@ -83,7 +83,7 @@ editable until restored.
 | From | Action | To | Guard |
 |------|--------|----|-------|
 | `DRAFT` | `PUBLISH` | `PUBLISHED` | channel artwork required |
-| `PUBLISHED` | `UNPUBLISH` | `DRAFT` | drops the series from feeds |
+| `PUBLISHED` | `UNPUBLISH` | `DRAFT` | drops the series from feeds; rejected while the series has SCHEDULED episodes |
 
 No delete endpoint. `EDIT` is allowed in both states.
 
