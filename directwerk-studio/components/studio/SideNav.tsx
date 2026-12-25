@@ -1,7 +1,7 @@
 'use client'
 
 import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
-import {useEffect, useRef, useState} from 'react'
+import {useEffect, useState} from 'react'
 
 import LocaleLink from '@/components/i18n/LocaleLink'
 import {useDictionary} from '@/components/i18n/LocaleProvider'
@@ -72,7 +72,7 @@ function NavLink({href, label, active}: {href: string; label: string; active: bo
     return (
         <LocaleLink
             aria-current={active ? 'page' : undefined}
-            className={linkStyle({isActive: active})}
+            className={linkStyle({isActive: active}) + ' dw-focus-ring'}
             href={href}
             title={label}
         >
@@ -127,7 +127,7 @@ function MoreGroup({
             <button
                 aria-expanded={open}
                 aria-label={dict.nav.more}
-                className={linkStyle({isActive: false})}
+                className={linkStyle({isActive: false}) + ' dw-focus-ring'}
                 onClick={onToggle}
                 title={dict.nav.more}
                 type="button"
@@ -163,13 +163,6 @@ export default function SideNav({config}: {config: SiteConfig}) {
     const podcastSecondaryOpen = isSecondaryActive(path, podcastNav.secondary)
     const [writeMoreOpen, setWriteMoreOpen] = useState(writeSecondaryOpen)
     const [podcastMoreOpen, setPodcastMoreOpen] = useState(podcastSecondaryOpen)
-    const previousPathname = useRef(pathname)
-
-    useEffect(() => {
-        if (previousPathname.current === pathname) return
-        previousPathname.current = pathname
-    }, [pathname])
-
     useEffect(() => {
         if (writeSecondaryOpen) setWriteMoreOpen(true)
     }, [writeSecondaryOpen])

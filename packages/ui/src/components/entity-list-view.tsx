@@ -32,6 +32,14 @@ const grid = style({
     margin: 0,
     listStyleType: 'none',
 })
+const gridLg3 = style({
+    display: 'grid',
+    gridTemplateColumns: {default: '1fr', sm: 'repeat(2, 1fr)', lg: 'repeat(3, 1fr)'},
+    gap: 16,
+    padding: 0,
+    margin: 0,
+    listStyleType: 'none',
+})
 const listTitle = style({fontWeight: 'medium'})
 const muted = style({font: 'body-sm', color: 'neutral-subdued'})
 const rowContent = style({display: 'flex', gap: 12, alignItems: 'start', flexGrow: 1, minWidth: 0})
@@ -128,7 +136,7 @@ interface EntityListViewBaseProps<TId extends EntityListItemId> {
     items: EntityListViewItem<TId>[]
     viewMode: ViewMode
     ariaLabel?: string
-    gridClassName?: string
+    gridColumns?: 2 | 3
     linkComponent?: EntityListLinkComponent
     disabled?: boolean
 }
@@ -161,7 +169,7 @@ export function EntityListView<TId extends EntityListItemId>({
     selectedIds,
     onToggleSelection,
     ariaLabel,
-    gridClassName,
+    gridColumns = 2,
     linkComponent,
     disabled = false,
 }: EntityListViewProps<TId>): React.JSX.Element | null {
@@ -174,7 +182,7 @@ export function EntityListView<TId extends EntityListItemId>({
 
     if (viewMode === 'grid') {
         return (
-            <ul aria-label={ariaLabel} className={grid + (gridClassName ? ` ${gridClassName}` : '')}>
+            <ul aria-label={ariaLabel} className={gridColumns === 3 ? gridLg3 : grid}>
                 {items.map((item) => {
                     const isSelected = selectedIds?.has(item.id) ?? false
                     return (

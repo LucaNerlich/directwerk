@@ -175,7 +175,7 @@ export default function MemberRightsEditor({
                                     <span className={style({fontWeight: 'medium'})}>{rbacOperationLabel(operation)}</span>
                                     <select
                                         aria-label={`${rbacEntityLabel(entity)}: ${rbacOperationLabel(operation)}`}
-                                        
+                                        className="dw-select"
                                         disabled={isSaving}
                                         onChange={(event) =>
                                             setAccess(entity, operation, event.target.value as RbacEffectiveAccess)

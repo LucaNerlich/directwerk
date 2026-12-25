@@ -136,7 +136,7 @@ export default function MediaFolderDialog({
                     <label className={style({display: 'grid', gap: 8, fontSize: 'body-sm', fontWeight: 'medium'})} htmlFor={parentIdInput}>
                         <span>Ablageort</span>
                         <select
-                            
+                            className="dw-select"
                             disabled={isSaving}
                             id={parentIdInput}
                             onChange={(event) => setParentId(event.target.value)}

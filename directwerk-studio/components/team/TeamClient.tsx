@@ -464,7 +464,7 @@ export default function TeamClient(): React.JSX.Element {
                         <label className={style({display: 'grid', gap: 8, fontSize: 'body-sm', fontWeight: 'medium'})} htmlFor="rights-user">
                             <span>Mitglied</span>
                             <select
-                                
+                                className="dw-select"
                                 id="rights-user"
                                 onChange={(event) => setRightsUserId(Number(event.target.value))}
                                 value={selectedEditor !== null ? selectedEditor.userId : ''}

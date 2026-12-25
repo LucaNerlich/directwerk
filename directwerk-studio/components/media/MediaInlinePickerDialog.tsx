@@ -211,7 +211,7 @@ export default function MediaInlinePickerDialog({
                         <label className={style({display: 'grid', gap: 8, fontSize: 'body-sm', fontWeight: 'medium'})} htmlFor={folderId}>
                             <span>Ordner</span>
                             <select
-                                
+                                className="dw-select"
                                 id={folderId}
                                 onChange={(event) =>
                                     setFolderFilter(

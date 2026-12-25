@@ -21,7 +21,7 @@ export default function BrandPreviewPage(): React.JSX.Element {
 
     return (
         <BrandTheme
-            className={style({minHeight: 'screen'}) + 'dw-brand'}
+            className={style({minHeight: 'screen'}) + ' dw-brand'}
             primaryHex="#c45c26"
             secondaryHex="#2f5d50"
         >

@@ -70,7 +70,7 @@ export default function DeskSwitcher({config}: {config: SiteConfig}): React.JSX.
         >
             <LocaleLink
                 aria-current={activeDesk === 'WRITE' ? 'page' : undefined}
-                className={tabStyles({isActive: activeDesk === 'WRITE'})}
+                className={tabStyles({isActive: activeDesk === 'WRITE'}) + ' dw-focus-ring'}
                 href={deskHome('WRITE')}
                 onClick={() => persistDesk('WRITE')}
             >
@@ -78,7 +78,7 @@ export default function DeskSwitcher({config}: {config: SiteConfig}): React.JSX.
             </LocaleLink>
             <LocaleLink
                 aria-current={activeDesk === 'PODCAST' ? 'page' : undefined}
-                className={tabStyles({isActive: activeDesk === 'PODCAST'})}
+                className={tabStyles({isActive: activeDesk === 'PODCAST'}) + ' dw-focus-ring'}
                 href={deskHome('PODCAST')}
                 onClick={() => persistDesk('PODCAST')}
             >

@@ -44,7 +44,7 @@ const brandLink = style({
     borderRadius: 'default',
     outlineStyle: 'none',
     textDecoration: 'none',
-})
+}) + ' dw-focus-ring'
 const brandCopy = style({minWidth: 0})
 const brandName = style({truncate: true, fontSize: 'body-sm', fontWeight: 'bold'})
 const brandMeta = style({fontSize: 'ui-xs', color: 'neutral-subdued'})
@@ -135,6 +135,7 @@ export default function StudioShell({
                     mobileSidebarTitle={dict.shell.mobileSidebarTitle}
                     mobileSidebarDescription={dict.shell.mobileSidebarDescription}
                     closeLabel={dict.common.close}
+                    navigationCloseSignal={pathname}
                 >
                     {children}
                 </AppShell>

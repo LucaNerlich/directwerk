@@ -33,6 +33,24 @@ import type {
 import {renderContentHtml} from '@directwerk/api/content/renderContentHtml'
 import {useDictionary} from '@/components/i18n/LocaleProvider'
 
+const tabStyle = style({
+    display: 'inline-flex',
+    minHeight: 32,
+    cursor: 'default',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    borderRadius: 'default',
+    borderWidth: 1,
+    borderStyle: 'solid',
+    borderColor: {default: 'transparent', isSelected: 'gray-300'},
+    paddingX: 12,
+    font: 'ui-sm',
+    fontWeight: 'medium',
+    backgroundColor: {default: 'transparent', isSelected: 'neutral-subtle'},
+    color: {default: 'neutral-subdued', isSelected: 'neutral'},
+})
+
 interface PublicationEditorLayoutProps {
     kind: 'article' | 'episode'
     status: PublicationStatus
@@ -404,34 +422,32 @@ export default function PublicationEditorLayout({
                             </label>
                         ) : null}
                         <div className={style({display: 'flex', gap: 4, borderBottomWidth: 1, borderStyle: 'solid', borderColor: 'gray-300', paddingBottom: 12})} role="tablist" aria-label="Inhalt oder Vorschau">
-                            <Button
+                            <button
                                 aria-controls={writePanelId}
                                 aria-selected={activeTab === 'write'}
+                                className={tabStyle({isSelected: activeTab === 'write'}) + ' dw-focus-ring'}
                                 id={writeTabId}
                                 onClick={() => setActiveTab('write')}
                                 onKeyDown={(event) => handleTabKeyDown(event, 'write')}
                                 role="tab"
-                                size="sm"
                                 tabIndex={activeTab === 'write' ? 0 : -1}
                                 type="button"
-                                variant={activeTab === 'write' ? 'secondary' : 'ghost'}
                             >
                                 Schreiben
-                            </Button>
-                            <Button
+                            </button>
+                            <button
                                 aria-controls={previewPanelId}
                                 aria-selected={activeTab === 'preview'}
+                                className={tabStyle({isSelected: activeTab === 'preview'}) + ' dw-focus-ring'}
                                 id={previewTabId}
                                 onClick={() => setActiveTab('preview')}
                                 onKeyDown={(event) => handleTabKeyDown(event, 'preview')}
                                 role="tab"
-                                size="sm"
                                 tabIndex={activeTab === 'preview' ? 0 : -1}
                                 type="button"
-                                variant={activeTab === 'preview' ? 'secondary' : 'ghost'}
                             >
                                 Vorschau
-                            </Button>
+                            </button>
                         </div>
                         <div
                             aria-labelledby={writeTabId}

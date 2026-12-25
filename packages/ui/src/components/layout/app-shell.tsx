@@ -12,7 +12,6 @@ import {
     DialogHeader,
     DialogTitle,
 } from '#components/dialog'
-import {SidebarProvider} from '#components/sidebar'
 
 const SIDEBAR_COOKIE = 'dw-sidebar-open'
 
@@ -139,7 +138,6 @@ export default function AppShell({
     const railLabel = open ? collapseNavLabel : expandNavLabel
 
     return (
-        <SidebarProvider>
             <div className={root}>
                 <a className="dw-skip-link" href="#main-content">
                     {skipLinkLabel}
@@ -211,6 +209,5 @@ export default function AppShell({
                     </DialogContent>
                 </Dialog>
             </div>
-        </SidebarProvider>
     )
 }

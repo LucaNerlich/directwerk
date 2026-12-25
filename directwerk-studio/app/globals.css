@@ -52,3 +52,9 @@
     border: 0;
     border-top: 1px solid light-dark(rgb(198, 198, 198), rgb(99, 99, 99));
 }
+
+
+.dw-focus-ring:focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+}

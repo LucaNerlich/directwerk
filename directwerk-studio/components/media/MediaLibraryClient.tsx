@@ -1035,7 +1035,7 @@ export default function MediaLibraryClient(): React.JSX.Element {
             <div
                 aria-disabled={isBusy}
                 aria-label="Datei-Upload per Drag-and-drop oder Tastatur"
-                className={dropzoneStyles({isDragging})}
+                className={dropzoneStyles({isDragging}) + ' dw-focus-ring'}
                 onDragLeave={handleDragLeave}
                 onDragOver={handleDragOver}
                 onDrop={handleDrop}
@@ -1227,7 +1227,7 @@ export default function MediaLibraryClient(): React.JSX.Element {
                             return (
                                 <li key={folder.id}>
                                     <button
-                                        className={style({display: 'flex', width: 'full', flexDirection: 'column', gap: 4, borderRadius: 'lg', borderWidth: 1, borderStyle: 'solid', borderColor: 'gray-300', backgroundColor: 'neutral-subtle', padding: 12, textAlign: 'start', outlineStyle: 'none', transition: 'colors'})}
+                                        className={style({display: 'flex', width: 'full', flexDirection: 'column', gap: 4, borderRadius: 'lg', borderWidth: 1, borderStyle: 'solid', borderColor: 'gray-300', backgroundColor: 'neutral-subtle', padding: 12, textAlign: 'start', outlineStyle: 'none', transition: 'colors'}) + ' dw-focus-ring'}
                                         onClick={() => setFolderView(folder.id)}
                                         type="button"
                                     >
@@ -1373,7 +1373,7 @@ export default function MediaLibraryClient(): React.JSX.Element {
                         ) : null
                     }
                     disabled={isBusy}
-                    gridClassName="lg:grid-cols-3"
+                    gridColumns={3}
                     items={mediaItems}
                     onToggleSelectAll={toggleSelectAll}
                     onToggleSelection={toggleSelection}
