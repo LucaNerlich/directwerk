@@ -69,12 +69,12 @@ export function HeroSkeleton(): React.JSX.Element {
     return (
         <div className={style({marginX: 'auto', display: 'grid', maxWidth: 1152, alignItems: 'center', gap: 40, paddingY: 40, gridTemplateColumns: {default: 'auto', lg: 'repeat(2, 1fr)'}})}>
             <div className={style({display: 'flex', flexDirection: 'column', gap: 16, borderRadius: 'xl', padding: {default: 24, sm: 32}}) + ' dw-glass'}>
-                <Skeleton className={style({height: 64, width: 96})} />
+                <Skeleton className={style({height: 64, width: 160})} />
                 <Skeleton className={style({height: 48, width: '80%'})} />
                 <Skeleton className={style({height: 64, width: 'full'})} />
                 <div className={style({display: 'flex', gap: 12})}>
-                    <Skeleton className={style({height: 44, width: 96})} />
-                    <Skeleton className={style({height: 44, width: 96})} />
+                    <Skeleton className={style({height: 44, width: 160})} />
+                    <Skeleton className={style({height: 44, width: 144})} />
                 </div>
             </div>
             <Skeleton className={style({aspectRatio: {default: '4 / 5', sm: '1 / 1'}, width: 'full', borderRadius: 'xl'})} />

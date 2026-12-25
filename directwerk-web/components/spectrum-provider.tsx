@@ -24,11 +24,11 @@ export default function SpectrumProvider({
     children: ReactNode
 }): React.JSX.Element {
     const router = useRouter()
-    const {resolvedTheme} = useTheme()
+    const {resolvedTheme, hydrated} = useTheme()
     return (
         <Provider
             background="base"
-            colorScheme={resolvedTheme}
+            colorScheme={hydrated ? resolvedTheme : undefined}
             locale={lang === 'de' ? 'de-DE' : 'en-US'}
             router={{navigate: (href, options) => router.push(href, options)}}
             styles={page}

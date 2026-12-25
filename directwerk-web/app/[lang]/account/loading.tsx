@@ -20,7 +20,7 @@ export default function AccountLoading(): React.JSX.Element {
                         </div>
                     ))}
                 </div>
-                <Skeleton className={style({height: 96, width: 'full', borderRadius: 'xl'})} />
+                <Skeleton className={style({height: 160, width: 'full', borderRadius: 'xl'})} />
             </div>
         </PageStack>
     )

@@ -29,7 +29,8 @@ interface NavItem {
     requiresAuth?: boolean
 }
 
-const mobileActionClass = style({minHeight: 44, width: 'full', justifySelf: 'start'})
+const mobileActionClass = style({minHeight: 44, width: 'full', justifyContent: 'start'})
+const navLinkClass = style({minHeight: 44, justifyContent: 'start'})
 
 export default function SiteHeader({
     children,
@@ -118,10 +119,14 @@ export default function SiteHeader({
                     ? dictionary.nav.myAccount
                     : item.label
             return (
-                <ButtonLink key={`${keyPrefix}:${item.href}`}
-                    href={href(item.href)}
+                <ButtonLink
                     aria-current={isActive ? 'page' : undefined}
-                    onClick={dismissMenu} variant={isActive ? 'secondary' : 'ghost'}>
+                    className={keyPrefix === 'mobile' ? mobileActionClass : navLinkClass}
+                    href={href(item.href)}
+                    key={`${keyPrefix}:${item.href}`}
+                    onClick={dismissMenu}
+                    variant={isActive ? 'secondary' : 'ghost'}
+                >
                     {label}
                 </ButtonLink>
             )
@@ -130,8 +135,13 @@ export default function SiteHeader({
 
     const accountActions = isAuthenticated ? (
         <>
-            <ButtonLink href={href('/account')}
-                onClick={dismissMenu} variant={'ghost'} size={'sm'}>
+            <ButtonLink
+                className={mobileActionClass}
+                href={href('/account')}
+                onClick={dismissMenu}
+                size={'sm'}
+                variant={'ghost'}
+            >
                 {dictionary.nav.myAccount}
             </ButtonLink>
             <Button
@@ -149,13 +159,21 @@ export default function SiteHeader({
         </>
     ) : (
         <>
-            <ButtonLink href={href('/register')}
-                onClick={dismissMenu} variant={'ghost'}>
+            <ButtonLink
+                className={mobileActionClass}
+                href={href('/register')}
+                onClick={dismissMenu}
+                variant={'ghost'}
+            >
                 {dictionary.nav.register}
             </ButtonLink>
-            <ButtonLink href={href('/login')}
+            <ButtonLink
                 aria-current={barePath === '/login' ? 'page' : undefined}
-                onClick={dismissMenu} variant={'outline'}>
+                className={mobileActionClass}
+                href={href('/login')}
+                onClick={dismissMenu}
+                variant={'outline'}
+            >
                 {dictionary.nav.login}
             </ButtonLink>
         </>

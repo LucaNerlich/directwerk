@@ -51,6 +51,7 @@ export default function LanguageSwitcher({
                         return (
                             <ButtonLink
                                 aria-current={isActive ? 'true' : undefined}
+                                className={style({minHeight: 44, width: 'full', justifyContent: 'center'})}
                                 href={href}
                                 hrefLang={locale}
                                 key={locale}

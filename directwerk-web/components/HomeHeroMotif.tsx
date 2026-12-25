@@ -18,7 +18,7 @@ export default function HomeHeroMotif({
             <div className="dw-hero-motif-glow" />
             {showText ? (
                 <svg
-                    className={'dw-type-lines ' + style({position: 'absolute', insetStart: 24, top: 32, height: 96, width: 96, opacity: 0.7})}
+                    className={'dw-type-lines ' + style({position: 'absolute', insetStart: 24, top: 32, height: 112, width: 160, opacity: 0.7})}
                     fill="none"
                     viewBox="0 0 160 112"
                 >

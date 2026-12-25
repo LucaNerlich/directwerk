@@ -104,6 +104,7 @@ body:has([data-dw-mini-player]) main { padding-bottom: 5.75rem; }
 }
 
 .dw-spinner {
+    border-top-color: transparent;
     animation: dw-spin 1s linear infinite;
 }
 

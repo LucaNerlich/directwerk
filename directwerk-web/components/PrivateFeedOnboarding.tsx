@@ -109,7 +109,7 @@ function FeedBlock({
             ) : null}
             {!isLoading && !preparing && error === null && feed === null ? (
                 <EmptyState
-                    className={style({minHeight: 96, paddingY: 32})}
+                    className={style({minHeight: 160, paddingY: 32})}
                     description={emptyDescription}
                     title={emptyTitle}
                     action={

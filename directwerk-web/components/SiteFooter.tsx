@@ -26,7 +26,7 @@ export default function SiteFooter(): React.JSX.Element {
     const showDownloads = config.enabledModules.includes('BONUS_CONTENT')
 
     return (
-        <footer className={style({marginTop: 64, borderTopWidth: 1, borderStyle: 'solid', borderColor: 'gray-200'}) + ' dw-web-shell-footer'}>
+        <footer className={style({marginTop: 64, borderTopWidth: 1, borderStyle: 'solid', borderColor: 'gray-200'})}>
             <div className={style({display: 'flex', flexDirection: 'column', gap: 24, paddingY: 32, fontSize: 'body-sm', color: 'neutral-subdued'}) + ' dw-page-container'}>
                 <div className={style({display: 'flex', flexDirection: {default: 'column', sm: 'row'}, gap: 16, alignItems: {sm: 'start'}, justifyContent: {sm: 'space-between'}})}>
                     <div className={style({display: 'flex', flexDirection: 'column', gap: 4})}>
