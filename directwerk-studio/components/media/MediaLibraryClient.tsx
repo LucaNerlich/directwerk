@@ -32,7 +32,6 @@ import EmptyState from '@directwerk/ui/components/empty-state'
 import {EntityListSection} from '@directwerk/ui/components/entity-list-section'
 import type {EntityListViewItem} from '@directwerk/ui/components/entity-list-view'
 import {Input} from '@directwerk/ui/components/input'
-import {Label} from '@directwerk/ui/components/label'
 import PageHeader from '@directwerk/ui/components/page-header'
 import PageStack from '@directwerk/ui/components/page-stack'
 import SectionHeader from '@directwerk/ui/components/section-header'
@@ -1124,22 +1123,22 @@ export default function MediaLibraryClient(): React.JSX.Element {
                         <option value="ARCHIVED">Archiviert</option>
                     </SelectControl>
                 </label>
-                <Label className={style({display: 'flex', alignItems: 'end', gap: 8, fontSize: 'body-sm', fontWeight: 'medium'})}>
-                    <Checkbox
-                        checked={orphanOnly}
-                        id="orphanFilter"
-                        onCheckedChange={(checked) => setOrphanOnly(checked === true)}
-                    />
-                    <span>{dict.media.unverknuepfteDateien}</span>
-                </Label>
-                <Label className={style({display: 'flex', alignItems: 'end', gap: 8, fontSize: 'body-sm', fontWeight: 'medium'})}>
-                    <Checkbox
-                        checked={includeSubfolders}
-                        id="subfolderFilter"
-                        onCheckedChange={(checked) => setIncludeSubfolders(checked === true)}
-                    />
-                    <span>{dict.media.unterordnerEinbeziehen}</span>
-                </Label>
+                <Checkbox
+                    checked={orphanOnly}
+                    className={style({alignItems: 'end', gap: 8, fontSize: 'body-sm', fontWeight: 'medium'})}
+                    id="orphanFilter"
+                    onCheckedChange={(checked) => setOrphanOnly(checked === true)}
+                >
+                    {dict.media.unverknuepfteDateien}
+                </Checkbox>
+                <Checkbox
+                    checked={includeSubfolders}
+                    className={style({alignItems: 'end', gap: 8, fontSize: 'body-sm', fontWeight: 'medium'})}
+                    id="subfolderFilter"
+                    onCheckedChange={(checked) => setIncludeSubfolders(checked === true)}
+                >
+                    {dict.media.unterordnerEinbeziehen}
+                </Checkbox>
             </div>
             </section>
 

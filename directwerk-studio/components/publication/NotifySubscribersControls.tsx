@@ -83,13 +83,12 @@ export default function NotifySubscribersControls({
     return (
         <div className={style({display: 'flex', flexDirection: 'column', gap: 8, fontSize: 'body-sm'})}>
             {mode === 'draft' ? (
-                <label className={style({display: 'flex', cursor: 'pointer', alignItems: 'start', gap: 8, fontWeight: 'normal'})}>
-                    <Checkbox
-                        checked={notifySubscribers}
-                        className={style({marginTop: 2})}
-                        disabled={disabled}
-                        onCheckedChange={(checked) => onNotifyChange(checked === true)}
-                    />
+                <Checkbox
+                    checked={notifySubscribers}
+                    className={style({marginTop: 2, alignItems: 'start', fontWeight: 'normal'})}
+                    disabled={disabled}
+                    onCheckedChange={(checked) => onNotifyChange(checked === true)}
+                >
                     <span>
                         {pub.abonnentenBenachrichtigenBeimVeroeffentlichen}
                         {recipients !== null && recipients.length > 0 ? (
@@ -99,7 +98,7 @@ export default function NotifySubscribersControls({
                             </>
                         ) : null}
                     </span>
-                </label>
+                </Checkbox>
             ) : (
                 <div className={style({display: 'flex', flexDirection: 'column', gap: 4})}>
                     <p className={style({fontWeight: 'medium'})}>{pub.abonnentenBenachrichtigen}</p>

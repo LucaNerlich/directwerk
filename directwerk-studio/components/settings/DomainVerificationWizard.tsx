@@ -282,15 +282,18 @@ export default function DomainVerificationWizard({
                                 {s.hostnameOhneHttpsOhnePfad}
                             </p>
                         </div>
-                        <Label className={style({display: 'flex', alignItems: 'center', gap: 8, fontWeight: 'normal'})}>
-                            <Checkbox id="wizard-isPrimary" name="isPrimary" />
+                        <Checkbox
+                            className={style({fontWeight: 'normal'})}
+                            id="wizard-isPrimary"
+                            name="isPrimary"
+                        >
                             <span>
                                 {s.primaereDomain}{' '}
                                 <span className={style({color: 'neutral-subdued'})}>
                                     ({s.wizardPrimaryHint})
                                 </span>
                             </span>
-                        </Label>
+                        </Checkbox>
                         {addError ? (
                             <Alert variant="destructive">
                                 <AlertDescription>{addError}</AlertDescription>

@@ -386,14 +386,14 @@ export default function ProductEditor({
                     )}
                 </div>
                 {!isNew ? (
-                    <Label className={style({display: 'flex', alignItems: 'center', gap: 8, fontWeight: 'normal'})}>
-                        <Checkbox
-                            checked={values.active}
-                            id="product-active"
-                            onCheckedChange={(checked) => setField('active', checked === true)}
-                        />
+                    <Checkbox
+                        checked={values.active}
+                        className={style({fontWeight: 'normal'})}
+                        id="product-active"
+                        onCheckedChange={(checked) => setField('active', checked === true)}
+                    >
                         <span>Aktiv <span className={style({color: 'neutral-subdued'})}>(inaktive Produkte sind nicht kaufbar)</span></span>
-                    </Label>
+                    </Checkbox>
                 ) : null}
                     </CardContent>
                 </Card>
