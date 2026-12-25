@@ -247,6 +247,12 @@ export default function MediaLibraryPicker({
         }
     }, [open])
 
+    useEffect(() => {
+        if (disabled) {
+            setOpen(false)
+        }
+    }, [disabled])
+
     const filteredAssets = useMemo(
         () => filterAssetsByQuery(assets, query),
         [assets, query],
@@ -374,7 +380,7 @@ export default function MediaLibraryPicker({
                                                                           <button
                                                                               aria-selected={isSelected}
                                                                               className="flex w-full items-center rounded-md px-1.5 py-1.5 text-left text-sm hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50"
-                                                                              disabled={isSelected}
+                                                                              disabled={disabled || isSelected}
                                                                               onClick={() => {
                                                                                   onSelect(asset)
                                                                                   setOpen(false)
@@ -408,7 +414,8 @@ export default function MediaLibraryPicker({
                             {errorMessage}
                         </p>
                         <button
-                            className="justify-self-start text-sm font-medium text-primary underline-offset-4 hover:underline"
+                            className="justify-self-start text-sm font-medium text-primary underline-offset-4 hover:underline disabled:pointer-events-none disabled:opacity-50"
+                            disabled={disabled}
                             onClick={() => {
                                 setOpen(true)
                                 setReloadToken((value) => value + 1)

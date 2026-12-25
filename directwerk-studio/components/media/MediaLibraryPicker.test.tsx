@@ -167,6 +167,86 @@ describe('media library picker load failure (#1583)', () => {
     })
 })
 
+describe('media library picker disabled state', () => {
+    it('closes the open panel and blocks selection when disabled becomes true', async () => {
+        const onSelect = vi.fn()
+        const onAuthRequired = () => {}
+        listAllMediaMock.mockResolvedValue([
+            asset({id: 1, originalFilename: 'first.jpg', folderId: null}),
+        ])
+        listMediaFoldersMock.mockResolvedValue([])
+
+        const view = renderWithLocale(
+            <MediaLibraryPicker
+                assetType="IMAGE"
+                label="Titelbild aus Mediathek"
+                onAuthRequired={onAuthRequired}
+                onSelect={onSelect}
+                requirePublic
+                selectedId={null}
+            />,
+        )
+
+        const trigger = await screen.findByRole('button', {name: 'Titelbild aus Mediathek'})
+        await openPicker('Titelbild aus Mediathek')
+        expect(screen.getByRole('option', {name: 'first.jpg'})).toBeEnabled()
+
+        view.rerender(
+            <MediaLibraryPicker
+                assetType="IMAGE"
+                disabled
+                label="Titelbild aus Mediathek"
+                onAuthRequired={onAuthRequired}
+                onSelect={onSelect}
+                requirePublic
+                selectedId={null}
+            />,
+        )
+
+        await waitFor(() =>
+            expect(screen.queryByRole('listbox')).not.toBeInTheDocument(),
+        )
+        expect(trigger).toBeDisabled()
+        expect(onSelect).not.toHaveBeenCalled()
+    })
+
+    it('disables the retry button when disabled after a load failure', async () => {
+        const onAuthRequired = () => {}
+        listAllMediaMock.mockRejectedValue(new Error('Serverfehler'))
+        listMediaFoldersMock.mockResolvedValue([])
+
+        const view = renderWithLocale(
+            <MediaLibraryPicker
+                assetType="IMAGE"
+                label="Titelbild aus Mediathek"
+                onAuthRequired={onAuthRequired}
+                onSelect={() => {}}
+                requirePublic
+                selectedId={null}
+            />,
+        )
+
+        await userEvent.click(
+            await screen.findByRole('button', {name: 'Titelbild aus Mediathek'}),
+        )
+        expect(await screen.findByRole('alert')).toHaveTextContent('Serverfehler')
+
+        view.rerender(
+            <MediaLibraryPicker
+                assetType="IMAGE"
+                disabled
+                label="Titelbild aus Mediathek"
+                onAuthRequired={onAuthRequired}
+                onSelect={() => {}}
+                requirePublic
+                selectedId={null}
+            />,
+        )
+
+        expect(screen.getByRole('button', {name: 'Erneut versuchen'})).toBeDisabled()
+    })
+})
+
 describe('media library picker open-gated load (#889)', () => {
     it('does not fetch until the dropdown opens', async () => {
         listAllMediaMock.mockResolvedValue([
