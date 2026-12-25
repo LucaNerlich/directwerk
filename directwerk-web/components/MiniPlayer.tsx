@@ -1,4 +1,5 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import Image from 'next/image'
 import Link from 'next/link'
@@ -30,15 +31,15 @@ export default function MiniPlayer(): React.JSX.Element | null {
     return (
         <div
             aria-label={catalog.miniPlayerLabel}
-            className="dw-mini-player fixed inset-x-0 bottom-0 z-50 border-t px-3 py-2.5 sm:px-4"
+            className={'dw-mini-player ' + style({position: 'fixed', insetX: 0, bottom: 0, zIndex: 50, paddingX: {default: 12, sm: 16}, paddingY: 8})}
             data-dw-mini-player=""
             role="region"
         >
-            <div className="mx-auto flex max-w-6xl items-center gap-3">
+            <div className={style({marginX: 'auto', display: 'flex', maxWidth: 1152, alignItems: 'center', gap: 12})}>
                 {coverOk ? (
                     <Image
                         alt=""
-                        className="size-11 shrink-0 rounded-md object-cover"
+                        className={style({size: 44, flexShrink: 0, borderRadius: 'default', objectFit: 'cover'})}
                         height={44}
                         src={track.coverImageUrl!}
                         width={44}
@@ -46,12 +47,12 @@ export default function MiniPlayer(): React.JSX.Element | null {
                 ) : (
                     <div
                         aria-hidden="true"
-                        className="size-11 shrink-0 rounded-md bg-[color-mix(in_oklab,var(--primary)_22%,var(--muted))]"
+                        className={style({size: 44, flexShrink: 0, borderRadius: 'default', backgroundColor: 'neutral-subtle'})}
                     />
                 )}
-                <div className="min-w-0 flex-1">
+                <div className={style({minWidth: 0, flexGrow: 1, flexBasis: 0})}>
                     <Link
-                        className="block truncate text-sm font-medium text-[color:var(--dw-brand-ink,var(--foreground))] hover:underline"
+                        className={style({display: 'block', truncate: true, fontSize: 'body-sm', fontWeight: 'medium', color: 'neutral'})}
                         href={track.href}
                     >
                         {track.title}
@@ -65,27 +66,27 @@ export default function MiniPlayer(): React.JSX.Element | null {
                 </div>
                 <Button
                     aria-label={isPlaying ? catalog.playerPause : catalog.playerPlay}
-                    className="size-11 shrink-0 rounded-full"
+                    className={style({size: 44, flexShrink: 0, borderRadius: 'full'})}
                     onClick={togglePlay}
                     size="icon-lg"
                     type="button"
                     variant="default"
                 >
                     {isPlaying ? (
-                        <PauseGlyph className="size-5" />
+                        <PauseGlyph className={style({size: 20})} />
                     ) : (
-                        <PlayGlyph className="size-5" />
+                        <PlayGlyph className={style({size: 20})} />
                     )}
                 </Button>
                 <Button
                     aria-label={catalog.playerDismiss}
-                    className="size-10 shrink-0"
+                    className={style({size: 40, flexShrink: 0})}
                     onClick={dismiss}
                     size="icon"
                     type="button"
                     variant="ghost"
                 >
-                    <CloseGlyph className="size-4" />
+                    <CloseGlyph className={style({size: 16})} />
                 </Button>
             </div>
         </div>

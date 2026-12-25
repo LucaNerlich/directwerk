@@ -1,7 +1,7 @@
 import {afterEach, describe, expect, it, vi} from 'vitest'
 
 import {API_CONTRACT_ERROR, AUTH_REQUIRED, CONFLICT, REQUEST_FAILED} from '@directwerk/api/constants'
-import {postTenantData} from '@/lib/api/tenantClient'
+import {getTenantPage, postTenantData} from '@/lib/api/tenantClient'
 
 const tenantFetch = vi.fn()
 
@@ -46,5 +46,38 @@ describe('tenantRequest error classification', () => {
         tenantFetch.mockResolvedValue({data: {id: 1}})
 
         await expect(postTenantData<{id: number}>('/products', {})).resolves.toEqual({id: 1})
+    })
+})
+
+describe('getTenantPage', () => {
+    const parser = (value: unknown) => {
+        if (
+            typeof value !== 'object' ||
+            value === null ||
+            !Array.isArray((value as {data?: unknown}).data)
+        ) {
+            return null
+        }
+        return {
+            content: (value as {data: {id: number}[]}).data,
+            page: 0,
+            size: 100,
+            totalElements: 1,
+        }
+    }
+
+    it('returns validated page content or rejects an invalid page', async () => {
+        tenantFetch.mockResolvedValue({data: [{id: 1}], metadata: {page: 0, size: 100, totalElements: 1}})
+        await expect(getTenantPage('tenant/subscriptions', parser, 'Invalid page.')).resolves.toEqual({
+            content: [{id: 1}],
+            page: 0,
+            size: 100,
+            totalElements: 1,
+        })
+
+        tenantFetch.mockResolvedValue({unexpected: true})
+        await expect(getTenantPage('tenant/subscriptions', parser, 'Invalid page.')).rejects.toThrow(
+            'Invalid page.',
+        )
     })
 })

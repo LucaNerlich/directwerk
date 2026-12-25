@@ -96,7 +96,7 @@ describe('LogoutButton', () => {
         renderWithLocale(<LogoutButton publicSiteUrl="https://demo.example/" />)
 
         // Base UI Button with render=<a> keeps role="button" while remaining an anchor.
-        const link = screen.getByRole('button', {name: 'Öffentliche Seite öffnen'})
+        const link = screen.getByRole('link', {name: 'Öffentliche Seite öffnen'})
         expect(link.tagName).toBe('A')
         expect(link).toHaveAttribute('href', 'https://demo.example')
         expect(link).toHaveAttribute('target', '_blank')
@@ -109,6 +109,6 @@ describe('LogoutButton', () => {
         expect(
             screen.getByRole('button', {name: 'Öffentliche Site-URL ist noch nicht konfiguriert'}),
         ).toBeDisabled()
-        expect(screen.queryByRole('button', {name: 'Öffentliche Seite öffnen'})).toBeNull()
+        expect(screen.queryByRole('link', {name: 'Öffentliche Seite öffnen'})).toBeNull()
     })
 })

@@ -1,4 +1,5 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import {useEffect, useState} from 'react'
 
@@ -106,14 +107,14 @@ export default function BulkDeletePublicationDialog({
             }}
             open={open}
         >
-            <DialogContent className="sm:max-w-md" closeLabel="Schließen">
+            <DialogContent className={style({maxWidth: {sm: 448}})} closeLabel="Schließen">
                 <DialogHeader>
                     <DialogTitle>{`${contentLabel} löschen?`}</DialogTitle>
                     <DialogDescription>
                         {`${description} Darunter sind öffentlich sichtbare Inhalte. Tippe zur Bestätigung „${CONFIRM_TOKEN}“ ein.`}
                     </DialogDescription>
                 </DialogHeader>
-                <label className="grid gap-1.5 text-sm font-medium" htmlFor="bulk-delete-confirm">
+                <label className={style({display: 'grid', gap: 4, fontSize: 'body-sm', fontWeight: 'medium'})} htmlFor="bulk-delete-confirm">
                     <span>Bestätigung</span>
                     <Input
                         autoComplete="off"

@@ -1,6 +1,7 @@
 'use client'
+import LocaleButtonLink from '@/components/i18n/LocaleButtonLink'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
-import LocaleLink from '@/components/i18n/LocaleLink'
 import {useDictionary} from '@/components/i18n/LocaleProvider'
 import EntitlementDebuggerDialog from '@/components/manage/EntitlementDebuggerDialog'
 import {t} from '@/lib/i18n/dictionary'
@@ -88,13 +89,12 @@ export default function SubscribersClient(): React.JSX.Element {
 
     useEffect(() => {
         let active = true
-        setIsLoading(true)
-        setLoadError(null)
         reload()
             .then(() => {
                 if (!active) {
                     return
                 }
+                setLoadError(null)
                 setIsLoading(false)
             })
             .catch((error: unknown) => {
@@ -173,10 +173,10 @@ export default function SubscribersClient(): React.JSX.Element {
                     title={m.subscribersTitle}
                     description={m.werZugangDeinenBezahltenInhaltenKauf}
                 />
-                <p className="text-sm text-muted-foreground" role="status">{dict.common.loading}</p>
-                <div className="grid gap-3" aria-hidden="true">
-                    <Skeleton className="h-24 w-full" />
-                    <Skeleton className="h-24 w-full" />
+                <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">{dict.common.loading}</p>
+                <div className={style({display: 'grid', gap: 12})} aria-hidden="true">
+                    <Skeleton className={style({height: 96, width: 'full'})} />
+                    <Skeleton className={style({height: 96, width: 'full'})} />
                 </div>
             </PageStack>
         )
@@ -205,17 +205,17 @@ export default function SubscribersClient(): React.JSX.Element {
         ),
         extra:
             subscriber.subscriptions.length === 0 ? (
-                <p className="text-sm text-muted-foreground">Keine Produkte</p>
+                <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>Keine Produkte</p>
             ) : (
-                <ul className="flex flex-col gap-3">
+                <ul className={style({display: 'flex', flexDirection: 'column', gap: 12})}>
                     {subscriber.subscriptions.map((item) => (
                         <li
-                            className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between"
+                            className={style({display: 'flex', flexDirection: {default: 'column', sm: 'row'}, gap: 8, alignItems: {sm: 'center'}, justifyContent: {sm: 'space-between'}})}
                             key={item.id}
                         >
                             <div>
                                 <p>{item.productTitle}</p>
-                                <p className="text-sm text-muted-foreground">
+                                <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
                                     {subscriptionStatusLabel(item.status)}
                                     {' · '}
                                     {subscriptionSourceLabel(item.source)}
@@ -227,7 +227,7 @@ export default function SubscribersClient(): React.JSX.Element {
                                 </p>
                             </div>
                             {REVOCABLE.has(item.status) ? (
-                                <div className="flex shrink-0 flex-wrap gap-2">
+                                <div className={style({display: 'flex', flexShrink: 0, flexWrap: 'wrap', gap: 8})}>
                                     <Button
                                         disabled={isBusy}
                                         onClick={() => {
@@ -292,7 +292,10 @@ export default function SubscribersClient(): React.JSX.Element {
                     <AlertDescription>
                         {errorMessage}{' '}
                         <Button
-                            onClick={() => setReloadToken((value) => value + 1)}
+                            onClick={() => {
+                                setIsLoading(true)
+                                setReloadToken((value) => value + 1)
+                            }}
                             size="sm"
                             type="button"
                             variant="outline"
@@ -313,30 +316,27 @@ export default function SubscribersClient(): React.JSX.Element {
                     title={m.keineAbonnenten}
                     description={m.legeZuerstProduktVergebeFreischaltungWarte}
                     action={
-                        <div className="flex flex-wrap justify-center gap-2">
-                            <Button nativeButton={false} render={<LocaleLink href="/manage/products" />}>
+                        <div className={style({display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 8})}>
+                            <LocaleButtonLink href={"/manage/products"}>
                                 {m.toProducts}
-                            </Button>
-                            <Button
-                                nativeButton={false}
-                                render={<LocaleLink href="/manage/grants" />}
-                                variant="outline"
-                            >
+                            </LocaleButtonLink>
+                            <LocaleButtonLink
+                                variant="outline" href={"/manage/grants"}>
                                 {m.grantAccessCta}
-                            </Button>
+                            </LocaleButtonLink>
                         </div>
                     }
                 />
             ) : null}
 
-            {loadError === null && (totalSubscribers > 0 || searchQuery.length > 0) ? (
-                <section aria-labelledby="subscribers-heading" className="flex flex-col gap-4">
+            {totalSubscribers > 0 || searchQuery.length > 0 ? (
+                <section aria-labelledby="subscribers-heading" className={style({display: 'flex', flexDirection: 'column', gap: 16})}>
                     <SectionHeader
                         id="subscribers-heading"
                         title={t(m.abonnenten, {totalSubscribers})}
                         description={m.proPersonStehenAlleProdukteStatus}
                     />
-                    <div className="grid w-full max-w-xl gap-2">
+                    <div className={style({display: 'grid', width: 'full', maxWidth: 576, gap: 8})}>
                         <Label htmlFor="subscriber-search">{m.searchLabel}</Label>
                         <Input
                             id="subscriber-search"
@@ -364,14 +364,14 @@ export default function SubscribersClient(): React.JSX.Element {
                     showSelection={false}
                     viewMode={viewMode}
                 />
-                <p aria-live="polite" className="text-sm text-muted-foreground">
+                <p aria-live="polite" className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
                     {t(m.pageSummary, {
                         page: page + 1,
                         pageSize,
                         totalSubscribers,
                     })}
                 </p>
-                <div className="flex flex-wrap items-center gap-2">
+                <div className={style({display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8})}>
                     <Button
                         disabled={!hasPreviousPage}
                         onClick={() => setPage((current) => Math.max(0, current - 1))}

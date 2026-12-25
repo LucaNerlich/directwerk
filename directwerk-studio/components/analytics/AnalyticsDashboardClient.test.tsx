@@ -173,7 +173,7 @@ describe('AnalyticsDashboardClient', () => {
             'aria-pressed',
             'false',
         )
-        expect(screen.getByRole('button', {name: 'In Umami öffnen'})).toHaveAttribute(
+        expect(screen.getByRole('link', {name: 'In Umami öffnen'})).toHaveAttribute(
             'href',
             'https://umami.example.com/websites/website-1',
         )
@@ -204,7 +204,7 @@ describe('AnalyticsDashboardClient', () => {
                 screen.getByText('Live-Kennzahlen konnten nicht geladen werden.'),
             ).toBeInTheDocument(),
         )
-        expect(screen.getByRole('button', {name: 'In Umami öffnen'})).toBeInTheDocument()
+        expect(screen.getByRole('link', {name: 'In Umami öffnen'})).toBeInTheDocument()
     })
 
     it('hints at the missing API key when the proxy reports 503', async () => {

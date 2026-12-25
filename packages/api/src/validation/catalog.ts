@@ -53,7 +53,7 @@ import type {
     RbacRestrictionScope,
     SeriesDetail,
     SeriesPurgePreview,
-    SeriesPurgeResult,
+    SeriesPurgeQueued,
     SeriesStatus,
     SeriesSummary,
     SiteConfig,
@@ -890,33 +890,17 @@ function parseSeriesPurgePreview(value: unknown): SeriesPurgePreview | null {
     }
 }
 
-function parseIdList(value: unknown): number[] | null {
-    if (!Array.isArray(value) || !value.every((id) => isPositiveSafeInteger(id))) {
-        return null
-    }
-    return [...value]
-}
-
-function parseSeriesPurgeResult(value: unknown): SeriesPurgeResult | null {
+function parseSeriesPurgeQueued(value: unknown): SeriesPurgeQueued | null {
     if (
         !isRecord(value) ||
-        !isPositiveSafeInteger(value.seriesId) ||
-        !isNonNegativeSafeInteger(value.deletedEpisodeCount) ||
-        !isNonNegativeSafeInteger(value.deletedAccessRuleCount)
+        !isBoundedString(value.jobId, 64) ||
+        !isPositiveSafeInteger(value.seriesId)
     ) {
         return null
     }
-    const deletedAssetIds = parseIdList(value.deletedAssetIds)
-    const retainedAssetIds = parseIdList(value.retainedAssetIds)
-    if (deletedAssetIds === null || retainedAssetIds === null) {
-        return null
-    }
     return {
+        jobId: value.jobId,
         seriesId: value.seriesId,
-        deletedEpisodeCount: value.deletedEpisodeCount,
-        deletedAccessRuleCount: value.deletedAccessRuleCount,
-        deletedAssetIds,
-        retainedAssetIds,
     }
 }
 
@@ -926,10 +910,10 @@ export function parseSeriesPurgePreviewEnvelope(
     return parseEnvelope(value, parseSeriesPurgePreview)
 }
 
-export function parseSeriesPurgeResultEnvelope(
+export function parseSeriesPurgeQueuedEnvelope(
     value: unknown,
-): ApiEnvelope<SeriesPurgeResult> | null {
-    return parseEnvelope(value, parseSeriesPurgeResult)
+): ApiEnvelope<SeriesPurgeQueued> | null {
+    return parseEnvelope(value, parseSeriesPurgeQueued)
 }
 
 // ---------------------------------------------------------------------------

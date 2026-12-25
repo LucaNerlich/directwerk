@@ -1,3 +1,4 @@
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 import Link from 'next/link'
 
 import AuthCard from '@directwerk/ui/components/auth-card'
@@ -11,9 +12,9 @@ export default function LoginPage() {
             footer={
                 <>
                     Platform access only. Tenant members sign in through
-                    directwerk-studio. · <Link className="underline" href="/imprint">Imprint</Link>
+                    directwerk-studio. · <Link className={style({textDecoration: 'underline'})} href="/imprint">Imprint</Link>
                     {' · '}
-                    <Link className="underline" href="/privacy">Privacy</Link>
+                    <Link className={style({textDecoration: 'underline'})} href="/privacy">Privacy</Link>
                 </>
             }
             title="Directwerk platform admin"

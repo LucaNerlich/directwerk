@@ -1,25 +1,59 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import Link from 'next/link'
 import {usePathname} from 'next/navigation'
 import {useEffect, useState} from 'react'
 
-import {Button, buttonVariants} from '@directwerk/ui/components/button'
-import {cn} from '@directwerk/ui/lib/utils'
+import ButtonLink from '@/components/ButtonLink'
+import {Button} from '@directwerk/ui/components/button'
 
 import {useLocale} from '@/components/i18n/LocaleProvider'
 import {locales, type Locale} from '@/lib/i18n/config'
 import {hrefFor, stripLangPrefix, swapLangPath} from '@/lib/i18n/pathname'
 import {DOCS_URL} from '@/lib/marketing/constants'
 
+const developerLinkStyle = style({
+    borderRadius: 'full',
+    paddingX: 12,
+    paddingY: 8,
+    fontSize: 'body-sm',
+    fontWeight: 'medium',
+    textDecoration: 'none',
+    transition: 'colors',
+    backgroundColor: {default: 'transparent', isActive: 'accent'},
+    color: {default: 'neutral-subdued', isActive: 'white'},
+    boxShadow: {default: 'none', isActive: 'elevated'},
+})
+const developerMobileLinkStyle = style({
+    display: 'flex',
+    minHeight: 44,
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+    borderRadius: 'xl',
+    paddingX: 12,
+    paddingY: 8,
+    transition: 'colors',
+    textDecoration: 'none',
+    backgroundColor: {default: 'transparent', isActive: 'accent'},
+    color: {default: 'neutral', isActive: 'white'},
+    fontWeight: {default: 'normal', isActive: 'bold'},
+})
+const developerDescriptionStyle = style({
+    fontSize: 'ui-xs',
+    color: {default: 'neutral-subdued', isActive: 'white'},
+})
+
+
 function LogoMark(): React.JSX.Element {
     return (
         <span
             aria-hidden="true"
-            className="grid size-9 shrink-0 place-items-center rounded-xl bg-primary text-primary-foreground shadow-sm"
+            className={style({display: 'grid', size: 36, flexShrink: 0, placeItems: 'center', borderRadius: 'xl', backgroundColor: 'accent', color: 'white', boxShadow: 'elevated'})}
         >
             <svg
-                className="h-4 w-4"
+                className={style({height: 16, width: 16})}
                 fill="currentColor"
                 viewBox="0 0 16 16"
             >
@@ -64,19 +98,19 @@ function Brand({
     return (
         <Link
             aria-label={ariaLabel}
-            className="flex min-w-0 items-center gap-2.5 rounded-lg"
+            className={style({display: 'flex', minWidth: 0, alignItems: 'center', gap: 8, borderRadius: 'lg'})}
             href={homeHref}
         >
             <LogoMark />
-            <span className="flex min-w-0 flex-col leading-none">
-                <span className="truncate text-[17px] font-semibold tracking-tight">
+            <span className={style({display: 'flex', minWidth: 0, flexDirection: 'column'})}>
+                <span className={style({truncate: true, fontSize: 'ui-xs', fontWeight: 'bold'})}>
                     Directwerk
                 </span>
-                <span className="mt-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+                <span className={style({marginTop: 4, fontSize: 'ui-xs', fontWeight: 'bold', textTransform: 'uppercase', color: 'neutral-subdued'})}>
                     {tagline}
                 </span>
             </span>
-            <span className="dw-glass-chip ml-1 hidden rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground sm:inline-block">
+            <span className={style({display: {default: 'none', sm: 'inline-block'}, marginStart: 4, borderRadius: 'full', paddingX: 8, paddingY: 2, fontSize: 'ui-xs', fontWeight: 'bold', textTransform: 'uppercase', color: 'neutral-subdued'}) + ' dw-glass-chip'}>
                 {alphaChip}
             </span>
         </Link>
@@ -99,7 +133,7 @@ function LanguageSwitcher({
     return (
         <div
             aria-label={label}
-            className="flex items-center gap-0.5 rounded-full border border-foreground/10 p-0.5 text-xs font-semibold uppercase tracking-wide"
+            className={style({display: 'flex', alignItems: 'center', gap: 2, borderRadius: 'full', borderWidth: 1, borderStyle: 'solid', borderColor: 'gray-200', padding: 2, fontSize: 'ui-xs', fontWeight: 'bold', textTransform: 'uppercase'})}
             role="group"
         >
             {locales.map((locale) => {
@@ -108,12 +142,15 @@ function LanguageSwitcher({
                 return (
                     <Link
                         aria-current={active ? 'true' : undefined}
-                        className={cn(
-                            'rounded-full px-2.5 py-1 transition-colors',
-                            active
-                                ? 'bg-primary text-primary-foreground'
-                                : 'text-muted-foreground hover:text-foreground',
-                        )}
+                        className={style({
+                            borderRadius: 'full',
+                            paddingX: 8,
+                            paddingY: 4,
+                            transition: 'colors',
+                            textDecoration: 'none',
+                            backgroundColor: {default: 'transparent', isActive: 'accent'},
+                            color: {default: 'neutral-subdued', isActive: 'white'},
+                        })({isActive: active})}
                         href={href}
                         key={locale}
                         lang={locale}
@@ -175,15 +212,15 @@ export default function MarketingHeader(): React.JSX.Element {
 
     return (
         <>
-            <div className="bg-primary text-primary-foreground">
-                <div className="marketing-container flex min-h-9 items-center justify-center gap-2 py-1.5 text-center text-[13px] leading-5">
+            <div className={style({backgroundColor: 'accent', color: 'white'})}>
+                <div className={style({display: 'flex', minHeight: 36, alignItems: 'center', justifyContent: 'center', gap: 8, paddingY: 4, textAlign: 'center', fontSize: 'body-sm'}) + ' marketing-container'}>
                     <span
                         aria-hidden="true"
-                        className="hidden size-1.5 rounded-full bg-current opacity-70 sm:inline-block"
+                        className={style({display: {default: 'none', sm: 'inline-block'}, size: 6, borderRadius: 'full', opacity: 0.7})}
                     />
-                    <p className="truncate">{copy.announcement}</p>
+                    <p className={style({truncate: true})}>{copy.announcement}</p>
                     <Link
-                        className="shrink-0 font-semibold underline underline-offset-4 hover:opacity-85"
+                        className={style({flexShrink: 0, fontWeight: 'bold', textDecoration: 'underline'})}
                         href={contactHref}
                     >
                         {copy.announcementCta}
@@ -191,12 +228,14 @@ export default function MarketingHeader(): React.JSX.Element {
                 </div>
             </div>
             <header
-                className={cn(
-                    'marketing-header sticky top-0 z-40 border-b',
-                    scrolled ? 'shadow-[0_12px_32px_-22px_color-mix(in_oklab,var(--primary)_45%,transparent)]' : '',
-                )}
+                className={style({
+                    position: 'sticky',
+                    top: 0,
+                    zIndex: 40,
+                    boxShadow: {default: 'none', isScrolled: 'elevated'},
+                })({isScrolled: scrolled}) + ' marketing-header'}
             >
-                <div className="marketing-container flex h-16 items-center gap-3">
+                <div className={style({display: 'flex', height: 64, alignItems: 'center', gap: 12}) + ' marketing-container'}>
                     <Brand
                         alphaChip={copy.alphaChip}
                         ariaLabel={copy.homeAriaLabel}
@@ -205,11 +244,11 @@ export default function MarketingHeader(): React.JSX.Element {
                     />
                     <nav
                         aria-label={copy.mainNavAria}
-                        className="dw-glass-chip mx-auto hidden items-center gap-0.5 rounded-full p-1 lg:flex"
+                        className={style({marginX: 'auto', display: {default: 'none', lg: 'flex'}, alignItems: 'center', gap: 2, borderRadius: 'full', padding: 4}) + ' dw-glass-chip'}
                     >
                         {copy.platformLinks.map((item) => (
                             <Link
-                                className="rounded-full px-3.5 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent/70 hover:text-foreground"
+                                className={style({borderRadius: 'full', paddingX: 12, paddingY: 8, fontSize: 'body-sm', fontWeight: 'medium', color: 'neutral-subdued', transition: 'colors'})}
                                 href={hrefFor(lang, item.href)}
                                 key={item.href}
                             >
@@ -218,46 +257,41 @@ export default function MarketingHeader(): React.JSX.Element {
                         ))}
                         <Link
                             aria-current={isDevelopers ? 'page' : undefined}
-                            className={cn(
-                                'rounded-full px-3.5 py-2 text-sm font-medium transition-colors',
-                                isDevelopers
-                                    ? 'bg-primary text-primary-foreground shadow-sm'
-                                    : 'text-muted-foreground hover:bg-accent/70 hover:text-foreground',
-                            )}
+                            className={developerLinkStyle({isActive: isDevelopers})}
                             href={developersHref}
                         >
                             {copy.developers}
                         </Link>
                         <span
                             aria-hidden="true"
-                            className="mx-1 h-4 w-px bg-foreground/15"
+                            className={style({marginX: 4, height: 16, width: 0, backgroundColor: 'transparent-black-100'})}
                         />
                         <a
-                            className="flex items-center gap-1 rounded-full px-3.5 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent/70 hover:text-foreground"
+                            className={style({display: 'flex', alignItems: 'center', gap: 4, borderRadius: 'full', paddingX: 12, paddingY: 8, fontSize: 'body-sm', fontWeight: 'medium', color: 'neutral-subdued', transition: 'colors'})}
                             href={DOCS_URL}
                             rel="noopener noreferrer"
                             target="_blank"
                         >
                             {copy.docs}
-                            <ExternalIcon className="size-3.5 opacity-70" />
+                            <ExternalIcon className={style({size: 14, opacity: 0.7})} />
                         </a>
                     </nav>
-                    <div className="ml-auto hidden shrink-0 items-center gap-2 md:flex lg:ml-0">
+                    <div className={style({marginStart: {default: 'auto', lg: 0}, display: {default: 'none', md: 'flex'}, flexShrink: 0, alignItems: 'center', gap: 8})}>
                         <LanguageSwitcher
                             label={dictionary.language.switchLabel}
                             labels={{de: dictionary.language.de, en: dictionary.language.en}}
                             lang={lang}
                             onSelect={setLocalePreference}
                         />
-                        <Link className={buttonVariants()} href={contactHref}>
+                        <ButtonLink href={contactHref}>
                             {copy.cta}
-                        </Link>
+                        </ButtonLink>
                     </div>
                     <Button
                         aria-controls="marketing-mobile-nav"
                         aria-expanded={open}
                         aria-label={open ? copy.closeMenu : copy.openMenu}
-                        className="ml-auto lg:hidden"
+                        className={style({marginStart: 'auto', display: {default: 'flex', lg: 'none'}})}
                         onClick={() => {
                             setOpen((value) => !value)
                         }}
@@ -266,7 +300,7 @@ export default function MarketingHeader(): React.JSX.Element {
                     >
                         <svg
                             aria-hidden="true"
-                            className="size-5"
+                            className={style({size: 20})}
                             fill="none"
                             stroke="currentColor"
                             strokeLinecap="round"
@@ -283,14 +317,14 @@ export default function MarketingHeader(): React.JSX.Element {
                 </div>
                 {open ? (
                     <div
-                        className="dw-glass border-t border-border lg:hidden"
+                        className={style({borderTopWidth: 1, borderStyle: 'solid', borderColor: 'gray-200', display: {default: 'block', lg: 'none'}}) + ' dw-glass'}
                         id="marketing-mobile-nav"
                     >
                         <nav
                             aria-label={copy.mobileNavAria}
-                            className="marketing-container marketing-mobile-panel grid gap-6 py-5"
+                            className={style({display: 'grid', gap: 24, paddingY: 20}) + ' marketing-container marketing-mobile-panel'}
                         >
-                            <div className="flex justify-end">
+                            <div className={style({display: 'flex', justifyContent: 'end'})}>
                                 <LanguageSwitcher
                                     label={dictionary.language.switchLabel}
                                     labels={{
@@ -302,23 +336,23 @@ export default function MarketingHeader(): React.JSX.Element {
                                 />
                             </div>
                             <div>
-                                <p className="px-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+                                <p className={style({paddingX: 4, fontSize: 'ui-xs', fontWeight: 'bold', textTransform: 'uppercase', color: 'neutral-subdued'})}>
                                     {copy.platformGroup}
                                 </p>
-                                <ul className="mt-2 grid gap-1">
+                                <ul className={style({marginTop: 8, display: 'grid', gap: 4})}>
                                     {copy.platformLinks.map((item) => (
                                         <li key={item.href}>
                                             <Link
-                                                className="flex min-h-[44px] items-center justify-between gap-3 rounded-xl px-3 py-2.5 transition-colors hover:bg-accent/70"
+                                                className={style({display: 'flex', minHeight: 44, alignItems: 'center', justifyContent: 'space-between', gap: 12, borderRadius: 'xl', paddingX: 12, paddingY: 8, transition: 'colors', textDecoration: 'none'})}
                                                 href={hrefFor(lang, item.href)}
                                                 onClick={() => {
                                                     setOpen(false)
                                                 }}
                                             >
-                                                <span className="text-[15px] font-medium">
+                                                <span className={style({fontSize: 'ui-xs', fontWeight: 'medium'})}>
                                                     {item.label}
                                                 </span>
-                                                <span className="text-xs text-muted-foreground">
+                                                <span className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})}>
                                                     {item.description}
                                                 </span>
                                             </Link>
@@ -327,69 +361,55 @@ export default function MarketingHeader(): React.JSX.Element {
                                 </ul>
                             </div>
                             <div>
-                                <p className="px-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+                                <p className={style({paddingX: 4, fontSize: 'ui-xs', fontWeight: 'bold', textTransform: 'uppercase', color: 'neutral-subdued'})}>
                                     {copy.developersGroup}
                                 </p>
-                                <ul className="mt-2 grid gap-1">
+                                <ul className={style({marginTop: 8, display: 'grid', gap: 4})}>
                                     <li>
                                         <Link
                                             aria-current={isDevelopers ? 'page' : undefined}
-                                            className={cn(
-                                                'flex min-h-[44px] items-center justify-between gap-3 rounded-xl px-3 py-2.5 transition-colors',
-                                                isDevelopers
-                                                    ? 'bg-primary font-medium text-primary-foreground'
-                                                    : 'hover:bg-accent/70',
-                                            )}
+                                            className={developerMobileLinkStyle({isActive: isDevelopers})}
                                             href={developersHref}
                                             onClick={() => {
                                                 setOpen(false)
                                             }}
                                         >
-                                            <span className="text-[15px] font-medium">
+                                            <span className={style({fontSize: 'ui-xs', fontWeight: 'medium'})}>
                                                 {copy.developers}
                                             </span>
-                                            <span
-                                                className={cn(
-                                                    'text-xs',
-                                                    isDevelopers
-                                                        ? 'text-primary-foreground/80'
-                                                        : 'text-muted-foreground',
-                                                )}
-                                            >
+                                            <span className={developerDescriptionStyle({isActive: isDevelopers})}>
                                                 {copy.developersDescription}
                                             </span>
                                         </Link>
                                     </li>
                                     <li>
                                         <a
-                                            className="flex min-h-[44px] items-center justify-between gap-3 rounded-xl px-3 py-2.5 transition-colors hover:bg-accent/70"
+                                            className={style({display: 'flex', minHeight: 44, alignItems: 'center', justifyContent: 'space-between', gap: 12, borderRadius: 'xl', paddingX: 12, paddingY: 8, transition: 'colors'})}
                                             href={DOCS_URL}
                                             rel="noopener noreferrer"
                                             target="_blank"
                                         >
-                                            <span className="flex items-center gap-1.5 text-[15px] font-medium">
+                                            <span className={style({display: 'flex', alignItems: 'center', gap: 4, fontSize: 'ui-xs', fontWeight: 'medium'})}>
                                                 {copy.docs}
-                                                <ExternalIcon className="size-3.5 opacity-70" />
+                                                <ExternalIcon className={style({size: 14, opacity: 0.7})} />
                                             </span>
-                                            <span className="text-xs text-muted-foreground">
+                                            <span className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})}>
                                                 {copy.docsDescription}
                                             </span>
                                         </a>
                                     </li>
                                 </ul>
                             </div>
-                            <Link
-                                className={buttonVariants({
-                                    className: 'w-full',
-                                    size: 'lg',
-                                })}
+                            <ButtonLink
+                                className={style({width: 'full'})}
                                 href={contactHref}
                                 onClick={() => {
                                     setOpen(false)
                                 }}
+                                size="lg"
                             >
                                 {copy.cta}
-                            </Link>
+                            </ButtonLink>
                         </nav>
                     </div>
                 ) : null}

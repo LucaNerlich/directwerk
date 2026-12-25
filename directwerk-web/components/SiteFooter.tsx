@@ -1,4 +1,5 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import Link from 'next/link'
 
@@ -25,11 +26,11 @@ export default function SiteFooter(): React.JSX.Element {
     const showDownloads = config.enabledModules.includes('BONUS_CONTENT')
 
     return (
-        <footer className="mt-16 border-t backdrop-blur-md">
-            <div className="page-container flex flex-col gap-6 py-8 text-sm text-muted-foreground">
-                <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-                    <div className="space-y-1">
-                        <p className="font-medium text-foreground">{name}</p>
+        <footer className={style({marginTop: 64})}>
+            <div className={style({display: 'flex', flexDirection: 'column', gap: 24, paddingY: 32, fontSize: 'body-sm', color: 'neutral-subdued'}) + ' dw-page-container'}>
+                <div className={style({display: 'flex', flexDirection: {default: 'column', sm: 'row'}, gap: 16, alignItems: {sm: 'start'}, justifyContent: {sm: 'space-between'}})}>
+                    <div className={style({display: 'flex', flexDirection: 'column', gap: 4})}>
+                        <p className={style({fontWeight: 'medium', color: 'neutral'})}>{name}</p>
                         <p>
                             {isAuthenticated
                                 ? dictionary.footer.authenticatedHint
@@ -38,53 +39,53 @@ export default function SiteFooter(): React.JSX.Element {
                     </div>
                     <nav
                         aria-label={dictionary.nav.footerNav}
-                        className="flex flex-wrap gap-x-4 gap-y-2"
+                        className={style({display: 'flex', flexWrap: 'wrap', columnGap: 16, rowGap: 8})}
                     >
                         {showPodcast ? (
-                            <Link className="inline-flex min-h-[44px] items-center" href={href('/episodes')}>
+                            <Link className={style({display: 'inline-flex', minHeight: 44, alignItems: 'center'})} href={href('/episodes')}>
                                 {dictionary.nav.podcast}
                             </Link>
                         ) : null}
                         {showArticles ? (
-                            <Link className="inline-flex min-h-[44px] items-center" href={href('/articles')}>
+                            <Link className={style({display: 'inline-flex', minHeight: 44, alignItems: 'center'})} href={href('/articles')}>
                                 {dictionary.nav.articles}
                             </Link>
                         ) : null}
                         {config.emailNotifyAvailable ? (
-                            <Link className="inline-flex min-h-[44px] items-center" href={href('/newsletter')}>
+                            <Link className={style({display: 'inline-flex', minHeight: 44, alignItems: 'center'})} href={href('/newsletter')}>
                                 {dictionary.nav.newsletter}
                             </Link>
                         ) : null}
                         {showPricing ? (
-                            <Link className="inline-flex min-h-[44px] items-center" href={href('/pricing')}>
+                            <Link className={style({display: 'inline-flex', minHeight: 44, alignItems: 'center'})} href={href('/pricing')}>
                                 {dictionary.nav.pricing}
                             </Link>
                         ) : null}
                         {showFeeds ? (
-                            <Link className="inline-flex min-h-[44px] items-center" href={href('/feeds')}>
+                            <Link className={style({display: 'inline-flex', minHeight: 44, alignItems: 'center'})} href={href('/feeds')}>
                                 {dictionary.nav.feeds}
                             </Link>
                         ) : null}
                         {showDownloads && isAuthenticated ? (
-                            <Link className="inline-flex min-h-[44px] items-center" href={href('/downloads')}>
+                            <Link className={style({display: 'inline-flex', minHeight: 44, alignItems: 'center'})} href={href('/downloads')}>
                                 {dictionary.nav.downloads}
                             </Link>
                         ) : null}
-                        <Link className="inline-flex min-h-[44px] items-center" href={href('/account')}>
+                        <Link className={style({display: 'inline-flex', minHeight: 44, alignItems: 'center'})} href={href('/account')}>
                             {isAuthenticated ? dictionary.nav.myAccount : dictionary.nav.account}
                         </Link>
-                        <Link className="inline-flex min-h-[44px] items-center" href={href('/imprint')}>
+                        <Link className={style({display: 'inline-flex', minHeight: 44, alignItems: 'center'})} href={href('/imprint')}>
                             {dictionary.nav.imprint}
                         </Link>
-                        <Link className="inline-flex min-h-[44px] items-center" href={href('/privacy')}>
+                        <Link className={style({display: 'inline-flex', minHeight: 44, alignItems: 'center'})} href={href('/privacy')}>
                             {dictionary.nav.privacy}
                         </Link>
                         {!isAuthenticated ? (
                             <>
-                                <Link className="inline-flex min-h-[44px] items-center" href={href('/login')}>
+                                <Link className={style({display: 'inline-flex', minHeight: 44, alignItems: 'center'})} href={href('/login')}>
                                     {dictionary.nav.login}
                                 </Link>
-                                <Link className="inline-flex min-h-[44px] items-center" href={href('/register')}>
+                                <Link className={style({display: 'inline-flex', minHeight: 44, alignItems: 'center'})} href={href('/register')}>
                                     {dictionary.nav.register}
                                 </Link>
                             </>

@@ -81,6 +81,7 @@ export default async function EpisodeDetailPage({params}: EpisodePageProps) {
 
     let initialEpisode = null
     let origin = 'https://localhost'
+    let knownMissing = false
     try {
         const host = await getTenantHost()
         if (host === null) {
@@ -88,15 +89,19 @@ export default async function EpisodeDetailPage({params}: EpisodePageProps) {
         }
         origin = resolveTenantOrigin(host)
         initialEpisode = await fetchPublicEpisodeServer(host, slug)
+        // The fetcher returns null only for a definitive upstream 404; a transport failure
+        // throws, and that still falls back to the client shell (#753).
+        knownMissing = initialEpisode === null
     } catch {
         // Public catalog unavailable — the client component retries and can
         // still serve entitled episodes to logged-in subscribers.
         initialEpisode = null
     }
 
+    if (knownMissing) {
+        notFound()
+    }
     if (initialEpisode === null) {
-        // Unknown or paid/unpublished episode: the client component performs
-        // the authenticated entitlement lookup for subscribers.
         return <EpisodeDetailClient slug={slug} />
     }
 

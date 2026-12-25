@@ -38,7 +38,8 @@ vi.mock('@/lib/rbac/useDeskAccess', () => ({
     }),
 }))
 vi.mock('@/lib/site/SiteConfigProvider', () => ({useSiteConfig: () => ({enabledModules: ['BONUS_CONTENT']})}))
-vi.mock('@directwerk/api/auth/useAuthRequired', () => ({useAuthRequired: () => () => false}))
+const authRedirectMock = vi.hoisted(() => () => false)
+vi.mock('@directwerk/api/auth/useAuthRequired', () => ({useAuthRequired: () => authRedirectMock}))
 vi.mock('next/navigation', () => ({useRouter: () => ({replace: vi.fn()})}))
 vi.mock('@/components/media/MediaLibraryPicker', () => ({default: () => <div />}))
 vi.mock('@/components/studio/LevelSelect', () => ({default: () => <select aria-label="level" />}))

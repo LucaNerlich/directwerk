@@ -1,4 +1,5 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import {useRef, useState} from 'react'
 
@@ -37,7 +38,7 @@ export default function NewsletterSubscribeForm({
 
     return (
         <form
-            className="grid max-w-md gap-3"
+            className={style({display: 'grid', maxWidth: 448, gap: 12})}
             noValidate
             onSubmit={(event) => {
                 event.preventDefault()
@@ -62,7 +63,7 @@ export default function NewsletterSubscribeForm({
                     .finally(() => setBusy(false))
             }}
         >
-            <label className="grid gap-1 text-sm font-medium">
+            <label className={style({display: 'grid', gap: 4, fontSize: 'body-sm', fontWeight: 'medium'})}>
                 {common.email}
                 <Input
                     aria-describedby={fieldError !== undefined ? 'newsletter-email-error' : undefined}
@@ -79,7 +80,7 @@ export default function NewsletterSubscribeForm({
                 />
             </label>
             {fieldError !== undefined ? (
-                <p className="text-xs text-destructive" id="newsletter-email-error">
+                <p className={style({fontSize: 'ui-xs', color: 'negative'})} id="newsletter-email-error">
                     {fieldError}
                 </p>
             ) : null}

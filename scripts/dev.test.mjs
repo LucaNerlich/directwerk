@@ -81,6 +81,20 @@ test('dependency updates are recursive and scoped to the selected apps', () => {
     }
 })
 
+// Review 4b4c52dcb8ab: at 960-1279px both VPLocalNav and VPContent reserved the
+// layout-top height, adding a 36px gap above the docs heading.
+const docsCss = readFileSync(
+    new URL('../directwerk-docs/docs/.vitepress/theme/custom.css', import.meta.url),
+    'utf8',
+)
+
+test('desktop docs local nav reserves the banner height once', () => {
+    assert.match(
+        docsCss,
+        /@media \(min-width: 960px\)\s*\{[^{}]*\.Layout \.VPLocalNav\s*\{[^{}]*top:\s*calc\(var\(--vp-nav-height\) \+ var\(--vp-layout-top-height\)\);[^{}]*padding-top:\s*0;/s,
+    )
+})
+
 const opencodeConfig = JSON.parse(
     readFileSync(new URL('../opencode.json', import.meta.url), 'utf8'),
 )

@@ -1,3 +1,4 @@
+import ButtonLink from '@/components/ButtonLink'
 import Link from 'next/link'
 
 import {Button} from '@directwerk/ui/components/button'
@@ -16,12 +17,12 @@ import {localizedPath} from '@/lib/i18n/paths'
 export default async function NotFound(): Promise<React.JSX.Element> {
     const {nav, notFound} = await getDictionary(defaultLocale)
     return (
-        <PageStack className="page-container">
+        <PageStack className="dw-page-container">
             <EmptyState
                 action={
-                    <Button nativeButton={false} render={<Link href={localizedPath(defaultLocale, '/')} />}>
+                    <ButtonLink href={localizedPath(defaultLocale, '/')}>
                         {nav.toHome}
-                    </Button>
+                    </ButtonLink>
                 }
                 description={notFound.description}
                 title={notFound.title}

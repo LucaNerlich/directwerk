@@ -5,7 +5,7 @@ import {createDirectwerkProxyHandler} from '@directwerk/api/proxy/directwerkProx
 
 import {resolveLocalePreference} from '@directwerk/ui/lib/i18n'
 
-import {createDirectwerkContentSecurityPolicy} from '../packages/next-config/createDirectwerkNextConfig'
+import {createDirectwerkContentSecurityPolicy} from '../packages/next-config/security'
 import {defaultLocale, LOCALE_COOKIE, locales} from './lib/i18n/config'
 import {pathHasLocalePrefix} from './lib/i18n/paths'
 

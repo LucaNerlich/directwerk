@@ -1,8 +1,9 @@
 'use client'
+import LocaleButtonLink from '@/components/i18n/LocaleButtonLink'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import SelectControl from '@/components/studio/SelectControl'
 import {suggestSlug} from '@/lib/api/studioHelpers'
-import {Button} from '@directwerk/ui/components/button'
 import EmptyState from '@directwerk/ui/components/empty-state'
 import LocaleLink from '@/components/i18n/LocaleLink'
 import {useRouter} from 'next/navigation'
@@ -724,20 +725,14 @@ export function useEpisodeContentEditor(
                 description={dict.podcast.bevorFolgeErstellstBrauchstSendungPodcast}
                 title="Zuerst eine Sendung anlegen"
                 action={
-                    <div className="flex flex-wrap justify-center gap-2">
-                        <Button
-                            nativeButton={false}
-                            render={<LocaleLink href="/podcast/series/new" />}
-                        >
+                    <div className={style({display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 8})}>
+                        <LocaleButtonLink href={"/podcast/series/new"}>
                             Zuerst eine Sendung anlegen
-                        </Button>
-                        <Button
-                            nativeButton={false}
-                            render={<LocaleLink href="/podcast" />}
-                            variant="outline"
-                        >
+                        </LocaleButtonLink>
+                        <LocaleButtonLink
+                            variant="outline" href={"/podcast"}>
                             Zur Podcast-Übersicht
-                        </Button>
+                        </LocaleButtonLink>
                     </div>
                 }
             />
@@ -747,7 +742,7 @@ export function useEpisodeContentEditor(
         seriesGate === null ? (
             <>
                 {episodeId === undefined && (
-                    <label className="grid max-w-2xl gap-2 text-sm font-medium">
+                    <label className={style({display: 'grid', maxWidth: 672, gap: 8, fontSize: 'body-sm', fontWeight: 'medium'})}>
                         <span>Sendung</span>
                         <SelectControl
                             aria-label="Sendung"
@@ -765,7 +760,7 @@ export function useEpisodeContentEditor(
                             ))}
                         </SelectControl>
                         {selectedSeries?.status === 'DRAFT' ? (
-                            <p className="text-xs text-muted-foreground">
+                            <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})}>
                                 Diese Sendung ist noch ein Entwurf.{' '}
                                 <LocaleLink href={`/podcast/series/${selectedSeries.id}`}>
                                     Sendung veröffentlichen
@@ -776,7 +771,7 @@ export function useEpisodeContentEditor(
                     </label>
                 )}
                 {episodeId !== undefined && selectedSeries?.status === 'DRAFT' ? (
-                    <p className="text-xs text-muted-foreground">
+                    <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})}>
                         Die Sendung ist noch nicht veröffentlicht.{' '}
                         <LocaleLink href={`/podcast/series/${selectedSeries.id}`}>
                             Sendung veröffentlichen

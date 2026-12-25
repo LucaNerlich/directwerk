@@ -53,7 +53,7 @@ describe('FormatListClient', () => {
             </MeProvider>,
         )
         await waitFor(() => expect(screen.getByText('Interview')).toBeInTheDocument())
-        expect(screen.getByRole('button', {name: /Neues Format/})).toHaveAttribute(
+        expect(screen.getByRole('link', {name: /Neues Format/})).toHaveAttribute(
             'href', '/de/podcast/formats/new',
         )
     })
@@ -77,7 +77,7 @@ describe('FormatListClient', () => {
             </MeProvider>,
         )
         await waitFor(() => expect(screen.getByText('Interview')).toBeInTheDocument())
-        expect(screen.queryByRole('button', {name: /Neues Format/})).not.toBeInTheDocument()
+        expect(screen.queryByRole('link', {name: /Neues Format/})).not.toBeInTheDocument()
         expect(
             screen.queryByRole('link', {name: /Formate anlegen|Erstes Format anlegen/}),
         ).not.toBeInTheDocument()

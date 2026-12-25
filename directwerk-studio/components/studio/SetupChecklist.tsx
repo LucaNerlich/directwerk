@@ -1,6 +1,8 @@
 'use client'
+import LocaleButtonLink from '@/components/i18n/LocaleButtonLink'
+import {LinkButton} from '@react-spectrum/s2/LinkButton'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
-import LocaleLink from '@/components/i18n/LocaleLink'
 import {useDictionary} from '@/components/i18n/LocaleProvider'
 import type {SetupStep} from '@/lib/studio/setupStep'
 
@@ -36,20 +38,20 @@ export default function SetupChecklist({
         return (
             <section
                 aria-labelledby={id}
-                className="flex flex-col gap-3 rounded-xl border bg-card p-4 sm:flex-row sm:items-center sm:justify-between"
+                className={style({display: 'flex', flexDirection: {default: 'column', sm: 'row'}, gap: 12, borderRadius: 'xl', backgroundColor: 'layer-1', padding: 16, alignItems: {sm: 'center'}, justifyContent: {sm: 'space-between'}})}
                 data-dw-surface="panel"
             >
-                <div className="min-w-0">
-                    <p className="font-medium" id={id}>
+                <div className={style({minWidth: 0})}>
+                    <p className={style({fontWeight: 'medium'})} id={id}>
                         {collapsedSummary}
                     </p>
-                    <p className="mt-1 text-sm text-muted-foreground">
+                    <p className={style({marginTop: 4, fontSize: 'body-sm', color: 'neutral-subdued'})}>
                         {dict.shell.home.setup.progressLabel
                             .replace('{done}', String(doneCount))
                             .replace('{total}', String(steps.length))}
                     </p>
                 </div>
-                <div className="flex flex-wrap gap-2">
+                <div className={style({display: 'flex', flexWrap: 'wrap', gap: 8})}>
                     {actions}
                     {onExpand !== undefined ? (
                         <Button onClick={onExpand} size="sm" type="button" variant="outline">
@@ -62,12 +64,12 @@ export default function SetupChecklist({
     }
 
     return (
-        <section aria-labelledby={id} className="flex flex-col gap-4">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <section aria-labelledby={id} className={style({display: 'flex', flexDirection: 'column', gap: 16})}>
+            <div className={style({display: 'flex', flexDirection: {default: 'column', sm: 'row'}, gap: 12, alignItems: {sm: 'start'}, justifyContent: {sm: 'space-between'}})}>
                 <SectionHeader description={description} id={id} title={title} />
                 {actions}
             </div>
-            <ol className="grid gap-3">
+            <ol className={style({display: 'grid', gap: 12})}>
                 {steps.map((step) => {
                     const buttonVariant =
                         step.primary === true && activatePrimary
@@ -77,41 +79,36 @@ export default function SetupChecklist({
                               : 'secondary'
                     const action =
                         step.external === true ? (
-                            <Button
-                                nativeButton={false}
-                                render={
-                                    <a href={step.href} rel="noopener noreferrer" target="_blank" />
-                                }
-                                size="sm"
-                                variant={buttonVariant}
+                            <LinkButton
+                                fillStyle={buttonVariant === 'outline' ? 'outline' : undefined}
+                                href={step.href}
+                                rel="noopener noreferrer"
+                                                    size="S"
+                                target="_blank"
+                                variant={buttonVariant === 'outline' ? 'secondary' : buttonVariant === 'secondary' ? 'secondary' : 'primary'}
                             >
                                 {step.actionLabel}
-                            </Button>
+                            </LinkButton>
                         ) : (
-                            <Button
-                                nativeButton={false}
-                                render={<LocaleLink href={step.href} />}
-                                size="sm"
-                                variant={buttonVariant}
-                            >
+                            <LocaleButtonLink size="sm" variant={buttonVariant} href={step.href}>
                                 {step.actionLabel}
-                            </Button>
+                            </LocaleButtonLink>
                         )
 
                     return (
                         <li
                             key={step.id}
-                            className="flex flex-col gap-3 rounded-xl border bg-card p-4 sm:flex-row sm:items-center sm:justify-between"
+                            className={style({display: 'flex', flexDirection: {default: 'column', sm: 'row'}, gap: 12, borderRadius: 'xl', backgroundColor: 'layer-1', padding: 16, alignItems: {sm: 'center'}, justifyContent: {sm: 'space-between'}})}
                             data-dw-surface="panel"
                         >
-                            <div className="min-w-0">
-                                <div className="flex flex-wrap items-center gap-2">
-                                    <p className="font-medium">{step.title}</p>
+                            <div className={style({minWidth: 0})}>
+                                <div className={style({display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8})}>
+                                    <p className={style({fontWeight: 'medium'})}>{step.title}</p>
                                     <Badge variant={step.done ? 'secondary' : 'outline'}>
                                         {step.done ? dict.common.done : dict.common.openStep}
                                     </Badge>
                                 </div>
-                                <p className="mt-1 text-sm text-muted-foreground">
+                                <p className={style({marginTop: 4, fontSize: 'body-sm', color: 'neutral-subdued'})}>
                                     {step.description}
                                 </p>
                             </div>

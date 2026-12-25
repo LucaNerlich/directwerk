@@ -1,9 +1,34 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import LocaleLink from '@/components/i18n/LocaleLink'
 import {stripLangPrefix} from '@/lib/i18n/paths'
 import type {NavigationItem} from '@/lib/studio/navigation'
 import {usePathname} from 'next/navigation'
+
+const tabStyle = style({
+    display: 'inline-flex',
+    minHeight: 36,
+    alignItems: 'center',
+    borderBottomWidth: 2,
+    borderStyle: 'solid',
+    paddingX: 12,
+    paddingY: 8,
+    font: 'body-sm',
+    textDecoration: 'none',
+    borderColor: {
+        default: 'transparent',
+        isActive: 'accent-900',
+    },
+    color: {
+        default: 'neutral-subdued',
+        isActive: 'neutral',
+    },
+    fontWeight: {
+        default: 'normal',
+        isActive: 'bold',
+    },
+})
 
 function isActivePath(pathname: string, href: string): boolean {
     const path = stripLangPrefix(pathname)
@@ -23,20 +48,15 @@ export default function HubSubnav({
     const pathname = usePathname()
 
     return (
-        <nav aria-label={ariaLabel} className="border-b">
-            <ul className="-mb-px flex flex-wrap gap-1">
+        <nav aria-label={ariaLabel}>
+            <ul className={style({marginBottom: 0, display: 'flex', flexWrap: 'wrap', gap: 4})}>
                 {items.map((item) => {
                     const active = isActivePath(pathname, item.href)
                     return (
                         <li key={item.href}>
                             <LocaleLink
                                 aria-current={active ? 'page' : undefined}
-                                className={[
-                                    'inline-flex min-h-9 items-center border-b-2 px-3 py-2 text-sm transition-colors',
-                                    active
-                                        ? 'border-primary font-medium text-foreground'
-                                        : 'border-transparent text-muted-foreground hover:text-foreground',
-                                ].join(' ')}
+                                className={tabStyle({isActive: active})}
                                 href={item.href}
                             >
                                 {item.label}

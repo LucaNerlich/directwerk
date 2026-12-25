@@ -1,3 +1,4 @@
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 import Image from 'next/image'
 
 import {isAllowedFeedUrl} from '@directwerk/api/validation/primitives'
@@ -20,10 +21,10 @@ export default function HomeHeroImage({
     }
 
     return (
-        <div className="dw-glass relative aspect-[4/5] w-full overflow-hidden rounded-3xl sm:aspect-[5/6]">
+        <div className={style({position: 'relative', aspectRatio: {default: '4 / 5', sm: '5 / 6'}, width: 'full', overflow: 'hidden', borderRadius: 'xl'}) + ' dw-glass'}>
             <Image
                 alt={alt}
-                className="dw-hero-image"
+                className={'dw-hero-image ' + style({width: 'full', height: 'full', objectFit: 'cover'})}
                 fill
                 priority={priority}
                 sizes="(max-width: 768px) 92vw, 40vw"

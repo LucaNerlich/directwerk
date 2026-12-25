@@ -1,4 +1,6 @@
 'use client'
+import ButtonLink from '@/components/ButtonLink'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import Link from 'next/link'
 import {useRouter} from 'next/navigation'
@@ -91,7 +93,7 @@ export default function DownloadsPage(): React.JSX.Element {
     }
 
     return (
-        <PageStack className="page-container">
+        <PageStack className="dw-page-container">
             <PageHeader
                 title={copy.title}
                 description={copy.description}
@@ -107,15 +109,15 @@ export default function DownloadsPage(): React.JSX.Element {
                     title={copy.emptyTitle}
                     description={copy.emptyDescription}
                     action={
-                        <Button nativeButton={false} render={<Link href={localizedPath(lang, '/pricing')} />}>
+                        <ButtonLink href={localizedPath(lang, '/pricing')}>
                             {nav.viewPlans}
-                        </Button>
+                        </ButtonLink>
                     }
                 />
             ) : null}
             {downloads.length > 0 ? (
                 <>
-                    <p className="text-sm text-muted-foreground">
+                    <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
                         {interpolate(hasMore ? copy.downloadsCountPartial : copy.downloadsCountAvailable, {
                             count: downloads.length,
                             noun:
@@ -125,7 +127,7 @@ export default function DownloadsPage(): React.JSX.Element {
                         })}{' '}
                         {copy.downloadsCountHint}
                     </p>
-                    <ul className="grid gap-4 sm:grid-cols-2">
+                    <ul className={style({display: 'grid', gap: 16, gridTemplateColumns: {default: 'auto', sm: 'repeat(2, 1fr)'}})}>
                         {downloads.map((item) => {
                             const sizeLabel = formatBytes(item.sizeBytes)
                             // Signed download URLs are validated before render
@@ -146,22 +148,20 @@ export default function DownloadsPage(): React.JSX.Element {
                                         }
                                         title={item.title}
                                     >
-                                        <p className="text-sm text-muted-foreground">
+                                        <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
                                             {copy.unlockedGeneric}
                                         </p>
                                         {safeDownloadUrl !== null ? (
-                                        <Button
-                                            nativeButton={false}
-                                            render={
-                                                <a href={safeDownloadUrl} rel="noreferrer" />
-                                            }
+                                        <ButtonLink
+                                            href={safeDownloadUrl}
+                                            rel="noreferrer"
                                             size="sm"
                                             variant="outline"
                                         >
                                             {common.download}
-                                        </Button>
+                                        </ButtonLink>
                                         ) : (
-                                            <p className="text-sm text-muted-foreground" role="alert">
+                                            <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="alert">
                                                 {copy.invalidDownloadLink}
                                             </p>
                                         )}

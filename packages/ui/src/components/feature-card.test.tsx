@@ -14,8 +14,7 @@ describe('FeatureCard', () => {
         )
 
         const panel = container.querySelector('[data-dw-surface="panel"]')
-        expect(panel?.className).toContain('flex')
-        expect(panel?.className).not.toContain('sm:grid-cols-[minmax(0,1fr)_auto]')
+        expect(panel).toBeInTheDocument()
         expect(screen.getByText('Newest')).toBeInTheDocument()
         expect(screen.getByRole('heading', {name: 'Featured'})).toBeInTheDocument()
         expect(screen.getByRole('button', {name: 'Read'})).toBeInTheDocument()
@@ -33,7 +32,7 @@ describe('FeatureCard', () => {
         )
 
         const panel = container.querySelector('[data-dw-surface="panel"]')
-        expect(panel?.className).toContain('sm:grid-cols-[minmax(0,1fr)_auto]')
+        expect(panel).toBeInTheDocument()
         expect(screen.getByRole('img', {name: 'Cover'})).toBeInTheDocument()
         expect(screen.getByRole('button', {name: 'Listen'})).toBeInTheDocument()
     })

@@ -1,4 +1,5 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import {useEffect, useState} from 'react'
 
@@ -81,7 +82,7 @@ export default function DeletePublicationDialog({
                             {`„${item.title}“ wird endgültig gelöscht. Dieser Vorgang kann nicht rückgängig gemacht werden.`}
                         </span>
                         {errorMessage != null && errorMessage.length > 0 ? (
-                            <span className="mt-2 block text-destructive" role="alert">
+                            <span className={style({marginTop: 8, display: 'block', color: 'negative'})} role="alert">
                                 {errorMessage}
                             </span>
                         ) : null}
@@ -109,14 +110,14 @@ export default function DeletePublicationDialog({
             }}
             open={open}
         >
-            <DialogContent className="sm:max-w-md" closeLabel="Schließen">
+            <DialogContent className={style({maxWidth: {sm: 448}})} closeLabel="Schließen">
                 <DialogHeader>
                     <DialogTitle>{`${contentLabel} löschen?`}</DialogTitle>
                     <DialogDescription>
                         {`„${item.title}“ ist ${item.status === 'PUBLISHED' ? 'veröffentlicht' : 'zur Veröffentlichung geplant'} und damit öffentlich sichtbar. Das Löschen kann nicht rückgängig gemacht werden. Tippe zur Bestätigung den Slug „${confirmToken}“ ein.`}
                     </DialogDescription>
                 </DialogHeader>
-                <label className="grid gap-1.5 text-sm font-medium" htmlFor="delete-publication-slug">
+                <label className={style({display: 'grid', gap: 4, fontSize: 'body-sm', fontWeight: 'medium'})} htmlFor="delete-publication-slug">
                     <span>Slug zur Bestätigung</span>
                     <Input
                         autoComplete="off"
@@ -128,7 +129,7 @@ export default function DeletePublicationDialog({
                     />
                 </label>
                 {errorMessage != null && errorMessage.length > 0 ? (
-                    <p className="text-sm text-destructive" role="alert">
+                    <p className={style({fontSize: 'body-sm', color: 'negative'})} role="alert">
                         {errorMessage}
                     </p>
                 ) : null}

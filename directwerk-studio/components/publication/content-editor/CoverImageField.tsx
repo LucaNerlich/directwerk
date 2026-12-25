@@ -1,4 +1,5 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import {Button} from '@directwerk/ui/components/button'
 import {Card, CardContent} from '@directwerk/ui/components/card'
@@ -53,16 +54,16 @@ export default function CoverImageField({
 }): React.JSX.Element {
     return (
         <Card>
-            <CardContent className="flex flex-col gap-3 pt-(--card-spacing)">
+            <CardContent className={style({display: 'flex', flexDirection: 'column', gap: 12, paddingTop: 16})}>
                 <SectionHeader as="h3" description={description} title={title} />
                 {previewUrl !== null ? (
                     <img
                         alt={previewAlt}
-                        className="aspect-video w-full rounded-lg object-cover"
+                        className={style({aspectRatio: 'video', width: 'full', borderRadius: 'lg', objectFit: 'cover'})}
                         src={previewUrl}
                     />
                 ) : null}
-                <label className="grid gap-2 text-sm font-medium">
+                <label className={style({display: 'grid', gap: 8, fontSize: 'body-sm', fontWeight: 'medium'})}>
                     <span>{assetId === null ? uploadLabel : replaceLabel}</span>
                     <Input
                         accept="image/png,image/jpeg,image/webp"
@@ -74,7 +75,7 @@ export default function CoverImageField({
                         }}
                         type="file"
                     />
-                    <span className="text-xs font-normal text-muted-foreground">
+                    <span className={style({fontSize: 'ui-xs', fontWeight: 'normal', color: 'neutral-subdued'})}>
                         Max. {mediaLimitLabelFor(limits, 'IMAGE')}.
                     </span>
                 </label>

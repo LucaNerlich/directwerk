@@ -1,6 +1,6 @@
-import Link from 'next/link'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
-import {buttonVariants} from '@directwerk/ui/components/button'
+import ButtonLink from '@/components/ButtonLink'
 
 import SectionLabel from '@/components/marketing/SectionLabel'
 import type {Locale} from '@/lib/i18n/config'
@@ -16,31 +16,29 @@ export default function DeveloperTeaserSection({
     lang: Locale
 }): React.JSX.Element {
     return (
-        <section className="marketing-section border-t border-foreground/10">
+        <section className={style({borderTopWidth: 1, borderStyle: 'solid', borderColor: 'gray-200'}) + ' marketing-section'}>
             <div className="marketing-container">
-                <div className="dw-glass grid gap-8 overflow-hidden rounded-3xl p-8 lg:grid-cols-[1fr_auto] lg:items-center">
+                <div className={style({display: 'grid', gap: 32, overflow: 'hidden', borderRadius: 'xl', padding: 32, gridTemplateColumns: {default: 'auto', lg: '1fr auto'}, alignItems: {lg: 'center'}}) + ' dw-glass'}>
                     <div>
                         <SectionLabel>{copy.sectionLabel}</SectionLabel>
-                        <h2 className="mt-4 text-balance text-3xl font-semibold tracking-tight">
+                        <h2 className={style({marginTop: 16, textWrap: 'balance', fontSize: 'heading-2xl', fontWeight: 'bold'})}>
                             {copy.title}
                         </h2>
-                        <p className="mt-4 max-w-xl text-muted-foreground">{copy.body}</p>
+                        <p className={style({marginTop: 16, maxWidth: 576, color: 'neutral-subdued'})}>{copy.body}</p>
                     </div>
-                    <div className="flex flex-wrap gap-2 lg:justify-end">
-                        <Link
-                            className={buttonVariants({size: 'lg'})}
-                            href={hrefFor(lang, '/developers')}
-                        >
+                    <div className={style({display: 'flex', flexWrap: 'wrap', gap: 8, justifyContent: {lg: 'end'}})}>
+                        <ButtonLink href={hrefFor(lang, '/developers')} size="lg">
                             {copy.ctaPrimary}
-                        </Link>
-                        <a
-                            className={buttonVariants({variant: 'outline', size: 'lg'})}
+                        </ButtonLink>
+                        <ButtonLink
                             href={DOCS_URL}
                             rel="noopener noreferrer"
+                            size="lg"
                             target="_blank"
+                            variant="outline"
                         >
                             {copy.ctaSecondary}
-                        </a>
+                        </ButtonLink>
                     </div>
                 </div>
             </div>

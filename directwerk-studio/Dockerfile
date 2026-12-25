@@ -36,7 +36,7 @@ RUN chmod +x /ctx/scripts/docker-assemble-app.sh \
     && /ctx/scripts/docker-assemble-app.sh directwerk-studio
 
 RUN --mount=type=cache,target=/root/.local/share/pnpm/store \
-    pnpm install --frozen-lockfile --filter directwerk-studio...
+    pnpm install --frozen-lockfile --filter directwerk-studio... --filter directwerk-apps
 
 ENV NEXT_TELEMETRY_DISABLED=1
 # Read in the api-keys Server Component for the hosted MCP config, so it must be present at

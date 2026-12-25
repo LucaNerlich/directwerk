@@ -1,9 +1,10 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import {useId, useState} from 'react'
 
-import {Button, buttonVariants} from '@directwerk/ui/components/button'
-import {cn} from '@directwerk/ui/lib/utils'
+import {Button} from '@directwerk/ui/components/button'
+import ButtonLink from '@/components/ButtonLink'
 import {isAllowedFeedUrl} from '@directwerk/api/validation/primitives'
 
 import CopyUrlButton from '@/components/CopyUrlButton'
@@ -67,27 +68,28 @@ export default function FeedUrlDisplay({
     const collapsible = url.length > COLLAPSE_THRESHOLD || isTokenUrl(url)
 
     return (
-        <div className={cn('flex flex-col gap-3', className)}>
-            <div className="min-w-0 flex-1">
-                {title !== undefined ? <p className="font-medium">{title}</p> : null}
+        <div className={style({display: 'flex', flexDirection: 'column', gap: 12}) + (className ? ` ${className}` : '')}>
+            <div className={style({minWidth: 0, flexGrow: 1, flexBasis: 0})}>
+                {title !== undefined ? <p className={style({fontWeight: 'medium'})}>{title}</p> : null}
                 {description !== undefined ? (
-                    <p className="mt-1 text-sm text-muted-foreground">{description}</p>
+                    <p className={style({marginTop: 4, fontSize: 'body-sm', color: 'neutral-subdued'})}>{description}</p>
                 ) : null}
             </div>
-            <div className="flex shrink-0 flex-wrap items-center gap-2">
+            <div className={style({display: 'flex', flexShrink: 0, flexWrap: 'wrap', alignItems: 'center', gap: 8})}>
                 <CopyUrlButton context={title} url={url} />
                 {safeHref ? (
-                    <a
+                    <ButtonLink
                         aria-label={
                             title === undefined ? undefined : interpolate(common.openWithTitle, {title})
                         }
-                        className={buttonVariants({size: 'sm', variant: 'outline'})}
                         href={url}
                         rel="noreferrer"
+                        size="sm"
                         target="_blank"
+                        variant="outline"
                     >
                         {common.open}
-                    </a>
+                    </ButtonLink>
                 ) : null}
                 {collapsible ? (
                     <Button
@@ -103,7 +105,7 @@ export default function FeedUrlDisplay({
                 ) : null}
             </div>
             <p
-                className="break-all rounded-md bg-muted/50 px-3 py-2 font-mono text-xs leading-5 text-muted-foreground"
+                className={style({wordBreak: 'break-all', borderRadius: 'default', backgroundColor: 'neutral-subtle', paddingX: 12, paddingY: 8, fontFamily: 'code', fontSize: 'ui-xs', color: 'neutral-subdued'})}
                 id={urlId}
             >
                 {visible ? url : maskedUrl(url, common)}

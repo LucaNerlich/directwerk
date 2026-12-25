@@ -1,4 +1,5 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import {useEffect, useId, useState} from 'react'
 
@@ -74,18 +75,18 @@ export default function MediaFolderDeleteDialog({
 
     return (
         <Dialog onOpenChange={onOpenChange} open={open}>
-            <DialogContent className="sm:max-w-md" closeLabel="Schließen">
+            <DialogContent className={style({maxWidth: {sm: 448}})} closeLabel="Schließen">
                 <DialogHeader>
                     <DialogTitle>{`Ordner „${folder.name}“ löschen?`}</DialogTitle>
                     <DialogDescription>
                         {`Aktuell geladen: ${totalAssets} Datei(en) und ${subfolderCount} direkte Unterordner.`}
                     </DialogDescription>
                 </DialogHeader>
-                <fieldset className="m-0 grid gap-2 border-0 p-0" disabled={isSaving}>
-                    <legend className="text-sm font-medium">Was soll mit den Inhalten passieren?</legend>
-                    <label className="flex cursor-pointer items-start gap-2 text-sm" htmlFor={`${modeGroupId}-move`}>
+                <fieldset className={style({margin: 0, display: 'grid', gap: 8, borderWidth: 0, padding: 0})} disabled={isSaving}>
+                    <legend className={style({fontSize: 'body-sm', fontWeight: 'medium'})}>Was soll mit den Inhalten passieren?</legend>
+                    <label className={style({display: 'flex', cursor: 'pointer', alignItems: 'start', gap: 8, fontSize: 'body-sm'})} htmlFor={`${modeGroupId}-move`}>
                         <Input
-                            className="mt-0.5 size-4 shrink-0"
+                            className={style({marginTop: 2, size: 16, flexShrink: 0})}
                             checked={mode === 'move_to_parent'}
                             id={`${modeGroupId}-move`}
                             name={modeGroupId}
@@ -94,14 +95,14 @@ export default function MediaFolderDeleteDialog({
                         />
                         <span>
                             In übergeordneten Ordner verschieben
-                            <span className="block text-xs font-normal text-muted-foreground">
+                            <span className={style({display: 'block', fontSize: 'ui-xs', fontWeight: 'normal', color: 'neutral-subdued'})}>
                                 Dateien und Unterordner landen in „{parentName}“.
                             </span>
                         </span>
                     </label>
-                    <label className="flex cursor-pointer items-start gap-2 text-sm" htmlFor={`${modeGroupId}-delete`}>
+                    <label className={style({display: 'flex', cursor: 'pointer', alignItems: 'start', gap: 8, fontSize: 'body-sm'})} htmlFor={`${modeGroupId}-delete`}>
                         <Input
-                            className="mt-0.5 size-4 shrink-0"
+                            className={style({marginTop: 2, size: 16, flexShrink: 0})}
                             checked={mode === 'delete_contents'}
                             id={`${modeGroupId}-delete`}
                             name={modeGroupId}
@@ -110,7 +111,7 @@ export default function MediaFolderDeleteDialog({
                         />
                         <span>
                             Inhalte endgültig löschen
-                            <span className="block text-xs font-normal text-muted-foreground">
+                            <span className={style({display: 'block', fontSize: 'ui-xs', fontWeight: 'normal', color: 'neutral-subdued'})}>
                                 Alle enthaltenen Dateien werden wie beim Löschen einzelner
                                 Medien unwiderruflich entfernt (inkl. S3-Bereinigung).
                             </span>
@@ -118,7 +119,7 @@ export default function MediaFolderDeleteDialog({
                     </label>
                 </fieldset>
                 {mode === 'delete_contents' ? (
-                    <label className="grid gap-2 text-sm font-medium" htmlFor={confirmId}>
+                    <label className={style({display: 'grid', gap: 8, fontSize: 'body-sm', fontWeight: 'medium'})} htmlFor={confirmId}>
                         <span>Ordnernamen zur Bestätigung eingeben</span>
                         <Input
                             autoComplete="off"
@@ -131,7 +132,7 @@ export default function MediaFolderDeleteDialog({
                     </label>
                 ) : null}
                 {errorMessage !== null ? (
-                    <p className="text-sm text-destructive" role="alert">
+                    <p className={style({fontSize: 'body-sm', color: 'negative'})} role="alert">
                         {errorMessage}
                     </p>
                 ) : null}

@@ -1,4 +1,6 @@
 'use client'
+import LocaleButtonLink from '@/components/i18n/LocaleButtonLink'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import SelectControl from '@/components/studio/SelectControl'
 
@@ -17,7 +19,6 @@ import SectionHeader from '@directwerk/ui/components/section-header'
 import {Skeleton} from '@directwerk/ui/components/skeleton'
 import {useListViewMode} from '@directwerk/ui/hooks/use-list-view-mode'
 
-import LocaleLink from '@/components/i18n/LocaleLink'
 import {useDictionary} from '@/components/i18n/LocaleProvider'
 import {t} from '@/lib/i18n/dictionary'
 import {useEffect, useId, useRef, useState, type FormEvent} from 'react'
@@ -222,10 +223,10 @@ export default function GrantsClient(): React.JSX.Element {
                     title={m.grantsTitle}
                     description={m.zugangManuellVergebenWiderrufenAktiveFreisc}
                 />
-                <p className="text-sm text-muted-foreground" role="status">{dict.common.loadingShort}</p>
-                <div className="grid gap-3" aria-hidden="true">
-                    <Skeleton className="h-24 w-full max-w-xl" />
-                    <Skeleton className="h-20 w-full" />
+                <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">{dict.common.loadingShort}</p>
+                <div className={style({display: 'grid', gap: 12})} aria-hidden="true">
+                    <Skeleton className={style({height: 96, width: 'full', maxWidth: 576})} />
+                    <Skeleton className={style({height: 80, width: 'full'})} />
                 </div>
             </PageStack>
         )
@@ -238,7 +239,7 @@ export default function GrantsClient(): React.JSX.Element {
         trailing: <Badge variant="secondary">{subscriptionStatusLabel(grant.status)}</Badge>,
         actions:
             grant.status === 'ACTIVE' ? (
-                <div className="flex flex-wrap gap-2">
+                <div className={style({display: 'flex', flexWrap: 'wrap', gap: 8})}>
                     <Button
                         disabled={isBusy}
                         onClick={() => void handleRevoke(grant)}
@@ -273,9 +274,9 @@ export default function GrantsClient(): React.JSX.Element {
                 title={m.grantsTitle}
                 description={m.zugangManuellVergebenWiderrufen}
                 actions={
-                    <Button nativeButton={false} render={<LocaleLink href="/manage" />} variant="outline">
+                    <LocaleButtonLink variant="outline" href={"/manage"}>
                         {m.toPayments}
-                    </Button>
+                    </LocaleButtonLink>
                 }
             />
 
@@ -284,9 +285,9 @@ export default function GrantsClient(): React.JSX.Element {
                     title={m.zuerstProduktAnlegen}
                     description={m.ohneAktivesAboProduktKannstNiemanden}
                     action={
-                        <Button nativeButton={false} render={<LocaleLink href="/manage/products/new" />}>
+                        <LocaleButtonLink href={"/manage/products/new"}>
                             {m.createProduct}
-                        </Button>
+                        </LocaleButtonLink>
                     }
                 />
             ) : null}
@@ -295,7 +296,7 @@ export default function GrantsClient(): React.JSX.Element {
                 <Alert variant="destructive">
                     <AlertDescription>{loadError}</AlertDescription>
                     <Button
-                        className="mt-3"
+                        className={style({marginTop: 12})}
                         onClick={() => setReloadToken((value) => value + 1)}
                         type="button"
                         variant="outline"
@@ -316,7 +317,7 @@ export default function GrantsClient(): React.JSX.Element {
             ) : null}
 
             {products.length > 0 ? (
-            <Card className="max-w-xl">
+            <Card className={style({maxWidth: 576})}>
                 <CardHeader>
                     <CardTitle>{m.neueFreischaltung}</CardTitle>
                     <CardDescription>
@@ -324,8 +325,8 @@ export default function GrantsClient(): React.JSX.Element {
                     </CardDescription>
                 </CardHeader>
                 <CardContent>
-            <form className="grid gap-5" onSubmit={(event) => void handleGrant(event)}>
-                <div className="grid gap-2">
+            <form className={style({display: 'grid', gap: 20})} onSubmit={(event) => void handleGrant(event)}>
+                <div className={style({display: 'grid', gap: 8})}>
                     <Label htmlFor="grant-email">E-Mail</Label>
                     <Input
                         aria-describedby={emailHelpId}
@@ -338,14 +339,14 @@ export default function GrantsClient(): React.JSX.Element {
                         type="email"
                         value={email}
                     />
-                    <p className="text-xs text-muted-foreground" id={emailHelpId}>
+                    <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})} id={emailHelpId}>
                         An diese Adresse wird der Zugang geknüpft. Bereits registrierte Konten werden sofort freigeschaltet.
                     </p>
                     {emailError !== null ? (
-                        <p className="text-sm text-destructive" role="alert">{emailError}</p>
+                        <p className={style({fontSize: 'body-sm', color: 'negative'})} role="alert">{emailError}</p>
                     ) : null}
                 </div>
-                <div className="grid gap-2">
+                <div className={style({display: 'grid', gap: 8})}>
                     <Label htmlFor="grant-product">Produkt</Label>
                     <SelectControl
                         aria-describedby={productHelpId}
@@ -366,11 +367,11 @@ export default function GrantsClient(): React.JSX.Element {
                             </option>
                         ))}
                     </SelectControl>
-                    <p className="text-xs text-muted-foreground" id={productHelpId}>
+                    <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})} id={productHelpId}>
                         Nur aktive Produkte. Stufen schließen alle niedrigeren Stufen ein; Pakete schalten nur ihre Regeln frei.
                     </p>
                     {productNotice !== null ? (
-                        <p className="text-sm text-destructive" role="alert">
+                        <p className={style({fontSize: 'body-sm', color: 'negative'})} role="alert">
                             {productNotice}
                         </p>
                     ) : null}
@@ -386,7 +387,7 @@ export default function GrantsClient(): React.JSX.Element {
             ) : null}
 
             {products.length > 0 ? (
-            <section aria-labelledby="grants-list-heading" className="flex flex-col gap-4">
+            <section aria-labelledby="grants-list-heading" className={style({display: 'flex', flexDirection: 'column', gap: 16})}>
                 <SectionHeader
                     id="grants-list-heading"
                     title={t(m.aktiveFreischaltungen, {'grants.length': grantTotal})}
@@ -409,7 +410,7 @@ export default function GrantsClient(): React.JSX.Element {
                     description={m.grantFirstHint}
                 />
             )}
-            <div className="flex flex-wrap items-center gap-2">
+            <div className={style({display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8})}>
                 <Button
                     aria-label={m.vorherigeSeite}
                     disabled={grantPage === 0}

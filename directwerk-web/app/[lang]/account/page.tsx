@@ -1,4 +1,5 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import Form from 'next/form'
 import Link from 'next/link'
@@ -240,7 +241,7 @@ export default function AccountPage() {
             : null
 
     return (
-        <PageStack className="page-container">
+        <PageStack className="dw-page-container">
             <PageHeader
                 title={account.title}
                 description={account.description}
@@ -257,7 +258,7 @@ export default function AccountPage() {
             )}
 
             {me !== null && access !== null ? (
-                <section className="grid gap-3 sm:grid-cols-3">
+                <section className={style({display: 'grid', gap: 12, gridTemplateColumns: {default: 'auto', sm: 'repeat(3, 1fr)'}})}>
                     <StatCard
                         hint={account.membershipsHint}
                         label={account.membershipsStat}
@@ -281,7 +282,7 @@ export default function AccountPage() {
             ) : null}
 
             {me !== null && (
-                <section className="flex flex-col gap-4">
+                <section className={style({display: 'flex', flexDirection: 'column', gap: 16})}>
                     <SectionHeader title={account.profileTitle} />
                     <ResponsiveTable label={account.profileTable}>
                     <Table>
@@ -315,38 +316,38 @@ export default function AccountPage() {
             ) : null}
 
             {access !== null && (
-                <section className="flex flex-col gap-4">
+                <section className={style({display: 'flex', flexDirection: 'column', gap: 16})}>
                     <SectionHeader
                         description={account.accessDescription}
                         title={account.accessTitle}
                     />
                     {highestLevel !== null ? (
-                        <p className="text-sm">
+                        <p className={style({fontSize: 'body-sm'})}>
                             {account.accessLevelLine}{' '}
                             <strong>{highestLevel.title}</strong>
                             {account.accessLevelSuffix}
                         </p>
                     ) : (
-                        <p className="text-sm text-muted-foreground">
+                        <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
                             {account.noPaidAccess}{' '}
                             <Link href={localizedPath(lang, '/pricing')}>{nav.viewPlans}</Link>
                         </p>
                     )}
                     <SectionHeader as="h3" title={account.unlockedLevelsTitle} />
                     {access.activeLevels.length === 0 ? (
-                        <p className="text-sm text-muted-foreground">
+                        <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
                             {common.noneDash}{' '}
                             <Link href={localizedPath(lang, '/pricing')}>{nav.chooseMembership}</Link>
                         </p>
                     ) : (
-                        <ul className="flex flex-col gap-2">
+                        <ul className={style({display: 'flex', flexDirection: 'column', gap: 8})}>
                             {access.activeLevels.map((level) => (
                                 <li
-                                    className="rounded-xl border bg-card p-4"
+                                    className={style({borderRadius: 'xl', backgroundColor: 'layer-1', padding: 16})}
                                     key={level.id}
                                 >
-                                    <p className="font-medium">{level.title}</p>
-                                    <p className="mt-1 text-sm text-muted-foreground">
+                                    <p className={style({fontWeight: 'medium'})}>{level.title}</p>
+                                    <p className={style({marginTop: 4, fontSize: 'body-sm', color: 'neutral-subdued'})}>
                                         {account.levelUnlockHint}
                                     </p>
                                 </li>
@@ -355,19 +356,19 @@ export default function AccountPage() {
                     )}
                     <SectionHeader as="h3" title={account.unlockedPackagesTitle} />
                     {access.activePackages.length === 0 ? (
-                        <p className="text-sm text-muted-foreground">{account.noPackages}</p>
+                        <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>{account.noPackages}</p>
                     ) : (
-                        <ul className="flex flex-col gap-2">
+                        <ul className={style({display: 'flex', flexDirection: 'column', gap: 8})}>
                             {access.activePackages.map((pkg) => (
                                 <li
-                                    className="rounded-xl border bg-card p-4"
+                                    className={style({borderRadius: 'xl', backgroundColor: 'layer-1', padding: 16})}
                                     key={pkg.id}
                                 >
-                                    <p className="font-medium">{pkg.title}</p>
-                                    <p className="mt-1 text-sm text-muted-foreground">
+                                    <p className={style({fontWeight: 'medium'})}>{pkg.title}</p>
+                                    <p className={style({marginTop: 4, fontSize: 'body-sm', color: 'neutral-subdued'})}>
                                         {account.packageUnlockHint}{' '}
                                         <Link
-                                            className="font-medium text-foreground underline-offset-4 hover:underline"
+                                            className={style({fontWeight: 'medium', color: 'neutral'})}
                                             href={localizedPath(lang, '/downloads')}
                                         >
                                             {account.openDownloads}
@@ -380,13 +381,13 @@ export default function AccountPage() {
                 </section>
             )}
 
-            <section className="flex flex-col gap-4">
+            <section className={style({display: 'flex', flexDirection: 'column', gap: 16})}>
                 <SectionHeader
                     description={account.subscriptionsDescription}
                     title={account.subscriptionsTitle}
                 />
                 {subscriptions.length === 0 ? (
-                    <p className="text-sm text-muted-foreground">
+                    <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
                         {account.noSubscriptions}{' '}
                         <Link href={localizedPath(lang, '/pricing')}>{nav.chooseMembership}</Link>
                     </p>
@@ -435,12 +436,12 @@ export default function AccountPage() {
                     </ResponsiveTable>
                 )}
                 {hasNonStripeMembership ? (
-                    <p className="text-sm text-muted-foreground">
+                    <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
                         {account.externalMembershipHint}
                     </p>
                 ) : null}
                 {hasStripeMembership ? (
-                    <div className="space-y-2">
+                    <div className={style({display: 'flex', flexDirection: 'column', gap: 8})}>
                         <Button
                             disabled={portalBusy}
                             onClick={() => {
@@ -467,15 +468,15 @@ export default function AccountPage() {
             </section>
 
             {emailNotifyAvailable && emailNotificationsEnabled !== null && (
-                <section className="flex flex-col gap-3 rounded-xl border bg-card p-5">
+                <section className={style({display: 'flex', flexDirection: 'column', gap: 12, borderRadius: 'xl', backgroundColor: 'layer-1', padding: 20})}>
                     <SectionHeader title={account.notificationsTitle} />
-                    <p className="text-sm text-muted-foreground">
+                    <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
                         {account.emailNotifyLabel}{' '}
                         <Badge variant={emailNotificationsEnabled ? 'secondary' : 'outline'}>
                             {emailNotificationsEnabled ? common.on : common.off}
                         </Badge>
                     </p>
-                    <p className="text-sm text-muted-foreground">
+                    <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
                         {account.emailNotifyHelp}
                     </p>
                     <Button
@@ -510,9 +511,9 @@ export default function AccountPage() {
             )}
 
             {me !== null && (
-                <section className="flex flex-col gap-3 rounded-xl border bg-card p-5">
+                <section className={style({display: 'flex', flexDirection: 'column', gap: 12, borderRadius: 'xl', backgroundColor: 'layer-1', padding: 20})}>
                     <SectionHeader title={account.passwordTitle} />
-                    <p className="text-sm text-muted-foreground">
+                    <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
                         {account.passwordHelp} <strong>{me.email}</strong>.
                     </p>
                     <Form action={changePasswordAction}>
@@ -556,7 +557,7 @@ export default function AccountPage() {
                     {isLoggingOut ? nav.logoutPending : nav.logout}
                 </Button>
             </Form>
-            <p className="text-sm text-muted-foreground">
+            <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
                 <Link href={localizedPath(lang, '/')}>{nav.toHome}</Link>
             </p>
         </PageStack>

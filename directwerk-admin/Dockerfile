@@ -27,7 +27,7 @@ RUN chmod +x /ctx/scripts/docker-assemble-app.sh \
     && /ctx/scripts/docker-assemble-app.sh directwerk-admin
 
 RUN --mount=type=cache,target=/root/.local/share/pnpm/store \
-    pnpm install --frozen-lockfile --filter directwerk-admin...
+    pnpm install --frozen-lockfile --filter directwerk-admin... --filter directwerk-apps
 
 ENV NEXT_TELEMETRY_DISABLED=1
 RUN mkdir -p directwerk-admin/public \

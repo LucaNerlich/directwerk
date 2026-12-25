@@ -1,8 +1,1 @@
-@import '@directwerk/ui/theme.css';
-@source '../**/*.{ts,tsx}';
-@source '../../packages/ui/src/**/*.{ts,tsx}';
-
-.media-asset-row {
-    content-visibility: auto;
-    contain-intrinsic-size: auto 2.75rem;
-}
+@import '@directwerk/ui/base.css';
