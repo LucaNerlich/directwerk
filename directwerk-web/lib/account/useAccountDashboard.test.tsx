@@ -153,6 +153,30 @@ describe('useAccountDashboard', () => {
         expect(result.current.redeemMessage).toContain('Fan')
     })
 
+    it('keeps redemption success when the follow-up refresh fails', async () => {
+        siteConfig = {
+            enabledModules: ['PODCAST_RSS', 'SUBSCRIPTION'],
+        } as PublicSiteConfig
+        redeemAccessCode.mockResolvedValue({
+            productId: 7,
+            productTitle: 'Fan',
+            accessUntil: '2026-02-01T00:00:00Z',
+        })
+        const {result} = renderHook(() => useAccountDashboard(), {wrapper})
+        await waitFor(() => expect(result.current.isLoading).toBe(false))
+
+        getAccess.mockRejectedValueOnce(new Error('network'))
+
+        let ok = false
+        await act(async () => {
+            ok = await result.current.handleRedeemAccessCode('abcd-efgh-jklm-npqr')
+        })
+
+        expect(ok).toBe(true)
+        expect(result.current.redeemMessageKind).toBe('success')
+        expect(result.current.redeemMessage).toContain('Fan')
+    })
+
     it('maps already-redeemed code errors to friendly copy', async () => {
         siteConfig = {
             enabledModules: ['PODCAST_RSS', 'SUBSCRIPTION'],

@@ -205,12 +205,6 @@ export function useAccountDashboard(): AccountDashboardState {
         const tenantHost = getWebClientTenantHost()
         try {
             const result = await redeemAccessCode(tenantHost, code.trim())
-            const [accessResponse, subscriptionList] = await Promise.all([
-                getAccess(),
-                listMySubscriptions(tenantHost),
-            ])
-            setAccess(accessResponse.data)
-            setSubscriptions(subscriptionList)
             setRedeemMessage(
                 interpolate(dictionary.account.redeemSuccess, {
                     product: result.productTitle,
@@ -218,6 +212,16 @@ export function useAccountDashboard(): AccountDashboardState {
                 }),
             )
             setRedeemMessageKind('success')
+            try {
+                const [accessResponse, subscriptionList] = await Promise.all([
+                    getAccess(),
+                    listMySubscriptions(tenantHost),
+                ])
+                setAccess(accessResponse.data)
+                setSubscriptions(subscriptionList)
+            } catch {
+                // Redemption already consumed the code; keep success state if refresh fails.
+            }
             return true
         } catch (requestError: unknown) {
             if (
