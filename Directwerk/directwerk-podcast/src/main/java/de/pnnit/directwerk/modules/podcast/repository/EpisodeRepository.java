@@ -150,13 +150,6 @@ public interface EpisodeRepository extends JpaRepository<Episode, Long> {
     })
     Optional<Episode> findByIdAndTenantId(Long id, Long tenantId);
 
-    @EntityGraph(attributePaths = {
-            "tenant", "series", "series.coverAsset", "series.coverAsset.tenant", "coverAsset", "coverAsset.tenant",
-            "audioAsset", "audioAsset.tenant", "formats", "formats.coverAsset", "formats.coverAsset.tenant",
-            "categories", "categories.parent"
-    })
-    Optional<Episode> findBySeriesIdAndSlugAndTenantId(Long seriesId, String slug, Long tenantId);
-
     /** Used when a series is published or withdrawn to refresh the search index. */
     @EntityGraph(attributePaths = {"audioAsset", "coverAsset", "tenant"})
     List<Episode> findByTenantIdAndSeriesId(Long tenantId, Long seriesId);
@@ -172,10 +165,6 @@ public interface EpisodeRepository extends JpaRepository<Episode, Long> {
             EpisodeStatus status,
             SeriesStatus seriesStatus
     );
-
-    boolean existsBySeriesIdAndSlug(Long seriesId, String slug);
-
-    boolean existsBySeriesIdAndSlugAndIdNot(Long seriesId, String slug, Long id);
 
     boolean existsByTenantIdAndSlug(Long tenantId, String slug);
 
