@@ -1,6 +1,7 @@
 'use client'
+import LocaleButtonLink from '@/components/i18n/LocaleButtonLink'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
-import LocaleLink from '@/components/i18n/LocaleLink'
 import {useParams} from 'next/navigation'
 import {useMemo, useState} from 'react'
 
@@ -83,12 +84,12 @@ export default function NewsletterListDetailClient(): React.JSX.Element {
 
     if (listId === null) {
         return (
-            <PageStack className="page-container">
+            <PageStack className="dw-page-container">
                 <Alert variant="destructive">
                     <AlertDescription>Liste nicht gefunden.</AlertDescription>
-                    <Button nativeButton={false} render={<LocaleLink href="/write/lists" />} variant="outline">
+                    <LocaleButtonLink variant="outline" href={"/write/lists"}>
                         {dict.common.back}
-                    </Button>
+                    </LocaleButtonLink>
                 </Alert>
             </PageStack>
         )
@@ -98,15 +99,15 @@ export default function NewsletterListDetailClient(): React.JSX.Element {
         // Early return so a failed reload cannot leave a stale editable form behind the
         // destructive alert (the hook keeps previous data).
         return (
-            <PageStack className="page-container">
+            <PageStack className="dw-page-container">
                 <Alert variant="destructive">
                     <AlertDescription>{listsQuery.error}</AlertDescription>
                     <Button onClick={() => void listsQuery.reload()} type="button" variant="outline">
                         Liste erneut laden
                     </Button>
-                    <Button nativeButton={false} render={<LocaleLink href="/write/lists" />} variant="outline">
+                    <LocaleButtonLink variant="outline" href={"/write/lists"}>
                         {dict.common.back}
-                    </Button>
+                    </LocaleButtonLink>
                 </Alert>
             </PageStack>
         )
@@ -114,15 +115,15 @@ export default function NewsletterListDetailClient(): React.JSX.Element {
 
     if (list === null) {
         return (
-            <PageStack className="page-container">
+            <PageStack className="dw-page-container">
                 {listsQuery.isLoading ? (
-                    <Skeleton className="h-24 w-full" />
+                    <Skeleton className={style({height: 96, width: 'full'})} />
                 ) : (
                     <Alert variant="destructive">
                         <AlertDescription>Liste nicht gefunden.</AlertDescription>
-                        <Button nativeButton={false} render={<LocaleLink href="/write/lists" />} variant="outline">
+                        <LocaleButtonLink variant="outline" href={"/write/lists"}>
                             {dict.common.back}
-                        </Button>
+                        </LocaleButtonLink>
                     </Alert>
                 )}
             </PageStack>
@@ -136,14 +137,14 @@ export default function NewsletterListDetailClient(): React.JSX.Element {
                 title={list?.name ?? 'Newsletter-Liste'}
                 description={list ? `Slug: ${list.slug}` : undefined}
                 actions={
-                    <Button nativeButton={false} render={<LocaleLink href="/write/lists" />} variant="outline">
+                    <LocaleButtonLink variant="outline" href={"/write/lists"}>
                         {dict.common.back}
-                    </Button>
+                    </LocaleButtonLink>
                 }
             />
             {list && isTenantAdmin ? (
-                <div className="grid max-w-xl gap-3">
-                    <label className="grid gap-1 text-sm font-medium">
+                <div className={style({display: 'grid', maxWidth: 576, gap: 12})}>
+                    <label className={style({display: 'grid', gap: 4, fontSize: 'body-sm', fontWeight: 'medium'})}>
                         Name
                         <Input
                             disabled={busy}
@@ -151,7 +152,7 @@ export default function NewsletterListDetailClient(): React.JSX.Element {
                             value={displayName}
                         />
                     </label>
-                    <div className="flex flex-wrap gap-2">
+                    <div className={style({display: 'flex', flexWrap: 'wrap', gap: 8})}>
                         <Button disabled={busy} onClick={() => void save()} type="button">
                             {dict.common.save}
                         </Button>
@@ -200,9 +201,9 @@ export default function NewsletterListDetailClient(): React.JSX.Element {
                     <AlertDescription>{error}</AlertDescription>
                 </Alert>
             ) : null}
-            <section className="grid gap-2">
-                <h2 className="text-lg font-semibold">Abonnenten</h2>
-                {subsQuery.isLoading ? <Skeleton className="h-12 w-full" /> : null}
+            <section className={style({display: 'grid', gap: 8})}>
+                <h2 className={style({fontSize: 'body-lg', fontWeight: 'bold'})}>Abonnenten</h2>
+                {subsQuery.isLoading ? <Skeleton className={style({height: 48, width: 'full'})} /> : null}
                 {subsQuery.error !== null ? (
                     <Alert variant="destructive">
                         <AlertDescription>{subsQuery.error}</AlertDescription>
@@ -212,17 +213,17 @@ export default function NewsletterListDetailClient(): React.JSX.Element {
                     </Alert>
                 ) : null}
                 {subsQuery.data?.length === 0 ? (
-                    <p className="text-sm text-muted-foreground">Noch keine Anmeldungen.</p>
+                    <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>Noch keine Anmeldungen.</p>
                 ) : null}
-                <ul className="grid gap-2">
+                <ul className={style({display: 'grid', gap: 8})}>
                     {subsQuery.data?.map((row) => (
                         <li
-                            className="flex flex-wrap items-center justify-between gap-2 rounded-md border px-3 py-2 text-sm"
+                            className={style({display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8, borderRadius: 'default', borderWidth: 1, borderStyle: 'solid', borderColor: 'gray-300', paddingX: 12, paddingY: 8, fontSize: 'body-sm'})}
                             key={row.id}
                         >
                             <span>
                                 {row.email}{' '}
-                                <span className="text-muted-foreground">({row.status})</span>
+                                <span className={style({color: 'neutral-subdued'})}>({row.status})</span>
                             </span>
                             {isTenantAdmin && row.status !== 'UNSUBSCRIBED' ? (
                                 <Button

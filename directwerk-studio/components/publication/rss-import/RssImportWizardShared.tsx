@@ -1,4 +1,6 @@
 'use client'
+import LocaleButtonLink from '@/components/i18n/LocaleButtonLink'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import LocaleLink from '@/components/i18n/LocaleLink'
 import {useLayoutEffect, useRef, useState} from 'react'
@@ -161,7 +163,7 @@ export default function RssImportWizardShared({
 
     if (adapter.prerequisitesMode === 'gate' && adapter.prerequisitesStatus === 'loading') {
         return (
-            <p className="text-sm text-muted-foreground" role="status">
+            <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">
                 {labels.prerequisitesLoading}
             </p>
         )
@@ -207,7 +209,7 @@ export default function RssImportWizardShared({
             ) : null}
             {streamProgress !== null ? (
                 <StreamProgress
-                    className="max-w-2xl rounded-xl border bg-muted/40 p-4"
+                    className={style({maxWidth: 672, borderRadius: 'xl', borderWidth: 1, borderStyle: 'solid', borderColor: 'gray-300', backgroundColor: 'neutral-subtle', padding: 16})}
                     detail={labels.serverSideTransfer}
                     label={streamProgress.label}
                     progress={streamProgress.progress}
@@ -215,10 +217,10 @@ export default function RssImportWizardShared({
             ) : null}
 
             {step === 'url' ? (
-                <section className="flex max-w-2xl flex-col gap-4">
+                <section className={style({display: 'flex', maxWidth: 672, flexDirection: 'column', gap: 16})}>
                     <SectionHeader title={labels.urlTitle} description={labels.urlDescription} />
-                    <label className="grid gap-1.5">
-                        <span className="text-sm font-medium">RSS-URL</span>
+                    <label className={style({display: 'grid', gap: 4})}>
+                        <span className={style({fontSize: 'body-sm', fontWeight: 'medium'})}>RSS-URL</span>
                         <Input
                             disabled={
                                 busy ||
@@ -234,13 +236,13 @@ export default function RssImportWizardShared({
                     </label>
                     {adapter.prerequisitesMode === 'inline' &&
                     adapter.prerequisitesStatus === 'loading' ? (
-                        <p className="text-sm text-muted-foreground" role="status">
+                        <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">
                             {labels.prerequisitesLoading}
                         </p>
                     ) : null}
                     {adapter.prerequisitesMode === 'inline' &&
                     adapter.prerequisitesStatus === 'error' ? (
-                        <div className="grid gap-2">
+                        <div className={style({display: 'grid', gap: 8})}>
                             <Alert variant="destructive">
                                 <AlertDescription>{adapter.prerequisitesError}</AlertDescription>
                             </Alert>
@@ -279,20 +281,20 @@ export default function RssImportWizardShared({
             })}
 
             {onItemStep ? (
-                <section className="flex max-w-2xl flex-col gap-4">
+                <section className={style({display: 'flex', maxWidth: 672, flexDirection: 'column', gap: 16})}>
                     <SectionHeader
                         title={adapter.itemHeading(adapter.itemIndex, adapter.itemCount)}
                         description={adapter.itemDescription(remaining)}
                     />
                     {adapter.currentAlreadyImportedId !== null &&
                     adapter.currentOpenHref !== null ? (
-                        <p className="rounded-xl border bg-muted/40 px-4 py-3 text-sm">
+                        <p className={style({borderRadius: 'xl', borderWidth: 1, borderStyle: 'solid', borderColor: 'gray-300', backgroundColor: 'neutral-subtle', paddingX: 16, paddingY: 12, fontSize: 'body-sm'})}>
                             {adapter.alreadyImportedMessage}{' '}
                             <LocaleLink href={adapter.currentOpenHref}>Öffnen</LocaleLink>
                         </p>
                     ) : null}
                     {adapter.renderItemFields(chrome)}
-                    <div className="flex flex-wrap gap-2">
+                    <div className={style({display: 'flex', flexWrap: 'wrap', gap: 8})}>
                         {adapter.itemIndex === 0 ? (
                             <Button
                                 disabled={busy}
@@ -325,7 +327,7 @@ export default function RssImportWizardShared({
             ) : null}
 
             {step === 'done' ? (
-                <section className="flex max-w-2xl flex-col gap-4">
+                <section className={style({display: 'flex', maxWidth: 672, flexDirection: 'column', gap: 16})}>
                     {bulkResult !== null ? (
                         <SectionHeader
                             title={labels.bulkImportStartedTitle}
@@ -341,13 +343,10 @@ export default function RssImportWizardShared({
                             )}
                         />
                     )}
-                    <div className="flex flex-wrap gap-2">
-                        <Button
-                            nativeButton={false}
-                            render={<LocaleLink href={labels.doneListHref} />}
-                        >
+                    <div className={style({display: 'flex', flexWrap: 'wrap', gap: 8})}>
+                        <LocaleButtonLink href={labels.doneListHref}>
                             {labels.doneListLabel}
-                        </Button>
+                        </LocaleButtonLink>
                         <Button onClick={resetWizard} type="button" variant="outline">
                             Weiteren Feed importieren
                         </Button>

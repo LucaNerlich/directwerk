@@ -1,11 +1,12 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import {useEffect, useId, useLayoutEffect, useMemo, useRef, useState} from 'react'
 import {createPortal} from 'react-dom'
 
 import {Button} from '@directwerk/ui/components/button'
 import {Input} from '@directwerk/ui/components/input'
-import {ChevronDownIcon} from 'lucide-react'
+import ChevronDown from '@react-spectrum/s2/icons/ChevronDown'
 
 import {useDictionary} from '@/components/i18n/LocaleProvider'
 import {AUTH_REQUIRED} from '@directwerk/api/constants'
@@ -299,10 +300,10 @@ export default function MediaLibraryPicker({
     }
 
     return (
-        <div className="grid gap-2">
-            <div className="grid gap-2 text-sm font-medium">
+        <div className={style({display: 'grid', gap: 8})}>
+            <div className={style({display: 'grid', gap: 8, fontSize: 'body-sm', fontWeight: 'medium'})}>
                 <span id={`${helpId}-label`}>{label}</span>
-                <div className="relative" ref={rootRef}>
+                <div className={style({position: 'relative'})} ref={rootRef}>
                     <Button
                         ref={triggerRef}
                         aria-controls={listboxId}
@@ -310,21 +311,21 @@ export default function MediaLibraryPicker({
                         aria-expanded={open}
                         aria-haspopup="listbox"
                         aria-label={label}
-                        className="w-full justify-between font-normal"
+                        className={style({width: 'full', justifyContent: 'space-between', fontWeight: 'normal'})}
                         disabled={controlsDisabled}
                         id={`${helpId}-select`}
                         onClick={() => setOpen((value) => !value)}
                         type="button"
                         variant="outline"
                     >
-                        <span className="truncate">{triggerLabel}</span>
-                        <ChevronDownIcon aria-hidden="true" className="size-4 shrink-0 opacity-60" />
+                        <span className={style({truncate: true})}>{triggerLabel}</span>
+                        <ChevronDown aria-hidden="true" />
                     </Button>
                     {open && panelStyle !== null
                         ? createPortal(
                               <div
                                   ref={panelRef}
-                                  className="fixed z-50 grid gap-2 rounded-lg border bg-popover p-2 text-popover-foreground shadow-md ring-1 ring-foreground/10"
+                                  className={style({position: 'fixed', zIndex: 50, display: 'grid', gap: 8, borderRadius: 'lg', borderWidth: 1, borderStyle: 'solid', borderColor: 'gray-300', backgroundColor: 'layer-2', padding: 8, color: 'neutral', boxShadow: 'elevated'})}
                                   onKeyDown={onPanelKeyDown}
                                   role="presentation"
                                   style={{
@@ -334,12 +335,12 @@ export default function MediaLibraryPicker({
                                   }}
                               >
                                   {isLoading ? (
-                                      <p className="px-1 py-2 text-sm text-muted-foreground" role="status">
+                                      <p className={style({paddingX: 4, paddingY: 8, fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">
                                           {dict.media.mediathekGeladen}
                                       </p>
                                   ) : (
                                       <>
-                                          <label className="grid gap-1.5 text-sm font-medium" htmlFor={searchId}>
+                                          <label className={style({display: 'grid', gap: 4, fontSize: 'body-sm', fontWeight: 'medium'})} htmlFor={searchId}>
                                               <span className="sr-only">{dict.media.mediathekDurchsuchen}</span>
                                               <Input
                                                   autoFocus
@@ -351,29 +352,29 @@ export default function MediaLibraryPicker({
                                               />
                                           </label>
                                           {groups.length === 0 ? (
-                                              <p className="px-1 py-2 text-sm text-muted-foreground" role="status">
+                                              <p className={style({paddingX: 4, paddingY: 8, fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">
                                                   {dict.media.diesenFilterGibtKeineTreffer}
                                               </p>
                                           ) : (
                                               <ul
                                                   aria-label={label}
-                                                  className="grid max-h-64 gap-2 overflow-y-auto pr-1"
+                                                  className={style({display: 'grid', maxHeight: 256, gap: 8, overflowY: 'auto', paddingEnd: 4})}
                                                   id={listboxId}
                                                   role="listbox"
                                               >
                                                   {groups.map((group) => (
                                                       <li key={group.key}>
-                                                          <p className="px-1.5 py-1 text-xs font-medium text-muted-foreground">
+                                                          <p className={style({paddingX: 4, paddingY: 4, fontSize: 'ui-xs', fontWeight: 'medium', color: 'neutral-subdued'})}>
                                                               {group.label}
                                                           </p>
-                                                          <ul className="grid gap-0.5" role="group" aria-label={group.label}>
+                                                          <ul className={style({display: 'grid', gap: 2})} role="group" aria-label={group.label}>
                                                               {group.assets.map((asset) => {
                                                                   const isSelected = asset.id === selectedId
                                                                   return (
                                                                       <li key={asset.id} role="presentation">
                                                                           <button
                                                                               aria-selected={isSelected}
-                                                                              className="flex w-full items-center rounded-md px-1.5 py-1.5 text-left text-sm hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50"
+                                                                              className={style({display: 'flex', width: 'full', alignItems: 'center', borderRadius: 'default', paddingX: 4, paddingY: 4, textAlign: 'start', fontSize: 'body-sm'})}
                                                                               disabled={isSelected}
                                                                               onClick={() => {
                                                                                   onSelect(asset)
@@ -383,7 +384,7 @@ export default function MediaLibraryPicker({
                                                                               role="option"
                                                                               type="button"
                                                                           >
-                                                                              <span className="truncate">
+                                                                              <span className={style({truncate: true})}>
                                                                                   {assetLabel(asset)}
                                                                               </span>
                                                                           </button>
@@ -403,12 +404,12 @@ export default function MediaLibraryPicker({
                         : null}
                 </div>
                 {errorMessage !== null ? (
-                    <div className="grid gap-1.5">
-                        <p className="text-sm text-destructive" role="alert">
+                    <div className={style({display: 'grid', gap: 4})}>
+                        <p className={style({fontSize: 'body-sm', color: 'negative'})} role="alert">
                             {errorMessage}
                         </p>
                         <button
-                            className="justify-self-start text-sm font-medium text-primary underline-offset-4 hover:underline"
+                            className={style({justifySelf: 'start', fontSize: 'body-sm', fontWeight: 'medium', color: 'accent'})}
                             onClick={() => {
                                 setOpen(true)
                                 setReloadToken((value) => value + 1)
@@ -420,7 +421,7 @@ export default function MediaLibraryPicker({
                     </div>
                 ) : null}
             </div>
-            <p className="text-xs text-muted-foreground" id={`${helpId}-help`}>
+            <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})} id={`${helpId}-help`}>
                 Nur bereite {assetTypeLabel(assetType)}-Dateien stehen zur Auswahl.
                 {hasLoaded && assets.length === 0 && !isLoading
                     ? ` ${dict.media.ladeZuerstPassendeDateiMediathekHoch}`

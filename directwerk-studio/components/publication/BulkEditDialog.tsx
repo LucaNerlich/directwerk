@@ -1,4 +1,5 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import {useEffect, useState} from 'react'
 
@@ -149,7 +150,7 @@ export default function BulkEditDialog({
 
     return (
         <Dialog onOpenChange={onOpenChange} open={open}>
-            <DialogContent className="sm:max-w-md" closeLabel={dict.common.close}>
+            <DialogContent className={style({maxWidth: {sm: 448}})} closeLabel={dict.common.close}>
                 <DialogHeader>
                     <DialogTitle>{contentLabelPlural} bearbeiten</DialogTitle>
                     <DialogDescription>
@@ -159,7 +160,7 @@ export default function BulkEditDialog({
                     </DialogDescription>
                 </DialogHeader>
                 {draftCount < selectedCount ? (
-                    <p className="text-sm text-muted-foreground">
+                    <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
                         {draftCount} von {selectedCount} ausgewählten Einträgen sind
                         Entwürfe — veröffentlichte {contentLabelPlural} werden
                         übersprungen.
@@ -182,13 +183,13 @@ export default function BulkEditDialog({
                         </AlertDescription>
                     </Alert>
                 ) : null}
-                <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
-                    <legend className="text-sm font-medium">Änderung</legend>
+                <fieldset className={style({margin: 0, display: 'flex', flexDirection: 'column', gap: 8, borderWidth: 0, padding: 0})}>
+                    <legend className={style({fontSize: 'body-sm', fontWeight: 'medium'})}>Änderung</legend>
                     {hasFormats ? (
-                        <label className="flex items-center gap-2 text-sm">
+                        <label className={style({display: 'flex', alignItems: 'center', gap: 8, fontSize: 'body-sm'})}>
                             <Input
                                 checked={kind === 'formats'}
-                                className="size-4 shrink-0"
+                                className={style({size: 16, flexShrink: 0})}
                                 name="bulk-edit-kind"
                                 onChange={() => chooseKind('formats')}
                                 type="radio"
@@ -197,10 +198,10 @@ export default function BulkEditDialog({
                         </label>
                     ) : null}
                     {hasCategories ? (
-                        <label className="flex items-center gap-2 text-sm">
+                        <label className={style({display: 'flex', alignItems: 'center', gap: 8, fontSize: 'body-sm'})}>
                             <Input
                                 checked={kind === 'categories'}
-                                className="size-4 shrink-0"
+                                className={style({size: 16, flexShrink: 0})}
                                 name="bulk-edit-kind"
                                 onChange={() => chooseKind('categories')}
                                 type="radio"
@@ -208,10 +209,10 @@ export default function BulkEditDialog({
                             Kategorien
                         </label>
                     ) : null}
-                    <label className="flex items-center gap-2 text-sm">
+                    <label className={style({display: 'flex', alignItems: 'center', gap: 8, fontSize: 'body-sm'})}>
                         <Input
                             checked={kind === 'accessPolicy'}
-                            className="size-4 shrink-0"
+                            className={style({size: 16, flexShrink: 0})}
                             name="bulk-edit-kind"
                             onChange={() => chooseKind('accessPolicy')}
                             type="radio"
@@ -220,16 +221,16 @@ export default function BulkEditDialog({
                     </label>
                 </fieldset>
                 {kind === 'formats' ? (
-                    <div className="grid gap-2">
-                        <p className="text-xs text-muted-foreground" id="bulk-edit-formats-hint">
+                    <div className={style({display: 'grid', gap: 8})}>
+                        <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})} id="bulk-edit-formats-hint">
                             Ersetzt die Formate aller ausgewählten Entwürfe durch diese Auswahl.
                         </p>
-                        <div aria-describedby="bulk-edit-formats-hint" className="flex max-h-48 flex-col gap-2 overflow-y-auto rounded-lg border p-3" role="group" aria-label={dict.publication.formateWaehlen}>
+                        <div aria-describedby="bulk-edit-formats-hint" className={style({display: 'flex', maxHeight: 192, flexDirection: 'column', gap: 8, overflowY: 'auto', borderRadius: 'lg', borderWidth: 1, borderStyle: 'solid', borderColor: 'gray-300', padding: 12})} role="group" aria-label={dict.publication.formateWaehlen}>
                         {formatOptions.map((format) => (
-                            <label className="flex items-center gap-2 text-sm" key={format.id}>
+                            <label className={style({display: 'flex', alignItems: 'center', gap: 8, fontSize: 'body-sm'})} key={format.id}>
                                 <Input
                                     checked={selectedFormatIds.includes(format.id)}
-                                    className="size-4 shrink-0"
+                                    className={style({size: 16, flexShrink: 0})}
                                     onChange={(event) =>
                                         toggleFormat(format.id, event.target.checked)
                                     }
@@ -242,16 +243,16 @@ export default function BulkEditDialog({
                     </div>
                 ) : null}
                 {kind === 'categories' ? (
-                    <div className="grid gap-2">
-                        <p className="text-xs text-muted-foreground" id="bulk-edit-categories-hint">
+                    <div className={style({display: 'grid', gap: 8})}>
+                        <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})} id="bulk-edit-categories-hint">
                             Ersetzt die Kategorien aller ausgewählten Entwürfe durch diese Auswahl.
                         </p>
-                        <div aria-describedby="bulk-edit-categories-hint" aria-label={dict.publication.kategorienWaehlen} className="flex max-h-48 flex-col gap-2 overflow-y-auto rounded-lg border p-3" role="group">
+                        <div aria-describedby="bulk-edit-categories-hint" aria-label={dict.publication.kategorienWaehlen} className={style({display: 'flex', maxHeight: 192, flexDirection: 'column', gap: 8, overflowY: 'auto', borderRadius: 'lg', borderWidth: 1, borderStyle: 'solid', borderColor: 'gray-300', padding: 12})} role="group">
                         {categories.map((category) => (
-                            <label className="flex items-center gap-2 text-sm" key={category.id}>
+                            <label className={style({display: 'flex', alignItems: 'center', gap: 8, fontSize: 'body-sm'})} key={category.id}>
                                 <Input
                                     checked={selectedCategoryIds.includes(category.id)}
-                                    className="size-4 shrink-0"
+                                    className={style({size: 16, flexShrink: 0})}
                                     onChange={(event) =>
                                         toggleCategory(category.id, event.target.checked)
                                     }
@@ -264,16 +265,16 @@ export default function BulkEditDialog({
                     </div>
                 ) : null}
                 {kind === 'accessPolicy' ? (
-                    <div className="grid gap-2">
+                    <div className={style({display: 'grid', gap: 8})}>
                         <AccessPolicySelect onChange={setAccessPolicy} value={accessPolicy} />
                         {accessPolicy === 'PAID' ? (
-                            <label className="grid gap-2 text-sm font-medium">
+                            <label className={style({display: 'grid', gap: 8, fontSize: 'body-sm', fontWeight: 'medium'})}>
                                 <span>Mindest-Level</span>
                                 <LevelSelect
                                     onChange={setLevelSortOrder}
                                     value={levelSortOrder}
                                 />
-                                <span className="text-xs font-normal text-muted-foreground">
+                                <span className={style({fontSize: 'ui-xs', fontWeight: 'normal', color: 'neutral-subdued'})}>
                                     Ohne Level würde die Datei für die niedrigste Stufe gelten.
                                 </span>
                             </label>

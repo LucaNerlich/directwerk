@@ -1,4 +1,5 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import {Button} from '@directwerk/ui/components/button'
 
@@ -7,22 +8,19 @@ import Image from '@tiptap/extension-image'
 import {TableKit} from '@tiptap/extension-table'
 import {EditorContent, useEditor, useEditorState, type Editor} from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
-import {
-    Bold,
-    Heading2,
-    Heading3,
-    ImageIcon,
-    Italic,
-    Link2,
-    List,
-    ListOrdered,
-    Minus,
-    Quote,
-    Redo2,
-    RemoveFormatting,
-    Strikethrough,
-    Undo2,
-} from 'lucide-react'
+import CommentText from '@react-spectrum/s2/icons/CommentText'
+import ImageIcon from '@react-spectrum/s2/icons/Image'
+import LinkIcon from '@react-spectrum/s2/icons/Link'
+import ListBulleted from '@react-spectrum/s2/icons/ListBulleted'
+import ListNumbered from '@react-spectrum/s2/icons/ListNumbered'
+import Redo from '@react-spectrum/s2/icons/Redo'
+import RemoveCircle from '@react-spectrum/s2/icons/RemoveCircle'
+import TextIcon from '@react-spectrum/s2/icons/Text'
+import TextBold from '@react-spectrum/s2/icons/TextBold'
+import TextItalic from '@react-spectrum/s2/icons/TextItalic'
+import TextSize from '@react-spectrum/s2/icons/TextSize'
+import TextStrikeThrough from '@react-spectrum/s2/icons/TextStrikeThrough'
+import Undo from '@react-spectrum/s2/icons/Undo'
 import dynamic from 'next/dynamic'
 import {useCallback, useEffect, useId, useRef, useState, type ReactNode} from 'react'
 
@@ -77,7 +75,7 @@ export function sanitizePastedHtml(html: string): string {
 }
 
 function ToolbarDivider() {
-    return <span aria-hidden="true" className="mx-0.5 h-6 w-px self-center bg-border" />
+    return <span aria-hidden="true" className={style({marginX: 2, height: 24, width: 1, alignSelf: 'center', backgroundColor: 'gray-200'})} />
 }
 
 function ToolbarButton({
@@ -105,7 +103,7 @@ function ToolbarButton({
             aria-pressed={active}
             title={title}
             onClick={onClick}
-            className="size-8 px-0"
+            className={style({size: 32, paddingX: 0})}
         >
             {children}
         </Button>
@@ -148,7 +146,7 @@ function EditorToolbar({
     return (
         <div
             aria-labelledby={toolbarLabelId}
-            className="flex flex-wrap items-center gap-1 rounded-lg border bg-muted/40 p-1.5"
+            className={style({display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 4, borderRadius: 'lg', borderWidth: 1, borderStyle: 'solid', borderColor: 'gray-300', backgroundColor: 'neutral-subtle', padding: 4})}
             role="toolbar"
         >
             <span className="sr-only" id={toolbarLabelId}>
@@ -160,7 +158,7 @@ function EditorToolbar({
                 title={dict.publication.rueckgaengigStrgZ}
                 onClick={() => editor.chain().focus().undo().run()}
             >
-                <Undo2 aria-hidden="true" className="size-4" />
+                <Undo aria-hidden="true" />
             </ToolbarButton>
             <ToolbarButton
                 disabled={disabled || !toolbarState.canRedo}
@@ -168,7 +166,7 @@ function EditorToolbar({
                 title="Wiederholen (Strg+Shift+Z)"
                 onClick={() => editor.chain().focus().redo().run()}
             >
-                <Redo2 aria-hidden="true" className="size-4" />
+                <Redo aria-hidden="true" />
             </ToolbarButton>
 
             <ToolbarDivider />
@@ -180,7 +178,7 @@ function EditorToolbar({
                 title="Fett (Strg+B)"
                 onClick={() => editor.chain().focus().toggleBold().run()}
             >
-                <Bold aria-hidden="true" className="size-4" />
+                <TextBold aria-hidden="true" />
             </ToolbarButton>
             <ToolbarButton
                 active={toolbarState.italic}
@@ -189,7 +187,7 @@ function EditorToolbar({
                 title="Kursiv (Strg+I)"
                 onClick={() => editor.chain().focus().toggleItalic().run()}
             >
-                <Italic aria-hidden="true" className="size-4" />
+                <TextItalic aria-hidden="true" />
             </ToolbarButton>
             <ToolbarButton
                 active={toolbarState.strike}
@@ -198,7 +196,7 @@ function EditorToolbar({
                 title="Durchgestrichen"
                 onClick={() => editor.chain().focus().toggleStrike().run()}
             >
-                <Strikethrough aria-hidden="true" className="size-4" />
+                <TextStrikeThrough aria-hidden="true" />
             </ToolbarButton>
             <ToolbarButton
                 disabled={disabled}
@@ -206,7 +204,7 @@ function EditorToolbar({
                 title="Formatierung entfernen"
                 onClick={() => editor.chain().focus().unsetAllMarks().clearNodes().run()}
             >
-                <RemoveFormatting aria-hidden="true" className="size-4" />
+                <RemoveCircle aria-hidden="true" />
             </ToolbarButton>
 
             <ToolbarDivider />
@@ -218,7 +216,7 @@ function EditorToolbar({
                 title="Überschrift Ebene 2"
                 onClick={() => editor.chain().focus().toggleHeading({level: 2}).run()}
             >
-                <Heading2 aria-hidden="true" className="size-4" />
+                <TextIcon aria-hidden="true" />
             </ToolbarButton>
             <ToolbarButton
                 active={toolbarState.h3}
@@ -227,7 +225,7 @@ function EditorToolbar({
                 title="Überschrift Ebene 3"
                 onClick={() => editor.chain().focus().toggleHeading({level: 3}).run()}
             >
-                <Heading3 aria-hidden="true" className="size-4" />
+                <TextSize aria-hidden="true" />
             </ToolbarButton>
             <ToolbarButton
                 active={toolbarState.bulletList}
@@ -236,7 +234,7 @@ function EditorToolbar({
                 title={dict.publication.aufzaehlungsliste}
                 onClick={() => editor.chain().focus().toggleBulletList().run()}
             >
-                <List aria-hidden="true" className="size-4" />
+                <ListBulleted aria-hidden="true" />
             </ToolbarButton>
             <ToolbarButton
                 active={toolbarState.orderedList}
@@ -245,7 +243,7 @@ function EditorToolbar({
                 title={dict.common.numberedList}
                 onClick={() => editor.chain().focus().toggleOrderedList().run()}
             >
-                <ListOrdered aria-hidden="true" className="size-4" />
+                <ListNumbered aria-hidden="true" />
             </ToolbarButton>
             <ToolbarButton
                 active={toolbarState.blockquote}
@@ -254,7 +252,7 @@ function EditorToolbar({
                 title="Zitat"
                 onClick={() => editor.chain().focus().toggleBlockquote().run()}
             >
-                <Quote aria-hidden="true" className="size-4" />
+                <CommentText aria-hidden="true" />
             </ToolbarButton>
             <ToolbarButton
                 disabled={disabled}
@@ -262,7 +260,7 @@ function EditorToolbar({
                 title={dict.publication.trennlinieEinfuegen}
                 onClick={() => editor.chain().focus().setHorizontalRule().run()}
             >
-                <Minus aria-hidden="true" className="size-4" />
+                <span aria-hidden="true">—</span>
             </ToolbarButton>
 
             <ToolbarDivider />
@@ -292,7 +290,7 @@ function EditorToolbar({
                     editor.chain().focus().extendMarkRange('link').setLink({href: trimmed}).run()
                 }}
             >
-                <Link2 aria-hidden="true" className="size-4" />
+                <LinkIcon aria-hidden="true" />
             </ToolbarButton>
             {allowMediaInsert ? (
                 <ToolbarButton
@@ -301,7 +299,7 @@ function EditorToolbar({
                     title={dict.publication.bildEinbettenAudioVideoDokumentVerlinken}
                     onClick={onOpenMedia}
                 >
-                    <ImageIcon aria-hidden="true" className="size-4" />
+                    <ImageIcon aria-hidden="true" />
                 </ToolbarButton>
             ) : null}
         </div>
@@ -480,8 +478,8 @@ export default function ShowNotesEditor({
     }
 
     return (
-        <div className="grid gap-2">
-            <p className="text-sm font-medium" id={labelId}>{label}</p>
+        <div className={style({display: 'grid', gap: 8})}>
+            <p className={style({fontSize: 'body-sm', fontWeight: 'medium'})} id={labelId}>{label}</p>
             <EditorToolbar
                 allowMediaInsert={allowMediaInsert}
                 disabled={disabled}
@@ -492,7 +490,7 @@ export default function ShowNotesEditor({
             <div aria-labelledby={labelId}>
                 <EditorContent editor={editor} />
             </div>
-            <p className="text-xs font-normal text-muted-foreground" id={helperId}>
+            <p className={style({fontSize: 'ui-xs', fontWeight: 'normal', color: 'neutral-subdued'})} id={helperId}>
                 {helperText ?? 'Formatierung über die Werkzeugleiste. Links brauchen https://, http://, mailto: oder tel:.'}
             </p>
             {allowMediaInsert && mediaDialogLoaded ? (

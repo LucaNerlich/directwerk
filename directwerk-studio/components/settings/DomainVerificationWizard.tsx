@@ -1,4 +1,7 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
+
+const wizardStepCurrent = style({fontWeight: 'bold', color: 'neutral'})
 
 import {Alert, AlertDescription, AlertTitle} from '@directwerk/ui/components/alert'
 import {Badge} from '@directwerk/ui/components/badge'
@@ -229,9 +232,9 @@ export default function DomainVerificationWizard({
 
     return (
         <Card aria-labelledby="domain-wizard-heading">
-            <CardHeader className="gap-4">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div className="grid gap-1">
+            <CardHeader className={style({gap: 16})}>
+                <div className={style({display: 'flex', flexWrap: 'wrap', alignItems: 'start', justifyContent: 'space-between', gap: 12})}>
+                    <div className={style({display: 'grid', gap: 4})}>
                         <CardTitle id="domain-wizard-heading">{s.wizardTitle}</CardTitle>
                         <CardDescription>{s.wizardDescription}</CardDescription>
                     </div>
@@ -243,28 +246,28 @@ export default function DomainVerificationWizard({
                     aria-label={s.wizardProgressLabel}
                     value={progressValue}
                 />
-                <ol className="flex flex-wrap gap-2 text-xs text-muted-foreground" aria-hidden="true">
-                    <li className={step === 'add' ? 'font-medium text-foreground' : undefined}>
+                <ol className={style({display: 'flex', flexWrap: 'wrap', gap: 8, fontSize: 'ui-xs', color: 'neutral-subdued'})} aria-hidden="true">
+                    <li className={step === 'add' ? wizardStepCurrent : undefined}>
                         {s.wizardStepAdd}
                     </li>
                     <li aria-hidden="true">·</li>
-                    <li className={step === 'dns' ? 'font-medium text-foreground' : undefined}>
+                    <li className={step === 'dns' ? wizardStepCurrent : undefined}>
                         {s.wizardStepDns}
                     </li>
                     <li aria-hidden="true">·</li>
-                    <li className={step === 'check' ? 'font-medium text-foreground' : undefined}>
+                    <li className={step === 'check' ? wizardStepCurrent : undefined}>
                         {s.wizardStepCheck}
                     </li>
                     <li aria-hidden="true">·</li>
-                    <li className={step === 'done' ? 'font-medium text-foreground' : undefined}>
+                    <li className={step === 'done' ? wizardStepCurrent : undefined}>
                         {s.wizardStepDone}
                     </li>
                 </ol>
             </CardHeader>
-            <CardContent className="grid gap-5">
+            <CardContent className={style({display: 'grid', gap: 20})}>
                 {step === 'add' ? (
-                    <Form action={handleAdd} className="grid max-w-xl gap-5">
-                        <div className="grid gap-2">
+                    <Form action={handleAdd} className={style({display: 'grid', maxWidth: 576, gap: 20})}>
+                        <div className={style({display: 'grid', gap: 8})}>
                             <Label htmlFor="wizard-host">{s.wizardHostLabel}</Label>
                             <Input
                                 aria-describedby="wizard-host-help"
@@ -275,25 +278,28 @@ export default function DomainVerificationWizard({
                                 required
                                 type="text"
                             />
-                            <p className="text-xs text-muted-foreground" id="wizard-host-help">
+                            <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})} id="wizard-host-help">
                                 {s.hostnameOhneHttpsOhnePfad}
                             </p>
                         </div>
-                        <Label className="flex items-center gap-2 font-normal">
-                            <Checkbox id="wizard-isPrimary" name="isPrimary" />
+                        <Checkbox
+                            className={style({fontWeight: 'normal'})}
+                            id="wizard-isPrimary"
+                            name="isPrimary"
+                        >
                             <span>
                                 {s.primaereDomain}{' '}
-                                <span className="text-muted-foreground">
+                                <span className={style({color: 'neutral-subdued'})}>
                                     ({s.wizardPrimaryHint})
                                 </span>
                             </span>
-                        </Label>
+                        </Checkbox>
                         {addError ? (
                             <Alert variant="destructive">
                                 <AlertDescription>{addError}</AlertDescription>
                             </Alert>
                         ) : null}
-                        <div className="flex flex-wrap gap-2">
+                        <div className={style({display: 'flex', flexWrap: 'wrap', gap: 8})}>
                             <Button disabled={addPending} type="submit">
                                 {addPending ? s.adding : s.wizardContinueDns}
                             </Button>
@@ -305,8 +311,8 @@ export default function DomainVerificationWizard({
                 ) : null}
 
                 {step === 'dns' ? (
-                    <div className="grid gap-4">
-                        <p className="text-sm text-muted-foreground">
+                    <div className={style({display: 'grid', gap: 16})}>
+                        <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
                             {t(s.wizardDnsIntro, {host: host || '…'})}
                         </p>
                         {dnsError ? (
@@ -315,41 +321,41 @@ export default function DomainVerificationWizard({
                             </Alert>
                         ) : null}
                         {challenge === null && dnsError === null ? (
-                            <p className="text-sm text-muted-foreground" role="status">
+                            <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">
                                 {s.wizardLoadingChallenge}
                             </p>
                         ) : null}
                         {challenge !== null ? (
-                            <div className="overflow-x-auto rounded-lg border">
-                                <table className="w-full min-w-[28rem] text-left text-sm">
+                            <div className={style({overflowX: 'auto', borderRadius: 'lg', borderWidth: 1, borderStyle: 'solid', borderColor: 'gray-300'})}>
+                                <table className={style({width: 'full', minWidth: 448, textAlign: 'start', fontSize: 'body-sm'})}>
                                     <caption className="sr-only">{s.wizardDnsTableCaption}</caption>
-                                    <thead className="bg-muted/50 text-xs uppercase tracking-wide text-muted-foreground">
+                                    <thead className={style({backgroundColor: 'neutral-subtle', fontSize: 'ui-xs', textTransform: 'uppercase', color: 'neutral-subdued'})}>
                                         <tr>
-                                            <th className="px-3 py-2 font-medium">{s.wizardDnsType}</th>
-                                            <th className="px-3 py-2 font-medium">{s.wizardDnsName}</th>
-                                            <th className="px-3 py-2 font-medium">{s.wizardDnsValue}</th>
-                                            <th className="px-3 py-2 font-medium">
+                                            <th className={style({paddingX: 12, paddingY: 8, fontWeight: 'medium'})}>{s.wizardDnsType}</th>
+                                            <th className={style({paddingX: 12, paddingY: 8, fontWeight: 'medium'})}>{s.wizardDnsName}</th>
+                                            <th className={style({paddingX: 12, paddingY: 8, fontWeight: 'medium'})}>{s.wizardDnsValue}</th>
+                                            <th className={style({paddingX: 12, paddingY: 8, fontWeight: 'medium'})}>
                                                 <span className="sr-only">{s.wizardCopy}</span>
                                             </th>
                                         </tr>
                                     </thead>
                                     <tbody>
-                                        <tr className="border-t">
-                                            <td className="px-3 py-3 align-top">
-                                                <code className="rounded bg-muted px-1.5 py-0.5">TXT</code>
+                                        <tr className={style({borderTopWidth: 1, borderStyle: 'solid', borderColor: 'gray-300'})}>
+                                            <td className={style({paddingX: 12, paddingY: 12, verticalAlign: 'top'})}>
+                                                <code className={style({borderRadius: 'default', backgroundColor: 'neutral-subtle', paddingX: 4, paddingY: 2})}>TXT</code>
                                             </td>
-                                            <td className="px-3 py-3 align-top">
-                                                <code className="break-all rounded bg-muted px-1.5 py-0.5">
+                                            <td className={style({paddingX: 12, paddingY: 12, verticalAlign: 'top'})}>
+                                                <code className={style({wordBreak: 'break-all', borderRadius: 'default', backgroundColor: 'neutral-subtle', paddingX: 4, paddingY: 2})}>
                                                     {challenge.dnsNameHint}
                                                 </code>
                                             </td>
-                                            <td className="px-3 py-3 align-top">
-                                                <code className="break-all rounded bg-muted px-1.5 py-0.5">
+                                            <td className={style({paddingX: 12, paddingY: 12, verticalAlign: 'top'})}>
+                                                <code className={style({wordBreak: 'break-all', borderRadius: 'default', backgroundColor: 'neutral-subtle', paddingX: 4, paddingY: 2})}>
                                                     {challenge.dnsTxtValue}
                                                 </code>
                                             </td>
-                                            <td className="px-3 py-3 align-top">
-                                                <div className="flex flex-col gap-2">
+                                            <td className={style({paddingX: 12, paddingY: 12, verticalAlign: 'top'})}>
+                                                <div className={style({display: 'flex', flexDirection: 'column', gap: 8})}>
                                                     <Button
                                                         onClick={() => {
                                                             void handleCopy('name', challenge.dnsNameHint)
@@ -381,8 +387,8 @@ export default function DomainVerificationWizard({
                                 </table>
                             </div>
                         ) : null}
-                        <p className="text-xs text-muted-foreground">{s.wizardDnsProviderTip}</p>
-                        <div className="flex flex-wrap gap-2">
+                        <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})}>{s.wizardDnsProviderTip}</p>
+                        <div className={style({display: 'flex', flexWrap: 'wrap', gap: 8})}>
                             {challenge === null && dnsError !== null ? (
                                 <Button
                                     onClick={() => {
@@ -436,8 +442,8 @@ export default function DomainVerificationWizard({
                 ) : null}
 
                 {step === 'check' ? (
-                    <div className="grid gap-4">
-                        <p className="text-sm text-muted-foreground">
+                    <div className={style({display: 'grid', gap: 16})}>
+                        <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
                             {t(s.wizardCheckIntro, {host})}
                         </p>
                         {checkStatus === 'checking' || checkStatus === 'waiting' ? (
@@ -460,11 +466,11 @@ export default function DomainVerificationWizard({
                             </Alert>
                         ) : null}
                         {checkStatus === 'idle' ? (
-                            <p className="text-sm text-muted-foreground" role="status">
+                            <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">
                                 {s.wizardCheckReady}
                             </p>
                         ) : null}
-                        <div className="flex flex-wrap gap-2">
+                        <div className={style({display: 'flex', flexWrap: 'wrap', gap: 8})}>
                             <Button
                                 disabled={checkStatus === 'checking'}
                                 onClick={() => {
@@ -511,15 +517,15 @@ export default function DomainVerificationWizard({
                 ) : null}
 
                 {step === 'done' ? (
-                    <div className="grid gap-4">
+                    <div className={style({display: 'grid', gap: 16})}>
                         <Alert role="status">
                             <AlertTitle>{s.wizardSuccessTitle}</AlertTitle>
                             <AlertDescription>
                                 {t(s.wizardVerified, {host})}
                             </AlertDescription>
                         </Alert>
-                        <p className="text-sm text-muted-foreground">{s.wizardSuccessHint}</p>
-                        <div className="flex flex-wrap gap-2">
+                        <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>{s.wizardSuccessHint}</p>
+                        <div className={style({display: 'flex', flexWrap: 'wrap', gap: 8})}>
                             <Button
                                 onClick={() => {
                                     onComplete(host)

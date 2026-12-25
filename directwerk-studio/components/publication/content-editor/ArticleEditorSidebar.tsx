@@ -1,4 +1,5 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import {Card, CardContent} from '@directwerk/ui/components/card'
 import SectionHeader from '@directwerk/ui/components/section-header'
@@ -85,7 +86,7 @@ export default function ArticleEditorSidebar({
             />
             {showClassification ? (
                 <Card>
-                    <CardContent className="flex flex-col gap-4 pt-(--card-spacing)">
+                    <CardContent className={style({display: 'flex', flexDirection: 'column', gap: 16, paddingTop: 16})}>
                         <SectionHeader
                             as="h3"
                             description={dict.write.categoriesStructureSiteFeeds}
@@ -103,7 +104,7 @@ export default function ArticleEditorSidebar({
             ) : null}
             {showNotify ? (
                 <Card>
-                    <CardContent className="flex flex-col gap-3 pt-(--card-spacing)">
+                    <CardContent className={style({display: 'flex', flexDirection: 'column', gap: 12, paddingTop: 16})}>
                         <SectionHeader
                             as="h3"
                             description={dict.write.attachedListsNotifyOnPublish}

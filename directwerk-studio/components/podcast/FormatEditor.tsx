@@ -1,4 +1,6 @@
 'use client'
+import LocaleButtonLink from '@/components/i18n/LocaleButtonLink'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import {HTML_SLUG_PATTERN} from '@directwerk/api/constants'
 import {Button} from '@directwerk/ui/components/button'
@@ -224,11 +226,11 @@ function FormatEditorForm({formatId}: FormatEditorProps): React.JSX.Element {
 
     if (loadError) {
         return (
-            <PageStack className="gap-6">
+            <PageStack className={style({gap: 24})}>
                 <Alert variant="destructive">
                     <AlertDescription>{loadError}</AlertDescription>
                     <Button
-                        className="mt-3"
+                        className={style({marginTop: 12})}
                         onClick={reload}
                         type="button"
                         variant="outline"
@@ -236,7 +238,7 @@ function FormatEditorForm({formatId}: FormatEditorProps): React.JSX.Element {
                         Erneut versuchen
                     </Button>
                 </Alert>
-                <p className="text-sm text-muted-foreground">
+                <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
                     <LocaleLink href="/podcast/formats">Zurück zur Liste</LocaleLink>
                 </p>
             </PageStack>
@@ -244,12 +246,12 @@ function FormatEditorForm({formatId}: FormatEditorProps): React.JSX.Element {
     }
 
     return (
-        <PageStack className="gap-6">
+        <PageStack className={style({gap: 24})}>
             <PageHeader
                 actions={
-                    <Button nativeButton={false} render={<LocaleLink href="/podcast/formats" />} variant="outline">
+                    <LocaleButtonLink variant="outline" href={"/podcast/formats"}>
                         Zurück zur Liste
-                    </Button>
+                    </LocaleButtonLink>
                 }
                 description={dict.podcast.formateErscheinenBeimErstellenFolgeAuswahl}
                 eyebrow={dict.podcast.setupTitle}
@@ -262,21 +264,21 @@ function FormatEditorForm({formatId}: FormatEditorProps): React.JSX.Element {
                 </Alert>
             ) : null}
             {statusMessage ? (
-                <p className="text-sm text-muted-foreground" role="status">{statusMessage}</p>
+                <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">{statusMessage}</p>
             ) : null}
 
             <form
-                className="grid w-full max-w-2xl gap-6"
+                className={style({display: 'grid', width: 'full', maxWidth: 672, gap: 24})}
                 onSubmit={(event) => void handleSubmit(event)}
             >
-                <section aria-labelledby="format-basics-heading" className="grid gap-4">
+                <section aria-labelledby="format-basics-heading" className={style({display: 'grid', gap: 16})}>
                     <SectionHeader
                         description={dict.podcast.nameUrlKennungSlugAnlegenMehr}
                         id="format-basics-heading"
                         title="Grundlagen"
                     />
-                    <div className="grid gap-2">
-                        <label className="text-sm font-medium" htmlFor="format-name">Name</label>
+                    <div className={style({display: 'grid', gap: 8})}>
+                        <label className={style({fontSize: 'body-sm', fontWeight: 'medium'})} htmlFor="format-name">Name</label>
                         <Input
                             id="format-name"
                             maxLength={255}
@@ -286,8 +288,8 @@ function FormatEditorForm({formatId}: FormatEditorProps): React.JSX.Element {
                             value={values.name}
                         />
                     </div>
-                    <div className="grid gap-2">
-                        <label className="text-sm font-medium" htmlFor="format-slug">Slug</label>
+                    <div className={style({display: 'grid', gap: 8})}>
+                        <label className={style({fontSize: 'body-sm', fontWeight: 'medium'})} htmlFor="format-slug">Slug</label>
                         <Input
                             disabled={!isNew}
                             id="format-slug"
@@ -298,32 +300,32 @@ function FormatEditorForm({formatId}: FormatEditorProps): React.JSX.Element {
                             type="text"
                             value={values.slug}
                         />
-                        <p className="text-xs text-muted-foreground">
+                        <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})}>
                             Kleinbuchstaben, Zahlen und Bindestriche.
                             {isNew ? '' : ' Nach dem Anlegen gesperrt.'}
                         </p>
                     </div>
-                    <div className="grid gap-2">
-                        <label className="text-sm font-medium" htmlFor="format-description">Beschreibung</label>
+                    <div className={style({display: 'grid', gap: 8})}>
+                        <label className={style({fontSize: 'body-sm', fontWeight: 'medium'})} htmlFor="format-description">Beschreibung</label>
                         <Textarea
                             id="format-description"
                             onChange={(event) => setField('description', event.target.value)}
                             rows={4}
                             value={values.description}
                         />
-                        <p className="text-xs text-muted-foreground">
+                        <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})}>
                             Optional. Hilft dir, Formate auseinanderzuhalten.
                         </p>
                     </div>
                 </section>
-                <section aria-labelledby="format-cover-heading" className="grid gap-2">
+                <section aria-labelledby="format-cover-heading" className={style({display: 'grid', gap: 8})}>
                     <SectionHeader
                         description="Fallback, wenn eine Folge kein eigenes Cover hat."
                         id="format-cover-heading"
                         title="Titelbild (RSS-Fallback)"
                     />
                     {coverPreviewUrl !== null ? (
-                        <img alt="" className="block max-w-48 rounded-md" src={coverPreviewUrl} />
+                        <img alt="" className={style({display: 'block', maxWidth: 192, borderRadius: 'default'})} src={coverPreviewUrl} />
                     ) : null}
                     <Input
                         accept="image/png,image/jpeg,image/webp"
@@ -336,7 +338,7 @@ function FormatEditorForm({formatId}: FormatEditorProps): React.JSX.Element {
                         }}
                         type="file"
                     />
-                    <span className="text-xs text-muted-foreground">
+                    <span className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})}>
                         Max. {mediaLimitLabelFor(coverUpload.limits, 'IMAGE')}.
                     </span>
                     <MediaLibraryPicker
@@ -352,26 +354,26 @@ function FormatEditorForm({formatId}: FormatEditorProps): React.JSX.Element {
                         <UploadProgress file={coverUpload.uploadProgress.file} progress={coverUpload.uploadProgress.progress} />
                     ) : null}
                 </section>
-                <section aria-labelledby="format-access-heading" className="grid gap-4">
+                <section aria-labelledby="format-access-heading" className={style({display: 'grid', gap: 16})}>
                     <SectionHeader
                         description={dict.podcast.werDarfFolgenFormatsHoerenPro}
                         id="format-access-heading"
                         title="Zugriff und Reihenfolge"
                     />
-                    <div className="grid gap-2">
-                        <label className="text-sm font-medium" htmlFor="format-required-level">Mindest-Stufe</label>
+                    <div className={style({display: 'grid', gap: 8})}>
+                        <label className={style({fontSize: 'body-sm', fontWeight: 'medium'})} htmlFor="format-required-level">Mindest-Stufe</label>
                         <LevelSelect
                             id="format-required-level"
                             onChange={(value) => setField('requiredLevelSortOrder', value)}
                             value={values.requiredLevelSortOrder}
                         />
-                        <span className="mt-1 block text-sm text-muted-foreground">
+                        <span className={style({marginTop: 4, display: 'block', fontSize: 'body-sm', color: 'neutral-subdued'})}>
                             Niedrigste Stufe, die auf Folgen dieses Formats zugreifen darf.
                             Zugriff hat, wessen höchste Stufe ≥ Mindest-Stufe ist. „Öffentlich“ = jede aktive Stufe.
                         </span>
                     </div>
-                    <div className="grid gap-2">
-                        <label className="text-sm font-medium" htmlFor="format-sort-order">Anzeigereihenfolge in der Formatauswahl</label>
+                    <div className={style({display: 'grid', gap: 8})}>
+                        <label className={style({fontSize: 'body-sm', fontWeight: 'medium'})} htmlFor="format-sort-order">Anzeigereihenfolge in der Formatauswahl</label>
                         <Input
                             id="format-sort-order"
                             min={0}
@@ -379,13 +381,13 @@ function FormatEditorForm({formatId}: FormatEditorProps): React.JSX.Element {
                             type="number"
                             value={values.sortOrder}
                         />
-                        <span className="mt-1 block text-sm text-muted-foreground">
+                        <span className={style({marginTop: 4, display: 'block', fontSize: 'body-sm', color: 'neutral-subdued'})}>
                             Legt fest, an welcher Position dieses Format in der Format-Auswahl beim
                             Erstellen einer Folge erscheint — hat nichts mit Zugriff zu tun.
                         </span>
                     </div>
                 </section>
-                <div className="flex flex-wrap gap-2">
+                <div className={style({display: 'flex', flexWrap: 'wrap', gap: 8})}>
                     <Button disabled={isSaving || coverUpload.isUploading} type="submit">
                         {isSaving ? 'Speichert…' : 'Speichern'}
                     </Button>

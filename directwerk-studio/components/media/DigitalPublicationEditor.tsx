@@ -1,4 +1,6 @@
 'use client'
+import LocaleButtonLink from '@/components/i18n/LocaleButtonLink'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import {HTML_SLUG_PATTERN} from '@directwerk/api/constants'
 import {Alert, AlertDescription} from '@directwerk/ui/components/alert'
@@ -12,7 +14,6 @@ import PageStack from '@directwerk/ui/components/page-stack'
 import SectionHeader from '@directwerk/ui/components/section-header'
 import {Skeleton} from '@directwerk/ui/components/skeleton'
 import {Textarea} from '@directwerk/ui/components/textarea'
-import LocaleLink from '@/components/i18n/LocaleLink'
 import {useRouter} from 'next/navigation'
 
 import {useLocalizedPath} from '@/components/i18n/useLocalizedPath'
@@ -223,7 +224,7 @@ export default function DigitalPublicationEditor({
         return (
             <PageStack>
                 <PageHeader eyebrow="Medien" title="Bonusdatei" description="Wird geladen…" />
-                <Skeleton className="h-40 w-full" />
+                <Skeleton className={style({height: 160, width: 'full'})} />
             </PageStack>
         )
     }
@@ -264,9 +265,9 @@ export default function DigitalPublicationEditor({
                 </Alert>
             ) : null}
 
-            <section className="flex flex-col gap-4">
+            <section className={style({display: 'flex', flexDirection: 'column', gap: 16})}>
                 <SectionHeader title="Inhalt" description={dict.bonus.titelDokument} />
-                <div className="grid gap-2">
+                <div className={style({display: 'grid', gap: 8})}>
                     <Label htmlFor="bonus-title">Titel</Label>
                     <Input
                         disabled={isSaving || readOnly}
@@ -283,7 +284,7 @@ export default function DigitalPublicationEditor({
                         value={title}
                     />
                 </div>
-                <div className="grid gap-2">
+                <div className={style({display: 'grid', gap: 8})}>
                     <Label htmlFor="bonus-slug">Slug</Label>
                     <Input
                         disabled={isSaving || readOnly}
@@ -293,7 +294,7 @@ export default function DigitalPublicationEditor({
                         onChange={(event) => setSlug(event.target.value)}
                     />
                 </div>
-                <div className="grid gap-2">
+                <div className={style({display: 'grid', gap: 8})}>
                     <Label htmlFor="bonus-description">Beschreibung</Label>
                     <Textarea
                         disabled={isSaving || readOnly}
@@ -313,9 +314,9 @@ export default function DigitalPublicationEditor({
                 />
             </section>
 
-            <section className="flex flex-col gap-4">
+            <section className={style({display: 'flex', flexDirection: 'column', gap: 16})}>
                 <SectionHeader title="Zugang" description={dict.bonus.freiAlleMitgliederBezahlt} />
-                <label className="grid gap-1.5 text-sm">
+                <label className={style({display: 'grid', gap: 4, fontSize: 'body-sm'})}>
                     <span>Zugangsrichtlinie</span>
                     <SelectControl
                         disabled={isSaving || readOnly}
@@ -336,7 +337,7 @@ export default function DigitalPublicationEditor({
                 ) : null}
             </section>
 
-            <div className="flex flex-wrap gap-2">
+            <div className={style({display: 'flex', flexWrap: 'wrap', gap: 8})}>
                 <Button disabled={isSaving || readOnly} onClick={() => void handleSave()} type="button">
                     {isNew ? 'Anlegen' : 'Speichern'}
                 </Button>
@@ -413,9 +414,9 @@ export default function DigitalPublicationEditor({
                         Löschen
                     </Button>
                 ) : null}
-                <Button nativeButton={false} render={<LocaleLink href="/bonus" />} type="button" variant="ghost">
+                <LocaleButtonLink type="button" variant="ghost" href={"/bonus"}>
                     Zurück zur Liste
-                </Button>
+                </LocaleButtonLink>
             </div>
             <ConfirmDialog
                 cancelLabel="Abbrechen"

@@ -1,4 +1,5 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import {useState} from 'react'
 
@@ -77,8 +78,8 @@ export default function SeriesPurgeDangerZone({
 
     return (
         <section aria-labelledby="series-purge-heading">
-            <Card className="border-destructive/40">
-                <CardContent className="flex flex-col gap-3 pt-(--card-spacing)">
+            <Card className={style({borderColor: 'negative'})}>
+                <CardContent className={style({display: 'flex', flexDirection: 'column', gap: 12, paddingTop: 16})}>
                     <SectionHeader
                         description="Löscht die Sendung, ihre Folgen und Mediendateien, die danach von nichts anderem mehr verwendet werden. Geteilte Dateien bleiben erhalten."
                         id="series-purge-heading"
@@ -109,7 +110,7 @@ export default function SeriesPurgeDangerZone({
                         }}
                         open={dialogOpen}
                     >
-                        <DialogContent className="sm:max-w-md" closeLabel="Schließen">
+                        <DialogContent className={style({maxWidth: {sm: 448}})} closeLabel="Schließen">
                             <DialogHeader>
                                 <DialogTitle>Sendung endgültig löschen?</DialogTitle>
                                 <DialogDescription>
@@ -117,7 +118,7 @@ export default function SeriesPurgeDangerZone({
                                 </DialogDescription>
                             </DialogHeader>
                             {preview !== null ? (
-                                <ul className="list-disc space-y-1 pl-5 text-sm">
+                                <ul className={style({listStyleType: 'disc', display: 'flex', flexDirection: 'column', gap: 4, paddingStart: 20, fontSize: 'body-sm'})}>
                                     <li>{preview.episodeCount} Folgen</li>
                                     <li>
                                         {preview.assetsToDelete.length} Mediendateien werden aus dem
@@ -135,7 +136,7 @@ export default function SeriesPurgeDangerZone({
                                     ) : null}
                                 </ul>
                             ) : null}
-                            <label className="grid gap-1.5 text-sm font-medium" htmlFor="purge-series-slug">
+                            <label className={style({display: 'grid', gap: 4, fontSize: 'body-sm', fontWeight: 'medium'})} htmlFor="purge-series-slug">
                                 <span>Slug zur Bestätigung</span>
                                 <Input
                                     autoComplete="off"
@@ -147,7 +148,7 @@ export default function SeriesPurgeDangerZone({
                                 />
                             </label>
                             {errorMessage !== null ? (
-                                <p className="text-sm text-destructive" role="alert">
+                                <p className={style({fontSize: 'body-sm', color: 'negative'})} role="alert">
                                     {errorMessage}
                                 </p>
                             ) : null}

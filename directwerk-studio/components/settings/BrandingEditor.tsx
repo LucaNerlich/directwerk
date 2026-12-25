@@ -1,4 +1,5 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import {Alert, AlertDescription} from '@directwerk/ui/components/alert'
 import {Button} from '@directwerk/ui/components/button'
@@ -269,8 +270,8 @@ export default function BrandingEditor(): React.JSX.Element {
                     title="Branding"
                     description={dict.settings.titelFarbenLogoFaviconAnalyticsOeffentliche}
                 />
-                <p className="text-sm text-muted-foreground" role="status">Wird geladen…</p>
-                <Skeleton className="h-96 w-full max-w-xl" />
+                <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">Wird geladen…</p>
+                <Skeleton className={style({height: 384, width: 'full', maxWidth: 576})} />
             </PageStack>
         )
     }
@@ -298,14 +299,14 @@ export default function BrandingEditor(): React.JSX.Element {
                 description={dict.settings.titelFarbenLogoFaviconAnalyticsFuer}
             />
 
-            <Form action={formAction} className="grid w-full max-w-xl gap-6">
+            <Form action={formAction} className={style({display: 'grid', width: 'full', maxWidth: 576, gap: 24})}>
                 <Card>
                     <CardHeader>
                         <CardTitle>Website &amp; Farben</CardTitle>
                         <CardDescription>So erscheint deine Seite für Hörerinnen und Hörer.</CardDescription>
                     </CardHeader>
-                    <CardContent className="grid gap-5">
-                <div className="grid gap-2">
+                    <CardContent className={style({display: 'grid', gap: 20})}>
+                <div className={style({display: 'grid', gap: 8})}>
                     <Label htmlFor="siteTitle">Seitentitel</Label>
                     <Input
                         aria-describedby="siteTitle-help"
@@ -316,16 +317,16 @@ export default function BrandingEditor(): React.JSX.Element {
                         placeholder={dict.settings.oeffentlicherTitelWebsite}
                         type="text"
                     />
-                    <p className="text-xs text-muted-foreground" id="siteTitle-help">
+                    <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})} id="siteTitle-help">
                         Leer lassen, um den Standard-Titel zu verwenden.
                     </p>
                 </div>
-                <div className="grid gap-2">
+                <div className={style({display: 'grid', gap: 8})}>
                     <Label htmlFor="primaryColor">Primärfarbe</Label>
-                    <div className="flex items-center gap-3">
+                    <div className={style({display: 'flex', alignItems: 'center', gap: 12})}>
                         <Input
                             aria-label={dict.settings.primaerfarbeFarbwaehler}
-                            className="size-9 shrink-0 cursor-pointer p-1"
+                            className={style({size: 36, flexShrink: 0, cursor: 'pointer', padding: 4})}
                             onChange={(event) => setPrimaryColorDraft(event.target.value)}
                             type="color"
                             value={colorPickerValue(primaryColorDraft)}
@@ -341,16 +342,16 @@ export default function BrandingEditor(): React.JSX.Element {
                         value={primaryColorDraft}
                     />
                     </div>
-                    <p className="text-xs text-muted-foreground" id="primaryColor-help">
+                    <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})} id="primaryColor-help">
                         Farbwähler nutzen oder Hex-Wert im Format #RRGGBB eingeben, z. B. #1a1a1a. Leer lassen für die Standardfarbe. Aktuell: {branding?.primaryColor ?? 'Standard'}.
                     </p>
                 </div>
-                <div className="grid gap-2">
+                <div className={style({display: 'grid', gap: 8})}>
                     <Label htmlFor="secondaryColor">Sekundärfarbe</Label>
-                    <div className="flex items-center gap-3">
+                    <div className={style({display: 'flex', alignItems: 'center', gap: 12})}>
                         <Input
                             aria-label={dict.settings.sekundaerfarbeFarbwaehler}
-                            className="size-9 shrink-0 cursor-pointer p-1"
+                            className={style({size: 36, flexShrink: 0, cursor: 'pointer', padding: 4})}
                             onChange={(event) => setSecondaryColorDraft(event.target.value)}
                             type="color"
                             value={colorPickerValue(secondaryColorDraft)}
@@ -366,17 +367,17 @@ export default function BrandingEditor(): React.JSX.Element {
                         value={secondaryColorDraft}
                     />
                     </div>
-                    <p className="text-xs text-muted-foreground" id="secondaryColor-help">
+                    <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})} id="secondaryColor-help">
                         Farbwähler nutzen oder Hex-Wert im Format #RRGGBB eingeben, z. B. #445566. Leer lassen für die Standardfarbe.
                     </p>
                 </div>
-                <div className="grid gap-3">
-                    <div className="grid gap-2">
-                        <p className="text-sm font-medium">Logo</p>
+                <div className={style({display: 'grid', gap: 12})}>
+                    <div className={style({display: 'grid', gap: 8})}>
+                        <p className={style({fontSize: 'body-sm', fontWeight: 'medium'})}>Logo</p>
                         {logoPreviewSrc !== null ? (
                             <img
                                 alt="Logo-Vorschau"
-                                className="h-12 w-auto max-w-48 object-contain"
+                                className={style({height: 48, width: 'auto', maxWidth: 192, objectFit: 'contain'})}
                                 src={logoPreviewSrc}
                             />
                         ) : null}
@@ -399,12 +400,12 @@ export default function BrandingEditor(): React.JSX.Element {
                             selectedId={null}
                         />
                         {logoPickError !== null ? (
-                            <p className="text-sm text-destructive" role="alert">
+                            <p className={style({fontSize: 'body-sm', color: 'negative'})} role="alert">
                                 {logoPickError}
                             </p>
                         ) : null}
                     </div>
-                    <div className="grid gap-2">
+                    <div className={style({display: 'grid', gap: 8})}>
                         <Label htmlFor="logoUrl">Oder Logo-URL</Label>
                         <Input
                             aria-describedby="logoUrl-help"
@@ -419,7 +420,7 @@ export default function BrandingEditor(): React.JSX.Element {
                             type="url"
                             value={logoUrlDraft}
                         />
-                        <p className="text-xs text-muted-foreground" id="logoUrl-help">
+                        <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})} id="logoUrl-help">
                             Bild aus der Mediathek wählen oder absolute https-URL eingeben. Leer lassen für kein Logo.
                         </p>
                         {logoUrlDraft.length > 0 ? (
@@ -438,13 +439,13 @@ export default function BrandingEditor(): React.JSX.Element {
                         ) : null}
                     </div>
                 </div>
-                <div className="grid gap-3">
-                    <div className="grid gap-2">
-                        <p className="text-sm font-medium">Favicon</p>
+                <div className={style({display: 'grid', gap: 12})}>
+                    <div className={style({display: 'grid', gap: 8})}>
+                        <p className={style({fontSize: 'body-sm', fontWeight: 'medium'})}>Favicon</p>
                         {faviconPreviewSrc !== null ? (
                             <img
                                 alt="Favicon-Vorschau"
-                                className="size-8 rounded-sm object-contain"
+                                className={style({size: 32, borderRadius: 'sm', objectFit: 'contain'})}
                                 src={faviconPreviewSrc}
                             />
                         ) : null}
@@ -459,7 +460,7 @@ export default function BrandingEditor(): React.JSX.Element {
                             }}
                             type="file"
                         />
-                        <span className="text-xs font-normal text-muted-foreground">
+                        <span className={style({fontSize: 'ui-xs', fontWeight: 'normal', color: 'neutral-subdued'})}>
                             Quadratisch, z. B. 32 × 32 px als PNG oder ICO.
                         </span>
                         <MediaLibraryPicker
@@ -487,12 +488,12 @@ export default function BrandingEditor(): React.JSX.Element {
                             />
                         ) : null}
                         {faviconPickError !== null ? (
-                            <p className="text-sm text-destructive" role="alert">
+                            <p className={style({fontSize: 'body-sm', color: 'negative'})} role="alert">
                                 {faviconPickError}
                             </p>
                         ) : null}
                     </div>
-                    <div className="grid gap-2">
+                    <div className={style({display: 'grid', gap: 8})}>
                         <Label htmlFor="faviconUrl">Oder Favicon-URL</Label>
                         <Input
                             aria-describedby="faviconUrl-help"
@@ -508,7 +509,7 @@ export default function BrandingEditor(): React.JSX.Element {
                             type="url"
                             value={faviconUrlDraft}
                         />
-                        <p className="text-xs text-muted-foreground" id="faviconUrl-help">
+                        <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})} id="faviconUrl-help">
                             Wird als Browser-Tab-Symbol deiner öffentlichen Website verwendet. Leer lassen für Logo bzw. Standard.
                         </p>
                         {faviconUrlDraft.length > 0 ? (
@@ -534,11 +535,11 @@ export default function BrandingEditor(): React.JSX.Element {
                         <CardTitle>{dict.settings.podcastKontakt}</CardTitle>
                         <CardDescription>{dict.settings.podcastKontaktBeschreibung}</CardDescription>
                     </CardHeader>
-                    <CardContent className="grid gap-5">
-                        <div className="grid gap-2">
+                    <CardContent className={style({display: 'grid', gap: 20})}>
+                        <div className={style({display: 'grid', gap: 8})}>
                             <Label htmlFor="contactEmail">
                                 {dict.settings.kontaktEMail}{' '}
-                                <span className="font-normal text-muted-foreground">
+                                <span className={style({fontWeight: 'normal', color: 'neutral-subdued'})}>
                                     ({dict.common.required})
                                 </span>
                             </Label>
@@ -554,7 +555,7 @@ export default function BrandingEditor(): React.JSX.Element {
                                 required
                                 type="email"
                             />
-                            <p className="text-xs text-muted-foreground" id="contactEmail-help">
+                            <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})} id="contactEmail-help">
                                 {dict.settings.kontaktEMailHilfe}
                             </p>
                         </div>
@@ -570,23 +571,23 @@ export default function BrandingEditor(): React.JSX.Element {
                         <AlertDescription>{state.success}</AlertDescription>
                     </Alert>
                 ) : null}
-                <div className="grid gap-2">
-                    <p className="text-sm font-medium" id="branding-preview-label">Vorschau</p>
+                <div className={style({display: 'grid', gap: 8})}>
+                    <p className={style({fontSize: 'body-sm', fontWeight: 'medium'})} id="branding-preview-label">Vorschau</p>
                     <BrandTheme primaryHex={previewPrimary} secondaryHex={previewSecondary}>
                         <div
                             aria-labelledby="branding-preview-label"
-                            className="flex flex-wrap items-center gap-2 rounded-lg border bg-background p-4"
+                            className={style({display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, borderRadius: 'lg', borderWidth: 1, borderStyle: 'solid', borderColor: 'gray-300', backgroundColor: 'base', padding: 16})}
                         >
                             <Button type="button">Primär</Button>
                             <Button type="button" variant="secondary">
                                 Sekundär
                             </Button>
-                            <span className="text-sm font-medium text-primary">
+                            <span className={style({fontSize: 'body-sm', fontWeight: 'medium', color: 'accent'})}>
                                 Akzent-Text
                             </span>
                         </div>
                     </BrandTheme>
-                    <p className="text-xs text-muted-foreground">
+                    <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})}>
                         Live-Vorschau aus deinen Entwürfen — nach dem Speichern gelten die Farben für Studio und Website.
                     </p>
                 </div>

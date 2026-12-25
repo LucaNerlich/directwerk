@@ -1,4 +1,5 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import Form from 'next/form'
 import {useRouter} from 'next/navigation'
@@ -293,9 +294,9 @@ export default function TeamClient(): React.JSX.Element {
                     eyebrow={dict.nav.verwaltung.team}
                     title={team.membersTitle}
                 />
-                <p className="text-sm text-muted-foreground" role="status">{dict.common.loading}</p>
-                <Skeleton className="h-20 w-full" />
-                <Skeleton className="h-64 w-full max-w-xl" />
+                <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">{dict.common.loading}</p>
+                <Skeleton className={style({height: 80, width: 'full'})} />
+                <Skeleton className={style({height: 256, width: 'full', maxWidth: 576})} />
             </PageStack>
         )
     }
@@ -311,7 +312,7 @@ export default function TeamClient(): React.JSX.Element {
                 <Alert variant="destructive">
                     <AlertDescription>{loadError}</AlertDescription>
                     <Button
-                        className="mt-3"
+                        className={style({marginTop: 12})}
                         onClick={() => {
                             setIsLoading(true)
                             setReloadToken((value) => value + 1)
@@ -371,13 +372,13 @@ export default function TeamClient(): React.JSX.Element {
                 title={team.membersTitle}
             />
 
-            <section aria-labelledby="team-list-heading" className="flex flex-col gap-4">
+            <section aria-labelledby="team-list-heading" className={style({display: 'flex', flexDirection: 'column', gap: 16})}>
                 <SectionHeader
                     id="team-list-heading"
                     title={t(team.mitglieder, {totalMembers})}
                     description={team.deaktivierteKontenVerlierenSofortZugriffRea}
                 />
-                <div className="grid w-full max-w-xl gap-2">
+                <div className={style({display: 'grid', width: 'full', maxWidth: 576, gap: 8})}>
                     <Label htmlFor="team-search">{team.searchLabel}</Label>
                     <Input
                         id="team-search"
@@ -410,14 +411,14 @@ export default function TeamClient(): React.JSX.Element {
                     showSelection={false}
                     viewMode={viewMode}
                 />
-                <p aria-live="polite" className="text-sm text-muted-foreground">
+                <p aria-live="polite" className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
                     {t(team.pageSummary, {
                         page: page + 1,
                         pageSize,
                         totalMembers,
                     })}
                 </p>
-                <div className="flex flex-wrap items-center gap-2">
+                <div className={style({display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8})}>
                     <Button
                         disabled={!hasPreviousPage}
                         onClick={() => setPage((current) => Math.max(0, current - 1))}
@@ -445,25 +446,25 @@ export default function TeamClient(): React.JSX.Element {
                 </Alert>
             ) : null}
 
-            <section aria-labelledby="team-rights-heading" className="flex flex-col gap-4">
+            <section aria-labelledby="team-rights-heading" className={style({display: 'flex', flexDirection: 'column', gap: 16})}>
                 <SectionHeader
                     id="team-rights-heading"
                     title={team.accessRights}
                     description={team.redakteureStandardmaessigVollenZugriffInhalt}
                 />
                 {!editorsReady ? (
-                    <Skeleton className="h-24 w-full max-w-2xl" />
+                    <Skeleton className={style({height: 96, width: 'full', maxWidth: 672})} />
                 ) : editors.length === 0 ? (
-                    <p className="text-sm text-muted-foreground">
+                    <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
                         Keine aktiven Redakteure vorhanden — lade unten jemanden als Redakteur ein,
                         um Rechte zu vergeben.
                     </p>
                 ) : (
-                    <div className="grid max-w-2xl gap-3">
-                        <label className="grid gap-2 text-sm font-medium" htmlFor="rights-user">
+                    <div className={style({display: 'grid', maxWidth: 672, gap: 12})}>
+                        <label className={style({display: 'grid', gap: 8, fontSize: 'body-sm', fontWeight: 'medium'})} htmlFor="rights-user">
                             <span>Mitglied</span>
                             <select
-                                className="native-select"
+                                className="dw-select"
                                 id="rights-user"
                                 onChange={(event) => setRightsUserId(Number(event.target.value))}
                                 value={selectedEditor !== null ? selectedEditor.userId : ''}
@@ -486,7 +487,7 @@ export default function TeamClient(): React.JSX.Element {
                 )}
             </section>
 
-            <Card className="max-w-xl">
+            <Card className={style({maxWidth: 576})}>
                 <CardHeader>
                     <CardTitle>Person einladen</CardTitle>
                     <CardDescription>
@@ -494,8 +495,8 @@ export default function TeamClient(): React.JSX.Element {
                     </CardDescription>
                 </CardHeader>
                 <CardContent>
-                    <Form action={inviteFormAction} className="grid gap-5">
-                        <div className="grid gap-2">
+                    <Form action={inviteFormAction} className={style({display: 'grid', gap: 20})}>
+                        <div className={style({display: 'grid', gap: 8})}>
                             <Label htmlFor="invite-email">E-Mail</Label>
                             <Input
                                 aria-describedby="invite-email-help"
@@ -507,12 +508,12 @@ export default function TeamClient(): React.JSX.Element {
                                 required
                                 type="email"
                             />
-                            <p className="text-xs text-muted-foreground" id="invite-email-help">
+                            <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})} id="invite-email-help">
                                 An diese Adresse geht die Einladung. Bereits registrierte Konten werden direkt hinzugefügt.
                             </p>
                         </div>
-                        <div className="grid gap-2">
-                            <Label htmlFor="invite-name">Name <span className="font-normal text-muted-foreground">(optional)</span></Label>
+                        <div className={style({display: 'grid', gap: 8})}>
+                            <Label htmlFor="invite-name">Name <span className={style({fontWeight: 'normal', color: 'neutral-subdued'})}>(optional)</span></Label>
                             <Input
                                 aria-describedby="invite-name-help"
                                 autoComplete="name"
@@ -522,11 +523,11 @@ export default function TeamClient(): React.JSX.Element {
                                 placeholder="z. B. Alex Muster"
                                 type="text"
                             />
-                            <p className="text-xs text-muted-foreground" id="invite-name-help">
+                            <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})} id="invite-name-help">
                                 Wird im Team angezeigt. Leer lassen, um den Namen aus dem Konto zu übernehmen.
                             </p>
                         </div>
-                        <div className="grid gap-2">
+                        <div className={style({display: 'grid', gap: 8})}>
                             <Label htmlFor="invite-role">Rolle</Label>
                             <SelectControl
                                 aria-describedby="invite-role-help"
@@ -541,10 +542,10 @@ export default function TeamClient(): React.JSX.Element {
                                     </option>
                                 ))}
                             </SelectControl>
-                            <ul className="grid gap-1 text-xs text-muted-foreground" id="invite-role-help">
+                            <ul className={style({display: 'grid', gap: 4, fontSize: 'ui-xs', color: 'neutral-subdued'})} id="invite-role-help">
                                 {TENANT_INVITABLE_ROLES.map((role) => (
                                     <li key={role}>
-                                        <span className="font-medium text-foreground">{roleLabel(role, team)}:</span>{' '}
+                                        <span className={style({fontWeight: 'medium', color: 'neutral'})}>{roleLabel(role, team)}:</span>{' '}
                                         {roleDescription(role, team)}
                                     </li>
                                 ))}
@@ -561,7 +562,7 @@ export default function TeamClient(): React.JSX.Element {
                             </Alert>
                         ) : null}
                         {inviteState.inviteToken && process.env.NODE_ENV !== 'production' ? (
-                            <div className="grid gap-2">
+                            <div className={style({display: 'grid', gap: 8})}>
                                 <Label htmlFor="invite-token">Dev-Einladungs-Token</Label>
                                 <Input
                                     aria-describedby="invite-token-help"
@@ -570,7 +571,7 @@ export default function TeamClient(): React.JSX.Element {
                                     type="text"
                                     value={inviteState.inviteToken}
                                 />
-                                <p className="text-xs text-muted-foreground" id="invite-token-help">
+                                <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})} id="invite-token-help">
                                     Nur in Entwicklungsumgebungen sichtbar — im Produktivbetrieb erhält die Person eine E-Mail.
                                 </p>
                             </div>
