@@ -419,22 +419,35 @@ export function createApiClient({
                 await sleepImpl(1500 * (attempt + 1))
                 continue
             }
-            throw new Error(`${method} ${path} -> ${response.status}: ${text.slice(0, 400)}`)
+            const error = new Error(`${method} ${path} -> ${response.status}: ${text.slice(0, 400)}`)
+            error.status = response.status
+            throw error
         }
         throw new Error(`${method} ${path} failed`)
     }
 }
 
+function isAmbiguousCreateError(error) {
+    if (typeof error?.status !== 'number') {
+        return true
+    }
+    return error.status === 408 || error.status === 429 || error.status >= 500
+}
+
 /**
- * Creates an episode without blind retries. When the error is ambiguous (a
- * gateway can time out after commit), look up the episode by slug and return
+ * Creates an episode without blind retries. When the error is ambiguous (network
+ * failure, timeout, 429, or 5xx), look up the episode by slug and asset and return
  * the committed draft so the caller publishes it instead of failing forever.
+ * Deterministic 4xx failures (slug conflict, validation) are rethrown immediately.
  */
 export async function createEpisode(api, seriesId, body, listEpisodes, warn = () => {},
     {attempts = 3, sleepImpl = ms => new Promise(resolve => setTimeout(resolve, ms))} = {}) {
     try {
         return (await api('POST', '/api/v1/episodes', body)).data
     } catch (error) {
+        if (!isAmbiguousCreateError(error)) {
+            throw error
+        }
         for (let attempt = 0; attempt < attempts; attempt++) {
             if (attempt > 0) {
                 await sleepImpl(1000 * attempt)
@@ -445,7 +458,7 @@ export async function createEpisode(api, seriesId, body, listEpisodes, warn = ()
             } catch {
                 continue
             }
-            if (existing) {
+            if (existing && existing.audioAssetId === body.audioAssetId) {
                 warn(`create answered with an error, episode ${body.slug} exists: ${error.message}`)
                 return existing
             }

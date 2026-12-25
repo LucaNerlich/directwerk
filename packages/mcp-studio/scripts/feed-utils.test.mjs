@@ -329,6 +329,21 @@ test('api client retries idempotent GET but never POST on transient errors', asy
     ])
 })
 
+test('api client exposes the HTTP status on errors', async () => {
+    const api = createApiClient({
+        baseUrl: 'https://api.test',
+        apiKey: 'k',
+        tenantHost: 'tenant.example',
+        sleepImpl: async () => {},
+        fetchImpl: async () => ({ok: false, status: 409, text: async () => 'conflict'}),
+    })
+
+    await assert.rejects(() => api('POST', '/api/v1/episodes', {}), error => {
+        assert.equal(error.status, 409)
+        return true
+    })
+})
+
 test('createEpisode recovers a committed create without resubmitting the POST', async () => {
     const calls = []
     const warnings = []
@@ -337,15 +352,15 @@ test('createEpisode recovers a committed create without resubmitting the POST', 
         if (method === 'POST' && path === '/api/v1/episodes') {
             throw new Error('POST /api/v1/episodes -> 504: gateway timeout')
         }
-        return {data: [{id: 42, slug: 'my-episode', status: 'DRAFT'}]}
+        return {data: [{id: 42, slug: 'my-episode', status: 'DRAFT', audioAssetId: 5}]}
     }
     const listEpisodes = async seriesId => {
         calls.push(`LIST ${seriesId}`)
         return (await api('GET', `/api/v1/episodes?seriesId=${seriesId}&limit=100&offset=0`)).data
     }
 
-    const created = await createEpisode(api, 7, {slug: 'my-episode', title: 'X'}, listEpisodes,
-        message => warnings.push(message))
+    const created = await createEpisode(api, 7, {slug: 'my-episode', title: 'X', audioAssetId: 5},
+        listEpisodes, message => warnings.push(message))
 
     assert.equal(created.id, 42)
     assert.deepEqual(calls, [
@@ -354,6 +369,38 @@ test('createEpisode recovers a committed create without resubmitting the POST', 
         'GET /api/v1/episodes?seriesId=7&limit=100&offset=0',
     ])
     assert.match(warnings[0], /episode my-episode exists/)
+})
+
+test('createEpisode rethrows a deterministic 4xx without adopting an existing slug', async () => {
+    const api = async () => {
+        throw Object.assign(new Error('POST /api/v1/episodes -> 409: slug exists'), {status: 409})
+    }
+    let listCalls = 0
+
+    await assert.rejects(
+        () => createEpisode(api, 7, {slug: 'my-episode', audioAssetId: 5}, async () => {
+            listCalls++
+            return [{id: 42, slug: 'my-episode', audioAssetId: 5}]
+        }),
+        /409: slug exists/,
+    )
+    assert.equal(listCalls, 0)
+})
+
+test('createEpisode does not adopt an existing slug with a different audio asset', async () => {
+    const api = async () => {
+        throw new Error('POST /api/v1/episodes -> 504: gateway timeout')
+    }
+    let listCalls = 0
+
+    await assert.rejects(
+        () => createEpisode(api, 7, {slug: 'my-episode', audioAssetId: 5}, async () => {
+            listCalls++
+            return [{id: 42, slug: 'my-episode', audioAssetId: 99}]
+        }, () => {}, {attempts: 1}),
+        /504: gateway timeout/,
+    )
+    assert.equal(listCalls, 1)
 })
 
 test('createEpisode rethrows the create error when no committed episode exists', async () => {
