@@ -10,6 +10,7 @@ import de.pnnit.directwerk.security.DirectwerkUserPrincipal;
 import de.pnnit.directwerk.security.SecurityUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.ObjectMapper;
 
@@ -28,7 +29,7 @@ public class SeriesPurgeJobHandler implements JobHandler {
 
     public SeriesPurgeJobHandler(
             ObjectMapper objectMapper,
-            SeriesPurgeService seriesPurgeService,
+            @Lazy SeriesPurgeService seriesPurgeService,
             MembershipPermissionService permissionService
     ) {
         this.objectMapper = objectMapper;
