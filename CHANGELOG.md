@@ -4,6 +4,16 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.8.2] - 2026-12-25
+
+### Fixed
+
+- Podcast series purge previews now load quickly for large Sendungen instead of timing out in Studio.
+
+### Changed
+
+- Podcast series purge now runs as a background job and returns `202` with the job id immediately, so Studio no longer waits for the deletion to finish.
+
 ## [0.8.1] - 2026-12-25
 
 ### Fixed
