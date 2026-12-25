@@ -134,10 +134,11 @@ public class StripeSubscriptionSyncService {
                     .orElse(null);
         }
         if (subscription != null
-                && subscription.getSource() == SubscriptionSource.MANUAL
+                && isNonStripeGrant(subscription.getSource())
                 && subscription.getStatus() != SubscriptionStatus.CANCELED) {
-            // A manual grant that recorded a Stripe id keeps its source and status: the recorded
-            // subscription is only needed so a revoke can cancel it (#1027).
+            // A manual or access-code grant keeps its source and status. A manual grant's
+            // recorded Stripe id is only needed so a revoke can cancel it (#1027); a stale
+            // event must not rewrite an access-code entitlement.
             return subscription;
         }
         if (subscription == null) {
@@ -155,6 +156,16 @@ public class StripeSubscriptionSyncService {
                         stripeCustomerId,
                         externalPaymentId
                 );
+            }
+            if (byUserAndProduct != null
+                    && byUserAndProduct.getSource() == SubscriptionSource.ACCESS_CODE
+                    && byUserAndProduct.getStatus() != SubscriptionStatus.CANCELED) {
+                // A stale event still carries user/product metadata after the canceled Stripe
+                // row was converted to an access-code grant; never overwrite that entitlement.
+                log.warn(
+                        "Refusing to overwrite access-code grant for subscription {}",
+                        externalSubscriptionId);
+                return byUserAndProduct;
             }
             if (byUserAndProduct != null) {
                 subscription = byUserAndProduct;
@@ -349,9 +360,9 @@ public class StripeSubscriptionSyncService {
         }
         subscriptionRepository.findByTenantIdAndUserIdAndProductIdForUpdate(tenantId, userId, productId)
                 .filter(existing -> externalSubscriptionId.equals(existing.getExternalSubscriptionId()))
-                // A MANUAL grant records the Stripe id for reporting only; a lifecycle event must
-                // never rewrite its status (#1395 review).
-                .filter(existing -> existing.getSource() != SubscriptionSource.MANUAL)
+                // MANUAL and ACCESS_CODE grants must never have their status rewritten by a
+                // lifecycle event (#1395 review).
+                .filter(existing -> !isNonStripeGrant(existing.getSource()))
                 .filter(existing -> existing.getStatus() != status)
                 .filter(existing -> !isCanceledTerminalRewrite(existing.getStatus(), status))
                 .ifPresent(existing -> {
@@ -408,7 +419,7 @@ public class StripeSubscriptionSyncService {
     ) {
         subscriptionRepository.findByTenantIdAndExternalSubscriptionIdForUpdate(tenantId, externalSubscriptionId)
                 .ifPresent(subscription -> {
-                    if (subscription.getSource() == SubscriptionSource.MANUAL) {
+                    if (isNonStripeGrant(subscription.getSource())) {
                         return;
                     }
                     if (isCanceledTerminalRewrite(subscription.getStatus(), status)) {
@@ -445,7 +456,7 @@ public class StripeSubscriptionSyncService {
         }
         subscriptionRepository.findByTenantIdAndExternalSubscriptionIdForUpdate(tenantId, externalSubscriptionId)
                 .ifPresent(subscription -> {
-                    if (subscription.getSource() == SubscriptionSource.MANUAL) {
+                    if (isNonStripeGrant(subscription.getSource())) {
                         return;
                     }
                     if (subscription.getStatus() != SubscriptionStatus.INCOMPLETE
@@ -532,6 +543,10 @@ public class StripeSubscriptionSyncService {
             changed = true;
         }
         return changed ? subscriptionRepository.save(manual) : manual;
+    }
+
+    private static boolean isNonStripeGrant(SubscriptionSource source) {
+        return source == SubscriptionSource.MANUAL || source == SubscriptionSource.ACCESS_CODE;
     }
 
     private Subscription newSubscription(Long tenantId, User user, SubscriptionProduct product) {
