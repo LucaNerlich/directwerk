@@ -10,6 +10,16 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-25
+
+### Fixed
+
+- Container builds for Studio, admin, web and homepage now include pnpm patch files, so image builds succeed after the UI migration.
+
+### Changed
+
+- Shared UI, admin, Studio, web and homepage migrated to React Spectrum S2; Tailwind, Base UI and legacy UI layers and styles were removed, and Node 24+ is required for app builds.
+
 ## [0.8.3] - 2026-12-25
 
 ### Added
