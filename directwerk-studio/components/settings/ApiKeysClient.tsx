@@ -1,4 +1,5 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import {Alert, AlertDescription} from '@directwerk/ui/components/alert'
 import {Button} from '@directwerk/ui/components/button'
@@ -18,7 +19,7 @@ import {Label} from '@directwerk/ui/components/label'
 import PageHeader from '@directwerk/ui/components/page-header'
 import PageStack from '@directwerk/ui/components/page-stack'
 import {Skeleton} from '@directwerk/ui/components/skeleton'
-import {ToggleGroup, ToggleGroupItem} from '@directwerk/ui/components/toggle-group'
+import {Text, ToggleButton, ToggleButtonGroup} from '@react-spectrum/s2/ToggleButtonGroup'
 import {useCopyToClipboard} from '@directwerk/ui/hooks/use-copy-to-clipboard'
 import type {CreatedTenantApiKey, TenantApiKey, TenantApiKeyScope} from '@directwerk/api/types'
 import {getClientTenantHost} from '@directwerk/api/tenant'
@@ -86,6 +87,16 @@ export default function ApiKeysClient({mcpUrl}: {mcpUrl: string}): React.JSX.Ele
             active = false
         }
     }, [reload, authRedirect, s.apiKeysLoadError])
+
+    function handleCreateOpenChange(open: boolean): void {
+        // The secret is returned once; only the deliberate "Fertig" action may
+        // discard it, not Escape, the backdrop, the X (#1090) or Cancel.
+        if (creating || created !== null) return
+        setCreateOpen(open)
+        if (!open) {
+            setErrorMessage(null)
+        }
+    }
 
     function openCreate(): void {
         setErrorMessage(null)
@@ -161,10 +172,10 @@ export default function ApiKeysClient({mcpUrl}: {mcpUrl: string}): React.JSX.Ele
                     title={s.apiKeysTitle}
                     description={s.apiKeysDescription}
                 />
-                <p className="text-sm text-muted-foreground" role="status">
+                <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">
                     {dict.common.loading}
                 </p>
-                <Skeleton className="h-20 w-full" />
+                <Skeleton className={style({height: 80, width: 'full'})} />
             </PageStack>
         )
     }
@@ -211,20 +222,20 @@ export default function ApiKeysClient({mcpUrl}: {mcpUrl: string}): React.JSX.Ele
             {keys.length === 0 ? (
                 <EmptyState title={s.apiKeysEmpty} description={s.apiKeysEmptyDescription} />
             ) : (
-                <ul className="divide-y rounded-md border">
+                <ul className={style({borderRadius: 'default', borderWidth: 1, borderStyle: 'solid', borderColor: 'gray-300'})}>
                     {keys.map((key) => (
                         <li
                             key={key.id}
-                            className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between"
+                            className={style({display: 'flex', flexDirection: {default: 'column', sm: 'row'}, gap: 12, padding: 16, alignItems: {sm: 'center'}, justifyContent: {sm: 'space-between'}})}
                         >
-                            <div className="min-w-0 space-y-1">
-                                <p className="font-medium">{key.name}</p>
-                                <p className="text-sm text-muted-foreground">
+                            <div className={style({minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4})}>
+                                <p className={style({fontWeight: 'medium'})}>{key.name}</p>
+                                <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
                                     {s.apiKeysPrefix}: dwk_{key.prefix}_…
                                     {' · '}
                                     {key.scopes.join(', ')}
                                 </p>
-                                <p className="text-xs text-muted-foreground">
+                                <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})}>
                                     {s.apiKeysCreatedAt}: {formatInstant(key.createdAt)}
                                     {' · '}
                                     {s.apiKeysLastUsed}:{' '}
@@ -255,43 +266,43 @@ export default function ApiKeysClient({mcpUrl}: {mcpUrl: string}): React.JSX.Ele
                     <CardTitle>{s.apiKeysMcpTitle}</CardTitle>
                     <CardDescription>{s.apiKeysMcpDescription}</CardDescription>
                 </CardHeader>
-                <CardContent className="space-y-3">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex flex-wrap gap-2">
-                            <ToggleGroup
+                <CardContent className={style({display: 'flex', flexDirection: 'column', gap: 12})}>
+                    <div className={style({display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8})}>
+                        <div className={style({display: 'flex', flexWrap: 'wrap', gap: 8})}>
+                            <ToggleButtonGroup
                                 aria-label={s.apiKeysMcpTransportLabel}
-                                className="rounded-lg border bg-muted/40 p-1"
-                                onValueChange={(values) => {
-                                    const next = values[0]
+                                density="compact"
+                                disallowEmptySelection
+                                onSelectionChange={(keys) => {
+                                    const next = [...keys][0]
                                     if (next === 'remote' || next === 'stdio') {
                                         setMcpTransport(next)
                                     }
                                 }}
-                                size="sm"
-                                spacing={0}
-                                value={[mcpTransport]}
-                                variant="outline"
+                                selectedKeys={new Set([mcpTransport])}
+                                selectionMode="single"
+                                size="S"
                             >
-                                <ToggleGroupItem value="remote">{s.apiKeysMcpRemote}</ToggleGroupItem>
-                                <ToggleGroupItem value="stdio">{s.apiKeysMcpStdio}</ToggleGroupItem>
-                            </ToggleGroup>
-                            <ToggleGroup
+                                <ToggleButton id="remote"><Text>{s.apiKeysMcpRemote}</Text></ToggleButton>
+                                <ToggleButton id="stdio"><Text>{s.apiKeysMcpStdio}</Text></ToggleButton>
+                            </ToggleButtonGroup>
+                            <ToggleButtonGroup
                                 aria-label={s.apiKeysMcpClientLabel}
-                                className="rounded-lg border bg-muted/40 p-1"
-                                onValueChange={(values) => {
-                                    const next = values[0]
+                                density="compact"
+                                disallowEmptySelection
+                                onSelectionChange={(keys) => {
+                                    const next = [...keys][0]
                                     if (next === 'claude' || next === 'opencode') {
                                         setMcpClient(next)
                                     }
                                 }}
-                                size="sm"
-                                spacing={0}
-                                value={[mcpClient]}
-                                variant="outline"
+                                selectedKeys={new Set([mcpClient])}
+                                selectionMode="single"
+                                size="S"
                             >
-                                <ToggleGroupItem value="claude">{s.apiKeysMcpClaude}</ToggleGroupItem>
-                                <ToggleGroupItem value="opencode">OpenCode</ToggleGroupItem>
-                            </ToggleGroup>
+                                <ToggleButton id="claude"><Text>{s.apiKeysMcpClaude}</Text></ToggleButton>
+                                <ToggleButton id="opencode"><Text>OpenCode</Text></ToggleButton>
+                            </ToggleButtonGroup>
                         </div>
                         {mcpUrl ? (
                             <Button
@@ -307,33 +318,22 @@ export default function ApiKeysClient({mcpUrl}: {mcpUrl: string}): React.JSX.Ele
                         ) : null}
                     </div>
                     {mcpUrl ? (
-                        <pre className="max-h-96 overflow-auto rounded-md border bg-muted/40 p-4 font-mono text-xs leading-relaxed">
+                        <pre className={style({maxHeight: 384, overflow: 'auto', borderRadius: 'default', backgroundColor: 'neutral-subtle', padding: 16, fontFamily: 'code', fontSize: 'ui-xs'})}>
                             <code>{mcpConfig}</code>
                         </pre>
                     ) : null}
-                    <p className="text-xs text-muted-foreground">
+                    <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})}>
                         {mcpTransport === 'remote' ? s.apiKeysMcpRemoteHint : s.apiKeysMcpHint}
                     </p>
                     {mcpTransport === 'stdio' ? (
-                        <p className="text-xs text-muted-foreground">{s.apiKeysMcpBuildHint}</p>
+                        <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})}>{s.apiKeysMcpBuildHint}</p>
                     ) : null}
                 </CardContent>
             </Card>
 
-            <Dialog
-                open={createOpen}
-                onOpenChange={(open) => {
-                    // The secret is returned once; only the deliberate "Fertig" action may
-                    // discard it, not Escape, the backdrop or the X (#1090).
-                    if (creating || created !== null) return
-                    setCreateOpen(open)
-                    if (!open) {
-                        setErrorMessage(null)
-                    }
-                }}
-            >
+            <Dialog open={createOpen} onOpenChange={handleCreateOpenChange}>
                 <DialogContent
-                    className="sm:max-w-md"
+                    className={style({maxWidth: {sm: 448}})}
                     closeLabel={dict.common.close}
                     showCloseButton={created === null}
                 >
@@ -347,14 +347,14 @@ export default function ApiKeysClient({mcpUrl}: {mcpUrl: string}): React.JSX.Ele
                     </DialogHeader>
 
                     {created ? (
-                        <div className="space-y-3">
+                        <div className={style({display: 'flex', flexDirection: 'column', gap: 12})}>
                             <Label htmlFor="api-key-secret">{s.apiKeysSecret}</Label>
-                            <div className="flex gap-2">
+                            <div className={style({display: 'flex', gap: 8})}>
                                 <Input
                                     id="api-key-secret"
                                     readOnly
                                     value={created.secret}
-                                    className="font-mono text-sm"
+                                    className={style({fontFamily: 'code', fontSize: 'body-sm'})}
                                 />
                                 <Button
                                     type="button"
@@ -379,13 +379,13 @@ export default function ApiKeysClient({mcpUrl}: {mcpUrl: string}): React.JSX.Ele
                             </DialogFooter>
                         </div>
                     ) : (
-                        <div className="space-y-4">
+                        <div className={style({display: 'flex', flexDirection: 'column', gap: 16})}>
                             {errorMessage ? (
                                 <Alert variant="destructive">
                                     <AlertDescription>{errorMessage}</AlertDescription>
                                 </Alert>
                             ) : null}
-                            <div className="space-y-2">
+                            <div className={style({display: 'flex', flexDirection: 'column', gap: 8})}>
                                 <Label htmlFor="api-key-name">{s.apiKeysName}</Label>
                                 <Input
                                     id="api-key-name"
@@ -396,23 +396,23 @@ export default function ApiKeysClient({mcpUrl}: {mcpUrl: string}): React.JSX.Ele
                                     autoFocus
                                 />
                             </div>
-                            <fieldset className="space-y-2">
-                                <legend className="text-sm font-medium">{s.apiKeysScopes}</legend>
-                                <label className="flex items-start gap-2 text-sm">
+                            <fieldset className={style({display: 'flex', flexDirection: 'column', gap: 8})}>
+                                <legend className={style({fontSize: 'body-sm', fontWeight: 'medium'})}>{s.apiKeysScopes}</legend>
+                                <label className={style({display: 'flex', alignItems: 'start', gap: 8, fontSize: 'body-sm'})}>
                                     <input
                                         type="checkbox"
                                         checked={scopeRead}
                                         onChange={(event) => setScopeRead(event.target.checked)}
-                                        className="mt-1"
+                                        className={style({marginTop: 4})}
                                     />
                                     <span>{s.apiKeysScopeRead}</span>
                                 </label>
-                                <label className="flex items-start gap-2 text-sm">
+                                <label className={style({display: 'flex', alignItems: 'start', gap: 8, fontSize: 'body-sm'})}>
                                     <input
                                         type="checkbox"
                                         checked={scopeWrite}
                                         onChange={(event) => setScopeWrite(event.target.checked)}
-                                        className="mt-1"
+                                        className={style({marginTop: 4})}
                                     />
                                     <span>{s.apiKeysScopeWrite}</span>
                                 </label>
@@ -422,7 +422,7 @@ export default function ApiKeysClient({mcpUrl}: {mcpUrl: string}): React.JSX.Ele
                                     type="button"
                                     variant="outline"
                                     disabled={creating}
-                                    onClick={() => setCreateOpen(false)}
+                                    onClick={() => handleCreateOpenChange(false)}
                                 >
                                     {s.apiKeysCancel}
                                 </Button>

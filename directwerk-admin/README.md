@@ -35,7 +35,8 @@ guests. The platform admins page supports inviting additional platform operators
 
 The jobs page lists platform queue jobs and supports filtering by queue and status.
 After sending an invitation from `/admins` or a tenant page, open `/jobs` and filter
-by the `email` queue to inspect the queued or completed mail job.
+by the `email` queue to inspect the queued or completed mail job. The jobs page
+also has an on-demand S3 orphan cleanup action that queues `media-orphan-cleanup`.
 
 ## Analytics
 

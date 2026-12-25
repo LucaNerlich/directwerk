@@ -72,7 +72,6 @@ describe('StudioShell', () => {
         const home = screen.getByRole('link', {name: 'Acme Podcast'})
         expect(home).toHaveAttribute('href', '/de')
         expect(home).toHaveTextContent('A')
-        expect(home.className).toContain('group-data-[collapsible=icon]:size-8')
     })
 
     it('prefers favicon over logo next to the tenant name', () => {

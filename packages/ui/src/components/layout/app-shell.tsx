@@ -1,18 +1,17 @@
 'use client'
 
-import type {ReactNode} from 'react'
-import {useEffect, useState} from 'react'
+import {Button} from '@react-spectrum/s2/Button'
+import MenuHamburger from '@react-spectrum/s2/icons/MenuHamburger'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
+import {useEffect, useRef, useState, type ReactNode} from 'react'
 
 import {
-    Sidebar,
-    SidebarContent,
-    SidebarFooter,
-    SidebarHeader,
-    SidebarProvider,
-    SidebarRail,
-    SidebarTrigger,
-} from '#components/sidebar'
-import {TooltipProvider} from '#components/tooltip'
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogHeader,
+    DialogTitle,
+} from '#components/dialog'
 
 const SIDEBAR_COOKIE = 'dw-sidebar-open'
 
@@ -34,6 +33,51 @@ function persistSidebarOpen(open: boolean): void {
     document.cookie = `${SIDEBAR_COOKIE}=${open ? '1' : '0'}; path=/; max-age=31536000; SameSite=Lax`
 }
 
+const root = style({display: 'flex', minHeight: 'screen', width: 'full'})
+const sidebar = style({
+    display: {default: 'none', md: 'flex'},
+    width: {default: 240, isCollapsed: 64},
+    flexShrink: 0,
+    flexDirection: 'column',
+    backgroundColor: 'layer-1',
+})
+const sidebarHeader = style({padding: 16})
+const sidebarContent = style({display: 'flex', flexDirection: 'column', gap: 4, padding: 12, flexGrow: 1, overflowY: 'auto'})
+const sidebarFooter = style({padding: 12})
+const railButton = style({
+    display: 'flex',
+    minHeight: 32,
+    width: 'full',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 'default',
+    backgroundColor: 'transparent',
+    color: 'neutral-subdued',
+    fontSize: 'body-sm',
+})
+const mainColumn = style({display: 'flex', flexDirection: 'column', flexGrow: 1, minWidth: 0, width: 'full'})
+const mobileBar = style({
+    display: {default: 'flex', md: 'none'},
+    position: 'sticky',
+    top: 0,
+    zIndex: 30,
+    alignItems: 'center',
+    gap: 12,
+    height: 48,
+    paddingX: 16,
+    backgroundColor: 'layer-1',
+})
+const mobileTitle = style({flexGrow: 1, font: 'ui-sm', fontWeight: 'medium', truncate: true})
+const main = style({
+    width: 'full',
+    maxWidth: 1536,
+    marginX: 'auto',
+    flexGrow: 1,
+    paddingX: {default: 16, sm: 24, lg: 32},
+    paddingY: {default: 24, lg: 32},
+})
+const mobileNav = style({display: 'flex', flexDirection: 'column', gap: 4})
+
 export default function AppShell({
     brand,
     navigation,
@@ -46,8 +90,9 @@ export default function AppShell({
     mobileSidebarTitle = 'Seitenleiste',
     mobileSidebarDescription = 'Zeigt die mobile Seitenleiste.',
     closeLabel = 'Schließen',
-    mobileTitle,
+    mobileTitle: mobileTitleText,
     mobilePrimaryAction,
+    navigationCloseSignal,
 }: {
     brand: ReactNode
     navigation: ReactNode
@@ -57,82 +102,103 @@ export default function AppShell({
     skipLinkLabel?: string
     collapseNavLabel?: string
     expandNavLabel?: string
-    /** Title of the mobile navigation sheet. */
     mobileSidebarTitle?: string
-    /** Description of the mobile navigation sheet. */
     mobileSidebarDescription?: string
-    /** Accessible name of the mobile navigation sheet close button. */
     closeLabel?: string
-    /** Current section title shown in the sticky mobile bar. */
     mobileTitle?: string
-    /** Optional primary CTA rendered on the right of the mobile bar. */
     mobilePrimaryAction?: ReactNode
+    /** Changing this value (usually the pathname) closes the mobile navigation. */
+    navigationCloseSignal?: string
 }): React.JSX.Element {
     const [open, setOpen] = useState(true)
+    const [mobileOpen, setMobileOpen] = useState(false)
+    const previousCloseSignal = useRef(navigationCloseSignal)
 
     useEffect(() => {
         setOpen(readSidebarOpen())
     }, [])
 
+    useEffect(() => {
+        if (previousCloseSignal.current === navigationCloseSignal) {
+            return
+        }
+        previousCloseSignal.current = navigationCloseSignal
+        setMobileOpen(false)
+    }, [navigationCloseSignal])
+
     const railLabel = open ? collapseNavLabel : expandNavLabel
 
     return (
-        <TooltipProvider>
-            <SidebarProvider
-                onOpenChange={(next) => {
-                    setOpen(next)
-                    persistSidebarOpen(next)
-                }}
-                open={open}
-            >
-                <a
-                    className="sr-only z-50 rounded-md bg-primary px-4 py-2 text-primary-foreground focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
-                    href="#main-content"
-                >
+            <div className={root}>
+                <a className="dw-skip-link" href="#main-content">
                     {skipLinkLabel}
                 </a>
-                <Sidebar
-                    closeLabel={closeLabel}
-                    collapsible="icon"
-                    mobileDescription={mobileSidebarDescription}
-                    mobileTitle={mobileSidebarTitle}
+                <aside
+                    className={sidebar({isCollapsed: !open}) + ' group'}
+                    data-collapsible={open ? undefined : 'icon'}
+                    data-sidebar="sidebar"
                 >
-                    <SidebarHeader className="border-b p-4 group-data-[collapsible=icon]:p-2 max-md:pr-12">
-                        {brand}
-                    </SidebarHeader>
-                    <SidebarContent className="px-2 py-3">{navigation}</SidebarContent>
-                    {footer !== undefined ? (
-                        <SidebarFooter className="border-t p-3">{footer}</SidebarFooter>
-                    ) : null}
-                    <SidebarRail aria-label={railLabel} tabIndex={0} title={railLabel} />
-                </Sidebar>
-                {/* Plain div (not SidebarInset, which renders <main>): the
-                    skip-link target below is the single main landmark. */}
-                <div
-                    className="relative flex w-full flex-1 flex-col bg-background"
-                    data-dw-shell="app-main"
-                >
-                    <div
-                        className="sticky top-0 z-30 flex h-12 items-center gap-3 border-b bg-background/90 px-4 backdrop-blur md:hidden"
-                        data-dw-shell="app-mobile-bar"
-                    >
-                        <SidebarTrigger aria-label={navigationTriggerLabel} />
-                        {mobileTitle !== undefined && mobileTitle.length > 0 ? (
-                            <p className="min-w-0 flex-1 truncate text-sm font-medium">{mobileTitle}</p>
+                    <div className={sidebarHeader}>{brand}</div>
+                    <div className={sidebarContent}>{navigation}</div>
+                    {footer !== undefined ? <div className={sidebarFooter}>{footer}</div> : null}
+                    <div className={style({padding: 12})}>
+                        <button
+                            aria-label={railLabel}
+                            className={railButton}
+                            onClick={() => {
+                                const next = !open
+                                setOpen(next)
+                                persistSidebarOpen(next)
+                            }}
+                            title={railLabel}
+                            type="button"
+                        >
+                            <span aria-hidden="true">{open ? '‹' : '›'}</span>
+                        </button>
+                    </div>
+                </aside>
+                <div className={mainColumn} data-dw-shell="app-main">
+                    <div className={mobileBar} data-dw-shell="app-mobile-bar">
+                        <Button
+                            aria-label={navigationTriggerLabel}
+                            fillStyle="outline"
+                            onPress={() => setMobileOpen(true)}
+                            size="S"
+                            variant="secondary"
+                        >
+                            <MenuHamburger />
+                        </Button>
+                        {mobileTitleText !== undefined && mobileTitleText.length > 0 ? (
+                            <p className={mobileTitle}>{mobileTitleText}</p>
                         ) : (
-                            <span className="flex-1" />
+                            <span className={style({flexGrow: 1})} />
                         )}
                         {mobilePrimaryAction}
                     </div>
-                    <main
-                        className="mx-auto w-full max-w-[96rem] flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8"
-                        id="main-content"
-                        tabIndex={-1}
-                    >
+                    <main className={main} id="main-content" tabIndex={-1}>
                         {children}
                     </main>
                 </div>
-            </SidebarProvider>
-        </TooltipProvider>
+
+                <Dialog open={mobileOpen} onOpenChange={setMobileOpen}>
+                    <DialogContent closeLabel={closeLabel}>
+                        <DialogHeader>
+                            <DialogTitle>{mobileSidebarTitle}</DialogTitle>
+                            <DialogDescription>{mobileSidebarDescription}</DialogDescription>
+                        </DialogHeader>
+                        <div
+                            className={mobileNav}
+                            onClick={(event) => {
+                                if (event.target instanceof Element && event.target.closest('a') !== null) {
+                                    setMobileOpen(false)
+                                }
+                            }}
+                        >
+                            {navigation}
+                        </div>
+                        {footer !== undefined ? <div className={sidebarFooter}>{footer}</div> : null}
+                    </DialogContent>
+                </Dialog>
+            </div>
     )
 }

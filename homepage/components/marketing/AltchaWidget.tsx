@@ -1,4 +1,5 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import {useEffect, useRef, useState} from 'react'
 
@@ -54,7 +55,7 @@ export default function AltchaWidget({
 
     if (loadFailed) {
         return (
-            <p className="text-sm text-destructive" role="alert">
+            <p className={style({fontSize: 'body-sm', color: 'negative'})} role="alert">
                 {failureLabel}
             </p>
         )

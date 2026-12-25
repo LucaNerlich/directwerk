@@ -1,4 +1,5 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import {useEffect, useState} from 'react'
 
@@ -343,7 +344,7 @@ export default function CustomFeedsPanel<
     const showEditHiddenHint = !canBuild && customFeeds.length > 0
 
     return (
-        <section className="flex flex-col gap-4">
+        <section className={style({display: 'flex', flexDirection: 'column', gap: 16})}>
             <SectionHeader
                 action={<Badge variant="outline">{common.ownPrivate}</Badge>}
                 description={config.headerDescription(dictionary)}
@@ -355,15 +356,15 @@ export default function CustomFeedsPanel<
                 </Alert>
             ) : null}
             {canBuild && options.length === 0 && optionsError === null ? (
-                <p className="text-sm text-muted-foreground">{config.noOptionsMessage(dictionary)}</p>
+                <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>{config.noOptionsMessage(dictionary)}</p>
             ) : null}
             {canBuild && atFeedLimit && editingId === null ? (
-                <p className="text-sm text-muted-foreground">
+                <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
                     {interpolate(copy.feedLimit, {max: MAX_CUSTOM_FEEDS})}
                 </p>
             ) : null}
             {showEditHiddenHint ? (
-                <p className="text-sm text-muted-foreground">
+                <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
                     {copy.editHiddenHint}
                 </p>
             ) : null}
@@ -376,13 +377,13 @@ export default function CustomFeedsPanel<
                     </CardHeader>
                     <CardContent>
                         <form
-                            className="flex flex-col gap-4"
+                            className={style({display: 'flex', flexDirection: 'column', gap: 16})}
                             onSubmit={(event) => {
                                 event.preventDefault()
                                 void handleSave()
                             }}
                         >
-                            <label className="grid gap-2 text-sm font-medium">
+                            <label className={style({display: 'grid', gap: 8, fontSize: 'body-sm', fontWeight: 'medium'})}>
                                 <span>{common.name}</span>
                                 <Input
                                     maxLength={80}
@@ -390,34 +391,32 @@ export default function CustomFeedsPanel<
                                     value={title}
                                 />
                             </label>
-                            <fieldset className="flex flex-col gap-2 border-0 p-0">
-                                <legend className="mb-1 text-sm font-medium">
+                            <fieldset className={style({display: 'flex', flexDirection: 'column', gap: 8, borderWidth: 0, padding: 0})}>
+                                <legend className={style({marginBottom: 4, fontSize: 'body-sm', fontWeight: 'medium'})}>
                                     {config.optionsLegend(dictionary)}
                                 </legend>
                                 {options.map((option) => (
-                                    <label
-                                        className="flex cursor-pointer items-center gap-2 text-sm font-normal"
+                                    <Checkbox
+                                        checked={selectedIds.includes(option.id)}
+                                        className={style({fontSize: 'body-sm', fontWeight: 'normal'})}
                                         key={option.id}
+                                        onCheckedChange={() => toggleOption(option.id)}
                                     >
-                                        <Checkbox
-                                            checked={selectedIds.includes(option.id)}
-                                            onCheckedChange={() => toggleOption(option.id)}
-                                        />
                                         <span>{config.renderOptionLabel(option, dictionary)}</span>
-                                    </label>
+                                    </Checkbox>
                                 ))}
                             </fieldset>
                             {previewError !== null ? (
-                                <p className="text-sm text-muted-foreground" role="status">
+                                <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">
                                     {previewError} {copy.previewSaveAnyway}
                                 </p>
                             ) : null}
                             {preview !== null ? (
-                                <p className="text-sm text-muted-foreground" role="status">
+                                <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">
                                     {config.renderPreview(preview, dictionary)}
                                 </p>
                             ) : null}
-                            <div className="flex flex-wrap gap-2">
+                            <div className={style({display: 'flex', flexWrap: 'wrap', gap: 8})}>
                                 <Button disabled={!canSave} type="submit">
                                     {isSaving
                                         ? common.saving
@@ -436,37 +435,37 @@ export default function CustomFeedsPanel<
                 </Card>
             ) : null}
             {customFeeds.length === 0 ? (
-                <p className="text-sm text-muted-foreground">
+                <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
                     {copy.noCustomFeeds}
                 </p>
             ) : (
                 <ListPanel>
                     {customFeeds.map((feed) => (
                         <ListPanelRow key={feed.id}>
-                            <div className="min-w-0 flex-1 space-y-3">
-                                <div className="flex flex-wrap items-center gap-2">
-                                    <p className="font-medium">{feed.title}</p>
+                            <div className={style({minWidth: 0, flexGrow: 1, flexBasis: 0, display: 'flex', flexDirection: 'column', gap: 12})}>
+                                <div className={style({display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8})}>
+                                    <p className={style({fontWeight: 'medium'})}>{feed.title}</p>
                                     <Badge variant="outline">{copy.ownFeedBadge}</Badge>
                                     <Badge variant={feed.enabled ? 'secondary' : 'outline'}>
                                         {feed.enabled ? common.active : common.disabled}
                                     </Badge>
                                 </div>
-                                <p className="text-sm text-muted-foreground">
+                                <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
                                     {feedOptionNames(feed)} ·{' '}
                                     {interpolate(common.updatedAt, {
                                         date: formatPublishedAt(feed.updatedAt, lang, format),
                                     })}
                                 </p>
-                                <div className={feed.enabled ? undefined : 'opacity-70'}>
+                                <div className={feed.enabled ? undefined : style({opacity: 0.7})}>
                                     <FeedUrlDisplay url={feed.url} />
                                     {!feed.enabled ? (
-                                        <p className="mt-2 text-sm text-muted-foreground">
+                                        <p className={style({marginTop: 8, fontSize: 'body-sm', color: 'neutral-subdued'})}>
                                             {config.urlDisabledHint(dictionary)}
                                         </p>
                                     ) : null}
                                 </div>
                             </div>
-                            <div className="flex flex-wrap gap-2">
+                            <div className={style({display: 'flex', flexWrap: 'wrap', gap: 8})}>
                                 <Button
                                     disabled={isSaving || isRowMutationPending}
                                     onClick={() => void handleToggle(feed)}

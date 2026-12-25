@@ -9,6 +9,7 @@ import MiniPlayer from '@/components/MiniPlayer'
 import SiteHeader from '@/components/SiteHeader'
 import UmamiAnalytics from '@/components/UmamiAnalytics'
 import {AudioPlayerProvider} from '@/lib/player/AudioPlayerContext'
+import SpectrumProvider from '@/components/spectrum-provider'
 import {LocaleProvider} from '@/lib/i18n/LocaleProvider'
 import {getDictionary} from '@/lib/i18n/getDictionary'
 import {interpolate} from '@/lib/i18n/interpolate'
@@ -20,7 +21,7 @@ import {resolveTenantOrigin} from '@/lib/site/siteOrigin'
 import {SiteConfigProvider} from '@/lib/site/SiteConfigProvider'
 import type {PublicSiteConfig} from '@directwerk/api/types'
 
-// Matches light / dark `--background` tokens in `@directwerk/ui/theme.css`
+// Matches the light / dark `--background` tokens in the web globals
 // (`oklch(0.99 0.004 95)` / `oklch(0.21 0.012 70)` → sRGB).
 const FALLBACK_THEME_COLOR_LIGHT = '#fcfcf9'
 const FALLBACK_THEME_COLOR_DARK = '#1c1712'
@@ -213,6 +214,7 @@ export default async function LangLayout({
 
     return (
         <LocaleProvider lang={lang} dictionary={dictionary}>
+            <SpectrumProvider lang={lang}>
             <script
                 type="application/ld+json"
                 dangerouslySetInnerHTML={{__html: serializeJsonLd(websiteJsonLd)}}
@@ -234,6 +236,7 @@ export default async function LangLayout({
                     </AudioPlayerProvider>
                 </BrandTheme>
             </SiteConfigProvider>
+            </SpectrumProvider>
         </LocaleProvider>
     )
 }

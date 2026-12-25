@@ -1,11 +1,11 @@
 'use client'
+import LocaleButtonLink from '@/components/i18n/LocaleButtonLink'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
-import LocaleLink from '@/components/i18n/LocaleLink'
 import {useDictionary} from '@/components/i18n/LocaleProvider'
 import {t} from '@/lib/i18n/dictionary'
 import {useCallback, useState} from 'react'
 
-import {Button} from '@directwerk/ui/components/button'
 import EmptyState from '@directwerk/ui/components/empty-state'
 
 import PublicationListClient from '@/components/publication/PublicationListClient'
@@ -90,22 +90,16 @@ export default function ArticleListClient() {
                 title: w.articlesTitle,
                 description: w.articlesListDescription,
                 actions: (
-                    <div className="flex flex-wrap gap-2">
-                        <Button
-                            nativeButton={false}
-                            render={<LocaleLink href="/write/import" />}
+                    <div className={style({display: 'flex', flexWrap: 'wrap', gap: 8})}>
+                        <LocaleButtonLink
                             size="lg"
-                            variant="outline"
-                        >
+                            variant="outline" href={"/write/import"}>
                             {w.importRss}
-                        </Button>
-                        <Button
-                            nativeButton={false}
-                            render={<LocaleLink href="/write/articles/new" />}
-                            size="lg"
-                        >
+                        </LocaleButtonLink>
+                        <LocaleButtonLink
+                            size="lg" href={"/write/articles/new"}>
                             {dict.shell.home.newArticle}
-                        </Button>
+                        </LocaleButtonLink>
                     </div>
                 ),
             }}
@@ -119,12 +113,9 @@ export default function ArticleListClient() {
                     title={w.emptyArticlesTitle}
                     description={w.writeFirstDraftLater}
                     action={
-                        <Button
-                            nativeButton={false}
-                            render={<LocaleLink href="/write/articles/new" />}
-                        >
+                        <LocaleButtonLink href={"/write/articles/new"}>
                             {w.writeFirstArticleCta}
-                        </Button>
+                        </LocaleButtonLink>
                     }
                 />
             )}

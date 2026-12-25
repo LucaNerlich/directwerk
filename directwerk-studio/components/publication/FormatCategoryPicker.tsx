@@ -1,4 +1,5 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import LocaleLink from '@/components/i18n/LocaleLink'
 
@@ -44,16 +45,16 @@ export default function FormatCategoryPicker({
     const isTenantAdmin = me !== null && isTenantAdminRole(me.roles)
 
     return (
-        <div className="grid gap-4">
+        <div className={style({display: 'grid', gap: 16})}>
             {showFormats ? (
-                <fieldset className="m-0 grid gap-2 border-0 p-0" disabled={disabled}>
-                    <legend className="text-sm font-semibold">Formate</legend>
-                    <p className="text-xs font-normal text-muted-foreground">
+                <fieldset className={style({margin: 0, display: 'grid', gap: 8, borderWidth: 0, padding: 0})} disabled={disabled}>
+                    <legend className={style({fontSize: 'body-sm', fontWeight: 'bold'})}>Formate</legend>
+                    <p className={style({fontSize: 'ui-xs', fontWeight: 'normal', color: 'neutral-subdued'})}>
                         Mehrfachauswahl möglich. Formate erscheinen in der Folgenliste
                         und in Feeds.
                     </p>
                     {formats.length === 0 ? (
-                        <p className="text-xs text-muted-foreground">
+                        <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})}>
                             Keine Formate angelegt.{' '}
                             {isTenantAdmin ? (
                                 <LocaleLink href="/podcast/formats/new">Formate einrichten</LocaleLink>
@@ -61,10 +62,10 @@ export default function FormatCategoryPicker({
                         </p>
                     ) : (
                         formats.map((format) => (
-                            <label key={format.id} className="flex items-center gap-2 text-sm">
+                            <label key={format.id} className={style({display: 'flex', alignItems: 'center', gap: 8, fontSize: 'body-sm'})}>
                                 <Input
                                     checked={selectedFormatIds.has(format.id)}
-                                    className="size-4 shrink-0"
+                                    className={style({size: 16, flexShrink: 0})}
                                     disabled={disabled}
                                     onChange={(event) => {
                                         const next = new Set(selectedFormatIds)
@@ -83,14 +84,14 @@ export default function FormatCategoryPicker({
                     )}
                 </fieldset>
             ) : null}
-            <fieldset className="m-0 grid gap-2 border-0 p-0" disabled={disabled}>
-                <legend className="text-sm font-semibold">Kategorien</legend>
-                <p className="text-xs font-normal text-muted-foreground">
+            <fieldset className={style({margin: 0, display: 'grid', gap: 8, borderWidth: 0, padding: 0})} disabled={disabled}>
+                <legend className={style({fontSize: 'body-sm', fontWeight: 'bold'})}>Kategorien</legend>
+                <p className={style({fontSize: 'ui-xs', fontWeight: 'normal', color: 'neutral-subdued'})}>
                     Mehrfachauswahl möglich. Kategorien strukturieren Website und
                     Feeds.
                 </p>
                 {categories.length === 0 ? (
-                    <p className="text-xs text-muted-foreground">
+                    <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})}>
                         Keine Kategorien angelegt.{' '}
                         {isTenantAdmin ? (
                             <LocaleLink href="/manage/categories/new">Kategorie anlegen</LocaleLink>
@@ -98,10 +99,10 @@ export default function FormatCategoryPicker({
                     </p>
                 ) : (
                     categories.map((category) => (
-                        <label key={category.id} className="flex items-center gap-2 text-sm">
+                        <label key={category.id} className={style({display: 'flex', alignItems: 'center', gap: 8, fontSize: 'body-sm'})}>
                             <Input
                                 checked={selectedCategoryIds.has(category.id)}
-                                className="size-4 shrink-0"
+                                className={style({size: 16, flexShrink: 0})}
                                 disabled={disabled}
                                 onChange={(event) => {
                                     const next = new Set(selectedCategoryIds)

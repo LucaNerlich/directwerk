@@ -54,11 +54,12 @@ describe('studio proxy client selection', () => {
         expect(directwerkFetch).not.toHaveBeenCalled()
     })
 
-    it('uses the long-running client for series purge', async () => {
+    it('keeps the default deadline for series purge preview and enqueue', async () => {
+        await call(['series', '4', 'purge'])
         await post(['series', '4', 'purge'])
 
-        expect(longRunningDirectwerkFetch).toHaveBeenCalledTimes(1)
-        expect(directwerkFetch).not.toHaveBeenCalled()
+        expect(directwerkFetch).toHaveBeenCalledTimes(2)
+        expect(longRunningDirectwerkFetch).not.toHaveBeenCalled()
     })
 
     it('keeps the default deadline for ordinary tenant paths', async () => {

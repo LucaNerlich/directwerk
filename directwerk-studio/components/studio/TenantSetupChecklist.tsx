@@ -1,4 +1,5 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import {useEffect, useMemo, useState} from 'react'
 
@@ -157,10 +158,10 @@ export default function TenantSetupChecklist({
 
     if (loading) {
         return (
-            <div aria-busy="true" className="flex flex-col gap-3">
-                <Skeleton className="h-8 w-64" />
-                <Skeleton className="h-24 w-full" />
-                <Skeleton className="h-24 w-full" />
+            <div aria-busy="true" className={style({display: 'flex', flexDirection: 'column', gap: 12})}>
+                <Skeleton className={style({height: 32, width: 256})} />
+                <Skeleton className={style({height: 96, width: 'full'})} />
+                <Skeleton className={style({height: 96, width: 'full'})} />
             </div>
         )
     }
@@ -170,7 +171,7 @@ export default function TenantSetupChecklist({
             <Alert variant="destructive">
                 <AlertDescription>{loadError}</AlertDescription>
                 <Button
-                    className="mt-3"
+                    className={style({marginTop: 12})}
                     onClick={() => {
                         overview.reload()
                         setReloadToken((value) => value + 1)
@@ -189,7 +190,7 @@ export default function TenantSetupChecklist({
     return (
         <SetupChecklist
             actions={
-                <div className="flex flex-wrap gap-2">
+                <div className={style({display: 'flex', flexWrap: 'wrap', gap: 8})}>
                     {!showOps && !complete ? (
                         <Button
                             onClick={() => {

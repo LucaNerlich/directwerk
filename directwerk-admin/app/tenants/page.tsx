@@ -1,4 +1,5 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import {useState} from 'react'
 
@@ -79,11 +80,11 @@ export default function TenantsPage(): React.JSX.Element {
                     />
                     {!error && !isLoading && tenantsPage ? (
                         <>
-                            <p aria-live="polite" className="text-sm text-muted-foreground">
+                            <p aria-live="polite" className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
                                 Showing {tenantsPage.content.length} of {tenantsPage.totalElements}{' '}
                                 tenants (page {tenantsPage.page + 1}, size {tenantsPage.size}).
                             </p>
-                            <div className="flex flex-wrap items-center gap-2">
+                            <div className={style({display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8})}>
                                 <Button
                                     aria-label="Previous tenant page"
                                     disabled={!hasPreviousPage}

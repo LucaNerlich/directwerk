@@ -3,7 +3,7 @@ import {NextResponse} from 'next/server'
 
 import {createDirectwerkProxyHandler} from '@directwerk/api/proxy/directwerkProxy'
 
-import {createDirectwerkContentSecurityPolicy} from '../packages/next-config/createDirectwerkNextConfig'
+import {createDirectwerkContentSecurityPolicy} from '../packages/next-config/security'
 import {isLocale, locales} from './lib/i18n/config'
 import {resolveRequestLocale} from './lib/i18n/resolveRequestLocale'
 

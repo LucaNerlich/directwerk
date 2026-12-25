@@ -52,7 +52,7 @@ describe('CategoryListClient', () => {
             </MeProvider>,
         )
         await waitFor(() => expect(screen.getByText('News')).toBeInTheDocument())
-        expect(screen.getByRole('button', {name: /Neue Kategorie/})).toHaveAttribute(
+        expect(screen.getByRole('link', {name: /Neue Kategorie/})).toHaveAttribute(
             'href', '/de/manage/categories/new',
         )
     })
@@ -67,7 +67,7 @@ describe('CategoryListClient', () => {
         await waitFor(() =>
             expect(screen.getByText('Noch keine Kategorien')).toBeInTheDocument(),
         )
-        expect(screen.getByRole('button', {name: /Erste Kategorie anlegen/})).toHaveAttribute(
+        expect(screen.getByRole('link', {name: /Erste Kategorie anlegen/})).toHaveAttribute(
             'href', '/de/manage/categories/new',
         )
     })
@@ -79,8 +79,8 @@ describe('CategoryListClient', () => {
             </MeProvider>,
         )
         await waitFor(() => expect(screen.getByText('News')).toBeInTheDocument())
-        expect(screen.queryByRole('button', {name: /Neue Kategorie/})).not.toBeInTheDocument()
-        expect(screen.queryByRole('button', {name: /Kategorie anlegen/})).not.toBeInTheDocument()
+        expect(screen.queryByRole('link', {name: /Neue Kategorie/})).not.toBeInTheDocument()
+        expect(screen.queryByRole('link', {name: /Kategorie anlegen/})).not.toBeInTheDocument()
         expect(screen.queryByRole('link', {name: 'News'})).not.toBeInTheDocument()
     })
 })

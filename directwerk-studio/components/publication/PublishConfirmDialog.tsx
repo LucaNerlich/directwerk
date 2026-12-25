@@ -1,4 +1,5 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import {Button} from '@directwerk/ui/components/button'
 import {
@@ -44,7 +45,7 @@ export default function PublishConfirmDialog({
 
     return (
         <Dialog onOpenChange={onOpenChange} open={open}>
-            <DialogContent className="sm:max-w-md" closeLabel={dict.common.close}>
+            <DialogContent className={style({maxWidth: {sm: 448}})} closeLabel={dict.common.close}>
                 <DialogHeader>
                     <DialogTitle>{publicationLabel} veröffentlichen?</DialogTitle>
                     <DialogDescription>

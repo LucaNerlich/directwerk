@@ -1,4 +1,5 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import {useId} from 'react'
 
@@ -42,9 +43,9 @@ function ChipRow({
         return null
     }
     return (
-        <div className="flex flex-col gap-2">
-            <p className="text-sm font-medium text-muted-foreground">{legend}</p>
-            <div className="flex flex-wrap gap-2">
+        <div className={style({display: 'flex', flexDirection: 'column', gap: 8})}>
+            <p className={style({fontSize: 'body-sm', fontWeight: 'medium', color: 'neutral-subdued'})}>{legend}</p>
+            <div className={style({display: 'flex', flexWrap: 'wrap', gap: 8})}>
                 {tags.map((tag) => {
                     const selected = selectedIds.has(tag.id)
                     return (
@@ -94,15 +95,15 @@ export default function CatalogBrowseControls(
     } = props
 
     return (
-        <div className="flex flex-col gap-4">
-            <div className="grid gap-1.5">
-                <label className="text-sm font-medium" htmlFor={searchInputId}>
+        <div className={style({display: 'flex', flexDirection: 'column', gap: 16})}>
+            <div className={style({display: 'grid', gap: 4})}>
+                <label className={style({fontSize: 'body-sm', fontWeight: 'medium'})} htmlFor={searchInputId}>
                     {searchLabel}
                 </label>
-                <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                <div className={style({display: 'flex', flexDirection: {default: 'column', sm: 'row'}, gap: 8, alignItems: {sm: 'center'}})}>
                     <Input
                         aria-label={searchLabel}
-                        className="sm:max-w-xs"
+                        className={style({maxWidth: {sm: 320}})}
                         id={searchInputId}
                         onChange={(event) => onQueryChange(event.target.value)}
                         placeholder={searchPlaceholder}
@@ -110,13 +111,13 @@ export default function CatalogBrowseControls(
                         value={query}
                     />
                     {hitCountLabel !== null ? (
-                        <p className="text-sm text-muted-foreground" role="status">
+                        <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">
                             {hitCountLabel}
                             {query.trim().length > 0 ? (
                                 <>
                                     {' · '}
                                     <button
-                                        className="font-medium text-primary underline-offset-4 hover:underline"
+                                        className={style({fontWeight: 'medium', color: 'accent'})}
                                         onClick={() => onQueryChange('')}
                                         type="button"
                                     >

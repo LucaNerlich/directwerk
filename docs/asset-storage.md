@@ -820,6 +820,15 @@ Media folder `delete_contents` still tombstones each asset through the lifecycle
 `media-s3-delete` job per object (single-key deletes). That path is not a storage-layer multi-key loop;
 batching those jobs onto `DeleteObjects` would be a separate queue redesign.
 
+### Orphan cleanup job
+
+A platform admin can queue `media-orphan-cleanup` on demand from the admin UI (`POST
+/api/v1/platform/storage/cleanup`). It lists `{tenant}/public/` and `{tenant}/private/` per tenant,
+skips `/rss/` snapshots, staging uploads, folder markers, and objects modified within the last hour
+(to avoid racing copy/commit flows), then bulk-deletes old objects not referenced by any live
+`media_assets.s3_key` (`PENDING`/`READY`; `PENDING_DELETE`/`ARCHIVED` leftovers count as orphans)
+and purges their public CDN URLs. Missing objects are ignored.
+
 ---
 
 ## Error codes

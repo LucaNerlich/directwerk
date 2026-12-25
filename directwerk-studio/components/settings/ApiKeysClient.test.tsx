@@ -50,6 +50,28 @@ describe('ApiKeysClient one-time secret', () => {
         expect(screen.getByRole('button', {name: 'Fertig'})).toBeInTheDocument()
     })
 
+    it('clears the dialog error when cancelling after a validation failure', async () => {
+        renderWithLocale(<ApiKeysClient mcpUrl="https://api.example.test/mcp" />)
+
+        fireEvent.click(
+            await screen.findByRole('button', {name: 'API-Schlüssel erstellen'}),
+        )
+        const dialog = await screen.findByRole('dialog')
+        fireEvent.click(
+            within(dialog).getByRole('button', {name: 'API-Schlüssel erstellen'}),
+        )
+        expect(
+            await within(dialog).findByText('Gib einen Namen für diesen Schlüssel ein.'),
+        ).toBeInTheDocument()
+
+        fireEvent.click(within(dialog).getByRole('button', {name: 'Abbrechen'}))
+
+        await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+        expect(
+            screen.queryByText('Gib einen Namen für diesen Schlüssel ein.'),
+        ).not.toBeInTheDocument()
+    })
+
     it('closes the revoke dialog and shows the failure alert', async () => {
         vi.mocked(listApiKeys).mockResolvedValue([
             {

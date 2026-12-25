@@ -1,4 +1,6 @@
 'use client'
+import LocaleButtonLink from '@/components/i18n/LocaleButtonLink'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import LocaleLink from '@/components/i18n/LocaleLink'
 import {useDictionary} from '@/components/i18n/LocaleProvider'
@@ -84,7 +86,7 @@ export default function SeriesPageClient(): React.JSX.Element {
 
     if (isLoading) {
         return (
-            <p className="text-sm text-muted-foreground" role="status">
+            <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">
                 {p.showsLoading}
             </p>
         )
@@ -96,15 +98,15 @@ export default function SeriesPageClient(): React.JSX.Element {
     }))
 
     return (
-        <PageStack className="gap-6">
+        <PageStack className={style({gap: 24})}>
             <PageHeader
                 eyebrow={p.setupTitle}
                 title={p.showsTitle}
                 description={p.sendungPodcastKanalCoverBeschreibungRss}
                 actions={
-                    <Button nativeButton={false} render={<LocaleLink href="/podcast/series/new" />} size="lg">
+                    <LocaleButtonLink size="lg" href={"/podcast/series/new"}>
                         {p.neueSendung}
-                    </Button>
+                    </LocaleButtonLink>
                 }
             />
 
@@ -112,7 +114,7 @@ export default function SeriesPageClient(): React.JSX.Element {
                 <Alert variant="destructive">
                     <AlertDescription>{displayError}</AlertDescription>
                     <Button
-                        className="mt-3"
+                        className={style({marginTop: 12})}
                         onClick={() => void reloadSeries()}
                         type="button"
                         variant="outline"
@@ -122,7 +124,7 @@ export default function SeriesPageClient(): React.JSX.Element {
                 </Alert>
             )}
             {statusMessage !== null && (
-                <p className="text-sm text-muted-foreground" role="status">
+                <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">
                     {statusMessage}
                 </p>
             )}
@@ -132,9 +134,9 @@ export default function SeriesPageClient(): React.JSX.Element {
                     title={p.emptyShowsTitle}
                     description={p.legeErsteSendungDanachFormateErste}
                     action={
-                        <Button nativeButton={false} render={<LocaleLink href="/podcast/series/new" />}>
+                        <LocaleButtonLink href={"/podcast/series/new"}>
                             {p.createFirstShow}
-                        </Button>
+                        </LocaleButtonLink>
                     }
                 />
             ) : (
@@ -160,7 +162,7 @@ export default function SeriesPageClient(): React.JSX.Element {
             )}
 
             {series.length > 0 ? (
-                <p className="text-sm text-muted-foreground">
+                <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
                     {dict.common.nextStep}{' '}
                     <LocaleLink href="/podcast/formats">{p.formateFestlegen}</LocaleLink>
                     {' '}

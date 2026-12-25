@@ -1,11 +1,12 @@
 'use client'
+import LocaleButtonLink from '@/components/i18n/LocaleButtonLink'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import LocaleLink from '@/components/i18n/LocaleLink'
 import {useDictionary} from '@/components/i18n/LocaleProvider'
 import {t} from '@/lib/i18n/dictionary'
 import {useCallback, useEffect, useMemo, useState} from 'react'
 
-import {Button} from '@directwerk/ui/components/button'
 import EmptyState from '@directwerk/ui/components/empty-state'
 
 import PublicationListClient from '@/components/publication/PublicationListClient'
@@ -158,22 +159,16 @@ export default function EpisodeListClient() {
                 title: p.episodesTitle,
                 description: p.createDescription,
                 actions: canCreate ? (
-                    <div className="flex flex-wrap gap-2">
-                        <Button
-                            nativeButton={false}
-                            render={<LocaleLink href="/podcast/import" />}
+                    <div className={style({display: 'flex', flexWrap: 'wrap', gap: 8})}>
+                        <LocaleButtonLink
                             size="lg"
-                            variant="outline"
-                        >
+                            variant="outline" href={"/podcast/import"}>
                             {p.importRss}
-                        </Button>
-                        <Button
-                            nativeButton={false}
-                            render={<LocaleLink href="/podcast/episodes/new" />}
-                            size="lg"
-                        >
+                        </LocaleButtonLink>
+                        <LocaleButtonLink
+                            size="lg" href={"/podcast/episodes/new"}>
                             {p.newEpisode}
-                        </Button>
+                        </LocaleButtonLink>
                     </div>
                 ) : null,
             }}
@@ -196,17 +191,14 @@ export default function EpisodeListClient() {
                             title={p.createShowFirstCard}
                             description={p.episodeBelongsToShow}
                             action={
-                                <Button
-                                    nativeButton={false}
-                                    render={<LocaleLink href="/podcast/series/new" />}
-                                >
+                                <LocaleButtonLink href={"/podcast/series/new"}>
                                     {p.createShow}
-                                </Button>
+                                </LocaleButtonLink>
                             }
                         />
                     ) : null}
                     {hasSeries && formats.length === 0 ? (
-                        <div className="rounded-xl border border-dashed bg-muted/30 px-4 py-3 text-sm text-muted-foreground">
+                        <div className={style({borderRadius: 'xl', backgroundColor: 'neutral-subtle', paddingX: 16, paddingY: 12, fontSize: 'body-sm', color: 'neutral-subdued'})}>
                             {p.noFormatsYetInline}{' '}
                             {isTenantAdmin ? (
                                 <>
@@ -225,12 +217,9 @@ export default function EpisodeListClient() {
                         title={p.emptyEpisodesTitle}
                         description={p.emptyEpisodesDescription}
                         action={
-                            <Button
-                                nativeButton={false}
-                                render={<LocaleLink href="/podcast/episodes/new" />}
-                            >
+                            <LocaleButtonLink href={"/podcast/episodes/new"}>
                                 {p.createFirstEpisode}
-                            </Button>
+                            </LocaleButtonLink>
                         }
                     />
                 ) : null

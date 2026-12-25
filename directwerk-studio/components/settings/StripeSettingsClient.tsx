@@ -1,4 +1,5 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import {Alert, AlertDescription} from '@directwerk/ui/components/alert'
 import {Badge} from '@directwerk/ui/components/badge'
@@ -107,8 +108,8 @@ export default function StripeSettingsClient(): React.JSX.Element {
                     title="Stripe"
                     description={dict.settings.verbindeStripeKontoDamitHoererinnenHoerer}
                 />
-                <p className="text-sm text-muted-foreground" role="status">Wird geladen…</p>
-                <Skeleton className="h-40 w-full max-w-2xl" />
+                <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">Wird geladen…</p>
+                <Skeleton className={style({height: 160, width: 'full', maxWidth: 672})} />
             </PageStack>
         )
     }
@@ -174,7 +175,7 @@ export default function StripeSettingsClient(): React.JSX.Element {
             ) : null}
 
             {statusItems.length > 0 ? (
-                <section aria-labelledby="stripe-status-heading" className="flex max-w-2xl flex-col gap-4">
+                <section aria-labelledby="stripe-status-heading" className={style({display: 'flex', maxWidth: 672, flexDirection: 'column', gap: 16})}>
                     <SectionHeader
                         id="stripe-status-heading"
                         title="Verbindungsstatus"
@@ -191,7 +192,7 @@ export default function StripeSettingsClient(): React.JSX.Element {
                     </AlertDescription>
                 </Alert>
             ) : (
-                <Card className="max-w-2xl">
+                <Card className={style({maxWidth: 672})}>
                     <CardHeader>
                         <CardTitle>{connected ? 'Stripe-Konto verwalten' : 'Stripe verbinden'}</CardTitle>
                         <CardDescription>
@@ -200,8 +201,8 @@ export default function StripeSettingsClient(): React.JSX.Element {
                                 : 'Du wirst zu Stripe weitergeleitet, um dein Konto zu verknüpfen oder einzurichten.'}
                         </CardDescription>
                     </CardHeader>
-                    <CardContent className="grid gap-4">
-            <p className="text-sm text-muted-foreground">
+                    <CardContent className={style({display: 'grid', gap: 16})}>
+            <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
                 Aktionscodes legst du im Stripe-Dashboard an. Der Checkout erlaubt sie automatisch.
             </p>
 

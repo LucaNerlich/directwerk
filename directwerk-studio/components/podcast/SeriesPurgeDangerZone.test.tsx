@@ -26,11 +26,8 @@ describe('SeriesPurgeDangerZone', () => {
     beforeEach(() => {
         vi.mocked(previewSeriesPurge).mockResolvedValue(preview)
         vi.mocked(purgeSeries).mockResolvedValue({
+            jobId: '00000000-0000-0000-0000-000000000004',
             seriesId: 4,
-            deletedEpisodeCount: 12,
-            deletedAccessRuleCount: 1,
-            deletedAssetIds: [21],
-            retainedAssetIds: [20],
         })
     })
 

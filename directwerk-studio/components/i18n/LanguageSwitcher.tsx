@@ -1,4 +1,5 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import {useRouter} from 'next/navigation'
 
@@ -24,7 +25,7 @@ export default function LanguageSwitcher(): React.JSX.Element {
     return (
         <div
             aria-label={dict.shell.language}
-            className="flex items-center gap-1"
+            className={style({display: 'flex', alignItems: 'center', gap: 4})}
             role="group"
         >
             {locales.map((locale) => {
@@ -35,7 +36,7 @@ export default function LanguageSwitcher(): React.JSX.Element {
                         key={locale}
                         aria-current={active ? 'true' : undefined}
                         aria-pressed={active}
-                        className="min-h-8 px-2 text-xs"
+                        className={style({minHeight: 32, paddingX: 8, fontSize: 'ui-xs'})}
                         onClick={() => {
                             if (locale === lang) {
                                 return

@@ -1,4 +1,5 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import Link from 'next/link'
 import {useEffect, useMemo, useState} from 'react'
@@ -89,10 +90,10 @@ export default function TenantListTable({
     }))
 
     return (
-        <div className="space-y-4">
+        <div className={style({display: 'flex', flexDirection: 'column', gap: 16})}>
             {showFilters ? (
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                    <div className="space-y-2">
+                <div className={style({display: 'grid', gap: 16, gridTemplateColumns: {default: 'auto', sm: 'repeat(2, 1fr)', lg: 'repeat(3, 1fr)'}})}>
+                    <div className={style({display: 'flex', flexDirection: 'column', gap: 8})}>
                         <Label htmlFor="tenant-search">
                             {serverSearch ? 'Search all tenants' : 'Search'}
                         </Label>
@@ -104,12 +105,12 @@ export default function TenantListTable({
                             value={query}
                         />
                     </div>
-                    <div className="space-y-2">
+                    <div className={style({display: 'flex', flexDirection: 'column', gap: 8})}>
                         <Label htmlFor="tenant-status-filter">
                             {serverSearch ? 'Status (this page)' : 'Status'}
                         </Label>
-                        <select
-                            className="native-select"
+                        <select className="dw-select"
+                            
                             id="tenant-status-filter"
                             onChange={(event) =>
                                 setStatusFilter(

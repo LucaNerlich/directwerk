@@ -15,7 +15,7 @@ interface EntityListSectionBaseProps<TId extends EntityListItemId> {
     items: EntityListViewItem<TId>[]
     viewMode: ViewMode
     ariaLabel?: string
-    gridClassName?: string
+    gridColumns?: 2 | 3
     linkComponent?: EntityListLinkComponent
     disabled?: boolean
 }
@@ -73,7 +73,7 @@ export function EntityListSection<TId extends EntityListItemId>(
         items,
         viewMode,
         ariaLabel,
-        gridClassName,
+        gridColumns,
         linkComponent,
         disabled = false,
     } = props
@@ -117,7 +117,7 @@ export function EntityListSection<TId extends EntityListItemId>(
                 <EntityListView
                     disabled={disabled}
                     ariaLabel={ariaLabel}
-                    gridClassName={gridClassName}
+                    gridColumns={gridColumns}
                     items={items}
                     linkComponent={linkComponent}
                     onToggleSelection={props.onToggleSelection}
@@ -129,7 +129,7 @@ export function EntityListSection<TId extends EntityListItemId>(
                 <EntityListView
                     disabled={disabled}
                     ariaLabel={ariaLabel}
-                    gridClassName={gridClassName}
+                    gridColumns={gridColumns}
                     items={items}
                     linkComponent={linkComponent}
                     viewMode={viewMode}
