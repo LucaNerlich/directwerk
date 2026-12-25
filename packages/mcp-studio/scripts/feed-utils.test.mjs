@@ -350,7 +350,10 @@ test('createEpisode recovers a committed create without resubmitting the POST', 
     const api = async (method, path) => {
         calls.push(`${method} ${path}`)
         if (method === 'POST' && path === '/api/v1/episodes') {
-            throw new Error('POST /api/v1/episodes -> 504: gateway timeout')
+            throw Object.assign(
+                new Error('POST /api/v1/episodes -> 504: gateway timeout'),
+                {status: 504},
+            )
         }
         return {data: [{id: 42, slug: 'my-episode', status: 'DRAFT', audioAssetId: 5}]}
     }
