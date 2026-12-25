@@ -1,21 +1,26 @@
-@import '@directwerk/ui/theme.css';
-@source '../**/*.{ts,tsx}';
-@source '../../packages/ui/src/**/*.{ts,tsx}';
+@import '@directwerk/ui/base.css';
 
-body {
-    font-family: var(--font-geist-sans), sans-serif;
+:root {
+    --primary: var(--dw-primary);
+    --secondary: var(--dw-secondary);
+    --background: light-dark(#fcfcf9, #1c1712);
+    --foreground: light-dark(#1c1712, #f4f1ec);
+    --muted: light-dark(#f0ede6, #2d2721);
+    --muted-foreground: light-dark(#6b6258, #b8ada0);
+    --border: light-dark(#e3ded3, #3d342b);
+    --dw-brand-ink: var(--foreground);
+    --dw-brand-glass: color-mix(in oklab, var(--background) 68%, transparent);
+    --dw-brand-glass-border: color-mix(in oklab, var(--primary) 28%, var(--border));
+    --dw-edge-highlight: color-mix(in oklab, white 40%, transparent);
 }
 
-pre code,
-.font-mono {
-    font-family: var(--font-geist-mono), ui-monospace, monospace;
+.mw-page-container { margin-inline: auto; width: 100%; max-width: 1280px; padding-inline: 20px; }
+.marketing-container { margin-inline: auto; width: 100%; max-width: 1280px; padding-inline: 20px; }
+.marketing-section { padding-block: 64px; }
+@media (min-width: 640px) {
+    .marketing-container { padding-inline: 32px; }
+    .marketing-section { padding-block: 80px; }
 }
-
-/*
- * Homepage marketing hero + chip utilities. Shared brand atmosphere
- * (`.dw-brand`, `.dw-glass`, `.dw-neo`, shell chrome) lives in
- * `@directwerk/ui` brand-atmosphere.css via theme.css (#870).
- */
 
 .dw-home-hero {
     position: relative;
@@ -35,16 +40,8 @@ pre code,
     height: 85%;
     z-index: -2;
     background:
-        radial-gradient(
-            closest-side at 28% 42%,
-            color-mix(in oklab, var(--primary) 58%, transparent),
-            transparent 72%
-        ),
-        radial-gradient(
-            closest-side at 82% 28%,
-            color-mix(in oklab, var(--secondary, var(--primary)) 40%, transparent),
-            transparent 74%
-        );
+        radial-gradient(closest-side at 28% 42%, color-mix(in oklab, var(--primary) 58%, transparent), transparent 72%),
+        radial-gradient(closest-side at 82% 28%, color-mix(in oklab, var(--secondary, var(--primary)) 40%, transparent), transparent 74%);
     animation: dw-brand-drift 18s ease-in-out infinite alternate;
 }
 
@@ -53,11 +50,7 @@ pre code,
     position: absolute;
     inset: 0;
     z-index: -1;
-    background: linear-gradient(
-        to bottom,
-        transparent 55%,
-        color-mix(in oklab, var(--background) 88%, transparent) 100%
-    );
+    background: linear-gradient(to bottom, transparent 55%, color-mix(in oklab, var(--background) 88%, transparent) 100%);
     pointer-events: none;
 }
 
@@ -72,28 +65,17 @@ pre code,
 .dw-glass-chip {
     background: color-mix(in oklab, var(--primary) 8%, var(--dw-brand-glass));
     backdrop-filter: blur(12px) saturate(1.25);
-    -webkit-backdrop-filter: blur(12px) saturate(1.25);
     border: 1px solid var(--dw-brand-glass-border);
 }
 
 @keyframes dw-brand-drift {
-    from {
-        transform: translate3d(-1.5%, -1%, 0) scale(1);
-    }
-    to {
-        transform: translate3d(2%, 1.5%, 0) scale(1.06);
-    }
+    from { transform: translate3d(-1.5%, -1%, 0) scale(1); }
+    to { transform: translate3d(2%, 1.5%, 0) scale(1.06); }
 }
 
 @keyframes dw-glass-in {
-    from {
-        opacity: 0;
-        transform: translateY(10px);
-    }
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
 }
 
 .dw-home-hero .dw-glass {
@@ -101,49 +83,24 @@ pre code,
     animation-delay: 0.12s;
 }
 
-@layer base {
-    html {
-        /* Sticky header + announcement offset for hash navigation (see Next Link docs). */
-        scroll-padding-top: 7.5rem;
-    }
-}
-
-.marketing-header {
-    transition:
-        background-color 0.2s ease,
-        border-color 0.2s ease,
-        box-shadow 0.2s ease;
-}
-
-.marketing-mobile-panel {
-    animation: marketing-panel-in 0.18s ease;
-}
-
+html { scroll-padding-top: 7.5rem; }
+.marketing-header { transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease; }
+.marketing-mobile-panel { animation: marketing-panel-in 0.18s ease; }
 @keyframes marketing-panel-in {
-    from {
-        opacity: 0;
-        transform: translateY(-4px);
-    }
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
+    from { opacity: 0; transform: translateY(-4px); }
+    to { opacity: 1; transform: translateY(0); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .dw-home-hero::before {
-        animation: none !important;
-    }
-
-    .dw-home-hero .dw-glass {
-        animation: none !important;
-    }
-
-    .marketing-mobile-panel {
-        animation: none;
-    }
-
-    .marketing-header {
-        transition: none;
-    }
+    .dw-home-hero::before { animation: none !important; }
+    .dw-home-hero .dw-glass { animation: none !important; }
+    .marketing-mobile-panel { animation: none; }
+    .marketing-header { transition: none; }
 }
+
+.contact-input-light { background: light-dark(#fff, #f4f1ec); color: light-dark(#1c1712, #111); border-radius: 8px; }
+.contact-altcha { border-radius: 8px; border: 1px solid color-mix(in oklab, white 20%, transparent); background: color-mix(in oklab, white 95%, transparent); color: var(--foreground); padding: 12px; }
+.contact-submit { background: light-dark(#fff, #f4f1ec); color: light-dark(#1c1712, #111); }
+
+.dw-desktop-cell { display: none; }
+@media (min-width: 640px) { .dw-desktop-cell { display: table-cell; } }

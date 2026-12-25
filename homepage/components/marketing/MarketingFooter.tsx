@@ -1,4 +1,5 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import Link from 'next/link'
 
@@ -14,17 +15,17 @@ export default function MarketingFooter(): React.JSX.Element {
     const copy = dictionary.footer
 
     return (
-        <footer className="border-t">
-            <div className="marketing-container flex flex-col gap-8 py-12 sm:flex-row sm:items-start sm:justify-between">
+        <footer className={style({borderTopWidth: 1, borderStyle: 'solid', borderColor: 'gray-300'})}>
+            <div className={style({display: 'flex', flexDirection: {default: 'column', sm: 'row'}, gap: 32, paddingY: 48, alignItems: {sm: 'start'}, justifyContent: {sm: 'space-between'}}) + ' marketing-container'}>
                 <div>
-                    <p className="text-lg font-semibold tracking-tight">Directwerk</p>
-                    <p className="mt-2 max-w-sm text-sm leading-6 text-muted-foreground">
+                    <p className={style({fontSize: 'body-lg', fontWeight: 'bold'})}>Directwerk</p>
+                    <p className={style({marginTop: 8, maxWidth: 384, fontSize: 'body-sm', color: 'neutral-subdued'})}>
                         {copy.blurb}
                     </p>
                 </div>
                 <nav
                     aria-label={copy.navAria}
-                    className="flex flex-col gap-2 text-sm"
+                    className={style({display: 'flex', flexDirection: 'column', gap: 8, fontSize: 'body-sm'})}
                 >
                     {copy.navItems.map((item) => {
                         const external = 'external' in item && item.external
@@ -34,8 +35,7 @@ export default function MarketingFooter(): React.JSX.Element {
                                 : external
                                   ? item.href
                                   : hrefFor(lang, item.href)
-                        const className =
-                            'text-muted-foreground transition-colors hover:text-foreground'
+                        const className = style({color: 'neutral-subdued', textDecoration: 'none', transition: 'colors'})
                         const key = `${item.href}-${item.label}`
                         // Issue #444: internal footer links used <a>, forcing a full reload and
                         // re-downloading the RSC payload; the header already uses next/link.
@@ -59,14 +59,14 @@ export default function MarketingFooter(): React.JSX.Element {
                         )
                     })}
                     <a
-                        className="text-muted-foreground transition-colors hover:text-foreground"
+                        className={style({color: 'neutral-subdued', transition: 'colors'})}
                         href={`mailto:${CONTACT_EMAIL}`}
                     >
                         {copy.contact}
                     </a>
                 </nav>
             </div>
-            <div className="marketing-container border-t py-6 text-xs text-muted-foreground">
+            <div className={style({borderTopWidth: 1, borderStyle: 'solid', borderColor: 'gray-200', paddingY: 24, fontSize: 'ui-xs', color: 'neutral-subdued'}) + ' marketing-container'}>
                 {copy.copyright}
             </div>
         </footer>

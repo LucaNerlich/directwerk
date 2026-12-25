@@ -10,9 +10,7 @@
         "test:scripts": "node --test scripts/dev.test.mjs scripts/docker.test.mjs"
     },
     "devDependencies": {
-        "@tailwindcss/postcss": "latest",
         "madge": "^8.0.0",
-        "tailwindcss": "latest",
         "typescript": "^5.9.3",
         "unplugin-parcel-macros": "^0.2.0"
     },

@@ -1,4 +1,5 @@
 'use client'
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import BrandTheme from '@directwerk/ui/components/brand-theme'
 
@@ -24,7 +25,7 @@ export default function MarketingShell({
             secondaryHex={DIRECTWERK_SECONDARY}
         >
             <a
-                className="sr-only z-50 rounded-md bg-primary px-4 py-2 text-primary-foreground focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
+                className={style({zIndex: 50, borderRadius: 'default', backgroundColor: 'accent', paddingX: 16, paddingY: 8, color: 'white'}) + 'sr-only'}
                 href="#main-content"
             >
                 {dictionary.shell.skipToContent}

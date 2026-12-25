@@ -1,10 +1,11 @@
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 import type {ApiHighlight} from '@/lib/api-docs/highlights'
 
 const METHOD_STYLES: Record<ApiHighlight['method'], string> = {
-    GET: 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-300',
-    POST: 'bg-blue-500/15 text-blue-800 dark:text-blue-300',
-    PUT: 'bg-amber-500/15 text-amber-800 dark:text-amber-300',
-    DELETE: 'bg-red-500/15 text-red-800 dark:text-red-300',
+    GET: style({display: 'inline-flex', borderRadius: 'default', paddingX: 8, paddingY: 2, fontFamily: 'code', fontSize: 'ui-xs', fontWeight: 'bold', color: 'positive-900', backgroundColor: 'positive-subtle'}),
+    POST: style({display: 'inline-flex', borderRadius: 'default', paddingX: 8, paddingY: 2, fontFamily: 'code', fontSize: 'ui-xs', fontWeight: 'bold', color: 'informative-900', backgroundColor: 'informative-subtle'}),
+    PUT: style({display: 'inline-flex', borderRadius: 'default', paddingX: 8, paddingY: 2, fontFamily: 'code', fontSize: 'ui-xs', fontWeight: 'bold', color: 'notice-900', backgroundColor: 'notice-subtle'}),
+    DELETE: style({display: 'inline-flex', borderRadius: 'default', paddingX: 8, paddingY: 2, fontFamily: 'code', fontSize: 'ui-xs', fontWeight: 'bold', color: 'negative-900', backgroundColor: 'negative-subtle'}),
 }
 
 export default function ApiHighlightTable({
@@ -15,38 +16,38 @@ export default function ApiHighlightTable({
     labels: {method: string; path: string; description: string}
 }): React.JSX.Element {
     return (
-        <div className="overflow-x-auto rounded-xl border">
-            <table className="w-full min-w-[36rem] text-left text-sm">
-                <thead className="border-b bg-muted/40 text-xs uppercase tracking-wide text-muted-foreground">
+        <div className={style({overflowX: 'auto', borderRadius: 'xl', borderWidth: 1, borderStyle: 'solid', borderColor: 'gray-300'})}>
+            <table className={style({width: 'full', minWidth: 576, textAlign: 'start', fontSize: 'body-sm'})}>
+                <thead className={style({borderBottomWidth: 1, borderStyle: 'solid', borderColor: 'gray-300', backgroundColor: 'neutral-subtle', fontSize: 'ui-xs', textTransform: 'uppercase', color: 'neutral-subdued'})}>
                     <tr>
-                        <th className="px-4 py-3 font-semibold" scope="col">
+                        <th className={style({paddingX: 16, paddingY: 12, fontWeight: 'bold'})} scope="col">
                             {labels.method}
                         </th>
-                        <th className="px-4 py-3 font-semibold" scope="col">
+                        <th className={style({paddingX: 16, paddingY: 12, fontWeight: 'bold'})} scope="col">
                             {labels.path}
                         </th>
-                        <th className="hidden px-4 py-3 font-semibold sm:table-cell" scope="col">
+                        <th className="dw-desktop-cell" scope="col">
                             {labels.description}
                         </th>
                     </tr>
                 </thead>
-                <tbody className="divide-y">
+                <tbody >
                     {highlights.map((row) => (
-                        <tr className="align-top" key={`${row.method}-${row.path}`}>
-                            <td className="px-4 py-3">
+                        <tr className={style({verticalAlign: 'top'})} key={`${row.method}-${row.path}`}>
+                            <td className={style({paddingX: 16, paddingY: 12})}>
                                 <span
-                                    className={`inline-flex rounded-md px-2 py-0.5 font-mono text-xs font-semibold ${METHOD_STYLES[row.method]}`}
+                                    className={METHOD_STYLES[row.method]}
                                 >
                                     {row.method}
                                 </span>
                             </td>
-                            <td className="px-4 py-3 font-mono text-xs leading-5">
+                            <td className={style({paddingX: 16, paddingY: 12, fontFamily: 'code', fontSize: 'ui-xs'})}>
                                 {row.path}
-                                <p className="mt-1 text-sm leading-6 text-muted-foreground sm:hidden">
+                                <p className={style({marginTop: 4, fontSize: 'body-sm', color: 'neutral-subdued', display: {sm: 'none'}})}>
                                     {row.description}
                                 </p>
                             </td>
-                            <td className="hidden px-4 py-3 text-muted-foreground sm:table-cell">
+                            <td className="dw-desktop-cell">
                                 {row.description}
                             </td>
                         </tr>

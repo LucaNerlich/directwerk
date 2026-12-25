@@ -1,3 +1,4 @@
+import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 import type {Metadata} from 'next'
 import {notFound} from 'next/navigation'
 
@@ -51,30 +52,30 @@ export default async function DevelopersPage({
     const highlights = copy.highlights as ApiHighlight[]
 
     return (
-        <div className="pb-16">
+        <div className={style({paddingBottom: 64})}>
             <section className="marketing-section">
-                <div className="marketing-container max-w-4xl">
+                <div className={style({maxWidth: 896}) + ' marketing-container'}>
                     <SectionLabel>{copy.sectionLabel}</SectionLabel>
-                    <h1 className="mt-4 text-balance text-4xl font-semibold tracking-tight sm:text-5xl">
+                    <h1 className={style({marginTop: 16, textWrap: 'balance', fontSize: {default: 'heading-3xl', sm: 'heading-3xl'}, fontWeight: 'bold'})}>
                         {copy.title}
                     </h1>
-                    <p className="mt-6 text-lg leading-8 text-muted-foreground">
+                    <p className={style({marginTop: 24, fontSize: 'body-lg', color: 'neutral-subdued'})}>
                         {copy.introBefore}{' '}
-                        <strong className="font-medium text-foreground">{copy.introStrong}</strong>{' '}
+                        <strong className={style({fontWeight: 'medium', color: 'neutral'})}>{copy.introStrong}</strong>{' '}
                         {copy.introAfter}
                     </p>
                 </div>
             </section>
 
-            <section className="marketing-section border-t border-foreground/10">
-                <div className="marketing-container max-w-4xl">
-                    <h2 className="text-2xl font-semibold tracking-tight">
+            <section className={style({borderTopWidth: 1, borderStyle: 'solid', borderColor: 'gray-200'}) + ' marketing-section'}>
+                <div className={style({maxWidth: 896}) + ' marketing-container'}>
+                    <h2 className={style({fontSize: 'title-2xl', fontWeight: 'bold'})}>
                         {copy.integratorTitle}
                     </h2>
-                    <ul className="mt-6 space-y-3 text-muted-foreground">
+                    <ul className={style({marginTop: 24, display: 'flex', flexDirection: 'column', gap: 12, color: 'neutral-subdued'})}>
                         {copy.integratorBullets.map((bullet) => (
-                            <li className="flex gap-3 text-sm leading-6" key={bullet}>
-                                <span aria-hidden="true" className="text-foreground">
+                            <li className={style({display: 'flex', gap: 12, fontSize: 'body-sm'})} key={bullet}>
+                                <span aria-hidden="true" className={style({color: 'neutral'})}>
                                     →
                                 </span>
                                 {bullet}
@@ -85,12 +86,12 @@ export default async function DevelopersPage({
             </section>
 
             <section className="marketing-section">
-                <div className="marketing-container max-w-4xl space-y-6">
+                <div className={style({maxWidth: 896, display: 'flex', flexDirection: 'column', gap: 24}) + ' marketing-container'}>
                     <div>
-                        <h2 className="text-2xl font-semibold tracking-tight">
+                        <h2 className={style({fontSize: 'title-2xl', fontWeight: 'bold'})}>
                             {copy.endpointsTitle}
                         </h2>
-                        <p className="mt-2 text-sm text-muted-foreground">{copy.endpointsBody}</p>
+                        <p className={style({marginTop: 8, fontSize: 'body-sm', color: 'neutral-subdued'})}>{copy.endpointsBody}</p>
                     </div>
                     <ApiHighlightTable
                         highlights={highlights}
@@ -103,13 +104,13 @@ export default async function DevelopersPage({
                 </div>
             </section>
 
-            <section className="marketing-section border-t border-foreground/10">
-                <div className="marketing-container max-w-4xl space-y-8">
+            <section className={style({borderTopWidth: 1, borderStyle: 'solid', borderColor: 'gray-200'}) + ' marketing-section'}>
+                <div className={style({maxWidth: 896, display: 'flex', flexDirection: 'column', gap: 32}) + ' marketing-container'}>
                     <div>
-                        <h2 className="text-2xl font-semibold tracking-tight">
+                        <h2 className={style({fontSize: 'title-2xl', fontWeight: 'bold'})}>
                             {copy.siteConfigTitle}
                         </h2>
-                        <p className="mt-2 text-sm text-muted-foreground">{copy.siteConfigBody}</p>
+                        <p className={style({marginTop: 8, fontSize: 'body-sm', color: 'neutral-subdued'})}>{copy.siteConfigBody}</p>
                     </div>
                     <CodeBlock
                         code={SITE_CONFIG_CURL}
@@ -128,27 +129,27 @@ export default async function DevelopersPage({
             </section>
 
             <section className="marketing-section">
-                <div className="marketing-container max-w-4xl space-y-6">
-                    <h2 className="text-2xl font-semibold tracking-tight">{copy.responseTitle}</h2>
-                    <p className="text-sm text-muted-foreground">
+                <div className={style({maxWidth: 896, display: 'flex', flexDirection: 'column', gap: 24}) + ' marketing-container'}>
+                    <h2 className={style({fontSize: 'title-2xl', fontWeight: 'bold'})}>{copy.responseTitle}</h2>
+                    <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
                         {copy.responseBodyBefore}{' '}
-                        <code className="rounded bg-muted px-1 py-0.5 font-mono text-xs">code</code>
+                        <code className={style({borderRadius: 'default', backgroundColor: 'neutral-subtle', paddingX: 4, paddingY: 2, fontFamily: 'code', fontSize: 'ui-xs'})}>code</code>
                         {copy.responseBodyAfter}
                     </p>
-                    <div className="grid gap-4 lg:grid-cols-2">
+                    <div className={style({display: 'grid', gap: 16, gridTemplateColumns: {default: 'auto', lg: 'repeat(2, 1fr)'}})}>
                         <div>
-                            <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                            <p className={style({marginBottom: 8, fontSize: 'ui-xs', fontWeight: 'bold', textTransform: 'uppercase', color: 'neutral-subdued'})}>
                                 {copy.successLabel}
                             </p>
-                            <pre className="dw-neo overflow-x-auto rounded-xl p-4 font-mono text-xs leading-6">
+                            <pre className={style({overflowX: 'auto', borderRadius: 'xl', padding: 16, fontFamily: 'code', fontSize: 'ui-xs'}) + ' dw-neo'}>
                                 {RESPONSE_ENVELOPE_EXAMPLE}
                             </pre>
                         </div>
                         <div>
-                            <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                            <p className={style({marginBottom: 8, fontSize: 'ui-xs', fontWeight: 'bold', textTransform: 'uppercase', color: 'neutral-subdued'})}>
                                 {copy.moduleDisabledLabel}
                             </p>
-                            <pre className="dw-neo overflow-x-auto rounded-xl p-4 font-mono text-xs leading-6">
+                            <pre className={style({overflowX: 'auto', borderRadius: 'xl', padding: 16, fontFamily: 'code', fontSize: 'ui-xs'}) + ' dw-neo'}>
                                 {ERROR_EXAMPLE}
                             </pre>
                         </div>
@@ -156,8 +157,8 @@ export default async function DevelopersPage({
                 </div>
             </section>
 
-            <section className="marketing-section border-t border-foreground/10">
-                <div className="marketing-container max-w-4xl">
+            <section className={style({borderTopWidth: 1, borderStyle: 'solid', borderColor: 'gray-200'}) + ' marketing-section'}>
+                <div className={style({maxWidth: 896}) + ' marketing-container'}>
                     <DocsCta copy={copy} />
                 </div>
             </section>

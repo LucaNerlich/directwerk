@@ -70,8 +70,8 @@ function applyThemeClass(resolved: 'light' | 'dark'): void {
 }
 
 /**
- * Class-based theme provider matching shared `@directwerk/ui` `.dark` tokens
- * (`theme.css` `@custom-variant dark`). Persists to localStorage.
+ * Class-based theme provider toggling the document `.dark` class for the
+ * globals' dark tokens. Persists to localStorage.
  *
  * Until the client mounts, the document class is owned by the SSR-safe
  * `themeInitScript` string (`lib/studio/theme-init-script.ts`) so this provider
