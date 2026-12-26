@@ -1,3 +1,4 @@
+import {readFileSync} from 'node:fs'
 import {describe, expect, it, vi} from 'vitest'
 
 import {
@@ -8,6 +9,7 @@ import {
     buildSafeMediaFolderDeleteQueryString,
     buildSafeMediaListQueryString,
     buildSafePreviewQueryString,
+    buildSafeProxyQuery,
     buildSafePublicationListQueryString,
     buildSafePublicCatalogQueryString,
     buildSafeSubscriberAccessQueryString,
@@ -786,6 +788,101 @@ describe('buildSafeDirectoryListQueryString', () => {
                 new URLSearchParams("q=O'Brien&page=0&size=50"),
             ),
         ).toBe('?q=O%27Brien&page=0&size=50')
+    })
+})
+
+describe('proxy query allowlist table', () => {
+    const routes: Array<{
+        builder: (path: string, params: URLSearchParams) => string | null
+        method: string
+        path: string
+        query: string
+        expected: string
+    }> = [
+        {
+            builder: buildSafePreviewQueryString,
+            method: 'GET',
+            path: '/api/v1/me/feeds/preview',
+            query: 'formatIds=03&formatIds=7',
+            expected: '?formatIds=3&formatIds=7',
+        },
+        {
+            builder: buildSafeMediaListQueryString,
+            method: 'GET',
+            path: '/api/v1/media',
+            query: 'limit=100&unassignedOnly=true',
+            expected: '?limit=100&unassignedOnly=true',
+        },
+        {
+            builder: buildSafeMediaFolderDeleteQueryString,
+            method: 'DELETE',
+            path: '/api/v1/media/folders/12',
+            query: 'mode=move_to_parent',
+            expected: '?mode=move_to_parent',
+        },
+        {
+            builder: buildSafePublicationListQueryString,
+            method: 'GET',
+            path: '/api/v1/episodes',
+            query: 'limit=100&summary=true',
+            expected: '?limit=100&summary=true',
+        },
+        {
+            builder: buildSafePublicCatalogQueryString,
+            method: 'GET',
+            path: '/api/v1/public/series',
+            query: 'limit=200&offset=0',
+            expected: '?limit=200&offset=0',
+        },
+        {
+            builder: buildSafeDirectoryListQueryString,
+            method: 'GET',
+            path: '/api/v1/tenant/users',
+            query: 'page=0&size=50&q=Max Mustermann',
+            expected: '?page=0&size=50&q=Max+Mustermann',
+        },
+        {
+            builder: buildSafeFeedListQueryString,
+            method: 'GET',
+            path: '/api/v1/tenant/access-codes',
+            query: 'page=1&size=200',
+            expected: '?page=1&size=200',
+        },
+        {
+            builder: buildSafeDownloadsQueryString,
+            method: 'GET',
+            path: '/api/v1/me/downloads',
+            query: 'offset=50&limit=25',
+            expected: '?offset=50&limit=25',
+        },
+        {
+            builder: buildSafeSubscriptionListQueryString,
+            method: 'GET',
+            path: '/api/v1/tenant/subscriptions',
+            query: 'source=MANUAL&page=0&size=200',
+            expected: '?source=MANUAL&page=0&size=200',
+        },
+        {
+            builder: buildSafeSubscriberAccessQueryString,
+            method: 'GET',
+            path: '/api/v1/tenant/subscribers/4/access',
+            query: 'episodeId=012',
+            expected: '?episodeId=12',
+        },
+    ]
+
+    it.each(routes)(
+        'keeps $path queries in the single shared allowlist table',
+        ({builder, method, path, query, expected}) => {
+            expect(builder(path, new URLSearchParams(query))).toBe(expected)
+            expect(buildSafeProxyQuery(path, method, new URLSearchParams(query))).toBe(expected)
+            expect(builder(path, new URLSearchParams(`${query}&evil=1`))).toBeNull()
+        },
+    )
+
+    it('has a single query allowlist loop instead of per-builder copies', () => {
+        const source = readFileSync('src/proxy/path.ts', 'utf8')
+        expect(source.match(/const names = \[\.\.\.searchParams\.keys\(\)\]/g)).toHaveLength(1)
     })
 })
 
