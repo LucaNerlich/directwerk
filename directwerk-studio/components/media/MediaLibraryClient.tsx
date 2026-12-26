@@ -81,6 +81,7 @@ import {getClientTenantHost} from '@directwerk/api/tenant'
 import {safeImageSrc} from '@/lib/url/safeUrl'
 import {useAuthRequired} from '@directwerk/api/auth/useAuthRequired'
 import {useDictionary} from '@/components/i18n/LocaleProvider'
+import {t} from '@/lib/i18n/dictionary'
 
 function resolveAssetType(
     file: File,
@@ -155,6 +156,17 @@ const MEDIA_PAGE_SIZE = 100
 
 export default function MediaLibraryClient(): React.JSX.Element {
     const dict = useDictionary()
+    const m = dict.media
+    const labels = dict.common.labels
+    const folderErrorLabels = {
+        alreadyExists: m.diesemOrtGibtBereitsOrdnerDiesem,
+        maxDepth: m.maximaleOrdnertiefe8EbenenErreicht,
+        cycle: m.ablageortWuerdeKreisErzeugen,
+        ownParent: m.ordnerSichSelbstVerschoben,
+        nameRequired: m.ordnernamenEingeben,
+        nameTooLong: m.ordnernamenDarfHoechstens255ZeichenLang,
+        actionFailed: dict.common.actionFailed,
+    }
     const router = useRouter()
     const authRedirect = useAuthRequired()
     const searchId = useId()
@@ -274,9 +286,7 @@ export default function MediaLibraryClient(): React.JSX.Element {
             }
             setFailedUpload(null)
             setErrorMessage(
-                error instanceof Error
-                    ? error.message
-                    : 'Medien konnten nicht geladen werden.',
+                error instanceof Error ? error.message : m.medienKonntenGeladen,
             )
         } finally {
             setIsBusy(false)
@@ -359,9 +369,7 @@ export default function MediaLibraryClient(): React.JSX.Element {
                 }
                 if (authRedirect(error)) return
                 setErrorMessage(
-                    error instanceof Error
-                        ? error.message
-                        : 'Medien konnten nicht geladen werden.',
+                    error instanceof Error ? error.message : m.medienKonntenGeladen,
                 )
                 setIsLoading(false)
             })
@@ -379,9 +387,7 @@ export default function MediaLibraryClient(): React.JSX.Element {
 
         const assetType = resolveAssetType(file)
         if (assetType === null) {
-            setErrorMessage(
-                'Nur Audio, Bilder, Video oder Dokumente (PDF, DOC, DOCX) sind erlaubt.',
-            )
+            setErrorMessage(m.audioBilderVideoDokumentePdfDoc)
             return
         }
 
@@ -416,21 +422,21 @@ export default function MediaLibraryClient(): React.JSX.Element {
                     return
                 }
                 setStatusMessage(
-                    `Hochgeladen: ${file.name} – Liste konnte nicht aktualisiert werden.`,
+                    t(m.hochgeladenListeNichtAktualisiert, {name: file.name}),
                 )
                 return
             }
             if (!mountedRef.current) {
                 return
             }
-            setStatusMessage(`Hochgeladen: ${file.name}`)
+            setStatusMessage(t(m.hochgeladen, {'file.name': file.name}))
         } catch (error: unknown) {
             if (!mountedRef.current) {
                 return
             }
             if (authRedirect(error)) return
             setErrorMessage(
-                error instanceof Error ? error.message : 'Upload fehlgeschlagen.',
+                error instanceof Error ? error.message : m.uploadFehlgeschlagen,
             )
             setFailedUpload({file})
         } finally {
@@ -475,12 +481,12 @@ export default function MediaLibraryClient(): React.JSX.Element {
     async function handleBulkDeletePending(): Promise<void> {
         const pending = assets.filter((asset) => asset.status === 'PENDING')
         if (pending.length === 0) {
-            setStatusMessage('Keine ausstehenden Uploads zum Entfernen.')
+            setStatusMessage(m.keineAusstehendenUploadsEntfernen)
             return
         }
         if (
             !window.confirm(
-                `${pending.length} ausstehende Upload(s) endgültig löschen?`,
+                t(m.ausstehendeUploadSEndgueltigLoeschen, {'pending.length': pending.length}),
             )
         ) {
             return
@@ -488,12 +494,12 @@ export default function MediaLibraryClient(): React.JSX.Element {
 
         await deleteAssets(
             pending,
-            (count) => `${count} ausstehende Upload(s) entfernt.`,
+            (count) => t(m.ausstehendeUploadSEntfernt, {count}),
         )
     }
 
     async function handleDelete(assetId: number): Promise<void> {
-        if (!window.confirm('Diese Datei endgültig löschen?')) {
+        if (!window.confirm(m.dateiEndgueltigLoeschenBestaetigung)) {
             return
         }
         setFailedUpload(null)
@@ -509,17 +515,17 @@ export default function MediaLibraryClient(): React.JSX.Element {
                 if (authRedirect(error)) {
                     return
                 }
-                setErrorMessage('Medium gelöscht, aber die Liste konnte nicht neu geladen werden.')
+                setErrorMessage(m.mediumGeloeschtListeNichtNeuGeladen)
                 return
             }
             if (!mountedRef.current) {
                 return
             }
-            setStatusMessage('Medium gelöscht.')
+            setStatusMessage(m.mediumGeloescht)
         } catch (error: unknown) {
             if (authRedirect(error)) return
             setErrorMessage(
-                error instanceof Error ? error.message : 'Löschen fehlgeschlagen.',
+                error instanceof Error ? error.message : m.loeschenFehlgeschlagen,
             )
         } finally {
             setIsBusy(false)
@@ -541,11 +547,15 @@ export default function MediaLibraryClient(): React.JSX.Element {
                 current.map((item) => (item.id === renamed.id ? renamed : item)),
             )
             setRenameAssetTarget(null)
-            setStatusMessage(`Datei in „${renamed.originalFilename ?? renamed.id}“ umbenannt.`)
+            setStatusMessage(
+                t(m.dateiUmbenannt, {
+                    filename: renamed.originalFilename ?? String(renamed.id),
+                }),
+            )
         } catch (error: unknown) {
             if (authRedirect(error)) return
             setRenameAssetError(
-                error instanceof Error ? error.message : 'Umbenennen fehlgeschlagen.',
+                error instanceof Error ? error.message : m.umbenennenFehlgeschlagen,
             )
         } finally {
             setIsBusy(false)
@@ -632,9 +642,7 @@ export default function MediaLibraryClient(): React.JSX.Element {
                     if (authRedirect(error)) {
                         return
                     }
-                    setErrorMessage(
-                        'Datei(en) gelöscht, aber die Liste konnte nicht neu geladen werden.',
-                    )
+                    setErrorMessage(m.geloeschtListeNichtNeuGeladen)
                     return
                 }
                 if (!mountedRef.current) {
@@ -646,9 +654,9 @@ export default function MediaLibraryClient(): React.JSX.Element {
                 if (rejected.some(({result}) => authRedirect(result.reason))) return
                 setFailedUpload(null)
             setErrorMessage(
-                    `Löschen fehlgeschlagen für Medien-IDs: ${rejected
-                        .map(({asset}) => asset.id)
-                        .join(', ')}.`,
+                    t(m.loeschenFehlgeschlagenMedienIds, {
+                        ids: rejected.map(({asset}) => asset.id).join(', '),
+                    }),
                 )
             }
         } finally {
@@ -663,7 +671,7 @@ export default function MediaLibraryClient(): React.JSX.Element {
         }
         if (
             !window.confirm(
-                `${selected.length} ausgewählte Datei(en) endgültig löschen?`,
+                t(m.ausgewaehlteDateiEnEndgueltigLoeschen, {'selected.length': selected.length}),
             )
         ) {
             return
@@ -671,7 +679,7 @@ export default function MediaLibraryClient(): React.JSX.Element {
 
         await deleteAssets(
             selected,
-            (count) => `${count} Medium/Medien gelöscht.`,
+            (count) => t(m.mediumMedienGeloescht, {count}),
             (failureCount) => {
                 if (failureCount === 0) {
                     clearSelection()
@@ -703,12 +711,12 @@ export default function MediaLibraryClient(): React.JSX.Element {
             setFolderDialog(null)
             setStatusMessage(
                 folderDialog.mode === 'create'
-                    ? `Ordner „${folder.name}“ angelegt.`
-                    : `Ordner in „${folder.name}“ umbenannt.`,
+                    ? t(m.ordnerAngelegt, {'folder.name': folder.name})
+                    : t(m.ordnerUmbenannt, {'folder.name': folder.name}),
             )
         } catch (error) {
             if (authRedirect(error)) return
-            setFolderDialogError(folderErrorMessage(error))
+            setFolderDialogError(folderErrorMessage(error, folderErrorLabels))
         } finally {
             setIsBusy(false)
         }
@@ -728,10 +736,10 @@ export default function MediaLibraryClient(): React.JSX.Element {
                     current.map((entry) => (entry.id === moved.id ? moved : entry)),
                 )
                 setMoveFolderState(null)
-                setStatusMessage(`Ordner „${moved.name}“ verschoben.`)
+                setStatusMessage(t(m.ordnerVerschoben, {'moved.name': moved.name}))
             } catch (error) {
                 if (authRedirect(error)) return
-                setFolderDialogError(folderErrorMessage(error))
+                setFolderDialogError(folderErrorMessage(error, folderErrorLabels))
             } finally {
                 setIsBusy(false)
             }
@@ -764,9 +772,7 @@ export default function MediaLibraryClient(): React.JSX.Element {
                     if (authRedirect(error)) {
                         return
                     }
-                    setFolderDialogError(
-                        'Datei(en) verschoben, aber die Liste konnte nicht neu geladen werden.',
-                    )
+                    setFolderDialogError(m.verschobenListeNichtNeuGeladen)
                     return
                 }
                 if (!mountedRef.current) {
@@ -778,8 +784,8 @@ export default function MediaLibraryClient(): React.JSX.Element {
                 setMoveState(null)
                 setStatusMessage(
                     targetId === null
-                        ? `${movedById.size} Datei(en) in die Bibliothek verschoben.`
-                        : `${movedById.size} Datei(en) verschoben.`,
+                        ? t(m.dateiEnBibliothekVerschoben, {'movedById.size': movedById.size})
+                        : t(m.dateiEnVerschoben, {'movedById.size': movedById.size}),
                 )
             } else {
                 if (results.some((result) => result.status === 'rejected'
@@ -788,7 +794,7 @@ export default function MediaLibraryClient(): React.JSX.Element {
                 }
                 setFailedUpload(null)
                 setFolderDialogError(
-                    `Verschieben fehlgeschlagen für Medien-IDs: ${failures.join(', ')}.`,
+                    t(m.verschiebenFehlgeschlagenMedienIds, {ids: failures.join(', ')}),
                 )
             }
         } finally {
@@ -810,10 +816,10 @@ export default function MediaLibraryClient(): React.JSX.Element {
             // here would close over the *previous* render's folderView — i.e. the folder just
             // deleted — so it queried the deleted folder and flashed stale content.
             setFolderView(folderParentId(target))
-            setStatusMessage(`Ordner „${target.name}“ gelöscht.`)
+            setStatusMessage(t(m.ordnerGeloescht, {'target.name': target.name}))
         } catch (error) {
             if (authRedirect(error)) return
-            setFolderDialogError(folderErrorMessage(error))
+            setFolderDialogError(folderErrorMessage(error, folderErrorLabels))
         } finally {
             setIsBusy(false)
         }
@@ -857,7 +863,7 @@ export default function MediaLibraryClient(): React.JSX.Element {
         if (asset.assetType === 'IMAGE' && imgSrc !== null) {
             return (
                 <img
-                    alt={asset.originalFilename ?? `Bild #${asset.id}`}
+                    alt={asset.originalFilename ?? t(m.bildAlt, {id: asset.id})}
                     className={style({aspectRatio: 'video', width: 'full', borderRadius: 'default', objectFit: 'cover'})}
                     src={imgSrc}
                 />
@@ -869,8 +875,8 @@ export default function MediaLibraryClient(): React.JSX.Element {
     function renderAssetMeta(asset: MediaAsset): React.JSX.Element {
         return (
             <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
-                {assetTypeLabel(asset.assetType)} · {mediaStatusLabel(asset.status)}
-                {asset.visibility ? ` · ${visibilityLabel(asset.visibility)}` : ''}
+                {assetTypeLabel(asset.assetType, labels)} · {mediaStatusLabel(asset.status, labels)}
+                {asset.visibility ? ` · ${visibilityLabel(asset.visibility, labels)}` : ''}
                 {' · '}
                 {formatBytes(asset.sizeBytes) ?? '—'}
             </p>
@@ -890,7 +896,7 @@ export default function MediaLibraryClient(): React.JSX.Element {
             : null
     const visibleChildFolders = childFolders(folders, folderView)
     const currentFolderName =
-        currentFolder !== null ? currentFolder.name : 'Bibliothek'
+        currentFolder !== null ? currentFolder.name : m.bibliothekTitle
 
     function resetFilters(): void {
         setTypeFilter('')
@@ -904,7 +910,7 @@ export default function MediaLibraryClient(): React.JSX.Element {
         title: asset.originalFilename ?? `Asset #${asset.id}`,
         trailing: (
             <Badge variant={asset.status === 'READY' ? 'secondary' : 'outline'}>
-                {mediaStatusLabel(asset.status)}
+                {mediaStatusLabel(asset.status, labels)}
             </Badge>
         ),
         leading:
@@ -949,7 +955,7 @@ export default function MediaLibraryClient(): React.JSX.Element {
                     type="button"
                     variant="outline"
                 >
-                    Umbenennen
+                    {m.umbenennenAktion}
                 </Button>
                 <Button
                     disabled={isBusy}
@@ -957,14 +963,16 @@ export default function MediaLibraryClient(): React.JSX.Element {
                         setFolderDialogError(null)
                         setMoveState({
                             assets: [asset],
-                            title: `„${asset.originalFilename ?? `Asset #${asset.id}`}“ verschieben`,
+                            title: t(m.assetVerschiebenTitel, {
+                                name: asset.originalFilename ?? `Asset #${asset.id}`,
+                            }),
                         })
                     }}
                     size="sm"
                     type="button"
                     variant="outline"
                 >
-                    Verschieben
+                    {m.verschiebenAktion}
                 </Button>
                 <Button
                     disabled={isBusy}
@@ -975,7 +983,7 @@ export default function MediaLibraryClient(): React.JSX.Element {
                     type="button"
                     variant="outline"
                 >
-                    Löschen
+                    {dict.common.delete}
                 </Button>
             </span>
         ),
@@ -985,11 +993,11 @@ export default function MediaLibraryClient(): React.JSX.Element {
         return (
             <PageStack>
                 <PageHeader
-                    eyebrow="Medien"
-                    title="Bibliothek"
-                    description="Lade Audio, Bilder und Dokumente hoch — per Klick oder per Drag-and-drop."
+                    eyebrow={m.medienEyebrow}
+                    title={m.bibliothekTitle}
+                    description={m.ladeAudioBilderDokumenteHochPer}
                 />
-                <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">Wird geladen…</p>
+                <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">{dict.common.loading}</p>
                 <div className={style({display: 'grid', gap: 16, gridTemplateColumns: {default: 'auto', sm: 'repeat(2, 1fr)', lg: 'repeat(3, 1fr)'}})} aria-hidden="true">
                     {[0, 1, 2].map((index) => (
                         <Skeleton className={style({height: 176, width: 'full'})} key={index} />
@@ -1005,16 +1013,16 @@ export default function MediaLibraryClient(): React.JSX.Element {
             onClick={() => fileInputRef.current?.click()}
             type="button"
         >
-            Datei hochladen
+            {m.dateiHochladenButton}
         </Button>
     )
 
     return (
         <PageStack>
             <PageHeader
-                eyebrow="Medien"
-                title="Bibliothek"
-                description="Lade Audio, Bilder und Dokumente hoch — per Klick oder per Drag-and-drop."
+                eyebrow={m.medienEyebrow}
+                title={m.bibliothekTitle}
+                description={m.ladeAudioBilderDokumenteHochPer}
                 actions={uploadButton}
             />
 
@@ -1033,7 +1041,7 @@ export default function MediaLibraryClient(): React.JSX.Element {
 
             <div
                 aria-disabled={isBusy}
-                aria-label="Datei-Upload per Drag-and-drop oder Tastatur"
+                aria-label={m.dateiUploadPerDragAndDrop}
                 className={dropzoneStyles({isDragging}) + ' dw-focus-ring'}
                 onDragLeave={handleDragLeave}
                 onDragOver={handleDragOver}
@@ -1051,17 +1059,21 @@ export default function MediaLibraryClient(): React.JSX.Element {
                 tabIndex={isBusy ? -1 : 0}
             >
                 <p className={style({fontWeight: 'medium'})}>
-                    {isDragging ? 'Datei hier ablegen' : 'Datei hierher ziehen'}
+                    {isDragging ? m.dateiHierAblegen : m.dateiHierherZiehen}
                 </p>
                 <p className={style({marginTop: 4, color: 'neutral-subdued'})}>
-                    Audio, Bilder, Video oder PDF/DOC. Alternativ über „Datei hochladen“ oder Enter drücken.
+                    {m.dropzoneHinweis}
                     {folderView !== null && currentFolder !== null
-                        ? ` Uploads landen in „${currentFolder.name}“.`
+                        ? ` ${t(m.uploadsLandenIn, {folderName: currentFolder.name})}`
                         : ''}
                 </p>
                 <p className={style({marginTop: 4, fontSize: 'ui-xs', color: 'neutral-subdued'})}>
-                    Audio bis {mediaLimitLabelFor(uploadLimits, 'AUDIO')} · Video bis {mediaLimitLabelFor(uploadLimits, 'VIDEO')}
-                    {' · '}Bilder bis {mediaLimitLabelFor(uploadLimits, 'IMAGE')} · Dokumente bis {mediaLimitLabelFor(uploadLimits, 'DOCUMENT')}
+                    {t(m.limitsHinweis, {
+                        audio: mediaLimitLabelFor(uploadLimits, 'AUDIO'),
+                        video: mediaLimitLabelFor(uploadLimits, 'VIDEO'),
+                        image: mediaLimitLabelFor(uploadLimits, 'IMAGE'),
+                        document: mediaLimitLabelFor(uploadLimits, 'DOCUMENT'),
+                    })}
                 </p>
             </div>
 
@@ -1075,12 +1087,17 @@ export default function MediaLibraryClient(): React.JSX.Element {
             <section aria-labelledby="media-filter-heading" className={style({display: 'flex', flexDirection: 'column', gap: 16})}>
                 <SectionHeader
                     id="media-filter-heading"
-                    title="Filter"
-                    description={`${visibleAssets.length} von ${assets.length} geladenen Dateien angezeigt · Ort: ${currentFolderName}${includeSubfolders ? ' (inkl. Unterordner)' : ''}.`}
+                    title={m.filterTitle}
+                    description={t(m.dateienAngezeigtOrt, {
+                        visible: visibleAssets.length,
+                        total: assets.length,
+                        location: currentFolderName,
+                        suffix: includeSubfolders ? m.inklUnterordnerSuffix : '',
+                    })}
                     action={
                         hasActiveFilters ? (
                             <Button onClick={resetFilters} size="sm" type="button" variant="ghost">
-                                Filter zurücksetzen
+                                {dict.manage.resetFilters}
                             </Button>
                         ) : undefined
                     }
@@ -1097,30 +1114,30 @@ export default function MediaLibraryClient(): React.JSX.Element {
                 </label>
             <div className={style({display: 'grid', gap: 16, gridTemplateColumns: {default: 'auto', sm: 'repeat(2, 1fr)', lg: 'repeat(4, 1fr)'}})}>
                 <label className={style({display: 'grid', gap: 8, fontSize: 'body-sm', fontWeight: 'medium'})} htmlFor="typeFilter">
-                    Typ filtern
+                    {m.typFilternLabel}
                     <SelectControl
                         id="typeFilter"
                         onChange={(event) => setTypeFilter(event.target.value)}
                         value={typeFilter}
                     >
-                        <option value="">Alle</option>
-                        <option value="AUDIO">Audio</option>
-                        <option value="IMAGE">Bild</option>
-                        <option value="VIDEO">Video</option>
-                        <option value="DOCUMENT">Dokument</option>
+                        <option value="">{dict.common.all}</option>
+                        <option value="AUDIO">{assetTypeLabel('AUDIO', labels)}</option>
+                        <option value="IMAGE">{assetTypeLabel('IMAGE', labels)}</option>
+                        <option value="VIDEO">{assetTypeLabel('VIDEO', labels)}</option>
+                        <option value="DOCUMENT">{assetTypeLabel('DOCUMENT', labels)}</option>
                     </SelectControl>
                 </label>
                 <label className={style({display: 'grid', gap: 8, fontSize: 'body-sm', fontWeight: 'medium'})} htmlFor="statusFilter">
-                    Status filtern
+                    {m.statusFilternLabel}
                     <SelectControl
                         id="statusFilter"
                         onChange={(event) => setStatusFilter(event.target.value)}
                         value={statusFilter}
                     >
-                        <option value="">Alle</option>
-                        <option value="PENDING">Ausstehend</option>
-                        <option value="READY">Bereit</option>
-                        <option value="ARCHIVED">Archiviert</option>
+                        <option value="">{dict.common.all}</option>
+                        <option value="PENDING">{mediaStatusLabel('PENDING', labels)}</option>
+                        <option value="READY">{mediaStatusLabel('READY', labels)}</option>
+                        <option value="ARCHIVED">{mediaStatusLabel('ARCHIVED', labels)}</option>
                     </SelectControl>
                 </label>
                 <Checkbox
@@ -1129,7 +1146,7 @@ export default function MediaLibraryClient(): React.JSX.Element {
                     id="orphanFilter"
                     onCheckedChange={(checked) => setOrphanOnly(checked === true)}
                 >
-                    {dict.media.unverknuepfteDateien}
+                    {m.unverknuepfteDateien}
                 </Checkbox>
                 <Checkbox
                     checked={includeSubfolders}
@@ -1137,21 +1154,21 @@ export default function MediaLibraryClient(): React.JSX.Element {
                     id="subfolderFilter"
                     onCheckedChange={(checked) => setIncludeSubfolders(checked === true)}
                 >
-                    {dict.media.unterordnerEinbeziehen}
+                    {m.unterordnerEinbeziehen}
                 </Checkbox>
             </div>
             </section>
 
-            <section aria-label="Ordner" className={style({display: 'flex', flexDirection: 'column', gap: 12})}>
+            <section aria-label={m.ordnerAria} className={style({display: 'flex', flexDirection: 'column', gap: 12})}>
                 <div className={style({display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 4})}>
-                    <nav aria-label="Brotkrumen" className={style({display: 'flex', minWidth: 0, flexWrap: 'wrap', alignItems: 'center', gap: 4, fontSize: 'body-sm'})}>
+                    <nav aria-label={m.brotkrumenAria} className={style({display: 'flex', minWidth: 0, flexWrap: 'wrap', alignItems: 'center', gap: 4, fontSize: 'body-sm'})}>
                         <Button
                             onClick={() => setFolderView(null)}
                             size="sm"
                             type="button"
                             variant={folderView === null ? 'secondary' : 'ghost'}
                         >
-                            Bibliothek
+                            {m.bibliothekTitle}
                         </Button>
                         {breadcrumb.map((segment) => (
                             <span className={style({display: 'flex', alignItems: 'center', gap: 4})} key={segment.id}>
@@ -1175,13 +1192,13 @@ export default function MediaLibraryClient(): React.JSX.Element {
                         type="button"
                         variant="outline"
                     >
-                        Neuer Ordner
+                        {m.neuerOrdner}
                     </Button>
                 </div>
                 {currentFolder !== null ? (
                     <div className={style({display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, fontSize: 'body-sm'})}>
                         <span className={style({color: 'neutral-subdued'})}>
-                            Ordner „{currentFolder.name}“ verwalten:
+                            {t(m.ordnerVerwalten, {name: currentFolder.name})}
                         </span>
                         <Button
                             disabled={isBusy}
@@ -1190,7 +1207,7 @@ export default function MediaLibraryClient(): React.JSX.Element {
                             type="button"
                             variant="outline"
                         >
-                            Umbenennen
+                            {m.umbenennenAktion}
                         </Button>
                         <Button
                             disabled={isBusy}
@@ -1202,7 +1219,7 @@ export default function MediaLibraryClient(): React.JSX.Element {
                             type="button"
                             variant="outline"
                         >
-                            Verschieben
+                            {m.verschiebenAktion}
                         </Button>
                         <Button
                             disabled={isBusy}
@@ -1214,7 +1231,7 @@ export default function MediaLibraryClient(): React.JSX.Element {
                             type="button"
                             variant="outline"
                         >
-                            Löschen
+                            {dict.common.delete}
                         </Button>
                     </div>
                 ) : null}
@@ -1234,9 +1251,9 @@ export default function MediaLibraryClient(): React.JSX.Element {
                                             {folder.name}
                                         </span>
                                         <span className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})}>
-                                            {fileCount} {fileCount === 1 ? 'Datei' : 'Dateien'}
+                                            {fileCount} {fileCount === 1 ? m.dateiEinzahl : m.dateiMehrzahl}
                                             {subCount > 0
-                                                ? ` · ${subCount} ${'Ordner'}`
+                                                ? ` · ${subCount} ${subCount === 1 ? m.ordnerEinzahl : m.ordnerMehrzahl}`
                                                 : ''}
                                         </span>
                                     </button>
@@ -1255,15 +1272,15 @@ export default function MediaLibraryClient(): React.JSX.Element {
                         type="button"
                         variant="outline"
                     >
-                        Weitere Dateien laden
+                        {m.weitereDateienLaden}
                     </Button>
                 </div>
             ) : null}
 
             {pendingCount > 0 ? (
                 <div className={style({display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12, borderRadius: 'xl', backgroundColor: 'neutral-subtle', paddingX: 16, paddingY: 12, fontSize: 'body-sm'})}>
-                    <Badge variant="outline">{pendingCount} ausstehend</Badge>
-                    <span className={style({color: 'neutral-subdued'})}>Ausstehende Uploads wurden noch nicht bestätigt.</span>
+                    <Badge variant="outline">{t(m.pendingBadge, {count: pendingCount})}</Badge>
+                    <span className={style({color: 'neutral-subdued'})}>{m.ausstehendeUploadsBestaetigt}</span>
                     <Button
                         disabled={isBusy}
                         onClick={() => void handleBulkDeletePending()}
@@ -1271,7 +1288,7 @@ export default function MediaLibraryClient(): React.JSX.Element {
                         type="button"
                         variant="outline"
                     >
-                        Alle ausstehenden entfernen
+                        {m.alleAusstehendenEntfernen}
                     </Button>
                 </div>
             ) : null}
@@ -1287,7 +1304,7 @@ export default function MediaLibraryClient(): React.JSX.Element {
                             type="button"
                             variant="outline"
                         >
-                            Upload erneut versuchen
+                            {m.uploadErneutVersuchen}
                         </Button>
                     ) : (
                         <Button
@@ -1296,7 +1313,7 @@ export default function MediaLibraryClient(): React.JSX.Element {
                             type="button"
                             variant="outline"
                         >
-                            Erneut versuchen
+                            {dict.common.retry}
                         </Button>
                     )}
                 </Alert>
@@ -1309,29 +1326,29 @@ export default function MediaLibraryClient(): React.JSX.Element {
 
             {assets.length === 0 && folders.length === 0 ? (
                 <EmptyState
-                    title="Noch keine Medien"
-                    description={dict.media.ladeErsteDateiHochSpaeterFolgen}
+                    title={m.keineMedien}
+                    description={m.ladeErsteDateiHochSpaeterFolgen}
                     action={uploadButton}
                 />
             ) : visibleChildFolders.length === 0 &&
               visibleAssets.length === 0 &&
               !hasActiveFilters ? (
                 <EmptyState
-                    title="Dieser Ordner ist leer"
+                    title={m.ordnerLeer}
                     description={
                         folderView === null
-                            ? 'Lade Dateien hoch oder lege einen Ordner an, um Ordnung zu schaffen.'
-                            : `„${currentFolderName}“ enthält noch keine Dateien. Lade direkt hierher hoch oder verschiebe Dateien aus der Bibliothek.`
+                            ? m.ladeDateienHochLegeOrdnerOrdnung
+                            : t(m.enthaeltKeineDateienLadeDirektHierher, {'currentFolderName': currentFolderName})
                     }
                     action={uploadButton}
                 />
             ) : visibleAssets.length === 0 ? (
                 <EmptyState
-                    title={dict.media.keineMedienDiesenFilter}
-                    description={dict.media.passeTypStatusAuswahlUnverknuepfteDateien}
+                    title={m.keineMedienDiesenFilter}
+                    description={m.passeTypStatusAuswahlUnverknuepfteDateien}
                     action={
                         <Button onClick={resetFilters} type="button" variant="outline">
-                            Filter zurücksetzen
+                            {dict.manage.resetFilters}
                         </Button>
                     }
                 />
@@ -1350,14 +1367,14 @@ export default function MediaLibraryClient(): React.JSX.Element {
                                         setFolderDialogError(null)
                                         setMoveState({
                                             assets: selected,
-                                            title: `${selected.length} Datei(en) verschieben`,
+                                            title: t(m.dateiEnVerschieben, {'selected.length': selected.length}),
                                         })
                                     }}
                                     size="sm"
                                     type="button"
                                     variant="outline"
                                 >
-                                    Auswahl verschieben
+                                    {m.auswahlVerschieben}
                                 </Button>
                                 <Button
                                     disabled={isBusy}
@@ -1366,7 +1383,7 @@ export default function MediaLibraryClient(): React.JSX.Element {
                                     type="button"
                                     variant="outline"
                                 >
-                                    {isBusy ? 'Wird gelöscht…' : `${selectedCount} löschen`}
+                                    {isBusy ? dict.common.deleting : t(m.loeschen, {selectedCount})}
                                 </Button>
                             </span>
                         ) : null
@@ -1377,7 +1394,7 @@ export default function MediaLibraryClient(): React.JSX.Element {
                     onToggleSelectAll={toggleSelectAll}
                     onToggleSelection={toggleSelection}
                     onViewModeChange={setViewMode}
-                    selectAllLabel="Alle Medien auswählen"
+                    selectAllLabel={m.alleMedienAuswaehlen}
                     selectedIds={selectedIds}
                     selectable
                     viewMode={viewMode}
@@ -1406,7 +1423,7 @@ export default function MediaLibraryClient(): React.JSX.Element {
                 <MediaMoveDialog
                     description={
                         moveFolderState !== null
-                            ? `„${moveFolderState.name}“ samt Inhalt in einen anderen Ordner legen.`
+                            ? t(m.samtInhaltAnderenOrdnerLegen, {'moveFolderState.name': moveFolderState.name})
                             : moveState !== null
                               ? moveState.title
                               : ''
@@ -1426,9 +1443,7 @@ export default function MediaLibraryClient(): React.JSX.Element {
                         void handleMoveSubmit(targetId)
                     }}
                     open
-                    title={
-                        moveFolderState !== null ? 'Ordner verschieben' : 'Dateien verschieben'
-                    }
+                    title={moveFolderState !== null ? m.ordnerVerschieben : m.dateienVerschieben}
                 />
             ) : null}
             <MediaFolderDeleteDialog

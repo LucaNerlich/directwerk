@@ -16,71 +16,117 @@ import {
     RBAC_RESTRICTABLE_OPERATIONS,
 } from '@directwerk/api/types'
 
-export function rbacEntityLabel(entity: RbacEntityType): string {
-    switch (entity) {
-        case 'EPISODE':
-            return 'Folgen'
-        case 'ARTICLE':
-            return 'Beiträge'
-        case 'SERIES':
-            return 'Sendungen'
-        case 'MEDIA_ASSET':
-            return 'Medien'
-        case 'MEDIA_FOLDER':
-            return 'Ordner'
-    }
+export interface RbacLabelMessages {
+    entities: Record<
+        'episode' | 'article' | 'series' | 'mediaAsset' | 'mediaFolder',
+        string
+    >
+    operations: Record<
+        | 'create'
+        | 'read'
+        | 'update'
+        | 'delete'
+        | 'publish'
+        | 'schedule'
+        | 'unpublish'
+        | 'archive'
+        | 'unarchive'
+        | 'move',
+        string
+    >
+    access: Record<'full' | 'ownOnly' | 'denied', string>
 }
 
-export function rbacOperationLabel(operation: RbacOperation): string {
-    switch (operation) {
-        case 'CREATE':
-            return 'Anlegen'
-        case 'READ':
-            return 'Lesen'
-        case 'UPDATE':
-            return 'Bearbeiten'
-        case 'DELETE':
-            return 'Löschen'
-        case 'PUBLISH':
-            return 'Veröffentlichen'
-        case 'SCHEDULE':
-            return 'Planen'
-        case 'UNPUBLISH':
-            return 'Zurückziehen'
-        case 'ARCHIVE':
-            return 'Archivieren'
-        case 'UNARCHIVE':
-            return 'Wiederherstellen'
-        case 'MOVE':
-            return 'Verschieben'
-    }
+export const DEFAULT_RBAC_LABELS: RbacLabelMessages = {
+    entities: {
+        episode: 'Folgen',
+        article: 'Beiträge',
+        series: 'Sendungen',
+        mediaAsset: 'Medien',
+        mediaFolder: 'Ordner',
+    },
+    operations: {
+        create: 'Anlegen',
+        read: 'Lesen',
+        update: 'Bearbeiten',
+        delete: 'Löschen',
+        publish: 'Veröffentlichen',
+        schedule: 'Planen',
+        unpublish: 'Zurückziehen',
+        archive: 'Archivieren',
+        unarchive: 'Wiederherstellen',
+        move: 'Verschieben',
+    },
+    access: {full: 'Vollzugriff', ownOnly: 'Nur eigene', denied: 'Kein Zugriff'},
 }
 
-export function rbacAccessLabel(access: RbacEffectiveAccess): string {
-    switch (access) {
-        case 'FULL':
-            return 'Vollzugriff'
-        case 'OWN_ONLY':
-            return 'Nur eigene'
-        case 'DENIED':
-            return 'Kein Zugriff'
-    }
+const ENTITY_LABEL_KEYS: Record<RbacEntityType, keyof RbacLabelMessages['entities']> = {
+    EPISODE: 'episode',
+    ARTICLE: 'article',
+    SERIES: 'series',
+    MEDIA_ASSET: 'mediaAsset',
+    MEDIA_FOLDER: 'mediaFolder',
+}
+
+const OPERATION_LABEL_KEYS: Record<RbacOperation, keyof RbacLabelMessages['operations']> = {
+    CREATE: 'create',
+    READ: 'read',
+    UPDATE: 'update',
+    DELETE: 'delete',
+    PUBLISH: 'publish',
+    SCHEDULE: 'schedule',
+    UNPUBLISH: 'unpublish',
+    ARCHIVE: 'archive',
+    UNARCHIVE: 'unarchive',
+    MOVE: 'move',
+}
+
+const ACCESS_LABEL_KEYS: Record<RbacEffectiveAccess, keyof RbacLabelMessages['access']> = {
+    FULL: 'full',
+    OWN_ONLY: 'ownOnly',
+    DENIED: 'denied',
+}
+
+export function rbacEntityLabel(
+    entity: RbacEntityType,
+    labels: RbacLabelMessages = DEFAULT_RBAC_LABELS,
+): string {
+    return labels.entities[ENTITY_LABEL_KEYS[entity]]
+}
+
+export function rbacOperationLabel(
+    operation: RbacOperation,
+    labels: RbacLabelMessages = DEFAULT_RBAC_LABELS,
+): string {
+    return labels.operations[OPERATION_LABEL_KEYS[operation]]
+}
+
+export function rbacAccessLabel(
+    access: RbacEffectiveAccess,
+    labels: RbacLabelMessages = DEFAULT_RBAC_LABELS,
+): string {
+    return labels.access[ACCESS_LABEL_KEYS[access]]
 }
 
 /**
- * Maps RBAC API failures to German UI messages. The API is English-first for
+ * Maps RBAC API failures to localized UI messages. The API is English-first for
  * integrators, so known failure modes are recognized by their stable message
  * fragments; unknown errors surface verbatim.
  */
 export function rbacErrorMessage(
     error: unknown,
-    messages: {aktionEigeneInhalteBeschraenkt: string; aktionKontoEingeschraenktWendeDichTenant: string} = {
+    messages: {
+        aktionEigeneInhalteBeschraenkt: string
+        aktionKontoEingeschraenktWendeDichTenant: string
+        aktionFehlgeschlagen?: string
+    } = {
         aktionEigeneInhalteBeschraenkt: 'Diese Aktion ist auf eigene Inhalte beschränkt.',
         aktionKontoEingeschraenktWendeDichTenant:
             'Diese Aktion wurde für dein Konto eingeschränkt. Wende dich an einen Tenant-Admin.',
     },
 ): string {
-    const message = error instanceof Error ? error.message : 'Aktion fehlgeschlagen.'
+    const message =
+        error instanceof Error ? error.message : (messages.aktionFehlgeschlagen ?? 'Aktion fehlgeschlagen.')
     if (
         message.includes('restricted to the content creator') ||
         message.includes('NOT_CONTENT_OWNER')

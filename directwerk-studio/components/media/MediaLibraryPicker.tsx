@@ -47,6 +47,7 @@ function groupReadyAssets(
     assets: MediaAsset[],
     folders: MediaFolder[],
     rootLabel: string,
+    orphanLabelTemplate: string,
 ): AssetGroup[] {
     const byFolder = new Map<number | null, MediaAsset[]>()
     for (const asset of assets) {
@@ -82,7 +83,7 @@ function groupReadyAssets(
         }
         groups.push({
             key: `orphan-${folderId}`,
-            label: `Ordner ${folderId}`,
+            label: t(orphanLabelTemplate, {folderId}),
             assets: folderAssets,
         })
     }
@@ -260,8 +261,18 @@ export default function MediaLibraryPicker({
     )
 
     const groups = useMemo(
-        () => groupReadyAssets(filteredAssets, folders, dict.media.bibliothekObersteEbene),
-        [dict.media.bibliothekObersteEbene, filteredAssets, folders],
+        () => groupReadyAssets(
+            filteredAssets,
+            folders,
+            dict.media.bibliothekObersteEbene,
+            dict.media.ordnerTitel,
+        ),
+        [
+            dict.media.bibliothekObersteEbene,
+            dict.media.ordnerTitel,
+            filteredAssets,
+            folders,
+        ],
     )
 
     const selectedAsset = useMemo(
@@ -423,13 +434,15 @@ export default function MediaLibraryPicker({
                             }}
                             type="button"
                         >
-                            Erneut versuchen
+                            {dict.common.retry}
                         </button>
                     </div>
                 ) : null}
             </div>
             <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})} id={`${helpId}-help`}>
-                Nur bereite {assetTypeLabel(assetType)}-Dateien stehen zur Auswahl.
+                {t(dict.media.nurBereiteDateien, {
+                    assetType: assetTypeLabel(assetType, dict.common.labels),
+                })}
                 {hasLoaded && assets.length === 0 && !isLoading
                     ? ` ${dict.media.ladeZuerstPassendeDateiMediathekHoch}`
                     : hasLoaded

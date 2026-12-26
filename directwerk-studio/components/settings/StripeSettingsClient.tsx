@@ -23,27 +23,27 @@ import {useAuthRequired} from '@directwerk/api/auth/useAuthRequired'
 import {safeLinkHref} from '@/lib/url/safeUrl'
 import {useDictionary} from '@/components/i18n/LocaleProvider'
 
-function stripeStatusLabel(status: string): string {
+function stripeStatusLabel(
+    status: string,
+    labels: {connected: string; restricted: string; pending: string; notConnected: string},
+): string {
     switch (status) {
         case 'CONNECTED':
-            return 'Verbunden'
+            return labels.connected
         case 'RESTRICTED':
-            return 'Eingeschränkt'
+            return labels.restricted
         case 'PENDING':
-            return 'Einrichtung offen'
+            return labels.pending
         case 'NOT_CONNECTED':
-            return 'Nicht verbunden'
+            return labels.notConnected
         default:
             return status
     }
 }
 
-function booleanLabel(value: boolean, positive = 'Ja', negative = 'Nein'): string {
-    return value ? positive : negative
-}
-
 export default function StripeSettingsClient(): React.JSX.Element {
     const dict = useDictionary()
+    const s = dict.settings
     const router = useRouter()
     const localize = useLocalizedPath()
     const authRedirect = useAuthRequired()
@@ -62,9 +62,7 @@ export default function StripeSettingsClient(): React.JSX.Element {
         } catch (error: unknown) {
             if (authRedirect(error)) return
             setErrorMessage(
-                error instanceof Error
-                    ? error.message
-                    : 'Stripe-Status konnte nicht geladen werden.',
+                error instanceof Error ? error.message : s.stripeStatusKonnteGeladen,
             )
         } finally {
             setIsLoading(false)
@@ -86,15 +84,13 @@ export default function StripeSettingsClient(): React.JSX.Element {
                 `${origin}${localize('/settings/stripe?onboard=refresh')}`,
             )
             if (safeLinkHref(url) === null) {
-                throw new Error('Stripe-Onboarding ist noch nicht verfügbar.')
+                throw new Error(s.stripeOnboardingVerfuegbar)
             }
             window.location.assign(url)
         } catch (error: unknown) {
             if (authRedirect(error)) return
             setStatusMessage(
-                error instanceof Error
-                    ? error.message
-                    : 'Stripe-Onboarding ist noch nicht verfügbar.',
+                error instanceof Error ? error.message : s.stripeOnboardingVerfuegbar,
             )
             setIsBusy(false)
         }
@@ -108,7 +104,7 @@ export default function StripeSettingsClient(): React.JSX.Element {
                     title="Stripe"
                     description={dict.settings.verbindeStripeKontoDamitHoererinnenHoerer}
                 />
-                <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">Wird geladen…</p>
+                <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">{dict.common.loading}</p>
                 <Skeleton className={style({height: 160, width: 'full', maxWidth: 672})} />
             </PageStack>
         )
@@ -116,6 +112,12 @@ export default function StripeSettingsClient(): React.JSX.Element {
 
     const connected = status?.status === 'CONNECTED'
     const moduleBlocked = status?.moduleEnabled === false
+    const statusLabels = {
+        connected: s.verbunden,
+        restricted: dict.shell.home.statusRestricted,
+        pending: dict.shell.home.statusSetupOpen,
+        notConnected: dict.shell.home.statusNotConnected,
+    }
 
     const statusItems =
         status === null
@@ -123,33 +125,33 @@ export default function StripeSettingsClient(): React.JSX.Element {
             : [
                   {
                       id: 'status',
-                      title: 'Verbindungsstatus',
+                      title: s.verbindungsstatus,
                       description: status.message,
                       trailing: (
                           <Badge variant={connected ? 'default' : 'outline'}>
-                              {stripeStatusLabel(status.status)}
+                              {stripeStatusLabel(status.status, statusLabels)}
                           </Badge>
                       ),
                   },
                   {
                       id: 'charges',
-                      title: 'Zahlungen möglich',
-                      description: 'Checkout kann Zahlungen annehmen.',
-                      trailing: <Badge variant={status.chargesEnabled ? 'default' : 'outline'}>{booleanLabel(status.chargesEnabled)}</Badge>,
+                      title: s.zahlungenMoeglich,
+                      description: s.checkoutZahlungenAnnehmen,
+                      trailing: <Badge variant={status.chargesEnabled ? 'default' : 'outline'}>{status.chargesEnabled ? dict.common.yes : dict.common.no}</Badge>,
                   },
                   {
                       id: 'payouts',
-                      title: 'Auszahlungen möglich',
-                      description: 'Stripe kann Geld an dein Bankkonto auszahlen.',
-                      trailing: <Badge variant={status.payoutsEnabled ? 'default' : 'outline'}>{booleanLabel(status.payoutsEnabled)}</Badge>,
+                      title: s.auszahlungenMoeglich,
+                      description: s.stripeGeldBankkontoAuszahlen,
+                      trailing: <Badge variant={status.payoutsEnabled ? 'default' : 'outline'}>{status.payoutsEnabled ? dict.common.yes : dict.common.no}</Badge>,
                   },
                   {
                       id: 'module',
-                      title: 'Modul STRIPE_BILLING',
-                      description: 'Muss für diesen Mandanten aktiv sein — sonst bleibt Onboarding gesperrt.',
+                      title: s.modulStripeBilling,
+                      description: s.diesenMandantenAktivSeinSonstBleibt,
                       trailing: (
                           <Badge variant={status.moduleEnabled ? 'default' : 'destructive'}>
-                              {status.moduleEnabled ? 'Aktiv' : 'Nicht aktiv'}
+                              {status.moduleEnabled ? dict.common.active : s.notActive}
                           </Badge>
                       ),
                   },
@@ -168,7 +170,7 @@ export default function StripeSettingsClient(): React.JSX.Element {
                     <AlertDescription>
                         {errorMessage}{' '}
                         <Button onClick={() => void loadStatus()} size="sm" type="button" variant="outline">
-                            Wiederholen
+                            {dict.common.retryShort}
                         </Button>
                     </AlertDescription>
                 </Alert>
@@ -178,7 +180,7 @@ export default function StripeSettingsClient(): React.JSX.Element {
                 <section aria-labelledby="stripe-status-heading" className={style({display: 'flex', maxWidth: 672, flexDirection: 'column', gap: 16})}>
                     <SectionHeader
                         id="stripe-status-heading"
-                        title="Verbindungsstatus"
+                        title={s.verbindungsstatus}
                         description={dict.settings.erstWennZahlungenMoeglichKaeufeCheckout}
                     />
                 <EntityListView items={statusItems} viewMode="list" />
@@ -188,22 +190,22 @@ export default function StripeSettingsClient(): React.JSX.Element {
             {moduleBlocked ? (
                 <Alert variant="destructive">
                     <AlertDescription>
-                        Das Modul STRIPE_BILLING ist für diesen Mandanten nicht aktiv. Bitte wende dich an den Plattform-Support — Onboarding ist bis dahin gesperrt.
+                        {s.modulStripeInaktivHinweis}
                     </AlertDescription>
                 </Alert>
             ) : (
                 <Card className={style({maxWidth: 672})}>
                     <CardHeader>
-                        <CardTitle>{connected ? 'Stripe-Konto verwalten' : 'Stripe verbinden'}</CardTitle>
+                        <CardTitle>{connected ? s.stripeKontoVerwalten : s.stripeVerbinden}</CardTitle>
                         <CardDescription>
                             {connected
-                                ? 'Aktualisiere deine Kontodaten oder hinterlegte Bankverbindung bei Stripe.'
-                                : 'Du wirst zu Stripe weitergeleitet, um dein Konto zu verknüpfen oder einzurichten.'}
+                                ? s.aktualisiereKontodatenHinterlegteBankverbindu
+                                : s.wirstStripeWeitergeleitetKontoVerknuepfen}
                         </CardDescription>
                     </CardHeader>
                     <CardContent className={style({display: 'grid', gap: 16})}>
             <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
-                Aktionscodes legst du im Stripe-Dashboard an. Der Checkout erlaubt sie automatisch.
+                {s.stripeAktionscodesHinweis}
             </p>
 
             {statusMessage !== null ? (
@@ -220,7 +222,7 @@ export default function StripeSettingsClient(): React.JSX.Element {
                 }}
                 type="button"
             >
-                {isBusy ? 'Wird geöffnet…' : connected ? 'Stripe-Konto aktualisieren' : 'Stripe verbinden'}
+                {isBusy ? s.opening : connected ? s.stripeKontoAktualisieren : s.stripeVerbinden}
             </Button>
             </div>
                     </CardContent>

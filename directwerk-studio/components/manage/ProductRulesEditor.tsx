@@ -11,6 +11,9 @@ import {Label} from '@directwerk/ui/components/label'
 import {useCallback, useEffect, useState} from 'react'
 import {useRouter} from 'next/navigation'
 
+import {useDictionary} from '@/components/i18n/LocaleProvider'
+import {t} from '@/lib/i18n/dictionary'
+
 import {listCategories, listFormats} from '@/lib/api/catalogApi'
 import {listAllMedia} from '@/lib/api/listAllMedia'
 import {listSeries} from '@/lib/api/podcastApi'
@@ -48,6 +51,9 @@ export default function ProductRulesEditor({
 }: ProductRulesEditorProps): React.JSX.Element {
     const router = useRouter()
     const authRedirect = useAuthRequired()
+    const dict = useDictionary()
+    const m = dict.manage
+    const labels = dict.common.labels
     const [drafts, setDrafts] = useState<DraftRule[]>([])
     const [series, setSeries] = useState<SeriesSummary[]>([])
     const [formats, setFormats] = useState<FormatSummary[]>([])
@@ -64,7 +70,7 @@ export default function ProductRulesEditor({
         (error: unknown) => {
             if (authRedirect(error)) return
             setErrorMessage(
-                error instanceof Error ? error.message : 'Aktion fehlgeschlagen.',
+                error instanceof Error ? error.message : dict.common.actionFailed,
             )
         },
         [router],
@@ -136,7 +142,9 @@ export default function ProductRulesEditor({
             const scopeId = Number.parseInt(draft.scopeId, 10)
             if (!Number.isSafeInteger(scopeId) || scopeId < 1) {
                 setErrorMessage(
-                    `Regel „${productScopeLabel(draft.scopeType)}“ braucht noch ein Ziel — bitte wählen.`,
+                    t(m.regelBrauchtZielWaehlen, {
+                        scope: productScopeLabel(draft.scopeType, labels),
+                    }),
                 )
                 setIsSaving(false)
                 return
@@ -155,7 +163,7 @@ export default function ProductRulesEditor({
                     scopeId: rule.scopeId === null ? '' : String(rule.scopeId),
                 })),
             )
-            setStatusMessage('Regeln gespeichert.')
+            setStatusMessage(m.regelnGespeichert)
         } catch (error) {
             handleAuthError(error)
         } finally {
@@ -167,10 +175,10 @@ export default function ProductRulesEditor({
         return (
             <Card aria-busy="true">
                 <CardHeader>
-                    <CardTitle>Zugriffsregeln (PACKAGE)</CardTitle>
+                    <CardTitle>{m.zugriffsregelnPackage}</CardTitle>
                 </CardHeader>
                 <CardContent>
-                    <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">Regeln laden…</p>
+                    <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">{m.regelnLaden}</p>
                 </CardContent>
             </Card>
         )
@@ -179,17 +187,13 @@ export default function ProductRulesEditor({
     return (
         <Card>
             <CardHeader>
-                <CardTitle id="product-rules-heading">Zugriffsregeln (PACKAGE)</CardTitle>
-                <CardDescription>
-                    Regeln ersetzen die komplette Regelmenge beim Speichern. LEVEL-Produkte
-                    haben keine Regeln. Bonusdatei schaltet eine
-                    Datei aus der Mediathek frei.
-                </CardDescription>
+                <CardTitle id="product-rules-heading">{m.zugriffsregelnPackage}</CardTitle>
+                <CardDescription>{m.regelnBeschreibung}</CardDescription>
             </CardHeader>
             <CardContent className={style({display: 'grid', gap: 16})}>
             {drafts.length === 0 && loaded ? (
                 <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
-                    Noch keine Regeln. Ein Paket ohne Regeln schaltet keine bezahlten Inhalte frei.
+                    {m.keineRegeln}
                 </p>
             ) : null}
             {errorMessage ? (
@@ -204,7 +208,7 @@ export default function ProductRulesEditor({
                                 type="button"
                                 variant="outline"
                             >
-                                Erneut versuchen
+                                {dict.common.retry}
                             </Button>
                         ) : null}
                     </AlertDescription>
@@ -224,7 +228,7 @@ export default function ProductRulesEditor({
                     key={`rule-${index}`}
                 >
                     <div className={style({display: 'grid', gap: 8})}>
-                    <Label htmlFor={`rule-scope-${index}`}>Bereich (Regel {index + 1})</Label>
+                    <Label htmlFor={`rule-scope-${index}`}>{t(m.bereichRegel, {number: index + 1})}</Label>
                     <SelectControl
                         id={`rule-scope-${index}`}
                         onChange={(event) =>
@@ -238,19 +242,19 @@ export default function ProductRulesEditor({
                     >
                         {RULE_SCOPES.map((scope) => (
                             <option key={scope} value={scope}>
-                                {productScopeLabel(scope)}
+                                {productScopeLabel(scope, labels)}
                             </option>
                         ))}
                     </SelectControl>
                     </div>
                     {draft.scopeType === 'ALL_PODCASTS' ? (
                         <p className={style({fontSize: 'body-sm', color: 'neutral-subdued', paddingBottom: {sm: 8}})}>
-                            Gilt für alle Podcasts — kein Ziel nötig.
+                            {m.giltAllePodcasts}
                         </p>
                     ) : null}
                     {draft.scopeType === 'PODCAST_SERIES' ? (
                         <div className={style({display: 'grid', gap: 8})}>
-                        <Label htmlFor={`rule-target-${index}`}>Sendung</Label>
+                        <Label htmlFor={`rule-target-${index}`}>{m.sendungLabel}</Label>
                         <SelectControl
                             id={`rule-target-${index}`}
                             onChange={(event) =>
@@ -258,7 +262,7 @@ export default function ProductRulesEditor({
                             }
                             value={draft.scopeId}
                         >
-                            <option value="">Sendung wählen</option>
+                            <option value="">{m.sendungWaehlen}</option>
                             {series.map((item) => (
                                 <option key={item.id} value={item.id}>
                                     {item.title}
@@ -269,7 +273,7 @@ export default function ProductRulesEditor({
                     ) : null}
                     {draft.scopeType === 'FORMAT' ? (
                         <div className={style({display: 'grid', gap: 8})}>
-                        <Label htmlFor={`rule-target-${index}`}>Format</Label>
+                        <Label htmlFor={`rule-target-${index}`}>{productScopeLabel('FORMAT', labels)}</Label>
                         <SelectControl
                             id={`rule-target-${index}`}
                             onChange={(event) =>
@@ -277,7 +281,7 @@ export default function ProductRulesEditor({
                             }
                             value={draft.scopeId}
                         >
-                            <option value="">Format wählen</option>
+                            <option value="">{m.formatWaehlen}</option>
                             {formats.map((item) => (
                                 <option key={item.id} value={item.id}>
                                     {item.name}
@@ -288,7 +292,7 @@ export default function ProductRulesEditor({
                     ) : null}
                     {draft.scopeType === 'DIGITAL_ASSET' ? (
                         <div className={style({display: 'grid', gap: 8})}>
-                        <Label htmlFor={`rule-target-${index}`}>Bonusdatei</Label>
+                        <Label htmlFor={`rule-target-${index}`}>{dict.media.referenzDigitalPublication}</Label>
                         <SelectControl
                             id={`rule-target-${index}`}
                             onChange={(event) =>
@@ -296,10 +300,10 @@ export default function ProductRulesEditor({
                             }
                             value={draft.scopeId}
                         >
-                            <option value="">Datei wählen</option>
+                            <option value="">{m.dateiWaehlen}</option>
                             {documents.map((asset) => (
                                 <option key={asset.id} value={asset.id}>
-                                    {asset.originalFilename ?? `Datei #${asset.id}`}
+                                    {asset.originalFilename ?? t(m.datei, {'asset.id': asset.id})}
                                 </option>
                             ))}
                         </SelectControl>
@@ -307,7 +311,7 @@ export default function ProductRulesEditor({
                     ) : null}
                     {draft.scopeType === 'CATEGORY' ? (
                         <div className={style({display: 'grid', gap: 8})}>
-                        <Label htmlFor={`rule-target-${index}`}>Kategorie</Label>
+                        <Label htmlFor={`rule-target-${index}`}>{m.kategorieLabel}</Label>
                         <SelectControl
                             id={`rule-target-${index}`}
                             onChange={(event) =>
@@ -315,7 +319,7 @@ export default function ProductRulesEditor({
                             }
                             value={draft.scopeId}
                         >
-                            <option value="">Kategorie wählen</option>
+                            <option value="">{m.kategorieWaehlen}</option>
                             {categories.map((item) => (
                                 <option key={item.id} value={item.id}>
                                     {item.name}
@@ -334,7 +338,7 @@ export default function ProductRulesEditor({
                         type="button"
                         variant="outline"
                     >
-                        Entfernen
+                        {m.entfernen}
                     </Button>
                     </div>
                 </li>
@@ -353,7 +357,7 @@ export default function ProductRulesEditor({
                     type="button"
                     variant="outline"
                 >
-                    Regel hinzufügen
+                    {m.regelHinzufuegen}
                 </Button>
                 <Button
                     // Saving before the initial load replaced every rule with an empty list
@@ -362,7 +366,7 @@ export default function ProductRulesEditor({
                     onClick={() => void handleSave()}
                     type="button"
                 >
-                    {isSaving ? 'Speichern…' : 'Regeln speichern'}
+                    {isSaving ? dict.common.saving : m.regelnSpeichern}
                 </Button>
             </div>
             </CardContent>

@@ -24,6 +24,8 @@ import {
     siblingNameTaken,
 } from '@/lib/media/folders'
 import type {MediaFolder} from '@directwerk/api/types'
+import {useDictionary} from '@/components/i18n/LocaleProvider'
+import {t} from '@/lib/i18n/dictionary'
 
 interface MediaFolderDialogProps {
     open: boolean
@@ -54,6 +56,8 @@ export default function MediaFolderDialog({
     errorMessage,
     onSubmit,
 }: MediaFolderDialogProps): React.JSX.Element {
+    const dict = useDictionary()
+    const m = dict.media
     const [name, setName] = useState('')
     const [parentId, setParentId] = useState('')
     const nameId = useId()
@@ -99,19 +103,19 @@ export default function MediaFolderDialog({
 
     return (
         <Dialog onOpenChange={onOpenChange} open={open}>
-            <DialogContent className={style({maxWidth: {sm: 448}})} closeLabel="Schließen">
+            <DialogContent className={style({maxWidth: {sm: 448}})} closeLabel={m.schliessen}>
                 <DialogHeader>
                     <DialogTitle>
-                        {mode === 'create' ? 'Neuer Ordner' : 'Ordner umbenennen'}
+                        {mode === 'create' ? m.neuerOrdner : m.ordnerUmbenennen}
                     </DialogTitle>
                     <DialogDescription>
                         {mode === 'create'
-                            ? 'Ordnernamen sind pro Ablageort einmalig. Die Tiefe ist auf 8 Ebenen begrenzt.'
-                            : `„${folder?.name ?? ''}“ umbenennen.`}
+                            ? m.ordnernamenProAblageortEinmaligTiefeEbenen
+                            : t(m.umbenennen, {name: folder?.name ?? ''})}
                     </DialogDescription>
                 </DialogHeader>
                 <label className={style({display: 'grid', gap: 8, fontSize: 'body-sm', fontWeight: 'medium'})} htmlFor={nameId}>
-                    <span>Name</span>
+                    <span>{dict.common.name}</span>
                     <Input
                         aria-invalid={name.trim().length > 0 && (!nameValid || duplicate)}
                         autoComplete="off"
@@ -119,22 +123,22 @@ export default function MediaFolderDialog({
                         id={nameId}
                         maxLength={255}
                         onChange={(event) => setName(event.target.value)}
-                        placeholder="z. B. Interviews"
+                        placeholder={m.ordnernamePlatzhalter}
                         value={name}
                     />
                 </label>
                 {!nameValid && name.trim().length > 0 ? (
                     <p className={style({fontSize: 'ui-xs', color: 'negative'})} role="alert">
-                        Der Name darf nicht leer sein (max. 255 Zeichen).
+                        {m.ordnernameUngueltig}
                     </p>
                 ) : duplicate ? (
                     <p className={style({fontSize: 'ui-xs', color: 'negative'})} role="alert">
-                        An diesem Ort gibt es bereits einen Ordner mit diesem Namen.
+                        {m.diesemOrtGibtBereitsOrdnerDiesem}
                     </p>
                 ) : null}
                 {mode === 'create' ? (
                     <label className={style({display: 'grid', gap: 8, fontSize: 'body-sm', fontWeight: 'medium'})} htmlFor={parentIdInput}>
-                        <span>Ablageort</span>
+                        <span>{m.ablageortLabel}</span>
                         <select
                             className="dw-select"
                             disabled={isSaving}
@@ -142,7 +146,7 @@ export default function MediaFolderDialog({
                             onChange={(event) => setParentId(event.target.value)}
                             value={parentId}
                         >
-                            <option value="">Bibliothek (oberste Ebene)</option>
+                            <option value="">{m.bibliothekObersteEbene}</option>
                             {options.map((node) => (
                                 <option key={node.folder.id} value={node.folder.id}>
                                     {`${'— '.repeat(node.depth)}${node.folder.name}`}
@@ -163,7 +167,7 @@ export default function MediaFolderDialog({
                         type="button"
                         variant="outline"
                     >
-                        Abbrechen
+                        {dict.common.cancel}
                     </Button>
                     <Button
                         disabled={isSaving || !nameValid || duplicate}
@@ -171,10 +175,10 @@ export default function MediaFolderDialog({
                         type="button"
                     >
                         {isSaving
-                            ? 'Speichert…'
+                            ? m.speichert
                             : mode === 'create'
-                              ? 'Ordner anlegen'
-                              : 'Umbenennen'}
+                              ? m.ordnerAnlegen
+                              : m.umbenennenAktion}
                     </Button>
                 </DialogFooter>
             </DialogContent>

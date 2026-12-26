@@ -1,4 +1,4 @@
-import {cleanup, fireEvent, render, screen, waitFor} from '@testing-library/react'
+import {cleanup, fireEvent, screen, waitFor} from '@testing-library/react'
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 
 import MediaAudioPreview, {
@@ -6,6 +6,7 @@ import MediaAudioPreview, {
     resetMediaPreviewFetchQueueForTests,
 } from '@/components/media/MediaAudioPreview'
 import {getMediaPreviewUrl} from '@/lib/api/mediaApi'
+import {renderWithLocale} from '@/lib/i18n/testUtils'
 
 const mockRouter = {replace: vi.fn()}
 vi.mock('next/navigation', () => ({useRouter: () => mockRouter}))
@@ -28,7 +29,7 @@ describe('MediaAudioPreview', () => {
 
     it('redirects to login instead of showing AUTH_REQUIRED when preview fetch hits auth expiry', async () => {
         vi.mocked(getMediaPreviewUrl).mockRejectedValueOnce(new Error('AUTH_REQUIRED'))
-        render(<MediaAudioPreview assetId={12} cdnUrl={null} status="READY" />)
+        renderWithLocale(<MediaAudioPreview assetId={12} cdnUrl={null} status="READY" />)
 
         fireEvent.click(screen.getByRole('button', {name: 'Vorschau laden'}))
 
@@ -38,7 +39,7 @@ describe('MediaAudioPreview', () => {
     })
 
     it('plays public CDN audio immediately', () => {
-        const {container} = render(
+        const {container} = renderWithLocale(
             <MediaAudioPreview
                 assetId={1}
                 cdnUrl="https://cdn.example/track.mp3"
@@ -55,7 +56,7 @@ describe('MediaAudioPreview', () => {
 
     it('fetches a preview URL when the user loads a private READY asset', async () => {
         const onPreviewUrl = vi.fn()
-        const {container} = render(
+        const {container} = renderWithLocale(
             <MediaAudioPreview
                 assetId={9}
                 cdnUrl={null}
@@ -78,7 +79,7 @@ describe('MediaAudioPreview', () => {
     })
 
     it('does not fetch preview URLs for non-READY private audio', () => {
-        render(
+        renderWithLocale(
             <MediaAudioPreview assetId={3} cdnUrl={null} status="PENDING" />,
         )
 
@@ -152,7 +153,7 @@ describe('MediaAudioPreview', () => {
             },
         )
 
-        const {container} = render(
+        const {container} = renderWithLocale(
             <MediaAudioPreview assetId={44} cdnUrl={null} status="READY" />,
         )
 

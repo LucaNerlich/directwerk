@@ -16,6 +16,7 @@ import {
 import SelectControl from '@/components/studio/SelectControl'
 import {buildFolderTree, flattenFolderTree} from '@/lib/media/folders'
 import type {MediaFolder} from '@directwerk/api/types'
+import {useDictionary} from '@/components/i18n/LocaleProvider'
 
 /** Base UI Select treats "" as "no value"; use a sentinel for library root. */
 const LIBRARY_ROOT = '__library_root__'
@@ -52,6 +53,8 @@ export default function MediaMoveDialog({
     errorMessage,
     onSubmit,
 }: MediaMoveDialogProps): React.JSX.Element {
+    const dict = useDictionary()
+    const m = dict.media
     const [target, setTarget] = useState(LIBRARY_ROOT)
     const targetId = useId()
 
@@ -75,20 +78,20 @@ export default function MediaMoveDialog({
 
     return (
         <Dialog onOpenChange={onOpenChange} open={open}>
-            <DialogContent className={style({maxWidth: {sm: 448}})} closeLabel="Schließen">
+            <DialogContent className={style({maxWidth: {sm: 448}})} closeLabel={m.schliessen}>
                 <DialogHeader>
                     <DialogTitle>{title}</DialogTitle>
                     <DialogDescription>{description}</DialogDescription>
                 </DialogHeader>
                 <label className={style({display: 'grid', gap: 8, fontSize: 'body-sm', fontWeight: 'medium'})} htmlFor={targetId}>
-                    <span>Zielordner</span>
+                    <span>{m.zielordnerLabel}</span>
                     <SelectControl
                         disabled={isSaving}
                         id={targetId}
                         onChange={(event) => setTarget(event.target.value)}
                         value={target}
                     >
-                        <option value={LIBRARY_ROOT}>Bibliothek (oberste Ebene)</option>
+                        <option value={LIBRARY_ROOT}>{m.bibliothekObersteEbene}</option>
                         {options.map((node) => (
                             <option key={node.folder.id} value={node.folder.id}>
                                 {`${'— '.repeat(node.depth)}${node.folder.name}`}
@@ -108,7 +111,7 @@ export default function MediaMoveDialog({
                         type="button"
                         variant="outline"
                     >
-                        Abbrechen
+                        {dict.common.cancel}
                     </Button>
                     <Button
                         disabled={isSaving}
@@ -117,7 +120,7 @@ export default function MediaMoveDialog({
                         }
                         type="button"
                     >
-                        {isSaving ? 'Verschiebt…' : 'Verschieben'}
+                        {isSaving ? m.verschiebt : m.verschiebenAktion}
                     </Button>
                 </DialogFooter>
             </DialogContent>

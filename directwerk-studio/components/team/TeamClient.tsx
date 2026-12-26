@@ -338,7 +338,7 @@ export default function TeamClient(): React.JSX.Element {
         const isSelf = user.email === me.email
         return {
             id: user.userId,
-            title: `${user.name ?? user.email}${isSelf ? ' (Du)' : ''}`,
+            title: `${user.name ?? user.email}${isSelf ? team.duSuffix : ''}`,
             description: `${user.email} · ${user.roles.map((role) => roleLabel(role, team)).join(', ')}`,
             trailing: (
                 <Badge variant={user.status === 'ACTIVE' ? 'default' : user.status === 'DISABLED' ? 'outline' : 'secondary'}>
@@ -360,12 +360,12 @@ export default function TeamClient(): React.JSX.Element {
                             }
                         >
                             {busyUserId === user.userId
-                                ? 'Arbeiten…'
+                                ? team.arbeiten
                                 : user.status === 'DISABLED'
-                                  ? 'Reaktivieren'
+                                  ? team.reaktivieren
                                   : pendingDeactivateId === user.userId
-                                    ? 'Wirklich deaktivieren'
-                                    : 'Deaktivieren'}
+                                    ? team.wirklichDeaktivieren
+                                    : team.deaktivieren}
                         </Button>
                         {pendingDeactivateId === user.userId ? (
                             <Button
@@ -375,7 +375,7 @@ export default function TeamClient(): React.JSX.Element {
                                 type="button"
                                 variant="ghost"
                             >
-                                Abbrechen
+                                {dict.common.cancel}
                             </Button>
                         ) : null}
                     </div>
@@ -480,13 +480,12 @@ export default function TeamClient(): React.JSX.Element {
                     <Skeleton className={style({height: 96, width: 'full', maxWidth: 672})} />
                 ) : editors.length === 0 ? (
                     <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
-                        Keine aktiven Redakteure vorhanden — lade unten jemanden als Redakteur ein,
-                        um Rechte zu vergeben.
+                        {team.keineAktivenRedakteure}
                     </p>
                 ) : (
                     <div className={style({display: 'grid', maxWidth: 672, gap: 12})}>
                         <label className={style({display: 'grid', gap: 8, fontSize: 'body-sm', fontWeight: 'medium'})} htmlFor="rights-user">
-                            <span>Mitglied</span>
+                            <span>{team.mitglied}</span>
                             <select
                                 className="dw-select"
                                 id="rights-user"
@@ -513,46 +512,44 @@ export default function TeamClient(): React.JSX.Element {
 
             <Card className={style({maxWidth: 576})}>
                 <CardHeader>
-                    <CardTitle>Person einladen</CardTitle>
-                    <CardDescription>
-                        Die Einladung gilt für diesen Mandanten. Neue Mitglieder erhalten eine E-Mail mit Aktivierungslink.
-                    </CardDescription>
+                    <CardTitle>{team.personEinladen}</CardTitle>
+                    <CardDescription>{team.einladungGiltMandant}</CardDescription>
                 </CardHeader>
                 <CardContent>
                     <Form action={inviteFormAction} className={style({display: 'grid', gap: 20})}>
                         <div className={style({display: 'grid', gap: 8})}>
-                            <Label htmlFor="invite-email">E-Mail</Label>
+                            <Label htmlFor="invite-email">{team.emailLabel}</Label>
                             <Input
                                 aria-describedby="invite-email-help"
                                 autoComplete="email"
                                 id="invite-email"
                                 maxLength={254}
                                 name="email"
-                                placeholder="name@beispiel.de"
+                                placeholder={team.emailPlatzhalter}
                                 required
                                 type="email"
                             />
                             <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})} id="invite-email-help">
-                                An diese Adresse geht die Einladung. Bereits registrierte Konten werden direkt hinzugefügt.
+                                {team.adresseEinladungRegistrierteKonten}
                             </p>
                         </div>
                         <div className={style({display: 'grid', gap: 8})}>
-                            <Label htmlFor="invite-name">Name <span className={style({fontWeight: 'normal', color: 'neutral-subdued'})}>(optional)</span></Label>
+                            <Label htmlFor="invite-name">{team.nameLabel} <span className={style({fontWeight: 'normal', color: 'neutral-subdued'})}>({dict.common.optional})</span></Label>
                             <Input
                                 aria-describedby="invite-name-help"
                                 autoComplete="name"
                                 id="invite-name"
                                 maxLength={200}
                                 name="name"
-                                placeholder="z. B. Alex Muster"
+                                placeholder={team.namePlatzhalter}
                                 type="text"
                             />
                             <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})} id="invite-name-help">
-                                Wird im Team angezeigt. Leer lassen, um den Namen aus dem Konto zu übernehmen.
+                                {team.wirdImTeamAngezeigt}
                             </p>
                         </div>
                         <div className={style({display: 'grid', gap: 8})}>
-                            <Label htmlFor="invite-role">Rolle</Label>
+                            <Label htmlFor="invite-role">{team.rolleLabel}</Label>
                             <SelectControl
                                 aria-describedby="invite-role-help"
                                 defaultValue="EDITOR"
@@ -587,7 +584,7 @@ export default function TeamClient(): React.JSX.Element {
                         ) : null}
                         {inviteState.inviteToken && process.env.NODE_ENV !== 'production' ? (
                             <div className={style({display: 'grid', gap: 8})}>
-                                <Label htmlFor="invite-token">Dev-Einladungs-Token</Label>
+                                <Label htmlFor="invite-token">{team.devEinladungsToken}</Label>
                                 <Input
                                     aria-describedby="invite-token-help"
                                     id="invite-token"
@@ -596,13 +593,13 @@ export default function TeamClient(): React.JSX.Element {
                                     value={inviteState.inviteToken}
                                 />
                                 <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})} id="invite-token-help">
-                                    Nur in Entwicklungsumgebungen sichtbar — im Produktivbetrieb erhält die Person eine E-Mail.
+                                    {team.nurEntwicklungsumgebungenSichtbar}
                                 </p>
                             </div>
                         ) : null}
                         <div>
                         <Button disabled={invitePending} type="submit">
-                            {invitePending ? 'Einladen…' : team.einladungSenden}
+                            {invitePending ? team.einladenPending : team.einladungSenden}
                         </Button>
                         </div>
                     </Form>

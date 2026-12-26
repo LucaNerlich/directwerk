@@ -15,6 +15,7 @@ import Form from 'next/form'
 import {useRouter} from 'next/navigation'
 
 import {useLocalizedPath} from '@/components/i18n/useLocalizedPath'
+import {t} from '@/lib/i18n/dictionary'
 import {useActionState, useCallback, useEffect, useRef, useState} from 'react'
 
 import MediaLibraryPicker from '@/components/media/MediaLibraryPicker'
@@ -56,6 +57,7 @@ function colorPickerValue(draft: string): string {
 
 export default function BrandingEditor(): React.JSX.Element {
     const dict = useDictionary()
+    const s = dict.settings
     const router = useRouter()
     const localize = useLocalizedPath()
     const authRedirect = useAuthRequired()
@@ -108,9 +110,7 @@ export default function BrandingEditor(): React.JSX.Element {
                 }
                 if (authRedirect(error)) return
                 setLoadError(
-                    error instanceof Error
-                        ? error.message
-                        : 'Branding konnte nicht geladen werden.',
+                    error instanceof Error ? error.message : s.brandingKonnteGeladen,
                 )
                 setIsLoading(false)
             })
@@ -142,9 +142,7 @@ export default function BrandingEditor(): React.JSX.Element {
             }
             const src = safeImageSrc(asset.cdnUrl)
             if (src === null) {
-                setFaviconPickError(
-                    'Das hochgeladene Bild hat keine öffentliche HTTPS-URL. Wähle ein anderes oder gib eine URL ein.',
-                )
+                setFaviconPickError(s.hochgeladeneBildKeineOeffentlicheHttpsUrl)
                 return
             }
             setFaviconUrlDraft(src)
@@ -154,7 +152,7 @@ export default function BrandingEditor(): React.JSX.Element {
             }
             if (authRedirect(error)) return
             setFaviconPickError(
-                error instanceof Error ? error.message : 'Favicon-Upload fehlgeschlagen.',
+                error instanceof Error ? error.message : s.faviconUploadFehlgeschlagen,
             )
         } finally {
             if (mountedRef.current) {
@@ -176,24 +174,24 @@ export default function BrandingEditor(): React.JSX.Element {
         const contactEmailValue = String(formData.get('contactEmail') ?? '').trim()
 
         if (primaryColor !== null && primaryColor !== undefined && !COLOR_PATTERN.test(primaryColor)) {
-            return {error: 'Primärfarbe muss #RRGGBB sein.', success: null}
+            return {error: s.primaerfarbeRrggbbSein, success: null}
         }
         if (
             secondaryColor !== null &&
             secondaryColor !== undefined &&
             !COLOR_PATTERN.test(secondaryColor)
         ) {
-            return {error: 'Sekundärfarbe muss #RRGGBB sein.', success: null}
+            return {error: s.sekundaerfarbeRrggbbSein, success: null}
         }
         if (logoUrl.length > 0 && safeImageSrc(logoUrl) === null) {
             return {
-                error: 'Logo-URL muss eine absolute https://-URL sein.',
+                error: s.logoUrlAbsoluteHttpsUrlSein,
                 success: null,
             }
         }
         if (faviconUrl.length > 0 && safeImageSrc(faviconUrl) === null) {
             return {
-                error: 'Favicon-URL muss eine absolute https://-URL sein.',
+                error: s.faviconUrlAbsoluteHttpsUrlSein,
                 success: null,
             }
         }
@@ -270,7 +268,7 @@ export default function BrandingEditor(): React.JSX.Element {
                     title="Branding"
                     description={dict.settings.titelFarbenLogoFaviconAnalyticsOeffentliche}
                 />
-                <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">Wird geladen…</p>
+                <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">{dict.common.loading}</p>
                 <Skeleton className={style({height: 384, width: 'full', maxWidth: 576})} />
             </PageStack>
         )
@@ -302,12 +300,12 @@ export default function BrandingEditor(): React.JSX.Element {
             <Form action={formAction} className={style({display: 'grid', width: 'full', maxWidth: 576, gap: 24})}>
                 <Card>
                     <CardHeader>
-                        <CardTitle>Website &amp; Farben</CardTitle>
-                        <CardDescription>So erscheint deine Seite für Hörerinnen und Hörer.</CardDescription>
+                        <CardTitle>{s.websiteAndColors}</CardTitle>
+                        <CardDescription>{s.soErscheintSeiteHoererinnenHoerer}</CardDescription>
                     </CardHeader>
                     <CardContent className={style({display: 'grid', gap: 20})}>
                 <div className={style({display: 'grid', gap: 8})}>
-                    <Label htmlFor="siteTitle">Seitentitel</Label>
+                    <Label htmlFor="siteTitle">{s.seitentitelLabel}</Label>
                     <Input
                         aria-describedby="siteTitle-help"
                         defaultValue={branding?.siteTitle ?? ''}
@@ -318,11 +316,11 @@ export default function BrandingEditor(): React.JSX.Element {
                         type="text"
                     />
                     <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})} id="siteTitle-help">
-                        Leer lassen, um den Standard-Titel zu verwenden.
+                        {s.standardTitelHinweis}
                     </p>
                 </div>
                 <div className={style({display: 'grid', gap: 8})}>
-                    <Label htmlFor="primaryColor">Primärfarbe</Label>
+                    <Label htmlFor="primaryColor">{s.primaerfarbe}</Label>
                     <div className={style({display: 'flex', alignItems: 'center', gap: 12})}>
                         <Input
                             aria-label={dict.settings.primaerfarbeFarbwaehler}
@@ -343,11 +341,11 @@ export default function BrandingEditor(): React.JSX.Element {
                     />
                     </div>
                     <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})} id="primaryColor-help">
-                        Farbwähler nutzen oder Hex-Wert im Format #RRGGBB eingeben, z. B. #1a1a1a. Leer lassen für die Standardfarbe. Aktuell: {branding?.primaryColor ?? 'Standard'}.
+                        {t(s.primarfarbeHinweis, {current: branding?.primaryColor ?? s.standard})}
                     </p>
                 </div>
                 <div className={style({display: 'grid', gap: 8})}>
-                    <Label htmlFor="secondaryColor">Sekundärfarbe</Label>
+                    <Label htmlFor="secondaryColor">{s.sekundaerfarbe}</Label>
                     <div className={style({display: 'flex', alignItems: 'center', gap: 12})}>
                         <Input
                             aria-label={dict.settings.sekundaerfarbeFarbwaehler}
@@ -368,7 +366,7 @@ export default function BrandingEditor(): React.JSX.Element {
                     />
                     </div>
                     <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})} id="secondaryColor-help">
-                        Farbwähler nutzen oder Hex-Wert im Format #RRGGBB eingeben, z. B. #445566. Leer lassen für die Standardfarbe.
+                        {s.sekundaerfarbeHinweis}
                     </p>
                 </div>
                 <div className={style({display: 'grid', gap: 12})}>
@@ -376,7 +374,7 @@ export default function BrandingEditor(): React.JSX.Element {
                         <p className={style({fontSize: 'body-sm', fontWeight: 'medium'})}>Logo</p>
                         {logoPreviewSrc !== null ? (
                             <img
-                                alt="Logo-Vorschau"
+                                alt={s.logoVorschau}
                                 className={style({height: 48, width: 'auto', maxWidth: 192, objectFit: 'contain'})}
                                 src={logoPreviewSrc}
                             />
@@ -389,9 +387,7 @@ export default function BrandingEditor(): React.JSX.Element {
                             onSelect={(asset) => {
                                 const src = safeImageSrc(asset.cdnUrl)
                                 if (src === null) {
-                                    setLogoPickError(
-                                        'Dieses Bild hat keine öffentliche HTTPS-URL. Wähle ein anderes oder gib eine URL ein.',
-                                    )
+                                    setLogoPickError(s.bildKeineOeffentlicheHttpsUrlWaehle)
                                     return
                                 }
                                 setLogoPickError(null)
@@ -406,7 +402,7 @@ export default function BrandingEditor(): React.JSX.Element {
                         ) : null}
                     </div>
                     <div className={style({display: 'grid', gap: 8})}>
-                        <Label htmlFor="logoUrl">Oder Logo-URL</Label>
+                        <Label htmlFor="logoUrl">{s.logoUrl}</Label>
                         <Input
                             aria-describedby="logoUrl-help"
                             id="logoUrl"
@@ -421,7 +417,7 @@ export default function BrandingEditor(): React.JSX.Element {
                             value={logoUrlDraft}
                         />
                         <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})} id="logoUrl-help">
-                            Bild aus der Mediathek wählen oder absolute https-URL eingeben. Leer lassen für kein Logo.
+                            {s.logoUrlHinweis}
                         </p>
                         {logoUrlDraft.length > 0 ? (
                             <Button
@@ -434,7 +430,7 @@ export default function BrandingEditor(): React.JSX.Element {
                                 type="button"
                                 variant="outline"
                             >
-                                Logo entfernen
+                                {s.logoEntfernen}
                             </Button>
                         ) : null}
                     </div>
@@ -444,14 +440,14 @@ export default function BrandingEditor(): React.JSX.Element {
                         <p className={style({fontSize: 'body-sm', fontWeight: 'medium'})}>Favicon</p>
                         {faviconPreviewSrc !== null ? (
                             <img
-                                alt="Favicon-Vorschau"
+                                alt={s.faviconVorschau}
                                 className={style({size: 32, borderRadius: 'sm', objectFit: 'contain'})}
                                 src={faviconPreviewSrc}
                             />
                         ) : null}
                         <Input
                             accept="image/png,image/jpeg,image/webp,image/gif,image/x-icon,.ico"
-                            aria-label="Favicon hochladen"
+                            aria-label={s.faviconHochladen}
                             disabled={pending || isFaviconUploading}
                             onChange={(event) => {
                                 const file = event.target.files?.[0] ?? null
@@ -461,7 +457,7 @@ export default function BrandingEditor(): React.JSX.Element {
                             type="file"
                         />
                         <span className={style({fontSize: 'ui-xs', fontWeight: 'normal', color: 'neutral-subdued'})}>
-                            Quadratisch, z. B. 32 × 32 px als PNG oder ICO.
+                            {s.faviconQuadratischHinweis}
                         </span>
                         <MediaLibraryPicker
                             assetType="IMAGE"
@@ -471,9 +467,7 @@ export default function BrandingEditor(): React.JSX.Element {
                             onSelect={(asset) => {
                                 const src = safeImageSrc(asset.cdnUrl)
                                 if (src === null) {
-                                    setFaviconPickError(
-                                        'Dieses Bild hat keine öffentliche HTTPS-URL. Wähle ein anderes oder gib eine URL ein.',
-                                    )
+                                    setFaviconPickError(s.bildKeineOeffentlicheHttpsUrlWaehle)
                                     return
                                 }
                                 setFaviconPickError(null)
@@ -494,7 +488,7 @@ export default function BrandingEditor(): React.JSX.Element {
                         ) : null}
                     </div>
                     <div className={style({display: 'grid', gap: 8})}>
-                        <Label htmlFor="faviconUrl">Oder Favicon-URL</Label>
+                        <Label htmlFor="faviconUrl">{s.faviconUrl}</Label>
                         <Input
                             aria-describedby="faviconUrl-help"
                             disabled={pending || isFaviconUploading}
@@ -510,7 +504,7 @@ export default function BrandingEditor(): React.JSX.Element {
                             value={faviconUrlDraft}
                         />
                         <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})} id="faviconUrl-help">
-                            Wird als Browser-Tab-Symbol deiner öffentlichen Website verwendet. Leer lassen für Logo bzw. Standard.
+                            {s.faviconUrlHinweis}
                         </p>
                         {faviconUrlDraft.length > 0 ? (
                             <Button
@@ -523,7 +517,7 @@ export default function BrandingEditor(): React.JSX.Element {
                                 type="button"
                                 variant="outline"
                             >
-                                Favicon entfernen
+                                {s.faviconEntfernen}
                             </Button>
                         ) : null}
                     </div>
@@ -572,28 +566,28 @@ export default function BrandingEditor(): React.JSX.Element {
                     </Alert>
                 ) : null}
                 <div className={style({display: 'grid', gap: 8})}>
-                    <p className={style({fontSize: 'body-sm', fontWeight: 'medium'})} id="branding-preview-label">Vorschau</p>
+                    <p className={style({fontSize: 'body-sm', fontWeight: 'medium'})} id="branding-preview-label">{s.vorschau}</p>
                     <BrandTheme primaryHex={previewPrimary} secondaryHex={previewSecondary}>
                         <div
                             aria-labelledby="branding-preview-label"
                             className={style({display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, borderRadius: 'lg', backgroundColor: 'base', padding: 16})}
                         >
-                            <Button type="button">Primär</Button>
+                            <Button type="button">{s.primaer}</Button>
                             <Button type="button" variant="secondary">
-                                Sekundär
+                                {s.sekundaer}
                             </Button>
                             <span className={style({fontSize: 'body-sm', fontWeight: 'medium', color: 'accent'})}>
-                                Akzent-Text
+                                {s.akzentText}
                             </span>
                         </div>
                     </BrandTheme>
                     <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})}>
-                        Live-Vorschau aus deinen Entwürfen — nach dem Speichern gelten die Farben für Studio und Website.
+                        {s.liveVorschauHinweis}
                     </p>
                 </div>
                 <div>
                 <Button disabled={pending || isFaviconUploading} type="submit">
-                    {pending ? 'Speichern…' : 'Speichern'}
+                    {pending ? dict.common.saving : dict.common.save}
                 </Button>
                 </div>
             </Form>

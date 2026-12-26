@@ -101,6 +101,7 @@ export default function ProductEditor({
     productId,
 }: ProductEditorProps): React.JSX.Element {
     const dict = useDictionary()
+    const m = dict.manage
     const [confirmDeactivateOpen, setConfirmDeactivateOpen] = useState(false)
     const {
         entity: product,
@@ -137,7 +138,7 @@ export default function ProductEditor({
                 ? dict.manage.preisKannNichtEntferntWerden
                 : null),
         buildCreate: (current) => ({
-            title: current.title.trim() || 'Ohne Titel',
+            title: current.title.trim() || dict.publication.ohneTitel,
             slug: resolveSlug(current),
             sortOrder: parseSortOrder(current),
             offeringType: current.offeringType,
@@ -147,7 +148,7 @@ export default function ProductEditor({
             billingInterval: current.billingInterval,
         }),
         buildUpdate: (current) => ({
-            title: current.title.trim() || 'Ohne Titel',
+            title: current.title.trim() || dict.publication.ohneTitel,
             sortOrder: parseSortOrder(current),
             active: current.active,
             description: current.description.trim(),
@@ -187,7 +188,7 @@ export default function ProductEditor({
                     <AlertDescription>
                         {loadError}{' '}
                         <LocaleLink className={style({textDecoration: 'underline'})} href="/manage/products">
-                            Zurück zur Liste
+                            {dict.common.backToList}
                         </LocaleLink>
                     </AlertDescription>
                 </Alert>
@@ -203,7 +204,7 @@ export default function ProductEditor({
                     title={isNew ? dict.manage.neuesProdukt : dict.manage.produktBearbeiten}
                     description={dict.manage.titelTypPreisAbrechnungsintervallBestimmen}
                 />
-                <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">Laden…</p>
+                <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">{dict.common.loadingShort}</p>
                 <Skeleton className={style({height: 256, width: 'full', maxWidth: 672})} />
             </PageStack>
         )
@@ -217,7 +218,7 @@ export default function ProductEditor({
                 description={dict.manage.typBestimmtWasProduktFreischaltetAbrechnung}
                 actions={
                     <LocaleButtonLink variant="outline" href={"/manage/products"}>
-                        Zurück zur Liste
+                        {dict.common.backToList}
                     </LocaleButtonLink>
                 }
             />
@@ -236,24 +237,24 @@ export default function ProductEditor({
             <form className={style({display: 'flex', width: 'full', maxWidth: 672, flexDirection: 'column', gap: 24})} onSubmit={(event) => void handleSubmit(event)}>
                 <Card>
                     <CardHeader>
-                        <CardTitle>Grundlagen</CardTitle>
-                        <CardDescription>Name, Kennung und Typ des Produkts.</CardDescription>
+                        <CardTitle>{m.grundlagen}</CardTitle>
+                        <CardDescription>{m.nameKennungTypProdukts}</CardDescription>
                     </CardHeader>
                     <CardContent className={style({display: 'grid', gap: 20})}>
                 <div className={style({display: 'grid', gap: 8})}>
-                    <Label htmlFor="product-title">Titel</Label>
+                    <Label htmlFor="product-title">{dict.common.title}</Label>
                     <Input
                         aria-describedby="product-title-help"
                         id="product-title"
                         maxLength={255}
                         onChange={(event) => setField('title', event.target.value)}
-                        placeholder="z. B. Supporter"
+                        placeholder={m.titelPlatzhalter}
                         required
                         type="text"
                         value={values.title}
                     />
                     <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})} id="product-title-help">
-                        Öffentlicher Name im Checkout und in E-Mails.
+                        {m.oeffentlicherNameCheckoutEMails}
                     </p>
                 </div>
                 <div className={style({display: 'grid', gap: 8})}>
@@ -265,17 +266,17 @@ export default function ProductEditor({
                         maxLength={64}
                         onChange={(event) => setField('slug', event.target.value)}
                         pattern={HTML_SLUG_PATTERN}
-                        placeholder="z. B. supporter"
+                        placeholder={m.slugPlatzhalter}
                         type="text"
                         value={values.slug}
                     />
                     <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})} id="product-slug-help">
-                        Technische Kennung aus Kleinbuchstaben, Zahlen und Bindestrichen.
-                        {isNew ? ' Wird aus dem Titel vorgeschlagen, wenn du sie leer lässt.' : ' Nach dem Anlegen nicht mehr änderbar.'}
+                        {m.kennungHinweis}{' '}
+                        {isNew ? m.titelVorgeschlagenWennLeerLaesst : m.anlegenMehrAenderbar}
                     </p>
                 </div>
                 <div className={style({display: 'grid', gap: 8})}>
-                    <Label htmlFor="product-offering">Typ — was wird freigeschaltet?</Label>
+                    <Label htmlFor="product-offering">{m.typWasFreigeschaltet}</Label>
                     <SelectControl
                         aria-describedby="product-offering-help"
                         disabled={!isNew}
@@ -285,8 +286,8 @@ export default function ProductEditor({
                         }
                         value={values.offeringType}
                     >
-                        <option value="LEVEL">Stufe — Leiter, höhere Zahl schließt niedrigere ein</option>
-                        <option value="PACKAGE">Paket — nur die Inhalte aus den Regeln</option>
+                        <option value="LEVEL">{m.stufeLeiterHoehereZahlSchliesstNiedrigere}</option>
+                        <option value="PACKAGE">{m.paketInhalteRegeln}</option>
                     </SelectControl>
                     <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})} id="product-offering-help">
                         {values.offeringType === 'PACKAGE'
@@ -295,7 +296,7 @@ export default function ProductEditor({
                     </p>
                 </div>
                 <div className={style({display: 'grid', gap: 8})}>
-                    <Label htmlFor="product-sort">Sortierzahl der Stufe</Label>
+                    <Label htmlFor="product-sort">{m.sortierzahlStufe}</Label>
                     <Input
                         aria-describedby="product-sort-help"
                         id="product-sort"
@@ -305,50 +306,49 @@ export default function ProductEditor({
                         value={values.sortOrder}
                     />
                     <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})} id="product-sort-help">
-                        Höhere Zahl = höhere Stufe (z. B. 10 Fan, 20 Supporter).
-                        Zugriff auf bezahlte Inhalte hat, wessen höchste Stufe ≥ Mindest-Stufe der Folge oder des Formats ist.
+                        {m.sortierzahlHinweis}
                     </p>
                 </div>
                 <div className={style({display: 'grid', gap: 8})}>
-                    <Label htmlFor="product-description">Beschreibung</Label>
+                    <Label htmlFor="product-description">{m.beschreibungLabel}</Label>
                     <Input
                         aria-describedby="product-description-help"
                         id="product-description"
                         maxLength={2000}
                         onChange={(event) => setField('description', event.target.value)}
-                        placeholder="Optional — erscheint im Checkout"
+                        placeholder={m.beschreibungPlatzhalter}
                         type="text"
                         value={values.description}
                     />
                     <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})} id="product-description-help">
-                        Optional. Kurz erklären, was enthalten ist.
+                        {m.beschreibungHinweis}
                     </p>
                 </div>
                     </CardContent>
                 </Card>
                 <Card>
                     <CardHeader>
-                        <CardTitle>Preis &amp; Abrechnung</CardTitle>
-                        <CardDescription>Betrag, Währung und Laufzeit für den Stripe-Checkout.</CardDescription>
+                        <CardTitle>{m.priceAndBilling}</CardTitle>
+                        <CardDescription>{m.betragWaehrungLaufzeitStripeCheckout}</CardDescription>
                     </CardHeader>
                     <CardContent className={style({display: 'grid', gap: 20})}>
                 <div className={style({display: 'grid', gap: 8})}>
-                    <Label htmlFor="product-price">Preis</Label>
+                    <Label htmlFor="product-price">{m.preisLabel}</Label>
                     <Input
                         aria-describedby="product-price-help"
                         id="product-price"
                         inputMode="decimal"
                         onChange={(event) => setField('priceEuros', event.target.value)}
-                        placeholder="z. B. 14,90"
+                        placeholder={m.preisPlatzhalter}
                         type="text"
                         value={values.priceEuros}
                     />
                     <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})} id="product-price-help">
-                        Betrag in der gewählten Währung, z. B. 14,90. Ohne Preis kein Stripe-Checkout.
+                        {m.preisHinweis}
                     </p>
                 </div>
                 <div className={style({display: 'grid', gap: 8})}>
-                    <Label htmlFor="product-currency">Währung</Label>
+                    <Label htmlFor="product-currency">{m.waehrung}</Label>
                     <SelectControl
                         id="product-currency"
                         onChange={(event) => setField('currency', event.target.value)}
@@ -357,13 +357,13 @@ export default function ProductEditor({
                         {['EUR', 'USD', 'GBP'].includes(values.currency) ? null : (
                             <option value={values.currency}>{values.currency}</option>
                         )}
-                        <option value="EUR">EUR — Euro</option>
-                        <option value="USD">USD — US-Dollar</option>
-                        <option value="GBP">GBP — Britisches Pfund</option>
+                        <option value="EUR">{m.waehrungEur}</option>
+                        <option value="USD">{m.waehrungUsd}</option>
+                        <option value="GBP">{m.waehrungGbp}</option>
                     </SelectControl>
                 </div>
                 <div className={style({display: 'grid', gap: 8})}>
-                    <Label htmlFor="product-interval">Abrechnungsintervall — wie wird bezahlt?</Label>
+                    <Label htmlFor="product-interval">{m.abrechnungsintervallWieBezahlt}</Label>
                     <SelectControl
                         aria-describedby="product-interval-help"
                         id="product-interval"
@@ -372,18 +372,17 @@ export default function ProductEditor({
                         }
                         value={values.billingInterval}
                     >
-                        <option value="MONTH">Monatlich — Abo, Zugang nur solange aktiv</option>
-                        <option value="YEAR">Jährlich — Abo, Zugang nur solange aktiv</option>
-                        <option value="ONE_TIME">Einmalig — dauerhafter Zugang nach Zahlung</option>
+                        <option value="MONTH">{m.monatlichAboZugangSolangeAktiv}</option>
+                        <option value="YEAR">{m.jaehrlichAboZugangSolangeAktiv}</option>
+                        <option value="ONE_TIME">{m.einmaligDauerhafterZugangZahlung}</option>
                     </SelectControl>
                     {values.billingInterval === 'ONE_TIME' ? (
                         <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})} id="product-interval-help">
-                            Einmalzahlung bleibt gültig, bis du sie unter Zahlungen beendest
-                            oder die Zahlung in Stripe vollständig erstattet wird.
+                            {m.einmalzahlungHinweis}
                         </p>
                     ) : (
                         <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})} id="product-interval-help">
-                            Abos enden automatisch bei Kündigung oder fehlgeschlagener Zahlung.
+                            {m.abosEndenHinweis}
                         </p>
                     )}
                 </div>
@@ -394,14 +393,14 @@ export default function ProductEditor({
                         id="product-active"
                         onCheckedChange={(checked) => setField('active', checked === true)}
                     >
-                        <span>Aktiv <span className={style({color: 'neutral-subdued'})}>(inaktive Produkte sind nicht kaufbar)</span></span>
+                        <span>{dict.common.active} <span className={style({color: 'neutral-subdued'})}>{m.inaktiveProdukteKaufbar}</span></span>
                     </Checkbox>
                 ) : null}
                     </CardContent>
                 </Card>
                 <div className={style({display: 'flex', flexWrap: 'wrap', gap: 8})}>
                     <Button disabled={isSaving} type="submit">
-                        {isSaving ? 'Speichern…' : 'Speichern'}
+                        {isSaving ? dict.common.saving : dict.common.save}
                     </Button>
                     {!isNew ? (
                         <>
@@ -411,7 +410,7 @@ export default function ProductEditor({
                                 type="button"
                                 variant="outline"
                             >
-                                Mit Stripe synchronisieren
+                                {m.mitStripeSynchronisieren}
                             </Button>
                         </>
                     ) : null}
@@ -423,16 +422,16 @@ export default function ProductEditor({
                                 type="button"
                                 variant="outline"
                             >
-                                Deaktivieren
+                                {m.deaktivieren}
                             </Button>
                         </>
                     ) : null}
                 </div>
             </form>
             <ConfirmDialog
-                cancelLabel="Abbrechen"
-                confirmLabel="Produkt deaktivieren"
-                description="Das Produkt ist danach nicht mehr kaufbar. Du kannst es später wieder aktivieren."
+                cancelLabel={dict.common.cancel}
+                confirmLabel={m.produktDeaktivieren}
+                description={m.produktDeaktivierenBeschreibung}
                 destructive
                 onConfirm={() => {
                     void handleDeactivate().finally(() => setConfirmDeactivateOpen(false))
@@ -443,8 +442,8 @@ export default function ProductEditor({
                 }}
                 open={confirmDeactivateOpen}
                 pending={isDeactivating}
-                pendingLabel="Deaktiviert…"
-                title="Produkt deaktivieren?"
+                pendingLabel={m.deaktiviert}
+                title={m.produktDeaktivierenTitel}
             />
 
             {!isNew && product !== null ? (
@@ -452,7 +451,7 @@ export default function ProductEditor({
                     <CardContent className={style({display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, paddingTop: 24, fontSize: 'body-sm', color: 'neutral-subdued'})}>
                         <span>{formatMoney(product.priceCents, product.currency, product.billingInterval)}</span>
                         <Badge variant={product.stripePriceId !== null ? 'default' : 'outline'}>
-                            {product.stripePriceId !== null ? 'Stripe-Preis vorhanden' : 'noch nicht mit Stripe synchronisiert'}
+                            {product.stripePriceId !== null ? m.stripePreisVorhanden : m.stripeSynchronisiert}
                         </Badge>
                     </CardContent>
                 </Card>
