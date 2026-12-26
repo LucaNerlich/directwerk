@@ -1,8 +1,9 @@
-import {fireEvent, render, screen, within} from '@testing-library/react'
+import {fireEvent, screen, within} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import {describe, expect, it, vi} from 'vitest'
 
 import MediaInlinePickerDialog from '@/components/media/MediaInlinePickerDialog'
+import {renderWithLocale} from '@/lib/i18n/testUtils'
 import type {MediaAsset} from '@directwerk/api/types'
 
 vi.mock('@directwerk/api/tenant', () => ({getClientTenantHost: () => 'tenant.test'}))
@@ -75,16 +76,20 @@ vi.mock('@/lib/api/mediaApi', () => ({
     listMediaFolders: (...args: unknown[]) => listMediaFolders(...args),
 }))
 
-function renderDialog(onInsert: (asset: MediaAsset) => void = () => undefined) {
+function renderDialog(
+    onInsert: (asset: MediaAsset) => void = () => undefined,
+    lang: 'de' | 'en' = 'de',
+) {
     const insert = vi.fn(onInsert)
     const openChange = vi.fn()
-    render(
+    renderWithLocale(
         <MediaInlinePickerDialog
             onAuthRequired={vi.fn()}
             onInsert={insert}
             onOpenChange={openChange}
             open
         />,
+        {lang},
     )
     return {insert, openChange}
 }
@@ -105,6 +110,15 @@ describe('MediaInlinePickerDialog', () => {
 
         expect(await screen.findByText('wird eingebettet')).toBeInTheDocument()
         expect(screen.getByText('wird verlinkt')).toBeInTheDocument()
+    })
+
+    it('renders English copy for an English session', async () => {
+        renderDialog(undefined, 'en')
+
+        expect(await screen.findByText('Insert media from library')).toBeInTheDocument()
+        expect(screen.getByText('Images')).toBeInTheDocument()
+        expect(screen.getByPlaceholderText('Search filename…')).toBeInTheDocument()
+        expect(screen.getAllByRole('button', {name: 'Insert'}).length).toBeGreaterThan(0)
     })
 
     it('filters by media type', async () => {
