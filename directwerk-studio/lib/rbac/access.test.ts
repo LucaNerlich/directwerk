@@ -1,6 +1,7 @@
 import {describe, expect, it} from 'vitest'
 
 import {
+    rbacAccessLabel,
     deskAccess,
     rbacEntityLabel,
     rbacErrorMessage,
@@ -9,12 +10,24 @@ import {
     restrictionsFromAccess,
 } from '@/lib/rbac/access'
 
+import enDictionary from '../../dictionaries/en.json'
+
 describe('rbac access helpers', () => {
     it('labels entities and operations in German', () => {
         expect(rbacEntityLabel('EPISODE')).toBe('Folgen')
         expect(rbacEntityLabel('MEDIA_FOLDER')).toBe('Ordner')
         expect(rbacOperationLabel('PUBLISH')).toBe('Veröffentlichen')
         expect(rbacOperationLabel('MOVE')).toBe('Verschieben')
+    })
+
+    it('labels entities, operations, access and errors in English with the dictionary', () => {
+        const rbac = enDictionary.common.rbac
+        expect(rbacEntityLabel('EPISODE', rbac)).toBe('Episodes')
+        expect(rbacOperationLabel('DELETE', rbac)).toBe('Delete')
+        expect(rbacAccessLabel('FULL', rbac)).toBe('Full access')
+        expect(
+            rbacErrorMessage(new Error('This operation is restricted to the content creator'), rbac.messages),
+        ).toBe('This action is limited to your own content.')
     })
 
     it('maps backend denial messages to German', () => {

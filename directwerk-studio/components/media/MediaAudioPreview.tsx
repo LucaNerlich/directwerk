@@ -8,6 +8,7 @@ import {Button} from '@directwerk/ui/components/button'
 import {useAuthRequired} from '@directwerk/api/auth/useAuthRequired'
 import {getMediaPreviewUrl} from '@/lib/api/mediaApi'
 import {safeImageSrc} from '@/lib/url/safeUrl'
+import {useDictionary} from '@/components/i18n/LocaleProvider'
 
 const PREVIEW_FETCH_CONCURRENCY = 4
 
@@ -96,6 +97,8 @@ export default function MediaAudioPreview({
     status,
     onPreviewUrl,
 }: MediaAudioPreviewProps): React.JSX.Element {
+    const dict = useDictionary()
+    const m = dict.media
     const authRedirect = useAuthRequired()
     const rootRef = useRef<HTMLDivElement>(null)
     const [src, setSrc] = useState<string | null>(
@@ -126,7 +129,7 @@ export default function MediaAudioPreview({
             const safe = safeImageSrc(url)
             if (safe === null) {
                 fetchStartedRef.current = false
-                setErrorMessage('Vorschau-URL ungültig.')
+                setErrorMessage(m.vorschauUrlUngueltig)
                 return
             }
             setSrc(safe)
@@ -137,9 +140,7 @@ export default function MediaAudioPreview({
                 return
             }
             setErrorMessage(
-                error instanceof Error
-                    ? error.message
-                    : 'Audio-Vorschau konnte nicht geladen werden.',
+                error instanceof Error ? error.message : m.audioVorschauKonnteNichtGeladen,
             )
         } finally {
             setIsLoading(false)
@@ -181,7 +182,7 @@ export default function MediaAudioPreview({
                     preload="metadata"
                     src={src}
                 >
-                    Audio-Wiedergabe wird nicht unterstützt.
+                    {m.audioWiedergabeNichtUnterstuetzt}
                 </audio>
             </div>
         )
@@ -195,7 +196,7 @@ export default function MediaAudioPreview({
             {status === 'READY' ? (
                 isLoading ? (
                     <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})} role="status">
-                        Vorschau wird geladen…
+                        {m.vorschauWirdGeladen}
                     </p>
                 ) : errorMessage !== null ? (
                     <div className={style({display: 'flex', flexDirection: 'column', gap: 8})}>
@@ -210,7 +211,7 @@ export default function MediaAudioPreview({
                             type="button"
                             variant="outline"
                         >
-                            Erneut versuchen
+                            {dict.common.retry}
                         </Button>
                     </div>
                 ) : (
@@ -222,12 +223,12 @@ export default function MediaAudioPreview({
                         type="button"
                         variant="outline"
                     >
-                        Vorschau laden
+                        {m.vorschauLaden}
                     </Button>
                 )
             ) : (
                 <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})} role="status">
-                    Audio noch nicht bereit.
+                    {m.audioNochNichtBereit}
                 </p>
             )}
         </div>

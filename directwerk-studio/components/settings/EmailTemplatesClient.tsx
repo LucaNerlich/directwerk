@@ -81,12 +81,12 @@ export default function EmailTemplatesClient(): React.JSX.Element {
         <PageStack>
             <PageHeader
                 eyebrow={dict.nav.verwaltung.settings}
-                title="E-Mail-Vorlagen"
+                title={dict.nav.verwaltung.emailTemplates}
                 description={dict.settings.vorlagenBenachrichtigungenNeuenFolgenBeitrae}
             />
 
             <div className={style({display: 'grid', width: 'full', maxWidth: 576, gap: 8})}>
-                <Label htmlFor="contentType">Inhaltstyp</Label>
+                <Label htmlFor="contentType">{dict.settings.inhaltstyp}</Label>
                 <SelectControl
                     id="contentType"
                     onChange={(event) =>
@@ -96,7 +96,9 @@ export default function EmailTemplatesClient(): React.JSX.Element {
                 >
                     {CONTENT_TYPES.map((type) => (
                         <option key={type} value={type}>
-                            {type === 'EPISODE' ? 'Folge' : 'Beitrag'}
+                            {type === 'EPISODE'
+                                ? dict.settings.contentTypeEpisode
+                                : dict.settings.contentTypeArticle}
                         </option>
                     ))}
                 </SelectControl>
@@ -109,7 +111,7 @@ export default function EmailTemplatesClient(): React.JSX.Element {
 
             {isLoading ? (
                 <div className={style({display: 'grid', gap: 12})} aria-busy="true">
-                    <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">Wird geladen…</p>
+                    <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">{dict.common.loading}</p>
                     <Skeleton className={style({height: 40, width: 'full', maxWidth: 576})} />
                     <Skeleton className={style({height: 192, width: 'full', maxWidth: 576})} />
                 </div>
@@ -124,7 +126,7 @@ export default function EmailTemplatesClient(): React.JSX.Element {
                 <Card className={style({maxWidth: 576})}>
                     <CardHeader>
                         <CardTitle>{contentType === 'EPISODE' ? dict.settings.vorlageNeueFolge : dict.settings.vorlageNeuerBeitrag}</CardTitle>
-                        <CardDescription>Betreff und HTML-Inhalt der Benachrichtigungs-E-Mail.</CardDescription>
+                        <CardDescription>{dict.settings.betreffHtmlInhaltBenachrichtigungsMail}</CardDescription>
                     </CardHeader>
                     <CardContent>
                         <TemplateForm
@@ -194,12 +196,13 @@ function TemplateForm({
     }
 
     const [state, formAction, pending] = useActionState(saveAction, INITIAL_STATE)
+    const s = dict.settings
 
     return (
         <Form action={formAction} className={style({display: 'grid', width: 'full', gap: 20})}>
             {/* Uncontrolled inputs need remounting when the template updates in place. */}
             <div className={style({display: 'grid', gap: 8})}>
-                <Label htmlFor="subjectTemplate">Betreff</Label>
+                <Label htmlFor="subjectTemplate">{s.betreffLabel}</Label>
                 <Input
                     key={template?.subjectTemplate ?? ''}
                     aria-describedby="subjectTemplate-help"
@@ -207,16 +210,16 @@ function TemplateForm({
                     id="subjectTemplate"
                     maxLength={512}
                     name="subjectTemplate"
-                    placeholder={contentType === 'EPISODE' ? 'Neue Folge: {{title}}' : 'Neuer Beitrag: {{title}}'}
+                    placeholder={contentType === 'EPISODE' ? s.neueFolgeTitle : s.neuerBeitragTitle}
                     required
                     type="text"
                 />
                 <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})} id="subjectTemplate-help">
-                    {'{{title}}'} wird durch den Titel der Folge bzw. des Beitrags ersetzt.
+                    {s.platzhalterTitleHinweis}
                 </p>
             </div>
             <div className={style({display: 'grid', gap: 8})}>
-                <Label htmlFor="bodyHtml">HTML-Inhalt</Label>
+                <Label htmlFor="bodyHtml">{s.htmlInhaltLabel}</Label>
                 <Textarea
                     key={template?.bodyHtml ?? ''}
                     aria-describedby="bodyHtml-help"
@@ -229,14 +232,14 @@ function TemplateForm({
                 <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})} id="bodyHtml-help">
                     {contentType === 'EPISODE' ? (
                         <>
-                            HTML für den E-Mail-Text. Erforderliche Platzhalter:{' '}
+                            {s.htmlPlatzhalterHinweis}{' '}
                             {'{{title}}'}, {'{{excerpt}}'}, {'{{contentUrl}}'},{' '}
                             {'{{preferencesUrl}}'}, {'{{recipientName}}'}, {'{{siteTitle}}'},{' '}
                             {'{{tenantName}}'}, {'{{primaryColor}}'}.
                         </>
                     ) : (
                         <>
-                            HTML für den E-Mail-Text. Erforderliche Platzhalter:{' '}
+                            {s.htmlPlatzhalterHinweis}{' '}
                             {'{{title}}'}, {'{{excerpt}}'}, {'{{contentUrl}}'},{' '}
                             {'{{unsubscribeUrl}}'}, {'{{recipientName}}'}, {'{{siteTitle}}'},{' '}
                             {'{{tenantName}}'}, {'{{primaryColor}}'}.
@@ -256,7 +259,7 @@ function TemplateForm({
             ) : null}
             <div>
                 <Button disabled={pending} type="submit">
-                    {pending ? 'Speichern…' : 'Speichern'}
+                    {pending ? dict.common.saving : dict.common.save}
                 </Button>
             </div>
         </Form>

@@ -38,14 +38,17 @@ import {useTwoStepConfirm} from '@/lib/hooks/useTwoStepConfirm'
 const REVOCABLE = new Set(['ACTIVE', 'PAST_DUE', 'INCOMPLETE'])
 const PAGE_SIZE = 50
 
-function periodLabel(item: TenantSubscriberSubscription): string {
+function periodLabel(
+    item: TenantSubscriberSubscription,
+    labels: {bis: string; abUnbefristet: string; unbefristet: string},
+): string {
     if (item.endsAt !== null) {
-        return `bis ${item.endsAt.slice(0, 10)}`
+        return t(labels.bis, {date: item.endsAt.slice(0, 10)})
     }
     if (item.startedAt !== null) {
-        return `ab ${item.startedAt.slice(0, 10)} · unbefristet`
+        return t(labels.abUnbefristet, {date: item.startedAt.slice(0, 10)})
     }
-    return 'unbefristet'
+    return labels.unbefristet
 }
 
 export default function SubscribersClient(): React.JSX.Element {
@@ -120,8 +123,8 @@ export default function SubscribersClient(): React.JSX.Element {
         if (!armRevoke(item.id)) {
             setStatusMessage(
                 item.externalSubscriptionId !== null
-                    ? 'Nochmal bestätigen: das Stripe-Abo wird gekündigt.'
-                    : 'Nochmal bestätigen: der Zugang entfällt sofort.',
+                    ? m.nochmalBestaetigenStripeAboGekuendigt
+                    : m.nochmalBestaetigenZugangEntfaelltSofort,
             )
             return
         }
@@ -131,12 +134,12 @@ export default function SubscribersClient(): React.JSX.Element {
         try {
             await revokeSubscription( item.id)
             resetRevoke()
-            setStatusMessage(`Zugang beendet: ${email}`)
+            setStatusMessage(t(m.zugangBeendet2, {email}))
             setReloadToken((value) => value + 1)
         } catch (error: unknown) {
             if (authRedirect(error)) return
             setActionError(
-                error instanceof Error ? error.message : 'Widerruf fehlgeschlagen.',
+                error instanceof Error ? error.message : m.widerrufFehlgeschlagen,
             )
         } finally {
             setIsBusy(false)
@@ -153,7 +156,7 @@ export default function SubscribersClient(): React.JSX.Element {
             )
             const csv = buildSubscriberCsv(rows)
             const stamp = new Date().toISOString().slice(0, 10)
-            downloadSubscriberCsv(csv, `abonnenten-${stamp}.csv`)
+            downloadSubscriberCsv(csv, `${m.csvDateinamePraefix}-${stamp}.csv`)
             setStatusMessage(m.csvExportHeruntergeladen)
         } catch (error: unknown) {
             if (authRedirect(error)) return
@@ -185,10 +188,10 @@ export default function SubscribersClient(): React.JSX.Element {
     const subscriberItems: EntityListViewItem[] = subscribers.map((subscriber) => ({
         id: subscriber.userId,
         title: subscriber.email,
-        description: `${subscriber.name !== null ? `${subscriber.name} · ` : ''}Konto: ${subscriptionStatusLabel(subscriber.status)}`,
+        description: `${subscriber.name !== null ? `${subscriber.name} · ` : ''}${m.kontoLabel}${subscriptionStatusLabel(subscriber.status, dict.common.labels)}`,
         trailing: (
             <Badge variant={subscriber.status === 'ACTIVE' ? 'secondary' : 'outline'}>
-                {subscriptionStatusLabel(subscriber.status)}
+                {subscriptionStatusLabel(subscriber.status, dict.common.labels)}
             </Badge>
         ),
         actions: (
@@ -205,7 +208,7 @@ export default function SubscribersClient(): React.JSX.Element {
         ),
         extra:
             subscriber.subscriptions.length === 0 ? (
-                <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>Keine Produkte</p>
+                <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>{m.keineProdukte2}</p>
             ) : (
                 <ul className={style({display: 'flex', flexDirection: 'column', gap: 12})}>
                     {subscriber.subscriptions.map((item) => (
@@ -216,11 +219,15 @@ export default function SubscribersClient(): React.JSX.Element {
                             <div>
                                 <p>{item.productTitle}</p>
                                 <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
-                                    {subscriptionStatusLabel(item.status)}
+                                    {subscriptionStatusLabel(item.status, dict.common.labels)}
                                     {' · '}
-                                    {subscriptionSourceLabel(item.source)}
+                                    {subscriptionSourceLabel(item.source, dict.common.labels)}
                                     {' · '}
-                                    {periodLabel(item)}
+                                    {periodLabel(item, {
+                                        bis: m.bis,
+                                        abUnbefristet: m.abUnbefristet,
+                                        unbefristet: m.unbefristet,
+                                    })}
                                     {item.externalSubscriptionId !== null
                                         ? ` · ${item.externalSubscriptionId}`
                                         : ''}
@@ -241,8 +248,8 @@ export default function SubscribersClient(): React.JSX.Element {
                                         }
                                     >
                                         {pendingRevokeId === item.id
-                                            ? 'Wirklich beenden'
-                                            : 'Zugang beenden'}
+                                            ? m.wirklichBeenden
+                                            : m.zugangBeenden}
                                     </Button>
                                     {pendingRevokeId === item.id ? (
                                         <Button
@@ -254,7 +261,7 @@ export default function SubscribersClient(): React.JSX.Element {
                                             type="button"
                                             variant="ghost"
                                         >
-                                            Abbrechen
+                                            {dict.common.cancel}
                                         </Button>
                                     ) : null}
                                 </div>

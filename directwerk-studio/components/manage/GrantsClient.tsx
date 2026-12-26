@@ -44,6 +44,7 @@ import {isValidEmail} from '@directwerk/api/validation/input'
 export function reconcileProductSelection(
     activeProducts: SubscriptionProduct[],
     current: string,
+    noticeMessage = 'Das gewählte Produkt ist nicht mehr aktiv. Bitte ein Produkt erneut wählen.',
 ): {productId: string; notice: string | null} {
     const stillActive = activeProducts.some(
         (product) => String(product.id) === current,
@@ -54,10 +55,7 @@ export function reconcileProductSelection(
             : activeProducts[0]
               ? String(activeProducts[0].id)
               : '',
-        notice:
-            current !== '' && !stillActive
-                ? 'Das gewählte Produkt ist nicht mehr aktiv. Bitte ein Produkt erneut wählen.'
-                : null,
+        notice: current !== '' && !stillActive ? noticeMessage : null,
     }
 }
 
@@ -114,6 +112,7 @@ export default function GrantsClient(): React.JSX.Element {
                 const selection = reconcileProductSelection(
                     activeProducts,
                     productIdRef.current,
+                    m.dasGewaehlteProduktNichtMehrAktiv,
                 )
                 setProductNotice(selection.notice)
                 setProductId(selection.productId)
@@ -127,9 +126,7 @@ export default function GrantsClient(): React.JSX.Element {
                 }
                 if (authRedirect(error)) return
                 setLoadError(
-                    error instanceof Error
-                        ? error.message
-                        : 'Produkte konnten nicht geladen werden.',
+                    error instanceof Error ? error.message : m.produkteKonntenGeladen,
                 )
                 setIsLoading(false)
             })
@@ -148,14 +145,14 @@ export default function GrantsClient(): React.JSX.Element {
 
         const trimmedEmail = email.trim()
         if (!isValidEmail(trimmedEmail)) {
-            setEmailError('Bitte eine gültige E-Mail-Adresse eingeben.')
+            setEmailError(m.gueltigeEMailAdresseEingeben)
             setIsBusy(false)
             return
         }
 
         const parsedProductId = Number.parseInt(productId, 10)
         if (!Number.isSafeInteger(parsedProductId) || parsedProductId < 1) {
-            setErrorMessage('Bitte ein Produkt wählen.')
+            setErrorMessage(m.produktWaehlen)
             setIsBusy(false)
             return
         }
@@ -165,7 +162,7 @@ export default function GrantsClient(): React.JSX.Element {
                 email: trimmedEmail,
                 productId: parsedProductId,
             })
-            setStatusMessage(`Freigeschaltet: ${grant.email} → ${grant.productTitle}`)
+            setStatusMessage(t(m.freigeschaltet, {'grant.email': grant.email, 'grant.productTitle': grant.productTitle}))
             setEmail('')
             // Newest first: a fresh grant is on the first page.
             setGrantPage(0)
@@ -173,7 +170,7 @@ export default function GrantsClient(): React.JSX.Element {
         } catch (error) {
             if (authRedirect(error)) return
             setErrorMessage(
-                error instanceof Error ? error.message : 'Freischaltung fehlgeschlagen.',
+                error instanceof Error ? error.message : m.freischaltungFehlgeschlagen,
             )
         } finally {
             setIsBusy(false)
@@ -187,8 +184,8 @@ export default function GrantsClient(): React.JSX.Element {
         if (!armRevoke(grant.id)) {
             setStatusMessage(
                 grant.externalSubscriptionId !== null
-                    ? 'Nochmal bestätigen: das Stripe-Abo wird gekündigt.'
-                    : 'Nochmal bestätigen: der Zugang entfällt sofort.',
+                    ? m.nochmalBestaetigenStripeAboGekuendigt
+                    : m.nochmalBestaetigenZugangEntfaelltSofort,
             )
             return
         }
@@ -203,11 +200,11 @@ export default function GrantsClient(): React.JSX.Element {
             // The server filters revoked rows out of the list, so refetch the current page.
             setReloadToken((value) => value + 1)
             resetRevoke()
-            setStatusMessage(`Widerrufen: ${revoked.email}`)
+            setStatusMessage(t(m.widerrufen, {'revoked.email': revoked.email}))
         } catch (error) {
             if (authRedirect(error)) return
             setErrorMessage(
-                error instanceof Error ? error.message : 'Widerruf fehlgeschlagen.',
+                error instanceof Error ? error.message : m.widerrufFehlgeschlagen,
             )
         } finally {
             setIsBusy(false)
@@ -235,8 +232,8 @@ export default function GrantsClient(): React.JSX.Element {
     const grantItems: EntityListViewItem[] = grants.map((grant) => ({
         id: grant.id,
         title: grant.email,
-        description: `${grant.productTitle} · ${subscriptionSourceLabel(grant.source)}`,
-        trailing: <Badge variant="secondary">{subscriptionStatusLabel(grant.status)}</Badge>,
+        description: `${grant.productTitle} · ${subscriptionSourceLabel(grant.source, dict.common.labels)}`,
+        trailing: <Badge variant="secondary">{subscriptionStatusLabel(grant.status, dict.common.labels)}</Badge>,
         actions:
             grant.status === 'ACTIVE' ? (
                 <div className={style({display: 'flex', flexWrap: 'wrap', gap: 8})}>
@@ -247,7 +244,7 @@ export default function GrantsClient(): React.JSX.Element {
                         type="button"
                         variant={pendingRevokeId === grant.id ? 'destructive' : 'outline'}
                     >
-                        {pendingRevokeId === grant.id ? 'Wirklich widerrufen' : 'Widerrufen'}
+                        {pendingRevokeId === grant.id ? m.wirklichWiderrufen : m.widerrufenAktion}
                     </Button>
                     {pendingRevokeId === grant.id ? (
                         <Button
@@ -320,14 +317,12 @@ export default function GrantsClient(): React.JSX.Element {
             <Card className={style({maxWidth: 576})}>
                 <CardHeader>
                     <CardTitle>{m.neueFreischaltung}</CardTitle>
-                    <CardDescription>
-                        Die Person erhält sofort Zugang — ohne Zahlung. Ideal für Gäste und manuelle Ausnahmen.
-                    </CardDescription>
+                    <CardDescription>{m.neueFreischaltungBeschreibung}</CardDescription>
                 </CardHeader>
                 <CardContent>
             <form className={style({display: 'grid', gap: 20})} onSubmit={(event) => void handleGrant(event)}>
                 <div className={style({display: 'grid', gap: 8})}>
-                    <Label htmlFor="grant-email">E-Mail</Label>
+                    <Label htmlFor="grant-email">{dict.common.email}</Label>
                     <Input
                         aria-describedby={emailHelpId}
                         aria-invalid={emailError !== null}
@@ -340,14 +335,14 @@ export default function GrantsClient(): React.JSX.Element {
                         value={email}
                     />
                     <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})} id={emailHelpId}>
-                        An diese Adresse wird der Zugang geknüpft. Bereits registrierte Konten werden sofort freigeschaltet.
+                        {m.freischaltungEmailHinweis}
                     </p>
                     {emailError !== null ? (
                         <p className={style({fontSize: 'body-sm', color: 'negative'})} role="alert">{emailError}</p>
                     ) : null}
                 </div>
                 <div className={style({display: 'grid', gap: 8})}>
-                    <Label htmlFor="grant-product">Produkt</Label>
+                    <Label htmlFor="grant-product">{m.produktLabel}</Label>
                     <SelectControl
                         aria-describedby={productHelpId}
                         id="grant-product"
@@ -359,16 +354,16 @@ export default function GrantsClient(): React.JSX.Element {
                         value={productId}
                     >
                         {products.length === 0 ? (
-                            <option value="">Keine aktiven Produkte</option>
+                            <option value="">{m.keineAktivenProdukte}</option>
                         ) : null}
                         {products.map((product) => (
                             <option key={product.id} value={product.id}>
-                                {product.title} ({offeringTypeLabel(product.offeringType)})
+                                {product.title} ({offeringTypeLabel(product.offeringType, dict.common.labels)})
                             </option>
                         ))}
                     </SelectControl>
                     <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})} id={productHelpId}>
-                        Nur aktive Produkte. Stufen schließen alle niedrigeren Stufen ein; Pakete schalten nur ihre Regeln frei.
+                        {m.nurAktiveProdukteHinweis}
                     </p>
                     {productNotice !== null ? (
                         <p className={style({fontSize: 'body-sm', color: 'negative'})} role="alert">
@@ -378,7 +373,7 @@ export default function GrantsClient(): React.JSX.Element {
                 </div>
                 <div>
                 <Button disabled={isBusy} type="submit">
-                    {isBusy ? 'Arbeiten…' : 'Freischalten'}
+                    {isBusy ? dict.common.working : m.freischalten}
                 </Button>
                 </div>
             </form>

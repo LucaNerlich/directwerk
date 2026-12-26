@@ -71,9 +71,7 @@ export default function IntegrationsClient(): React.JSX.Element {
                 }
                 if (authRedirect(error)) return
                 setErrorMessage(
-                    error instanceof Error
-                        ? error.message
-                        : 'Integrationen konnten nicht geladen werden.',
+                    error instanceof Error ? error.message : s.integrationenKonntenGeladen,
                 )
                 setIsLoading(false)
             })
@@ -95,11 +93,11 @@ export default function IntegrationsClient(): React.JSX.Element {
                 apiKey: apiKey.trim(),
             })
             setApiKey('')
-            setStatusMessage('Mailgun verbunden. Content-E-Mails laufen über diese Domain.')
+            setStatusMessage(s.mailgunVerbundenContentMailsLaufen)
             setReloadToken((value) => value + 1)
         } catch (error: unknown) {
             if (authRedirect(error)) return
-            setErrorMessage(error instanceof Error ? error.message : 'Verbindung fehlgeschlagen.')
+            setErrorMessage(error instanceof Error ? error.message : s.verbindungFehlgeschlagen)
         } finally {
             setIsSaving(false)
         }
@@ -115,7 +113,7 @@ export default function IntegrationsClient(): React.JSX.Element {
             setReloadToken((value) => value + 1)
         } catch (error: unknown) {
             if (authRedirect(error)) return
-            setErrorMessage(error instanceof Error ? error.message : 'Trennen fehlgeschlagen.')
+            setErrorMessage(error instanceof Error ? error.message : s.trennenFehlgeschlagen)
         } finally {
             setIsSaving(false)
         }
@@ -190,16 +188,21 @@ export default function IntegrationsClient(): React.JSX.Element {
 
             <Card>
                 <CardHeader>
-                    <CardTitle>E-Mail / Newsletter</CardTitle>
+                    <CardTitle>{s.eMailNewsletter}</CardTitle>
                     <CardDescription>
-                        Modul {email?.moduleEnabled === true ? 'aktiv' : 'aus'} · Plattform-Sender{' '}
-                        {email?.platformSenderReady === true ? 'bereit' : 'nicht bereit'} (
-                        {email?.platformProvider ?? '—'})
+                        {t(s.modulUndSenderStatus, {
+                            moduleState: email?.moduleEnabled === true ? s.modulAktiv : s.modulAus,
+                            senderState:
+                                email?.platformSenderReady === true
+                                    ? s.senderBereit
+                                    : s.senderNichtBereit,
+                            provider: email?.platformProvider ?? '—',
+                        })}
                     </CardDescription>
                 </CardHeader>
                 <CardContent className={style({display: 'flex', flexDirection: 'column', gap: 12, fontSize: 'body-sm'})}>
                     <p>
-                        Eigene Vorlagen: {email?.customTemplateCount ?? 0}.{' '}
+                        {t(s.eigeneVorlagen, {count: email?.customTemplateCount ?? 0})}{' '}
                         <LocaleLink className={style({textDecoration: 'underline'})} href="/settings/email">
                             {dict.nav.verwaltung.emailTemplates}
                         </LocaleLink>
@@ -210,11 +213,15 @@ export default function IntegrationsClient(): React.JSX.Element {
                     </p>
                     {mailgun !== null ? (
                         <p>
-                            Mailgun verbunden: {mailgun.domain} ({mailgun.fromEmail}, {mailgun.region})
+                            {t(s.mailgunVerbundenKurz, {
+                                domain: mailgun.domain,
+                                fromEmail: mailgun.fromEmail,
+                                region: mailgun.region,
+                            })}
                         </p>
                     ) : (
                         <p className={style({color: 'neutral-subdued'})}>
-                            Noch kein Mailgun verbunden — Versand läuft über die Plattform.
+                            {s.keinMailgunVerbunden}
                         </p>
                     )}
                 </CardContent>
@@ -227,28 +234,28 @@ export default function IntegrationsClient(): React.JSX.Element {
                 />
                 <div className={style({display: 'grid', gap: 12, gridTemplateColumns: {default: 'auto', sm: 'repeat(2, 1fr)'}})}>
                     <div className={style({display: 'grid', gap: 8})}>
-                        <Label htmlFor="mg-domain">Sending-Domain</Label>
+                        <Label htmlFor="mg-domain">{s.sendingDomainLabel}</Label>
                         <Input
                             disabled={isSaving}
                             id="mg-domain"
                             onChange={(event) => setDomain(event.target.value)}
-                            placeholder="mg.beispiel.de"
+                            placeholder={s.mailgunDomainPlatzhalter}
                             value={domain}
                         />
                     </div>
                     <div className={style({display: 'grid', gap: 8})}>
-                        <Label htmlFor="mg-from">Absender-E-Mail</Label>
+                        <Label htmlFor="mg-from">{s.absenderEMailLabel}</Label>
                         <Input
                             disabled={isSaving}
                             id="mg-from"
                             onChange={(event) => setFromEmail(event.target.value)}
-                            placeholder="hello@beispiel.de"
+                            placeholder={s.mailgunFromPlatzhalter}
                             type="email"
                             value={fromEmail}
                         />
                     </div>
                     <div className={style({display: 'grid', gap: 8})}>
-                        <Label htmlFor="mg-name">Absendername</Label>
+                        <Label htmlFor="mg-name">{s.absendernameLabel}</Label>
                         <Input
                             disabled={isSaving}
                             id="mg-name"
@@ -257,7 +264,7 @@ export default function IntegrationsClient(): React.JSX.Element {
                         />
                     </div>
                     <label className={style({display: 'grid', gap: 4, fontSize: 'body-sm'})}>
-                        <span>Region</span>
+                        <span>{s.regionLabel}</span>
                         <SelectControl
                             disabled={isSaving}
                             id="mg-region"
@@ -269,12 +276,12 @@ export default function IntegrationsClient(): React.JSX.Element {
                         </SelectControl>
                     </label>
                     <div className={style({display: 'grid', gap: 8, gridColumnStart: {default: 'auto', sm: 'span 2'}, gridColumnEnd: {default: 'auto', sm: 'span 2'}})}>
-                        <Label htmlFor="mg-key">API-Schlüssel</Label>
+                        <Label htmlFor="mg-key">{s.apiSchluessel}</Label>
                         <Input
                             disabled={isSaving}
                             id="mg-key"
                             onChange={(event) => setApiKey(event.target.value)}
-                            placeholder={mailgun?.apiKeyConfigured === true ? '•••••••• (neu setzen)' : 'key-…'}
+                            placeholder={mailgun?.apiKeyConfigured === true ? s.neuSetzen : 'key-…'}
                             type="password"
                             value={apiKey}
                         />
@@ -282,7 +289,7 @@ export default function IntegrationsClient(): React.JSX.Element {
                 </div>
                 <div className={style({display: 'flex', flexWrap: 'wrap', gap: 8})}>
                     <Button disabled={isSaving || isTesting || apiKey.trim().length === 0} onClick={() => void handleConnect()} type="button">
-                        Mailgun speichern
+                        {s.mailgunSpeichern}
                     </Button>
                     {mailgun !== null ? (
                         <>
@@ -300,16 +307,16 @@ export default function IntegrationsClient(): React.JSX.Element {
                                 type="button"
                                 variant="outline"
                             >
-                                Verbindung trennen
+                                {s.verbindungTrennen}
                             </Button>
                         </>
                     ) : null}
                 </div>
             </section>
             <ConfirmDialog
-                cancelLabel="Abbrechen"
-                confirmLabel="Mailgun trennen"
-                description="Die gespeicherte Mailgun-Konfiguration und der API-Schlüssel werden gelöscht. E-Mails laufen danach wieder über die Plattform."
+                cancelLabel={dict.common.cancel}
+                confirmLabel={s.mailgunTrennen}
+                description={s.mailgunTrennenBeschreibung}
                 destructive
                 onConfirm={() => {
                     void handleDisconnect().finally(() => setConfirmDisconnectOpen(false))
@@ -320,8 +327,8 @@ export default function IntegrationsClient(): React.JSX.Element {
                 }}
                 open={confirmDisconnectOpen}
                 pending={isSaving}
-                pendingLabel="Trennt…"
-                title="Mailgun-Verbindung trennen?"
+                pendingLabel={s.trennt}
+                title={s.mailgunTrennenTitel}
             />
         </PageStack>
     )

@@ -175,30 +175,53 @@ export function childFolders(folders: MediaFolder[], folderId: number | null): M
         )
 }
 
+export interface FolderErrorMessageLabels {
+    alreadyExists: string
+    maxDepth: string
+    cycle: string
+    ownParent: string
+    nameRequired: string
+    nameTooLong: string
+    actionFailed: string
+}
+
+export const DEFAULT_FOLDER_ERROR_MESSAGES: FolderErrorMessageLabels = {
+    alreadyExists: 'An diesem Ort gibt es bereits einen Ordner mit diesem Namen.',
+    maxDepth: 'Die maximale Ordnertiefe (8 Ebenen) ist erreicht.',
+    cycle: 'Dieser Ablageort würde einen Kreis erzeugen.',
+    ownParent: 'Ein Ordner kann nicht in sich selbst verschoben werden.',
+    nameRequired: 'Bitte einen Ordnernamen eingeben.',
+    nameTooLong: 'Der Ordnername darf höchstens 255 Zeichen lang sein.',
+    actionFailed: 'Aktion fehlgeschlagen.',
+}
+
 /**
- * Maps folder API failures to German UI messages. The API is English-first for
+ * Maps folder API failures to localized UI messages. The API is English-first for
  * integrators, so known failure modes are recognized by their stable message
  * fragments; unknown errors surface verbatim.
  */
-export function folderErrorMessage(error: unknown): string {
-    const message = error instanceof Error ? error.message : 'Aktion fehlgeschlagen.'
+export function folderErrorMessage(
+    error: unknown,
+    labels: FolderErrorMessageLabels = DEFAULT_FOLDER_ERROR_MESSAGES,
+): string {
+    const message = error instanceof Error ? error.message : labels.actionFailed
     if (message.includes('already exists in this location')) {
-        return 'An diesem Ort gibt es bereits einen Ordner mit diesem Namen.'
+        return labels.alreadyExists
     }
     if (message.includes('maximum folder depth')) {
-        return 'Die maximale Ordnertiefe (8 Ebenen) ist erreicht.'
+        return labels.maxDepth
     }
     if (message.includes('would create a cycle')) {
-        return 'Dieser Ablageort würde einen Kreis erzeugen.'
+        return labels.cycle
     }
     if (message.includes('own parent')) {
-        return 'Ein Ordner kann nicht in sich selbst verschoben werden.'
+        return labels.ownParent
     }
     if (message.includes('Folder name is required')) {
-        return 'Bitte einen Ordnernamen eingeben.'
+        return labels.nameRequired
     }
     if (message.includes('at most 255 characters')) {
-        return 'Der Ordnername darf höchstens 255 Zeichen lang sein.'
+        return labels.nameTooLong
     }
     return message
 }

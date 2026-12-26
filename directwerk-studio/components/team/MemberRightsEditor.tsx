@@ -57,7 +57,9 @@ export default function MemberRightsEditor({
     user: TenantUser
     onAuthRequired: () => void
 }): React.JSX.Element {
-    const team = useDictionary().team
+    const dict = useDictionary()
+    const team = dict.team
+    const rbac = dict.common.rbac
     const [matrix, setMatrix] = useState<AccessMatrix>({})
     const [isLoading, setIsLoading] = useState(true)
     const [loaded, setLoaded] = useState(false)
@@ -123,7 +125,7 @@ export default function MemberRightsEditor({
     if (isLoading) {
         return (
             <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">
-                Rechte werden geladen…
+                {team.rechteWerdenGeladen}
             </p>
         )
     }
@@ -149,7 +151,7 @@ export default function MemberRightsEditor({
                 onAuthRequired()
                 return
             }
-            setErrorMessage(rbacErrorMessage(error))
+            setErrorMessage(rbacErrorMessage(error, rbac.messages))
         } finally {
             setIsSaving(false)
         }
@@ -158,13 +160,12 @@ export default function MemberRightsEditor({
     return (
         <div className={style({display: 'grid', gap: 12})}>
             <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})}>
-                Lesen ist für Redakteure immer erlaubt. „Nur eigene“ beschränkt eine Aktion auf
-                selbst erstellte Inhalte (ältere Inhalte ohne Autor zählen als fremd).
+                {team.lesenRedakteureImmerErlaubt}
             </p>
             {RBAC_ENTITY_TYPES.map((entity) => (
                 <details className={style({display: 'grid', gap: 8, borderRadius: 'lg', padding: 12})} key={entity} open={entity === 'EPISODE'}>
                     <summary className={style({cursor: 'pointer', fontSize: 'body-sm', fontWeight: 'medium'})}>
-                        {rbacEntityLabel(entity)}
+                        {rbacEntityLabel(entity, rbac)}
                     </summary>
                     <div className={style({display: 'grid', gap: 8, gridTemplateColumns: {default: 'auto', sm: 'repeat(2, 1fr)'}})}>
                         {RBAC_RESTRICTABLE_OPERATIONS.map((operation) => {
@@ -172,9 +173,9 @@ export default function MemberRightsEditor({
                             const value = matrix[entity]?.[operation] ?? 'FULL'
                             return (
                                 <label className={style({display: 'grid', gap: 4, fontSize: 'body-sm'})} key={operation}>
-                                    <span className={style({fontWeight: 'medium'})}>{rbacOperationLabel(operation)}</span>
+                                    <span className={style({fontWeight: 'medium'})}>{rbacOperationLabel(operation, rbac)}</span>
                                     <select
-                                        aria-label={`${rbacEntityLabel(entity)}: ${rbacOperationLabel(operation)}`}
+                                        aria-label={`${rbacEntityLabel(entity, rbac)}: ${rbacOperationLabel(operation, rbac)}`}
                                         className="dw-select"
                                         disabled={isSaving}
                                         onChange={(event) =>
@@ -182,11 +183,11 @@ export default function MemberRightsEditor({
                                         }
                                         value={value}
                                     >
-                                        <option value="FULL">{rbacAccessLabel('FULL')}</option>
+                                        <option value="FULL">{rbacAccessLabel('FULL', rbac)}</option>
                                         {supportsOwnOnly ? (
-                                            <option value="OWN_ONLY">{rbacAccessLabel('OWN_ONLY')}</option>
+                                            <option value="OWN_ONLY">{rbacAccessLabel('OWN_ONLY', rbac)}</option>
                                         ) : null}
-                                        <option value="DENIED">{rbacAccessLabel('DENIED')}</option>
+                                        <option value="DENIED">{rbacAccessLabel('DENIED', rbac)}</option>
                                     </select>
                                 </label>
                             )
@@ -206,7 +207,7 @@ export default function MemberRightsEditor({
             ) : null}
             <div className={style({display: 'flex', flexWrap: 'wrap', gap: 8})}>
                 <Button disabled={isSaving || !loaded} onClick={() => void handleSave()} type="button">
-                    {isSaving ? 'Speichert…' : team.rechteSpeichern}
+                    {isSaving ? dict.common.saving : team.rechteSpeichern}
                 </Button>
                 <Button
                     disabled={isSaving}
@@ -214,7 +215,7 @@ export default function MemberRightsEditor({
                     type="button"
                     variant="outline"
                 >
-                    Zurücksetzen
+                    {team.zuruecksetzen}
                 </Button>
             </div>
         </div>

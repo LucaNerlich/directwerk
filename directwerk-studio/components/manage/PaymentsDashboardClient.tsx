@@ -72,9 +72,9 @@ function stripeStatusVariant(status: string): 'default' | 'secondary' | 'outline
     }
 }
 
-function formatDate(value: string | null): string {
+function formatDate(value: string | null, fallback: string): string {
     if (value === null) {
-        return 'unbefristet'
+        return fallback
     }
     return value.slice(0, 10)
 }
@@ -158,9 +158,7 @@ export default function PaymentsDashboardClient(): React.JSX.Element {
         } catch (error: unknown) {
             if (authRedirect(error)) return
             setErrorMessage(
-                error instanceof Error
-                    ? error.message
-                    : 'Zahlungsübersicht konnte nicht geladen werden.',
+                error instanceof Error ? error.message : m.zahlungsuebersichtKonnteGeladen,
             )
         }
     }
@@ -177,8 +175,8 @@ export default function PaymentsDashboardClient(): React.JSX.Element {
         if (!armRevoke(row.id)) {
             setStatusMessage(
                 row.externalSubscriptionId !== null
-                    ? 'Nochmal bestätigen: das Stripe-Abo wird gekündigt und der Zugang entfällt sofort.'
-                    : 'Nochmal bestätigen: der Zugang entfällt sofort.',
+                    ? m.nochmalBestaetigenStripeAboGekuendigtZugang
+                    : m.nochmalBestaetigenZugangEntfaelltSofort,
             )
             return
         }
@@ -189,7 +187,7 @@ export default function PaymentsDashboardClient(): React.JSX.Element {
         try {
             const revoked = await revokeSubscription( row.id)
             resetRevoke()
-            setStatusMessage(`Zugang beendet: ${revoked.email}`)
+            setStatusMessage(t(m.zugangBeendet, {'revoked.email': revoked.email}))
             // The revocation already happened; a failed refresh must not be
             // reported as a failed revocation (and must not invite a retry).
             try {
@@ -201,7 +199,7 @@ export default function PaymentsDashboardClient(): React.JSX.Element {
         } catch (error: unknown) {
             if (authRedirect(error)) return
             setErrorMessage(
-                error instanceof Error ? error.message : 'Widerruf fehlgeschlagen.',
+                error instanceof Error ? error.message : m.widerrufFehlgeschlagen,
             )
         } finally {
             setIsBusy(false)
@@ -264,12 +262,12 @@ export default function PaymentsDashboardClient(): React.JSX.Element {
                         </CardHeader>
                         <CardContent className={style({display: 'flex', flexDirection: 'column', gap: 12})}>
                         <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
-                            Zahlungen möglich: {dashboard.stripe.chargesEnabled ? 'Ja' : 'Nein'}
+                            {t(m.zahlungenMoeglichWert, {value: dashboard.stripe.chargesEnabled ? dict.common.yes : dict.common.no})}
                             {' · '}
-                            Auszahlungen möglich: {dashboard.stripe.payoutsEnabled ? 'Ja' : 'Nein'}
+                            {t(m.auszahlungenMoeglichWert, {value: dashboard.stripe.payoutsEnabled ? dict.common.yes : dict.common.no})}
                         </p>
                         <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})}>
-                            Erst wenn Stripe verbunden ist und Zahlungen möglich sind, können Hörerinnen und Hörer per Checkout kaufen.
+                            {m.stripeCheckoutHinweis}
                         </p>
                         {dashboard.stripe.status !== 'CONNECTED' ? (
                             <p>
@@ -290,28 +288,28 @@ export default function PaymentsDashboardClient(): React.JSX.Element {
                     <ul className={style({display: 'grid', gap: 12, gridTemplateColumns: {default: 'auto', sm: 'repeat(2, 1fr)', lg: 'repeat(3, 1fr)'}})}>
                         <li>
                             <StatCard
-                                hint="Aktive Abonnements"
-                                label="Mitgliedschaften"
+                                hint={m.aktiveAbonnements}
+                                label={m.mitgliedschaftenLabel}
                                 value={dashboard.stats.activeSubscriptions}
                             />
                         </li>
                         <li>
                             <StatCard
-                                hint="Eindeutige Konten mit Zugang"
-                                label="Aktive Mitglieder"
+                                hint={m.eindeutigeKontenMitZugang}
+                                label={m.aktiveMitglieder}
                                 value={dashboard.stats.uniqueActiveMembers}
                             />
                         </li>
                         <li>
                             <StatCard
-                                hint="Stripe-Käufe vs. manuelle Freischaltungen"
-                                label="Bezahlt / Freischaltung"
+                                hint={m.stripeKaeufeVsManuelleFreischaltungen}
+                                label={m.bezahltFreischaltungLabel}
                                 value={`${dashboard.stats.activePaidSubscriptions} / ${dashboard.stats.activeGrantSubscriptions}`}
                             />
                         </li>
                         <li>
                             <StatCard
-                                hint="Summe aller aktiven Preise, auf den Monat gerechnet"
+                                hint={m.summeAllerAktivenPreiseMonatGerechnet}
                                 label={dict.manage.geschaetzterMonatswert}
                                 value={dashboard.stats.monthlyTotals.length === 0
                                     ? '–'
@@ -322,15 +320,15 @@ export default function PaymentsDashboardClient(): React.JSX.Element {
                         </li>
                         <li>
                             <StatCard
-                                hint="Benötigen deine Aufmerksamkeit — Zahlung fehlgeschlagen"
+                                hint={m.benoetigenAufmerksamkeitZahlungFehlgeschlagen}
                                 label={dict.manage.zahlungsrueckstand}
                                 value={dashboard.stats.pastDueSubscriptions}
                             />
                         </li>
                         <li>
                             <StatCard
-                                hint="Neue Zugänge vs. beendete Zugänge"
-                                label="Diesen Monat"
+                                hint={m.neueZugaengeVsBeendeteZugaenge}
+                                label={m.diesenMonat}
                                 value={`+${dashboard.stats.newThisMonth} / −${dashboard.stats.canceledThisMonth}`}
                             />
                         </li>
@@ -364,12 +362,12 @@ export default function PaymentsDashboardClient(): React.JSX.Element {
                             {dashboard.stats.totalMemberships > dashboard.memberships.length ? (
                                 <Alert>
                                     <AlertDescription>
-                                        Diese Ansicht zeigt {dashboard.memberships.length} von{' '}
-                                        {dashboard.stats.totalMemberships} Mitgliedschaften (nach
-                                        Status sortiert); Suche und Filter gelten nur für diese
-                                        Seite.{' '}
+                                        {t(m.paginationHinweis, {
+                                            shown: dashboard.memberships.length,
+                                            total: dashboard.stats.totalMemberships,
+                                        })}{' '}
                                         <LocaleLink className={style({textDecoration: 'underline'})} href="/manage/subscribers">
-                                            Alle Mitglieder durchsuchen
+                                            {m.alleMitgliederDurchsuchen}
                                         </LocaleLink>
                                     </AlertDescription>
                                 </Alert>
@@ -408,10 +406,10 @@ export default function PaymentsDashboardClient(): React.JSX.Element {
                                     >
                                         <option value="all">{dict.common.all}</option>
                                         <option value="ACTIVE">{dict.common.active}</option>
-                                        <option value="PAST_DUE">Zahlungsrückstand</option>
-                                        <option value="INCOMPLETE">Unvollständig</option>
+                                        <option value="PAST_DUE">{m.zahlungsrueckstand}</option>
+                                        <option value="INCOMPLETE">{m.unvollstaendig}</option>
                                         <option value="CANCELED">{m.gekuendigt}</option>
-                                        <option value="EXPIRED">Abgelaufen</option>
+                                        <option value="EXPIRED">{m.abgelaufen}</option>
                                     </SelectControl>
                                 </label>
                                 <label className={style({display: 'grid', gap: 8, fontSize: 'body-sm', fontWeight: 'medium'})} htmlFor="membership-source">
@@ -428,9 +426,12 @@ export default function PaymentsDashboardClient(): React.JSX.Element {
                                 </label>
                             </div>
                             <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
-                                {visibleMemberships.length} von {dashboard.memberships.length} angezeigt
+                                {t(m.angezeigtVon, {
+                                    shown: visibleMemberships.length,
+                                    total: dashboard.memberships.length,
+                                })}
                                 {dashboard.stats.totalMemberships > dashboard.memberships.length
-                                    ? ` · ${dashboard.stats.totalMemberships} insgesamt`
+                                    ? ` · ${t(m.insgesamtAnzahl, {total: dashboard.stats.totalMemberships})}`
                                     : ''}
                             </p>
                             {visibleMemberships.length === 0 ? (
@@ -448,17 +449,17 @@ export default function PaymentsDashboardClient(): React.JSX.Element {
                                     items={visibleMemberships.map((row) => ({
                                         id: row.id,
                                         title: row.email,
-                                        description: `${row.productTitle} · ${subscriptionStatusLabel(row.status)} · ${subscriptionSourceLabel(row.source)}`,
+                                        description: `${row.productTitle} · ${subscriptionStatusLabel(row.status, dict.common.labels)} · ${subscriptionSourceLabel(row.source, dict.common.labels)}`,
                                         descriptions: [
                                             row.startedAt !== null
-                                                ? `ab ${formatDate(row.startedAt)} · ${
+                                                ? `${t(m.abDatum, {date: formatDate(row.startedAt, m.unbefristet)})} · ${
                                                       row.endsAt !== null
-                                                          ? `bis ${formatDate(row.endsAt)}`
-                                                          : 'unbefristet'
+                                                          ? t(m.bis, {date: formatDate(row.endsAt, m.unbefristet)})
+                                                          : m.unbefristet
                                                   }`
                                                 : row.endsAt !== null
-                                                  ? `bis ${formatDate(row.endsAt)}`
-                                                  : 'unbefristet',
+                                                  ? t(m.bis, {date: formatDate(row.endsAt, m.unbefristet)})
+                                                  : m.unbefristet,
                                         ],
                                         actions: canRevoke(row) ? (
                                             <div className={style({display: 'flex', flexShrink: 0, flexWrap: 'wrap', gap: 8})}>
@@ -475,8 +476,8 @@ export default function PaymentsDashboardClient(): React.JSX.Element {
                                                     }
                                                 >
                                                     {pendingRevokeId === row.id
-                                                        ? 'Wirklich beenden'
-                                                        : 'Zugang beenden'}
+                                                        ? m.wirklichBeenden
+                                                        : m.zugangBeenden}
                                                 </Button>
                                                 {pendingRevokeId === row.id ? (
                                                     <Button
@@ -488,7 +489,7 @@ export default function PaymentsDashboardClient(): React.JSX.Element {
                                                         type="button"
                                                         variant="ghost"
                                                     >
-                                                        Abbrechen
+                                                        {dict.common.cancel}
                                                     </Button>
                                                 ) : null}
                                             </div>

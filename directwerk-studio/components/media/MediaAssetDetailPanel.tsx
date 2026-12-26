@@ -140,15 +140,15 @@ export default function MediaAssetDetailPanel({
                         <dl className={style({display: 'grid', gap: 8, fontSize: 'body-sm'})}>
                             <div className={style({display: 'flex', justifyContent: 'space-between', gap: 16})}>
                                 <dt className={style({color: 'neutral-subdued'})}>{dict.media.referenzMetaTyp}</dt>
-                                <dd>{assetTypeLabel(asset.assetType)}</dd>
+                                <dd>{assetTypeLabel(asset.assetType, dict.common.labels)}</dd>
                             </div>
                             <div className={style({display: 'flex', justifyContent: 'space-between', gap: 16})}>
                                 <dt className={style({color: 'neutral-subdued'})}>{dict.media.referenzMetaStatus}</dt>
-                                <dd>{mediaStatusLabel(asset.status)}</dd>
+                                <dd>{mediaStatusLabel(asset.status, dict.common.labels)}</dd>
                             </div>
                             <div className={style({display: 'flex', justifyContent: 'space-between', gap: 16})}>
                                 <dt className={style({color: 'neutral-subdued'})}>{dict.media.referenzMetaSichtbarkeit}</dt>
-                                <dd>{visibilityLabel(asset.visibility)}</dd>
+                                <dd>{visibilityLabel(asset.visibility, dict.common.labels)}</dd>
                             </div>
                             <div className={style({display: 'flex', justifyContent: 'space-between', gap: 16})}>
                                 <dt className={style({color: 'neutral-subdued'})}>{dict.media.referenzMetaGroesse}</dt>

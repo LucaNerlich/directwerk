@@ -43,20 +43,33 @@ export interface AccessCodeFormValues {
     count: string
 }
 
+export interface AccessCodeValidationMessages {
+    missingLevel: string
+    durationRange: string
+    countRange: string
+}
+
+const DEFAULT_ACCESS_CODE_VALIDATION_MESSAGES: AccessCodeValidationMessages = {
+    missingLevel: 'Bitte eine Stufe wählen.',
+    durationRange: `Dauer muss zwischen 1 und ${MAX_DURATION_DAYS} Tagen liegen.`,
+    countRange: `Anzahl muss zwischen 1 und ${MAX_COUNT} liegen.`,
+}
+
 export function validateAccessCodeForm(
     values: AccessCodeFormValues,
+    messages: AccessCodeValidationMessages = DEFAULT_ACCESS_CODE_VALIDATION_MESSAGES,
 ): {ok: true; productId: number; durationDays: number; count: number} | {ok: false; error: string} {
     const productId = Number.parseInt(values.productId, 10)
     if (!Number.isSafeInteger(productId) || productId < 1) {
-        return {ok: false, error: 'Bitte eine Stufe wählen.'}
+        return {ok: false, error: messages.missingLevel}
     }
     const durationDays = Number.parseInt(values.durationDays, 10)
     if (!Number.isSafeInteger(durationDays) || durationDays < 1 || durationDays > MAX_DURATION_DAYS) {
-        return {ok: false, error: `Dauer muss zwischen 1 und ${MAX_DURATION_DAYS} Tagen liegen.`}
+        return {ok: false, error: messages.durationRange}
     }
     const count = Number.parseInt(values.count, 10)
     if (!Number.isSafeInteger(count) || count < 1 || count > MAX_COUNT) {
-        return {ok: false, error: `Anzahl muss zwischen 1 und ${MAX_COUNT} liegen.`}
+        return {ok: false, error: messages.countRange}
     }
     return {ok: true, productId, durationDays, count}
 }
@@ -133,7 +146,14 @@ export default function AccessCodesClient(): React.JSX.Element {
         event.preventDefault()
         setErrorMessage(null)
         setStatusMessage(null)
-        const validation = validateAccessCodeForm({productId, durationDays, count})
+        const validation = validateAccessCodeForm(
+            {productId, durationDays, count},
+            {
+                missingLevel: m.accessCodesBitteStufeWaehlen,
+                durationRange: t(m.accessCodesDauerBereich, {maxDurationDays: MAX_DURATION_DAYS}),
+                countRange: t(m.accessCodesAnzahlBereich, {maxCount: MAX_COUNT}),
+            },
+        )
         if (!validation.ok) {
             setErrorMessage(validation.error)
             return

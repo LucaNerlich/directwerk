@@ -17,6 +17,8 @@ import {Input} from '@directwerk/ui/components/input'
 import type {MediaFolderDeleteMode} from '@/lib/api/mediaApi'
 import {assetsInFolder, childFolders, descendantFolderIds, folderParentId} from '@/lib/media/folders'
 import type {MediaAsset, MediaFolder} from '@directwerk/api/types'
+import {useDictionary} from '@/components/i18n/LocaleProvider'
+import {t} from '@/lib/i18n/dictionary'
 
 interface MediaFolderDeleteDialogProps {
     open: boolean
@@ -44,6 +46,8 @@ export default function MediaFolderDeleteDialog({
     errorMessage,
     onConfirm,
 }: MediaFolderDeleteDialogProps): React.JSX.Element | null {
+    const dict = useDictionary()
+    const m = dict.media
     const [mode, setMode] = useState<MediaFolderDeleteMode>('move_to_parent')
     const [typedName, setTypedName] = useState('')
     const modeGroupId = useId()
@@ -62,8 +66,8 @@ export default function MediaFolderDeleteDialog({
 
     const parentId = folderParentId(folder)
     const parentName = parentId !== null
-        ? (folders.find((entry) => entry.id === parentId)?.name ?? 'übergeordneter Ordner')
-        : 'Bibliothek (oberste Ebene)'
+        ? (folders.find((entry) => entry.id === parentId)?.name ?? m.uebergeordneterOrdner)
+        : m.bibliothekObersteEbene
     const descendantIds = new Set(descendantFolderIds(folders, folder.id))
     const directAssets = assetsInFolder(assets, folder.id).length
     const nestedAssets = assets.filter(
@@ -75,15 +79,15 @@ export default function MediaFolderDeleteDialog({
 
     return (
         <Dialog onOpenChange={onOpenChange} open={open}>
-            <DialogContent className={style({maxWidth: {sm: 448}})} closeLabel="Schließen">
+            <DialogContent className={style({maxWidth: {sm: 448}})} closeLabel={m.schliessen}>
                 <DialogHeader>
-                    <DialogTitle>{`Ordner „${folder.name}“ löschen?`}</DialogTitle>
+                    <DialogTitle>{t(m.ordnerLoeschen, {'folder.name': folder.name})}</DialogTitle>
                     <DialogDescription>
-                        {`Aktuell geladen: ${totalAssets} Datei(en) und ${subfolderCount} direkte Unterordner.`}
+                        {t(m.aktuellGeladenDateiDirekteUnterordner, {totalAssets, subfolderCount})}
                     </DialogDescription>
                 </DialogHeader>
                 <fieldset className={style({margin: 0, display: 'grid', gap: 8, borderWidth: 0, padding: 0})} disabled={isSaving}>
-                    <legend className={style({fontSize: 'body-sm', fontWeight: 'medium'})}>Was soll mit den Inhalten passieren?</legend>
+                    <legend className={style({fontSize: 'body-sm', fontWeight: 'medium'})}>{m.inhalteAktionLegend}</legend>
                     <label className={style({display: 'flex', cursor: 'pointer', alignItems: 'start', gap: 8, fontSize: 'body-sm'})} htmlFor={`${modeGroupId}-move`}>
                         <Input
                             className={style({marginTop: 2, size: 16, flexShrink: 0})}
@@ -94,9 +98,9 @@ export default function MediaFolderDeleteDialog({
                             type="radio"
                         />
                         <span>
-                            In übergeordneten Ordner verschieben
+                            {m.inUebergeordnetenOrdnerVerschieben}
                             <span className={style({display: 'block', fontSize: 'ui-xs', fontWeight: 'normal', color: 'neutral-subdued'})}>
-                                Dateien und Unterordner landen in „{parentName}“.
+                                {t(m.dateienLandenIn, {parentName})}
                             </span>
                         </span>
                     </label>
@@ -110,17 +114,16 @@ export default function MediaFolderDeleteDialog({
                             type="radio"
                         />
                         <span>
-                            Inhalte endgültig löschen
+                            {m.inhalteEndgueltigLoeschen}
                             <span className={style({display: 'block', fontSize: 'ui-xs', fontWeight: 'normal', color: 'neutral-subdued'})}>
-                                Alle enthaltenen Dateien werden wie beim Löschen einzelner
-                                Medien unwiderruflich entfernt (inkl. S3-Bereinigung).
+                                {m.enthalteneDateienEntferntHinweis}
                             </span>
                         </span>
                     </label>
                 </fieldset>
                 {mode === 'delete_contents' ? (
                     <label className={style({display: 'grid', gap: 8, fontSize: 'body-sm', fontWeight: 'medium'})} htmlFor={confirmId}>
-                        <span>Ordnernamen zur Bestätigung eingeben</span>
+                        <span>{m.ordnernamenBestaetigungEingeben}</span>
                         <Input
                             autoComplete="off"
                             disabled={isSaving}
@@ -143,7 +146,7 @@ export default function MediaFolderDeleteDialog({
                         type="button"
                         variant="outline"
                     >
-                        Abbrechen
+                        {dict.common.cancel}
                     </Button>
                     <Button
                         disabled={
@@ -153,7 +156,7 @@ export default function MediaFolderDeleteDialog({
                         type="button"
                         variant="destructive"
                     >
-                        {isSaving ? 'Wird gelöscht…' : 'Ordner löschen'}
+                        {isSaving ? dict.common.deleting : m.ordnerLoeschen2}
                     </Button>
                 </DialogFooter>
             </DialogContent>

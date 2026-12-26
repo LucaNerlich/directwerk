@@ -29,6 +29,8 @@ import {buildFolderTree, flattenFolderTree} from '@/lib/media/folders'
 import {formatBytes} from '@directwerk/api/format/bytes'
 import {assetTypeLabel} from '@/lib/subscription/displayLabels'
 import {safeImageSrc, safeLinkHref} from '@/lib/url/safeUrl'
+import {useDictionary} from '@/components/i18n/LocaleProvider'
+import {t} from '@/lib/i18n/dictionary'
 
 export type EmbeddableAssetFilter = 'ALL' | 'IMAGE' | 'AUDIO' | 'VIDEO' | 'DOCUMENT'
 
@@ -71,6 +73,9 @@ export default function MediaInlinePickerDialog({
     onAuthRequired,
     initialFilter = 'ALL',
 }: MediaInlinePickerDialogProps): React.JSX.Element {
+    const dict = useDictionary()
+    const m = dict.media
+    const labels = dict.common.labels
     const [assets, setAssets] = useState<MediaAsset[]>([])
     const [folders, setFolders] = useState<MediaFolder[]>([])
     const [isLoading, setIsLoading] = useState(open)
@@ -108,9 +113,7 @@ export default function MediaInlinePickerDialog({
                     return
                 }
                 setErrorMessage(
-                    error instanceof Error
-                        ? error.message
-                        : 'Mediathek konnte nicht geladen werden.',
+                    error instanceof Error ? error.message : m.mediathekKonnteGeladen,
                 )
             } finally {
                 if (active) {
@@ -124,7 +127,7 @@ export default function MediaInlinePickerDialog({
         return () => {
             active = false
         }
-    }, [open, onAuthRequired, reloadToken])
+    }, [open, onAuthRequired, reloadToken, m.mediathekKonnteGeladen])
 
     useEffect(() => {
         if (open) {
@@ -165,24 +168,20 @@ export default function MediaInlinePickerDialog({
 
     return (
         <Dialog onOpenChange={onOpenChange} open={open}>
-            <DialogContent className={style({maxWidth: {sm: 672}})} closeLabel="Schließen">
+            <DialogContent className={style({maxWidth: {sm: 672}})} closeLabel={m.schliessen}>
                 <DialogHeader>
-                    <DialogTitle>Medium aus Mediathek einfügen</DialogTitle>
-                    <DialogDescription>
-                        Bilder werden eingebettet, Audio/Video/Dokumente als Link.
-                        Nur öffentliche, bereite Dateien funktionieren im
-                        veröffentlichten Text.
-                    </DialogDescription>
+                    <DialogTitle>{m.mediumMediathekEinfuegen}</DialogTitle>
+                    <DialogDescription>{m.inlinePickerBeschreibung}</DialogDescription>
                 </DialogHeader>
                 <div className={style({display: 'grid', gap: 12})}>
-                    <div className={style({display: 'flex', flexWrap: 'wrap', gap: 4})} role="group" aria-label="Medientyp filtern">
+                    <div className={style({display: 'flex', flexWrap: 'wrap', gap: 4})} role="group" aria-label={m.medientypFiltern}>
                         {(
                             [
-                                ['ALL', 'Alle'],
-                                ['IMAGE', 'Bilder'],
-                                ['AUDIO', 'Audio'],
-                                ['VIDEO', 'Video'],
-                                ['DOCUMENT', 'Dateien'],
+                                ['ALL', dict.common.all],
+                                ['IMAGE', m.filterImages],
+                                ['AUDIO', assetTypeLabel('AUDIO', labels)],
+                                ['VIDEO', assetTypeLabel('VIDEO', labels)],
+                                ['DOCUMENT', m.filterDocuments],
                             ] as Array<[EmbeddableAssetFilter, string]>
                         ).map(([value, label]) => (
                             <Button
@@ -198,18 +197,18 @@ export default function MediaInlinePickerDialog({
                         ))}
                     </div>
                     <label className={style({display: 'grid', gap: 8, fontSize: 'body-sm', fontWeight: 'medium'})} htmlFor={searchId}>
-                        <span className="sr-only">Mediathek durchsuchen</span>
+                        <span className="sr-only">{m.mediathekDurchsuchen}</span>
                         <Input
                             id={searchId}
                             onChange={(event) => setQuery(event.target.value)}
-                            placeholder="Dateiname suchen…"
+                            placeholder={m.dateinameSuchen}
                             type="search"
                             value={query}
                         />
                     </label>
                     {folderOptions.length > 0 ? (
                         <label className={style({display: 'grid', gap: 8, fontSize: 'body-sm', fontWeight: 'medium'})} htmlFor={folderId}>
-                            <span>Ordner</span>
+                            <span>{m.ordnerLabel}</span>
                             <select
                                 className="dw-select"
                                 id={folderId}
@@ -222,7 +221,7 @@ export default function MediaInlinePickerDialog({
                                 }
                                 value={folderFilter === 'ALL' ? '' : folderFilter}
                             >
-                                <option value="">Alle Ordner</option>
+                                <option value="">{m.alleOrdner}</option>
                                 {folderOptions.map((node) => (
                                     <option key={node.folder.id} value={node.folder.id}>
                                         {`${'— '.repeat(node.depth)}${node.folder.name}`}
@@ -246,20 +245,20 @@ export default function MediaInlinePickerDialog({
                                 type="button"
                                 variant="outline"
                             >
-                                Erneut versuchen
+                                {dict.common.retry}
                             </Button>
                         </Alert>
                     ) : visible.length === 0 ? (
                         <EmptyState
-                            title="Keine einbettbaren Medien"
+                            title={m.keineEinbettbarenMedien}
                             description={
                                 embeddable.length === 0
-                                    ? 'Lade zuerst eine Datei als öffentlich (PUBLIC) in der Mediathek hoch — private Dateien laufen nach einer Stunde ab und können nicht eingebettet werden.'
-                                    : 'Für diesen Filter gibt es keine Treffer.'
+                                    ? m.ladeZuerstDateiOeffentlichPublicMediathek
+                                    : m.diesenFilterGibtKeineTreffer
                             }
                             action={
                                 <LocaleButtonLink variant="outline" href={"/media"}>
-                                    Zur Mediathek
+                                    {dict.bonus.toMediaLibrary}
                                 </LocaleButtonLink>
                             }
                         />
@@ -297,7 +296,7 @@ export default function MediaInlinePickerDialog({
                                             </span>
                                             <span className={style({marginTop: 2, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 4, fontSize: 'ui-xs', color: 'neutral-subdued'})}>
                                                 <Badge variant="secondary">
-                                                    {assetTypeLabel(asset.assetType)}
+                                                    {assetTypeLabel(asset.assetType, labels)}
                                                 </Badge>
                                                 {asset.folderId != null &&
                                                 folderNameById.get(asset.folderId) !== undefined ? (
@@ -306,8 +305,8 @@ export default function MediaInlinePickerDialog({
                                                 <span>{formatBytes(asset.sizeBytes) ?? '—'}</span>
                                                 <span>
                                                     {kind === 'image'
-                                                        ? 'wird eingebettet'
-                                                        : 'wird verlinkt'}
+                                                        ? m.eingebettet
+                                                        : m.verlinkt}
                                                 </span>
                                             </span>
                                         </span>
@@ -319,7 +318,7 @@ export default function MediaInlinePickerDialog({
                                             size="sm"
                                             type="button"
                                         >
-                                            Einfügen
+                                            {m.einfuegen}
                                         </Button>
                                     </li>
                                 )
@@ -328,9 +327,7 @@ export default function MediaInlinePickerDialog({
                     )}
                     {!isLoading && errorMessage === null && privateCount > 0 ? (
                         <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})} role="note">
-                            {privateCount} private Datei(en) ausgeblendet — nur
-                            öffentliche Dateien mit stabiler URL können eingebettet
-                            werden.
+                            {t(m.privateDateienAusgeblendet, {privateCount})}
                         </p>
                     ) : null}
                 </div>

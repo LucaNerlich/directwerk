@@ -20,6 +20,7 @@ import {Skeleton} from '@directwerk/ui/components/skeleton'
 import LocaleLink from '@/components/i18n/LocaleLink'
 
 import {HTML_SLUG_PATTERN} from '@directwerk/api/constants'
+import {t} from '@/lib/i18n/dictionary'
 import {
     createCategory,
     deactivateCategory,
@@ -76,6 +77,7 @@ export default function CategoryEditor({categoryId}: CategoryEditorProps): React
 
 function CategoryEditorForm({categoryId}: CategoryEditorProps): React.JSX.Element {
     const dict = useDictionary()
+    const m = dict.manage
     const [confirmDeactivateOpen, setConfirmDeactivateOpen] = useState(false)
     const {
         entity: category,
@@ -106,7 +108,7 @@ function CategoryEditorForm({categoryId}: CategoryEditorProps): React.JSX.Elemen
         initialValues: INITIAL_VALUES,
         toValues: toCategoryValues,
         validate: (current) =>
-            current.name.trim().length === 0 ? 'Name ist erforderlich.' : null,
+            current.name.trim().length === 0 ? m.nameErforderlich : null,
         buildCreate: (current) => ({
             slug: current.slug.trim() || suggestSlug(current.name) || 'kategorie',
             name: current.name.trim(),
@@ -121,13 +123,13 @@ function CategoryEditorForm({categoryId}: CategoryEditorProps): React.JSX.Elemen
             clearParentId: current.parentId === '',
         }),
         redirectPath: (created) => `/manage/categories/${created.id}`,
-        createSuccessMessage: (created) => `Kategorie "${created.name}" angelegt.`,
-        updateSuccessMessage: 'Kategorie gespeichert.',
+        createSuccessMessage: (created) => t(m.kategorieAngelegt, {'created.name': created.name}),
+        updateSuccessMessage: m.kategorieGespeichert,
         messages: {
-            notFound: 'Kategorie wurde nicht gefunden.',
-            loadFailed: 'Kategorie konnte nicht geladen werden.',
-            saveFailed: 'Aktion fehlgeschlagen.',
-            deactivateFailed: 'Deaktivierung fehlgeschlagen.',
+            notFound: m.kategorieGefunden,
+            loadFailed: m.kategorieKonnteGeladen,
+            saveFailed: dict.common.actionFailed,
+            deactivateFailed: m.deaktivierungFehlgeschlagen,
         },
     })
 
@@ -135,11 +137,11 @@ function CategoryEditorForm({categoryId}: CategoryEditorProps): React.JSX.Elemen
         return (
             <PageStack>
                 <PageHeader
-                    eyebrow="Organisation"
-                    title={isNew ? 'Neue Kategorie' : 'Kategorie bearbeiten'}
+                    eyebrow={dict.nav.verwaltung.organisation}
+                    title={isNew ? m.neueKategorie : m.kategorieBearbeiten}
                     description={dict.manage.themenTagsFolgenBeitraegeGetrenntPodcast}
                 />
-                <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">Laden…</p>
+                <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">{dict.common.loadingShort}</p>
                 <Skeleton className={style({height: 256, width: 'full', maxWidth: 576})} />
             </PageStack>
         )
@@ -152,7 +154,7 @@ function CategoryEditorForm({categoryId}: CategoryEditorProps): React.JSX.Elemen
                     <AlertDescription>
                         {loadError}{' '}
                         <LocaleLink className={style({textDecoration: 'underline'})} href="/manage/categories">
-                            Zurück zur Liste
+                            {dict.common.backToList}
                         </LocaleLink>
                     </AlertDescription>
                 </Alert>
@@ -167,12 +169,12 @@ function CategoryEditorForm({categoryId}: CategoryEditorProps): React.JSX.Elemen
     return (
         <PageStack>
             <PageHeader
-                eyebrow="Organisation"
-                title={isNew ? 'Neue Kategorie' : 'Kategorie bearbeiten'}
+                eyebrow={dict.nav.verwaltung.organisation}
+                title={isNew ? m.neueKategorie : m.kategorieBearbeiten}
                 description={dict.manage.themenTagsFolgenBeitraegeGetrenntPodcast}
                 actions={
                     <LocaleButtonLink variant="outline" href={"/manage/categories"}>
-                        Zurück zur Liste
+                        {dict.common.backToList}
                     </LocaleButtonLink>
                 }
             />
@@ -190,25 +192,25 @@ function CategoryEditorForm({categoryId}: CategoryEditorProps): React.JSX.Elemen
 
             <Card className={style({maxWidth: 576})}>
                 <CardHeader>
-                    <CardTitle>Details</CardTitle>
-                    <CardDescription>Name, Kennung und optionale Oberkategorie.</CardDescription>
+                    <CardTitle>{dict.media.details}</CardTitle>
+                    <CardDescription>{m.nameKennungOptionaleOberkategorie}</CardDescription>
                 </CardHeader>
                 <CardContent>
             <form className={style({display: 'grid', gap: 20})} onSubmit={(event) => void handleSubmit(event)}>
                 <div className={style({display: 'grid', gap: 8})}>
-                    <Label htmlFor="category-name">Name</Label>
+                    <Label htmlFor="category-name">{dict.common.name}</Label>
                     <Input
                         aria-describedby="category-name-help"
                         id="category-name"
                         maxLength={255}
                         onChange={(event) => setField('name', event.target.value)}
-                        placeholder="z. B. Interviews"
+                        placeholder={m.kategorieNamePlatzhalter}
                         required
                         type="text"
                         value={values.name}
                     />
                     <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})} id="category-name-help">
-                        Anzeigename in Listen und Filtern.
+                        {m.anzeigenameListenFiltern}
                     </p>
                 </div>
                 <div className={style({display: 'grid', gap: 8})}>
@@ -220,24 +222,24 @@ function CategoryEditorForm({categoryId}: CategoryEditorProps): React.JSX.Elemen
                         maxLength={64}
                         onChange={(event) => setField('slug', event.target.value)}
                         pattern={HTML_SLUG_PATTERN}
-                        placeholder="z. B. interviews"
+                        placeholder={m.kategorieSlugPlatzhalter}
                         type="text"
                         value={values.slug}
                     />
                     <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})} id="category-slug-help">
-                        Technische Kennung aus Kleinbuchstaben, Zahlen und Bindestrichen.
-                        {isNew ? ' Wird aus dem Namen vorgeschlagen, wenn du sie leer lässt.' : ' Nach dem Anlegen nicht mehr änderbar.'}
+                        {m.kennungHinweis}{' '}
+                        {isNew ? m.namenVorgeschlagenWennLeerLaesst : m.anlegenMehrAenderbar}
                     </p>
                 </div>
                 <div className={style({display: 'grid', gap: 8})}>
-                    <Label htmlFor="category-parent">Übergeordnete Kategorie</Label>
+                    <Label htmlFor="category-parent">{m.uebergeordneteKategorie}</Label>
                     <SelectControl
                         aria-describedby="category-parent-help"
                         id="category-parent"
                         onChange={(event) => setField('parentId', event.target.value)}
                         value={values.parentId}
                     >
-                        <option value="">— Keine (oberste Kategorie) —</option>
+                        <option value="">{m.keineObersteKategorie}</option>
                         {parentOptions.map((item) => (
                             <option key={item.id} value={item.id}>
                                 {item.name}
@@ -245,7 +247,7 @@ function CategoryEditorForm({categoryId}: CategoryEditorProps): React.JSX.Elemen
                         ))}
                     </SelectControl>
                     <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})} id="category-parent-help">
-                        Optional. Nur aktive Oberkategorien ohne eigene Eltern stehen zur Auswahl.
+                        {m.kategorieElternHinweis}
                     </p>
                 </div>
                 {!isNew ? (
@@ -255,12 +257,12 @@ function CategoryEditorForm({categoryId}: CategoryEditorProps): React.JSX.Elemen
                         id="category-active"
                         onCheckedChange={(checked) => setField('active', checked === true)}
                     >
-                        <span>Aktiv <span className={style({color: 'neutral-subdued'})}>(inaktive Kategorien werden ausgeblendet)</span></span>
+                        <span>{dict.common.active} <span className={style({color: 'neutral-subdued'})}>{m.inaktiveKategorienAusgeblendet}</span></span>
                     </Checkbox>
                 ) : null}
                 <div className={style({display: 'flex', flexWrap: 'wrap', gap: 8})}>
                     <Button disabled={isSaving} type="submit">
-                        {isSaving ? 'Speichert…' : 'Speichern'}
+                        {isSaving ? dict.common.saving : dict.common.save}
                     </Button>
                     {!isNew && category?.active ? (
                         <>
@@ -270,7 +272,7 @@ function CategoryEditorForm({categoryId}: CategoryEditorProps): React.JSX.Elemen
                                 type="button"
                                 variant="outline"
                             >
-                                {isDeactivating ? 'Deaktiviert…' : 'Deaktivieren'}
+                                {isDeactivating ? m.deaktiviert : m.deaktivieren}
                             </Button>
                         </>
                     ) : null}
@@ -279,9 +281,9 @@ function CategoryEditorForm({categoryId}: CategoryEditorProps): React.JSX.Elemen
                 </CardContent>
             </Card>
             <ConfirmDialog
-                cancelLabel="Abbrechen"
-                confirmLabel="Kategorie deaktivieren"
-                description="Die Kategorie wird ausgeblendet. Du kannst sie später wieder aktivieren."
+                cancelLabel={dict.common.cancel}
+                confirmLabel={m.kategorieDeaktivieren}
+                description={m.kategorieDeaktivierenBeschreibung}
                 destructive
                 onConfirm={() => {
                     void handleDeactivate().finally(() => setConfirmDeactivateOpen(false))
@@ -292,8 +294,8 @@ function CategoryEditorForm({categoryId}: CategoryEditorProps): React.JSX.Elemen
                 }}
                 open={confirmDeactivateOpen}
                 pending={isDeactivating}
-                pendingLabel="Deaktiviert…"
-                title="Kategorie deaktivieren?"
+                pendingLabel={m.deaktiviert}
+                title={m.kategorieDeaktivierenTitel}
             />
         </PageStack>
     )

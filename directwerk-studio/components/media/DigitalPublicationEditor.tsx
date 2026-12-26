@@ -47,6 +47,7 @@ import type {
 
 import {useAuthRequired} from '@directwerk/api/auth/useAuthRequired'
 import {useDictionary} from '@/components/i18n/LocaleProvider'
+import {t} from '@/lib/i18n/dictionary'
 
 interface DigitalPublicationEditorProps {
     publicationId?: number
@@ -56,6 +57,7 @@ export default function DigitalPublicationEditor({
     publicationId,
 }: DigitalPublicationEditorProps): React.JSX.Element {
     const dict = useDictionary()
+    const b = dict.bonus
     const router = useRouter()
     const localize = useLocalizedPath()
     const authRedirect = useAuthRequired()
@@ -109,9 +111,7 @@ export default function DigitalPublicationEditor({
                 }
                 if (authRedirect(error)) return
                 setErrorMessage(
-                    error instanceof Error
-                        ? error.message
-                        : 'Bonusdatei konnte nicht geladen werden.',
+                    error instanceof Error ? error.message : b.bonusdateiKonnteGeladen,
                 )
                 setIsLoading(false)
             })
@@ -144,7 +144,7 @@ export default function DigitalPublicationEditor({
             setStatusMessage(success)
         } catch (error: unknown) {
             if (authRedirect(error)) return
-            setErrorMessage(error instanceof Error ? error.message : 'Aktion fehlgeschlagen.')
+            setErrorMessage(error instanceof Error ? error.message : dict.common.actionFailed)
         } finally {
             setIsSaving(false)
         }
@@ -152,7 +152,7 @@ export default function DigitalPublicationEditor({
 
     async function handleSave(): Promise<void> {
         if (assetId === null) {
-            setErrorMessage('Bitte ein Dokument aus der Mediathek wählen.')
+            setErrorMessage(b.dokumentMediathekWaehlen)
             return
         }
         const createInput: CreateDigitalPublicationInput = {
@@ -173,7 +173,7 @@ export default function DigitalPublicationEditor({
             } catch (error: unknown) {
                 if (authRedirect(error)) return
                 setErrorMessage(
-                    error instanceof Error ? error.message : 'Bonusdatei konnte nicht angelegt werden.',
+                    error instanceof Error ? error.message : b.bonusdateiKonnteAngelegt,
                 )
                 setIsSaving(false)
             }
@@ -193,7 +193,7 @@ export default function DigitalPublicationEditor({
         }
         await runAction(
             () => updateDigitalPublication( publicationId, updateInput),
-            'Gespeichert.',
+            b.gespeichert,
         )
     }
 
@@ -201,17 +201,17 @@ export default function DigitalPublicationEditor({
         return (
             <PageStack>
                 <PageHeader
-                    eyebrow="Medien"
-                    title="Bonusdatei"
-                    description={dict.bonus.dokumentMediathekTitelZugangVeroeffentlichun}
+                    eyebrow={b.mediaEyebrow}
+                    title={b.bonusdateiTitle}
+                    description={b.dokumentMediathekTitelZugangVeroeffentlichun}
                 />
                 <div role="status">
                     <EmptyState
-                        title={dict.bonus.bonusdateienVerfuegbar}
+                        title={b.bonusdateienVerfuegbar}
                         description={
                             <>
-                                Das Modul <code>BONUS_CONTENT</code> ist für diesen Tenant
-                                nicht aktiv. Bonusdateien sind daher nicht verfügbar.
+                                {b.modulInaktivPrefix} <code>BONUS_CONTENT</code>{' '}
+                                {b.modulInaktivSuffix}
                             </>
                         }
                     />
@@ -223,7 +223,7 @@ export default function DigitalPublicationEditor({
     if (isLoading) {
         return (
             <PageStack>
-                <PageHeader eyebrow="Medien" title="Bonusdatei" description="Wird geladen…" />
+                <PageHeader eyebrow={b.mediaEyebrow} title={b.bonusdateiTitle} description={b.geladen} />
                 <Skeleton className={style({height: 160, width: 'full'})} />
             </PageStack>
         )
@@ -232,9 +232,9 @@ export default function DigitalPublicationEditor({
     return (
         <PageStack>
             <PageHeader
-                eyebrow="Medien"
-                title={isNew ? 'Neue Bonusdatei' : title || 'Bonusdatei'}
-                description={dict.bonus.dokumentMediathekTitelZugangVeroeffentlichun}
+                eyebrow={b.mediaEyebrow}
+                title={isNew ? b.neueBonusdatei : title || b.bonusdateiTitle}
+                description={b.dokumentMediathekTitelZugangVeroeffentlichun}
                 actions={
                     publication !== null ? (
                         <PublicationStatusBadge
@@ -266,9 +266,9 @@ export default function DigitalPublicationEditor({
             ) : null}
 
             <section className={style({display: 'flex', flexDirection: 'column', gap: 16})}>
-                <SectionHeader title="Inhalt" description={dict.bonus.titelDokument} />
+                <SectionHeader title={b.inhaltHeading} description={b.titelDokument} />
                 <div className={style({display: 'grid', gap: 8})}>
-                    <Label htmlFor="bonus-title">Titel</Label>
+                    <Label htmlFor="bonus-title">{dict.common.title}</Label>
                     <Input
                         disabled={isSaving || readOnly}
                         id="bonus-title"
@@ -295,7 +295,7 @@ export default function DigitalPublicationEditor({
                     />
                 </div>
                 <div className={style({display: 'grid', gap: 8})}>
-                    <Label htmlFor="bonus-description">Beschreibung</Label>
+                    <Label htmlFor="bonus-description">{b.beschreibungLabel}</Label>
                     <Textarea
                         disabled={isSaving || readOnly}
                         id="bonus-description"
@@ -315,17 +315,17 @@ export default function DigitalPublicationEditor({
             </section>
 
             <section className={style({display: 'flex', flexDirection: 'column', gap: 16})}>
-                <SectionHeader title="Zugang" description={dict.bonus.freiAlleMitgliederBezahlt} />
+                <SectionHeader title={b.zugangHeading} description={b.freiAlleMitgliederBezahlt} />
                 <label className={style({display: 'grid', gap: 4, fontSize: 'body-sm'})}>
-                    <span>Zugangsrichtlinie</span>
+                    <span>{b.zugangsrichtlinieLabel}</span>
                     <SelectControl
                         disabled={isSaving || readOnly}
                         id="bonus-access"
                         onChange={(event) => setAccessPolicy(event.target.value as AccessPolicy)}
                         value={accessPolicy}
                     >
-                        <option value="FREE">Frei</option>
-                        <option value="PAID">Bezahlt</option>
+                        <option value="FREE">{dict.common.access.free}</option>
+                        <option value="PAID">{dict.common.access.paid}</option>
                     </SelectControl>
                 </label>
                 {accessPolicy === 'PAID' ? (
@@ -339,7 +339,7 @@ export default function DigitalPublicationEditor({
 
             <div className={style({display: 'flex', flexWrap: 'wrap', gap: 8})}>
                 <Button disabled={isSaving || readOnly} onClick={() => void handleSave()} type="button">
-                    {isNew ? 'Anlegen' : 'Speichern'}
+                    {isNew ? dict.common.create : dict.common.save}
                 </Button>
                 {!isNew && publication !== null && can('PUBLISH') ? (
                     <Button
@@ -347,13 +347,13 @@ export default function DigitalPublicationEditor({
                         onClick={() =>
                             void runAction(
                                 () => publishDigitalPublication( publication.id),
-                                'Veröffentlicht.',
+                                b.veroeffentlicht,
                             )
                         }
                         type="button"
                         variant="outline"
                     >
-                        Veröffentlichen
+                        {dict.common.publish}
                     </Button>
                 ) : null}
                 {!isNew && publication !== null && can('UNPUBLISH') ? (
@@ -362,13 +362,13 @@ export default function DigitalPublicationEditor({
                         onClick={() =>
                             void runAction(
                                 () => unpublishDigitalPublication( publication.id),
-                                'Zurückgezogen.',
+                                b.zurueckgezogen,
                             )
                         }
                         type="button"
                         variant="outline"
                     >
-                        Zurückziehen
+                        {dict.common.unpublish}
                     </Button>
                 ) : null}
                 {!isNew && publication !== null && can('ARCHIVE') ? (
@@ -377,13 +377,13 @@ export default function DigitalPublicationEditor({
                         onClick={() =>
                             void runAction(
                                 () => archiveDigitalPublication( publication.id),
-                                'Archiviert.',
+                                b.archiviert,
                             )
                         }
                         type="button"
                         variant="outline"
                     >
-                        Archivieren
+                        {dict.common.archive}
                     </Button>
                 ) : null}
                 {!isNew && publication !== null && can('UNARCHIVE') ? (
@@ -392,13 +392,13 @@ export default function DigitalPublicationEditor({
                         onClick={() =>
                             void runAction(
                                 () => unarchiveDigitalPublication( publication.id),
-                                'Wiederhergestellt.',
+                                b.wiederhergestellt,
                             )
                         }
                         type="button"
                         variant="outline"
                     >
-                        Wiederherstellen
+                        {dict.common.restore}
                     </Button>
                 ) : null}
                 {!isNew &&
@@ -411,18 +411,18 @@ export default function DigitalPublicationEditor({
                         type="button"
                         variant="destructive"
                     >
-                        Löschen
+                        {dict.common.delete}
                     </Button>
                 ) : null}
                 <LocaleButtonLink type="button" variant="ghost" href={"/bonus"}>
-                    Zurück zur Liste
+                    {dict.common.backToList}
                 </LocaleButtonLink>
             </div>
             <ConfirmDialog
-                cancelLabel="Abbrechen"
-                closeLabel="Schließen"
-                confirmLabel="Löschen"
-                description={`„${publication?.title ?? title}“ wird endgültig gelöscht. Dieser Vorgang kann nicht rückgängig gemacht werden.`}
+                cancelLabel={dict.common.cancel}
+                closeLabel={dict.common.close}
+                confirmLabel={dict.common.delete}
+                description={t(b.loeschenBeschreibung, {name: publication?.title ?? title})}
                 destructive
                 onConfirm={() => {
                     if (publication === null) {
@@ -439,7 +439,7 @@ export default function DigitalPublicationEditor({
                             setErrorMessage(
                                 error instanceof Error
                                     ? error.message
-                                    : 'Löschen fehlgeschlagen.',
+                                    : dict.media.loeschenFehlgeschlagen,
                             )
                             setIsSaving(false)
                         }
@@ -448,7 +448,7 @@ export default function DigitalPublicationEditor({
                 onOpenChange={setConfirmDeleteOpen}
                 open={confirmDeleteOpen}
                 pending={isSaving}
-                title="Bonusdatei löschen?"
+                title={b.bonusdateiLoeschenTitel}
             />
         </PageStack>
     )

@@ -3,13 +3,15 @@ import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import {Progress} from '@directwerk/ui/components/progress'
 import {useId} from 'react'
+import {useDictionary} from '@/components/i18n/LocaleProvider'
+import {t} from '@/lib/i18n/dictionary'
 
 const fallbackCard = style({borderRadius: 'xl', backgroundColor: 'layer-1', padding: 16})
 
 export default function StreamProgress({
     label,
     progress,
-    detail = 'Wird nach S3 gestreamt…',
+    detail,
     className,
 }: {
     label: string
@@ -17,6 +19,9 @@ export default function StreamProgress({
     detail?: string
     className?: string
 }): React.JSX.Element {
+    const dict = useDictionary()
+    const m = dict.media
+    const resolvedDetail = detail ?? m.s3Gestreamt
     const nameId = useId()
     const percent =
         progress === null ? null : Math.min(100, Math.max(0, Math.round(progress)))
@@ -36,9 +41,9 @@ export default function StreamProgress({
             <Progress
                 value={percent ?? 0}
                 aria-labelledby={nameId}
-                aria-valuetext={percent === null ? 'Unbekannter Fortschritt' : `${percent} Prozent`}
+                aria-valuetext={percent === null ? m.unbekannterFortschritt : t(m.prozent, {percent})}
             />
-            <p className={style({marginTop: 4, fontSize: 'ui-xs', color: 'neutral-subdued'})}>{detail}</p>
+            <p className={style({marginTop: 4, fontSize: 'ui-xs', color: 'neutral-subdued'})}>{resolvedDetail}</p>
         </div>
     )
 }
