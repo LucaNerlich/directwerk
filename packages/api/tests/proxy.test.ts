@@ -884,6 +884,18 @@ describe('proxy query allowlist table', () => {
         const source = readFileSync('src/proxy/path.ts', 'utf8')
         expect(source.match(/const names = \[\.\.\.searchParams\.keys\(\)\]/g)).toHaveLength(1)
     })
+
+    it('rejects inherited Object.prototype keys without throwing', () => {
+        const prototypeKeys = ['constructor', 'toString', 'valueOf', '__proto__', 'hasOwnProperty']
+        for (const key of prototypeKeys) {
+            for (const {builder, method, path} of routes) {
+                const params = new URLSearchParams(`${key}=evil`)
+                expect(() => builder(path, params)).not.toThrow()
+                expect(builder(path, params)).toBeNull()
+                expect(buildSafeProxyQuery(path, method, params)).toBeNull()
+            }
+        }
+    })
 })
 
 describe('createTenantProxyRouteHandler query handling', () => {

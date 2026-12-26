@@ -258,6 +258,9 @@ function applyQueryRoute(
 
     const safeParams = new URLSearchParams()
     for (const name of distinctNames) {
+        if (!Object.hasOwn(route.rules, name)) {
+            return null
+        }
         const rule = route.rules[name]
         if (rule === undefined) {
             return null
