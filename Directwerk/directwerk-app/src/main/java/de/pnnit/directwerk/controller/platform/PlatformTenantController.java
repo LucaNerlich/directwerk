@@ -220,7 +220,7 @@ public class PlatformTenantController {
             String slug,
             String primaryDomain,
             String modulePreset,
-            @Email String adminEmail,
+            @Email @Size(max = 255) String adminEmail,
             @Size(max = 255) String adminName
     ) {
     }

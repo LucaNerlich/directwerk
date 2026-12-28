@@ -294,6 +294,32 @@ class PlatformTenantControllerTest extends PlatformAdminApiTestSupport {
     }
 
     @Test
+    void createTenantRejectsAdminEmailExceedingMaxLength() throws Exception {
+        // Passes @Email (labels <= 63 chars) but exceeds users.email VARCHAR(255); must be 400, not 409.
+        String overlongAdminEmail = "a".repeat(64) + "@" + "b".repeat(60) + "." + "c".repeat(60)
+                + "." + "d".repeat(60) + "." + "e".repeat(60) + ".example.com";
+        assertThat(overlongAdminEmail.length()).isGreaterThan(255);
+        String slug = "overlong-mail-" + UUID.randomUUID().toString().substring(0, 8);
+        String body = """
+                {
+                  "name": "Overlong Mail Tenant",
+                  "slug": "%s",
+                  "adminEmail": "%s"
+                }
+                """.formatted(slug, overlongAdminEmail);
+
+        mockMvc.perform(post("/api/v1/platform/tenants")
+                        .with(asPlatformAdmin())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.statusCode").value(400))
+                .andExpect(jsonPath("$.errors[0].code").value("VALIDATION_ERROR"))
+                .andExpect(jsonPath("$.errors[0].field").value("adminEmail"));
+        assertThat(tenantRepository.findBySlug(slug)).isEmpty();
+    }
+
+    @Test
     @WithMockUser(roles = "TENANT_ADMIN")
     void updateTenantRejectsNonPlatformUser() throws Exception {
         mockMvc.perform(patch("/api/v1/platform/tenants/{id}", tenant.getId())
