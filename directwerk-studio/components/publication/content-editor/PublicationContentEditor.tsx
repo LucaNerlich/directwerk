@@ -36,7 +36,7 @@ export default function PublicationContentEditor<
 
     if (model.isLoading) {
         return (
-            <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">
+            <p className={style({font: 'body-sm', color: 'neutral-subdued'})} role="status">
                 {descriptor.labels.loadingMessage}
             </p>
         )

@@ -8,7 +8,7 @@ import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 import type {CSSProperties, ReactNode} from 'react'
 
 const contentStack = style({display: 'flex', flexDirection: 'column', gap: 16})
-const header = style({display: 'flex', flexDirection: 'column', gap: 8})
+const header = style({display: 'flex', flexDirection: 'column', gap: 8, paddingEnd: 44})
 const footer = style({
     display: 'flex',
     flexDirection: {default: 'column-reverse', sm: 'row'},
@@ -17,7 +17,7 @@ const footer = style({
     paddingTop: 16,
 })
 const closeBtn = style({position: 'absolute', top: 12, insetEnd: 12})
-const titleStyle = style({font: 'title-xl', marginY: 0})
+const titleStyle = style({font: 'title', marginY: 0})
 const descriptionStyle = style({font: 'body-sm', color: 'neutral-subdued', margin: 0})
 
 export type DialogChangeDetails = {cancel: () => void}

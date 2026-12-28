@@ -47,7 +47,7 @@ function PodcastAppChecklist(): React.JSX.Element {
                 feeds.onboardingAppAntennaPod,
             ].map((label) => (
                 <li
-                    className={style({borderRadius: 'lg', backgroundColor: 'neutral-subtle', paddingX: 12, paddingY: 8, fontSize: 'body-sm', fontWeight: 'medium'})}
+                    className={style({borderRadius: 'lg', backgroundColor: 'neutral-subtle', paddingX: 12, paddingY: 8, font: 'body-sm', fontWeight: 'medium'})}
                     key={label}
                 >
                     {label}
@@ -84,8 +84,8 @@ function FeedBlock({
     return (
         <div className={style({display: 'flex', flexDirection: 'column', gap: 12})}>
             <div className={style({display: 'flex', flexDirection: 'column', gap: 4})}>
-                <h3 className={style({fontSize: 'body', fontWeight: 'bold'})}>{title}</h3>
-                <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>{description}</p>
+                <h3 className={style({font: 'heading'})}>{title}</h3>
+                <p className={style({font: 'body-sm', color: 'neutral-subdued'})}>{description}</p>
             </div>
             {error !== null ? (
                 <Alert variant="destructive">
@@ -101,7 +101,7 @@ function FeedBlock({
                 <div className={style({display: 'flex', flexDirection: 'column', gap: 8})}>
                     <ListPanelSkeleton rows={1} />
                     {preparing ? (
-                        <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">
+                        <p className={style({font: 'body-sm', color: 'neutral-subdued'})} role="status">
                             {feeds.onboardingPreparing}
                         </p>
                     ) : null}

@@ -202,10 +202,10 @@ export default function HomeClient({
                                 name={title}
                                 priority={heroImageSrc === null}
                             />
-                            <h1 className={style({overflowWrap: 'anywhere', textWrap: 'pretty', fontWeight: 'bold', color: 'neutral', fontSize: {default: 'heading-2xl', sm: 'heading-2xl', lg: 'heading-3xl'}})}>
+                            <h1 className={style({overflowWrap: 'anywhere', textWrap: 'pretty', font: {default: 'heading-2xl', sm: 'heading-2xl', lg: 'heading-3xl'}, fontWeight: 'bold', color: 'neutral'})}>
                                 {title}
                             </h1>
-                            <p className={style({maxWidth: 576, textWrap: 'pretty', fontSize: {default: 'body', sm: 'body-lg'}, color: 'neutral-subdued'})}>
+                            <p className={style({maxWidth: 576, textWrap: 'pretty', font: {default: 'body', sm: 'body-lg'}, color: 'neutral-subdued'})}>
                                 {showPodcast ? home.taglinePodcast : home.taglineArticles}
                             </p>
                             <div className={style({display: 'flex', flexWrap: 'wrap', gap: 12})}>
@@ -249,7 +249,7 @@ export default function HomeClient({
                 {quickLinks.length > 0 && !isLoading ? (
                     <nav
                         aria-label={nav.quickAccess}
-                        className={style({marginX: 'auto', marginTop: 24, display: 'flex', maxWidth: 1152, flexWrap: 'wrap', columnGap: 16, rowGap: 8, borderRadius: 'xl', paddingX: 16, paddingY: 12, fontSize: 'body-sm', color: 'neutral-subdued'}) + ' dw-neo'}
+                        className={style({marginX: 'auto', marginTop: 24, display: 'flex', maxWidth: 1152, flexWrap: 'wrap', columnGap: 16, rowGap: 8, borderRadius: 'xl', paddingX: 16, paddingY: 12, font: 'body-sm', color: 'neutral-subdued'}) + ' dw-neo'}
                     >
                         {quickLinks.map((item) => (
                             <Link
@@ -409,7 +409,7 @@ export default function HomeClient({
                                 </li>
                             ))}
                         </ul>
-                        <p className={style({fontSize: 'body-sm'})}>
+                        <p className={style({font: 'body-sm'})}>
                             <Link href={localizedPath(lang, '/pricing')}>
                                 {home.allMemberships}
                             </Link>
@@ -418,7 +418,7 @@ export default function HomeClient({
                 ) : null}
 
                 {showFeeds ? (
-                    <p className={style({marginX: 'auto', marginTop: 40, maxWidth: 1152, fontSize: 'body-sm', color: 'neutral-subdued'})}>
+                    <p className={style({marginX: 'auto', marginTop: 40, maxWidth: 1152, font: 'body-sm', color: 'neutral-subdued'})}>
                         {showPodcast && showArticles
                             ? home.feedHintBoth
                             : showPodcast

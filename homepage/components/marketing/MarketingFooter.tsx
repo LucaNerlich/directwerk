@@ -18,14 +18,14 @@ export default function MarketingFooter(): React.JSX.Element {
         <footer className={style({borderTopWidth: 1, borderStyle: 'solid', borderColor: 'gray-300'})}>
             <div className={style({display: 'flex', flexDirection: {default: 'column', sm: 'row'}, gap: 32, paddingY: 48, alignItems: {sm: 'start'}, justifyContent: {sm: 'space-between'}}) + ' marketing-container'}>
                 <div>
-                    <p className={style({fontSize: 'body-lg', fontWeight: 'bold'})}>Directwerk</p>
-                    <p className={style({marginTop: 8, maxWidth: 384, fontSize: 'body-sm', color: 'neutral-subdued'})}>
+                    <p className={style({font: 'body-lg', fontWeight: 'bold'})}>Directwerk</p>
+                    <p className={style({marginTop: 8, maxWidth: 384, font: 'body-sm', color: 'neutral-subdued'})}>
                         {copy.blurb}
                     </p>
                 </div>
                 <nav
                     aria-label={copy.navAria}
-                    className={style({display: 'flex', flexDirection: 'column', gap: 8, fontSize: 'body-sm'})}
+                    className={style({display: 'flex', flexDirection: 'column', gap: 8, font: 'body-sm'})}
                 >
                     {copy.navItems.map((item) => {
                         const external = 'external' in item && item.external
@@ -66,7 +66,7 @@ export default function MarketingFooter(): React.JSX.Element {
                     </a>
                 </nav>
             </div>
-            <div className={style({borderTopWidth: 1, borderStyle: 'solid', borderColor: 'gray-200', paddingY: 24, fontSize: 'ui-xs', color: 'neutral-subdued'}) + ' marketing-container'}>
+            <div className={style({borderTopWidth: 1, borderStyle: 'solid', borderColor: 'gray-200', paddingY: 24, font: 'ui-xs', color: 'neutral-subdued'}) + ' marketing-container'}>
                 {copy.copyright}
             </div>
         </footer>

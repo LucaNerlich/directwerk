@@ -37,7 +37,7 @@ export default function LanguageSwitcher({
                 role="navigation"
                 aria-label={dictionary.nav.language}
             >
-                <span className={style({paddingX: 8, fontSize: 'ui-xs', fontWeight: 'medium', color: 'neutral-subdued'})}>
+                <span className={style({paddingX: 8, font: 'ui-xs', fontWeight: 'medium', color: 'neutral-subdued'})}>
                     {dictionary.nav.language}
                 </span>
                 <div className={style({display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 4})}>
@@ -71,7 +71,7 @@ export default function LanguageSwitcher({
 
     return (
         <div
-            className={style({display: 'flex', alignItems: 'center', gap: 4, fontSize: 'body-sm'})}
+            className={style({display: 'flex', alignItems: 'center', gap: 4, font: 'body-sm'})}
             role="navigation"
             aria-label={dictionary.nav.language}
         >

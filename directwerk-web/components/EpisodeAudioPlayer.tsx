@@ -1,9 +1,10 @@
 'use client'
 import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
+import Pause from '@react-spectrum/s2/icons/Pause'
+import Play from '@react-spectrum/s2/icons/Play'
 import {Button} from '@directwerk/ui/components/button'
 
-import {PauseGlyph, PlayGlyph} from '@/components/player/PlayerIcons'
 import PlayerScrubber from '@/components/player/PlayerScrubber'
 import {useAudioPlayer, type PlayerTrack} from '@/lib/player/AudioPlayerContext'
 import {useDictionary} from '@/lib/i18n/LocaleProvider'
@@ -52,12 +53,12 @@ export default function EpisodeAudioPlayer({
                     variant="default"
                 >
                     {showingPlaying ? (
-                        <PauseGlyph className={style({size: 20})} />
+                        <Pause aria-hidden="true" />
                     ) : (
-                        <PlayGlyph className={style({size: 20})} />
+                        <Play aria-hidden="true" />
                     )}
                 </Button>
-                <p className={style({minWidth: 0, flexGrow: 1, flexBasis: 0, truncate: true, fontSize: 'body-sm', color: 'neutral-subdued'})}>
+                <p className={style({minWidth: 0, flexGrow: 1, flexBasis: 0, truncate: true, font: 'body-sm', color: 'neutral-subdued'})}>
                     {isThisTrack
                         ? showingPlaying
                             ? catalog.playerNowPlaying

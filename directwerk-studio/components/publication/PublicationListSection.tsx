@@ -117,7 +117,7 @@ function PublicationRowActions<T extends PublicationListItem>({
             {item.status === 'DRAFT' && can('PUBLISH') ? (
                 <>
                     {publishBlocked ? (
-                        <span className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})}>{publishBlockedReason}</span>
+                        <span className={style({font: 'ui-xs', color: 'neutral-subdued'})}>{publishBlockedReason}</span>
                     ) : null}
                     <Button
                         disabled={disabled || isBusy || publishBlocked}
@@ -388,7 +388,7 @@ export default function PublicationListSection<T extends PublicationListItem>(
         <div className={style({display: 'flex', flexDirection: 'column', gap: 16})}>
             {showSearch ? (
                 <div className={style({display: 'grid', gap: 4})}>
-                    <label className={style({fontSize: 'body-sm', fontWeight: 'medium'})} htmlFor={searchInputId}>
+                    <label className={style({font: 'body-sm', fontWeight: 'medium'})} htmlFor={searchInputId}>
                         {contentLabelPlural} durchsuchen
                     </label>
                     <div className={style({display: 'flex', flexDirection: {default: 'column', sm: 'row'}, gap: 8, alignItems: {sm: 'center'}})}>
@@ -404,7 +404,7 @@ export default function PublicationListSection<T extends PublicationListItem>(
                         {sort !== undefined && onSortChange !== undefined ? (
                             <div className={style({display: 'flex', alignItems: 'center', gap: 8})}>
                                 <label
-                                    className={style({whiteSpace: 'nowrap', fontSize: 'body-sm', color: 'neutral-subdued'})}
+                                    className={style({whiteSpace: 'nowrap', font: 'body-sm', color: 'neutral-subdued'})}
                                     htmlFor={sortSelectId}
                                 >
                                     {dict.publication.sortierenNach}
@@ -431,7 +431,7 @@ export default function PublicationListSection<T extends PublicationListItem>(
                             </div>
                         ) : null}
                         {hasQuery ? (
-                            <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">
+                            <p className={style({font: 'body-sm', color: 'neutral-subdued'})} role="status">
                                 {visibleItems.length === 1
                                     ? '1 Treffer'
                                     : `${visibleItems.length} Treffer`}

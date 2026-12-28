@@ -238,7 +238,7 @@ function FormatEditorForm({formatId}: FormatEditorProps): React.JSX.Element {
                         Erneut versuchen
                     </Button>
                 </Alert>
-                <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
+                <p className={style({font: 'body-sm', color: 'neutral-subdued'})}>
                     <LocaleLink href="/podcast/formats">Zurück zur Liste</LocaleLink>
                 </p>
             </PageStack>
@@ -264,7 +264,7 @@ function FormatEditorForm({formatId}: FormatEditorProps): React.JSX.Element {
                 </Alert>
             ) : null}
             {statusMessage ? (
-                <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">{statusMessage}</p>
+                <p className={style({font: 'body-sm', color: 'neutral-subdued'})} role="status">{statusMessage}</p>
             ) : null}
 
             <form
@@ -278,7 +278,7 @@ function FormatEditorForm({formatId}: FormatEditorProps): React.JSX.Element {
                         title="Grundlagen"
                     />
                     <div className={style({display: 'grid', gap: 8})}>
-                        <label className={style({fontSize: 'body-sm', fontWeight: 'medium'})} htmlFor="format-name">Name</label>
+                        <label className={style({font: 'body-sm', fontWeight: 'medium'})} htmlFor="format-name">Name</label>
                         <Input
                             id="format-name"
                             maxLength={255}
@@ -289,7 +289,7 @@ function FormatEditorForm({formatId}: FormatEditorProps): React.JSX.Element {
                         />
                     </div>
                     <div className={style({display: 'grid', gap: 8})}>
-                        <label className={style({fontSize: 'body-sm', fontWeight: 'medium'})} htmlFor="format-slug">Slug</label>
+                        <label className={style({font: 'body-sm', fontWeight: 'medium'})} htmlFor="format-slug">Slug</label>
                         <Input
                             disabled={!isNew}
                             id="format-slug"
@@ -300,20 +300,20 @@ function FormatEditorForm({formatId}: FormatEditorProps): React.JSX.Element {
                             type="text"
                             value={values.slug}
                         />
-                        <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})}>
+                        <p className={style({font: 'ui-xs', color: 'neutral-subdued'})}>
                             Kleinbuchstaben, Zahlen und Bindestriche.
                             {isNew ? '' : ' Nach dem Anlegen gesperrt.'}
                         </p>
                     </div>
                     <div className={style({display: 'grid', gap: 8})}>
-                        <label className={style({fontSize: 'body-sm', fontWeight: 'medium'})} htmlFor="format-description">Beschreibung</label>
+                        <label className={style({font: 'body-sm', fontWeight: 'medium'})} htmlFor="format-description">Beschreibung</label>
                         <Textarea
                             id="format-description"
                             onChange={(event) => setField('description', event.target.value)}
                             rows={4}
                             value={values.description}
                         />
-                        <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})}>
+                        <p className={style({font: 'ui-xs', color: 'neutral-subdued'})}>
                             Optional. Hilft dir, Formate auseinanderzuhalten.
                         </p>
                     </div>
@@ -338,7 +338,7 @@ function FormatEditorForm({formatId}: FormatEditorProps): React.JSX.Element {
                         }}
                         type="file"
                     />
-                    <span className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})}>
+                    <span className={style({font: 'ui-xs', color: 'neutral-subdued'})}>
                         Max. {mediaLimitLabelFor(coverUpload.limits, 'IMAGE')}.
                     </span>
                     <MediaLibraryPicker
@@ -361,19 +361,19 @@ function FormatEditorForm({formatId}: FormatEditorProps): React.JSX.Element {
                         title="Zugriff und Reihenfolge"
                     />
                     <div className={style({display: 'grid', gap: 8})}>
-                        <label className={style({fontSize: 'body-sm', fontWeight: 'medium'})} htmlFor="format-required-level">Mindest-Stufe</label>
+                        <label className={style({font: 'body-sm', fontWeight: 'medium'})} htmlFor="format-required-level">Mindest-Stufe</label>
                         <LevelSelect
                             id="format-required-level"
                             onChange={(value) => setField('requiredLevelSortOrder', value)}
                             value={values.requiredLevelSortOrder}
                         />
-                        <span className={style({marginTop: 4, display: 'block', fontSize: 'body-sm', color: 'neutral-subdued'})}>
+                        <span className={style({marginTop: 4, display: 'block', font: 'body-sm', color: 'neutral-subdued'})}>
                             Niedrigste Stufe, die auf Folgen dieses Formats zugreifen darf.
                             Zugriff hat, wessen höchste Stufe ≥ Mindest-Stufe ist. „Öffentlich“ = jede aktive Stufe.
                         </span>
                     </div>
                     <div className={style({display: 'grid', gap: 8})}>
-                        <label className={style({fontSize: 'body-sm', fontWeight: 'medium'})} htmlFor="format-sort-order">Anzeigereihenfolge in der Formatauswahl</label>
+                        <label className={style({font: 'body-sm', fontWeight: 'medium'})} htmlFor="format-sort-order">Anzeigereihenfolge in der Formatauswahl</label>
                         <Input
                             id="format-sort-order"
                             min={0}
@@ -381,7 +381,7 @@ function FormatEditorForm({formatId}: FormatEditorProps): React.JSX.Element {
                             type="number"
                             value={values.sortOrder}
                         />
-                        <span className={style({marginTop: 4, display: 'block', fontSize: 'body-sm', color: 'neutral-subdued'})}>
+                        <span className={style({marginTop: 4, display: 'block', font: 'body-sm', color: 'neutral-subdued'})}>
                             Legt fest, an welcher Position dieses Format in der Format-Auswahl beim
                             Erstellen einer Folge erscheint — hat nichts mit Zugriff zu tun.
                         </span>

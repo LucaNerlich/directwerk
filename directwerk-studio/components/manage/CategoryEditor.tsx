@@ -139,7 +139,7 @@ function CategoryEditorForm({categoryId}: CategoryEditorProps): React.JSX.Elemen
                     title={isNew ? 'Neue Kategorie' : 'Kategorie bearbeiten'}
                     description={dict.manage.themenTagsFolgenBeitraegeGetrenntPodcast}
                 />
-                <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">Laden…</p>
+                <p className={style({font: 'body-sm', color: 'neutral-subdued'})} role="status">Laden…</p>
                 <Skeleton className={style({height: 256, width: 'full', maxWidth: 576})} />
             </PageStack>
         )
@@ -207,7 +207,7 @@ function CategoryEditorForm({categoryId}: CategoryEditorProps): React.JSX.Elemen
                         type="text"
                         value={values.name}
                     />
-                    <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})} id="category-name-help">
+                    <p className={style({font: 'ui-xs', color: 'neutral-subdued'})} id="category-name-help">
                         Anzeigename in Listen und Filtern.
                     </p>
                 </div>
@@ -224,7 +224,7 @@ function CategoryEditorForm({categoryId}: CategoryEditorProps): React.JSX.Elemen
                         type="text"
                         value={values.slug}
                     />
-                    <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})} id="category-slug-help">
+                    <p className={style({font: 'ui-xs', color: 'neutral-subdued'})} id="category-slug-help">
                         Technische Kennung aus Kleinbuchstaben, Zahlen und Bindestrichen.
                         {isNew ? ' Wird aus dem Namen vorgeschlagen, wenn du sie leer lässt.' : ' Nach dem Anlegen nicht mehr änderbar.'}
                     </p>
@@ -244,7 +244,7 @@ function CategoryEditorForm({categoryId}: CategoryEditorProps): React.JSX.Elemen
                             </option>
                         ))}
                     </SelectControl>
-                    <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})} id="category-parent-help">
+                    <p className={style({font: 'ui-xs', color: 'neutral-subdued'})} id="category-parent-help">
                         Optional. Nur aktive Oberkategorien ohne eigene Eltern stehen zur Auswahl.
                     </p>
                 </div>

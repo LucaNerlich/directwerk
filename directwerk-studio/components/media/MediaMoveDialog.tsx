@@ -80,7 +80,7 @@ export default function MediaMoveDialog({
                     <DialogTitle>{title}</DialogTitle>
                     <DialogDescription>{description}</DialogDescription>
                 </DialogHeader>
-                <label className={style({display: 'grid', gap: 8, fontSize: 'body-sm', fontWeight: 'medium'})} htmlFor={targetId}>
+                <label className={style({display: 'grid', gap: 8, font: 'body-sm', fontWeight: 'medium'})} htmlFor={targetId}>
                     <span>Zielordner</span>
                     <SelectControl
                         disabled={isSaving}
@@ -97,7 +97,7 @@ export default function MediaMoveDialog({
                     </SelectControl>
                 </label>
                 {errorMessage !== null ? (
-                    <p className={style({fontSize: 'body-sm', color: 'negative'})} role="alert">
+                    <p className={style({font: 'body-sm', color: 'negative'})} role="alert">
                         {errorMessage}
                     </p>
                 ) : null}

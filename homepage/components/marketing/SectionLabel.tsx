@@ -5,7 +5,7 @@ export default function SectionLabel({
     children: React.ReactNode
 }): React.JSX.Element {
     return (
-        <p className={style({fontSize: 'ui-xs', fontWeight: 'bold', textTransform: 'uppercase', color: 'neutral-subdued'})}>
+        <p className={style({font: 'ui-xs', fontWeight: 'bold', textTransform: 'uppercase', color: 'neutral-subdued'})}>
             {children}
         </p>
     )

@@ -138,7 +138,7 @@ export default function TenantUserActions({
     return (
         <>
             {user.roles.length > 1 ? (
-                <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="note">
+                <p className={style({font: 'body-sm', color: 'neutral-subdued'})} role="note">
                     Current roles: {user.roles.map((role) =>
                         isTenantInvitableRole(role) ? getTenantRoleLabel(role) : role
                     ).join(', ')}. Saving replaces them with one role.
@@ -160,7 +160,7 @@ export default function TenantUserActions({
             ) : (
                 // A reader role is not staff; offering staff options as the default
                 // silently escalated a subscriber, and posting the reader role is rejected.
-                <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="note">
+                <p className={style({font: 'body-sm', color: 'neutral-subdued'})} role="note">
                     Reader role: {user.roles[0]}. Staff roles are granted by invitation.
                 </p>
             )}
@@ -177,7 +177,7 @@ export default function TenantUserActions({
                 </Button>
             ) : null}
             {resendStatus ? (
-                <p aria-live="polite" className={style({marginTop: 8, fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">
+                <p aria-live="polite" className={style({marginTop: 8, font: 'body-sm', color: 'neutral-subdued'})} role="status">
                     {resendStatus}
                 </p>
             ) : null}

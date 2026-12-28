@@ -742,7 +742,7 @@ export function useEpisodeContentEditor(
         seriesGate === null ? (
             <>
                 {episodeId === undefined && (
-                    <label className={style({display: 'grid', maxWidth: 672, gap: 8, fontSize: 'body-sm', fontWeight: 'medium'})}>
+                    <label className={style({display: 'grid', maxWidth: 672, gap: 8, font: 'body-sm', fontWeight: 'medium'})}>
                         <span>Sendung</span>
                         <SelectControl
                             aria-label="Sendung"
@@ -760,7 +760,7 @@ export function useEpisodeContentEditor(
                             ))}
                         </SelectControl>
                         {selectedSeries?.status === 'DRAFT' ? (
-                            <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})}>
+                            <p className={style({font: 'ui-xs', color: 'neutral-subdued'})}>
                                 Diese Sendung ist noch ein Entwurf.{' '}
                                 <LocaleLink href={`/podcast/series/${selectedSeries.id}`}>
                                     Sendung veröffentlichen
@@ -771,7 +771,7 @@ export function useEpisodeContentEditor(
                     </label>
                 )}
                 {episodeId !== undefined && selectedSeries?.status === 'DRAFT' ? (
-                    <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})}>
+                    <p className={style({font: 'ui-xs', color: 'neutral-subdued'})}>
                         Die Sendung ist noch nicht veröffentlicht.{' '}
                         <LocaleLink href={`/podcast/series/${selectedSeries.id}`}>
                             Sendung veröffentlichen

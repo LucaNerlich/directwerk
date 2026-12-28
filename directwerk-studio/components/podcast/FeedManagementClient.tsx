@@ -137,7 +137,7 @@ export default function FeedManagementClient(): React.JSX.Element {
     }
 
     if (isLoading) {
-        return <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>Feeds werden geladen…</p>
+        return <p className={style({font: 'body-sm', color: 'neutral-subdued'})}>Feeds werden geladen…</p>
     }
 
     const seriesWithFeeds = series.filter(
@@ -188,7 +188,7 @@ export default function FeedManagementClient(): React.JSX.Element {
         trailing: <PublicationStatusBadge status={item.status} />,
         actions: (
             <LocaleLink
-                className={style({fontSize: 'body-sm', fontWeight: 'medium', color: 'accent'})}
+                className={style({font: 'body-sm', fontWeight: 'medium', color: 'accent'})}
                 href={`/podcast/series/${item.id}`}
             >
                 Sendung veröffentlichen
@@ -339,7 +339,7 @@ export default function FeedManagementClient(): React.JSX.Element {
                             viewMode={viewMode}
                         />
                     )}
-                    <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} aria-live="polite">
+                    <p className={style({font: 'body-sm', color: 'neutral-subdued'})} aria-live="polite">
                         {t(dict.common.feedsPageSummary, {
                             page: feedPage + 1,
                             shown: subscriberFeedItems.length,

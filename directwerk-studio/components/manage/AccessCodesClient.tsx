@@ -203,7 +203,7 @@ export default function AccessCodesClient(): React.JSX.Element {
                     title={m.accessCodesTitle}
                     description={m.accessCodesDescription}
                 />
-                <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">
+                <p className={style({font: 'body-sm', color: 'neutral-subdued'})} role="status">
                     {m.accessCodesLoading}
                 </p>
                 <div className={style({display: 'grid', gap: 12})} aria-hidden="true">

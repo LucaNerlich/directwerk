@@ -19,8 +19,8 @@ export default function DocsCta({
         <Card className={style({overflow: 'hidden'})}>
             <CardContent className={style({display: 'flex', flexDirection: {default: 'column', sm: 'row'}, gap: 16, padding: 24, alignItems: {sm: 'center'}, justifyContent: {sm: 'space-between'}})}>
                 <div>
-                    <h2 className={style({fontSize: 'body-lg', fontWeight: 'bold'})}>{copy.docsTitle}</h2>
-                    <p className={style({marginTop: 8, maxWidth: 576, fontSize: 'body-sm', color: 'neutral-subdued'})}>
+                    <h2 className={style({font: 'body-lg', fontWeight: 'bold'})}>{copy.docsTitle}</h2>
+                    <p className={style({marginTop: 8, maxWidth: 576, font: 'body-sm', color: 'neutral-subdued'})}>
                         {copy.docsBody}
                     </p>
                 </div>

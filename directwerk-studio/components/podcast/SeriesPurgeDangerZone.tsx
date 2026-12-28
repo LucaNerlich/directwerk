@@ -118,7 +118,7 @@ export default function SeriesPurgeDangerZone({
                                 </DialogDescription>
                             </DialogHeader>
                             {preview !== null ? (
-                                <ul className={style({listStyleType: 'disc', display: 'flex', flexDirection: 'column', gap: 4, paddingStart: 20, fontSize: 'body-sm'})}>
+                                <ul className={style({listStyleType: 'disc', display: 'flex', flexDirection: 'column', gap: 4, paddingStart: 20, font: 'body-sm'})}>
                                     <li>{preview.episodeCount} Folgen</li>
                                     <li>
                                         {preview.assetsToDelete.length} Mediendateien werden aus dem
@@ -136,7 +136,7 @@ export default function SeriesPurgeDangerZone({
                                     ) : null}
                                 </ul>
                             ) : null}
-                            <label className={style({display: 'grid', gap: 4, fontSize: 'body-sm', fontWeight: 'medium'})} htmlFor="purge-series-slug">
+                            <label className={style({display: 'grid', gap: 4, font: 'body-sm', fontWeight: 'medium'})} htmlFor="purge-series-slug">
                                 <span>Slug zur Bestätigung</span>
                                 <Input
                                     autoComplete="off"
@@ -148,7 +148,7 @@ export default function SeriesPurgeDangerZone({
                                 />
                             </label>
                             {errorMessage !== null ? (
-                                <p className={style({fontSize: 'body-sm', color: 'negative'})} role="alert">
+                                <p className={style({font: 'body-sm', color: 'negative'})} role="alert">
                                     {errorMessage}
                                 </p>
                             ) : null}

@@ -156,14 +156,14 @@ function UmamiLiveStats({
             {recent.length > 0 ? (
                 <Card>
                     <CardHeader>
-                        <CardTitle className={style({fontSize: 'body'})}>Aufrufe pro Tag</CardTitle>
+                        <CardTitle>Aufrufe pro Tag</CardTitle>
                         <CardDescription>{`Tageswerte der ${rangeHint(stats.range)}.`}</CardDescription>
                     </CardHeader>
                     <CardContent>
                         <ol className={style({display: 'flex', flexDirection: 'column', gap: 4})}>
                             {recent.map((point) => (
                                 <li
-                                    className={style({display: 'grid', gridTemplateColumns: '5.5rem 1fr 3rem', alignItems: 'center', gap: 8, fontSize: 'ui-xs'})}
+                                    className={style({display: 'grid', gridTemplateColumns: '5.5rem 1fr 3rem', alignItems: 'center', gap: 8, font: 'ui-xs'})}
                                     key={point.t}
                                 >
                                     <span className={style({color: 'neutral-subdued'})}>
@@ -431,13 +431,13 @@ export default function AnalyticsDashboardClient({
                             {publishedArticles.length > 0 ? (
                                 <Card>
                                     <CardHeader>
-                                        <CardTitle className={style({fontSize: 'body'})}>Neueste Beiträge</CardTitle>
+                                        <CardTitle>Neueste Beiträge</CardTitle>
                                         <CardDescription>
                                             Die zuletzt veröffentlichten Beiträge.
                                         </CardDescription>
                                     </CardHeader>
                                     <CardContent>
-                                        <ul className={style({display: 'flex', flexDirection: 'column', gap: 8, fontSize: 'body-sm'})}>
+                                        <ul className={style({display: 'flex', flexDirection: 'column', gap: 8, font: 'body-sm'})}>
                                             {publishedArticles.map((item) => (
                                                 <li
                                                     className={style({display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 12})}
@@ -458,13 +458,13 @@ export default function AnalyticsDashboardClient({
                             {publishedEpisodes.length > 0 ? (
                                 <Card>
                                     <CardHeader>
-                                        <CardTitle className={style({fontSize: 'body'})}>Neueste Folgen</CardTitle>
+                                        <CardTitle>Neueste Folgen</CardTitle>
                                         <CardDescription>
                                             Die zuletzt veröffentlichten Folgen.
                                         </CardDescription>
                                     </CardHeader>
                                     <CardContent>
-                                        <ul className={style({display: 'flex', flexDirection: 'column', gap: 8, fontSize: 'body-sm'})}>
+                                        <ul className={style({display: 'flex', flexDirection: 'column', gap: 8, font: 'body-sm'})}>
                                             {publishedEpisodes.map((item) => (
                                                 <li
                                                     className={style({display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 12})}
@@ -517,13 +517,13 @@ export default function AnalyticsDashboardClient({
                         </div>
                     ) : billingFailure === 'forbidden' ? (
                         <Card>
-                            <CardContent className={style({paddingTop: 24, fontSize: 'body-sm', color: 'neutral-subdued'})}>
+                            <CardContent className={style({paddingTop: 24, font: 'body-sm', color: 'neutral-subdued'})}>
                                 Abo-Kennzahlen sind nur für Tenant-Admins sichtbar.
                             </CardContent>
                         </Card>
                     ) : billingFailure === 'failed' ? (
                         <Card>
-                            <CardContent className={style({display: 'flex', flexDirection: 'column', alignItems: 'start', gap: 12, paddingTop: 24, fontSize: 'body-sm', color: 'neutral-subdued'})}>
+                            <CardContent className={style({display: 'flex', flexDirection: 'column', alignItems: 'start', gap: 12, paddingTop: 24, font: 'body-sm', color: 'neutral-subdued'})}>
                                 <p>Abo-Kennzahlen konnten nicht geladen werden.</p>
                                 <Button
                                     onClick={() => {
@@ -538,7 +538,7 @@ export default function AnalyticsDashboardClient({
                         </Card>
                     ) : (
                         <Card aria-busy="true">
-                            <CardContent className={style({paddingTop: 24, fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">
+                            <CardContent className={style({paddingTop: 24, font: 'body-sm', color: 'neutral-subdued'})} role="status">
                                 Abo-Kennzahlen werden geladen…
                             </CardContent>
                         </Card>
@@ -572,7 +572,7 @@ export default function AnalyticsDashboardClient({
                 {umamiActive && analytics !== null ? (
                     umamiStatus === 'loading' ? (
                         <Card aria-busy="true">
-                            <CardContent className={style({paddingTop: 24, fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">
+                            <CardContent className={style({paddingTop: 24, font: 'body-sm', color: 'neutral-subdued'})} role="status">
                                 Live-Kennzahlen werden geladen…
                             </CardContent>
                         </Card>
@@ -581,12 +581,12 @@ export default function AnalyticsDashboardClient({
                     ) : (
                         <Card>
                             <CardHeader>
-                                <CardTitle className={style({fontSize: 'body'})}>Messung aktiv</CardTitle>
+                                <CardTitle>Messung aktiv</CardTitle>
                                 <CardDescription>
                                     {`Reichweite wird über ${analytics.umamiHostUrl} gemessen.`}
                                 </CardDescription>
                             </CardHeader>
-                            <CardContent className={style({display: 'flex', flexDirection: 'column', gap: 12, fontSize: 'body-sm'})}>
+                            <CardContent className={style({display: 'flex', flexDirection: 'column', gap: 12, font: 'body-sm'})}>
                                 <p className={style({color: 'neutral-subdued'})}>
                                     {umamiKeyMissing
                                         ? 'Live-Kennzahlen sind noch nicht verfügbar: Auf dem API-Server fehlen die Umami-Zugangsdaten (DIRECTWERK_ANALYTICS_UMAMI_USERNAME/DIRECTWERK_ANALYTICS_UMAMI_PASSWORD).'
@@ -604,12 +604,12 @@ export default function AnalyticsDashboardClient({
                 ) : (
                     <Card>
                         <CardHeader>
-                            <CardTitle className={style({fontSize: 'body'})}>Noch nicht eingerichtet</CardTitle>
+                            <CardTitle>Noch nicht eingerichtet</CardTitle>
                             <CardDescription>
                                 Verknüpfe eine Umami-Website, um Reichweite zu messen.
                             </CardDescription>
                         </CardHeader>
-                        <CardContent className={style({display: 'flex', flexDirection: 'column', gap: 8, fontSize: 'body-sm', color: 'neutral-subdued'})}>
+                        <CardContent className={style({display: 'flex', flexDirection: 'column', gap: 8, font: 'body-sm', color: 'neutral-subdued'})}>
                             <p>
                                 {analyticsModuleEnabled
                                     ? a.hinterlegeUmamiWebsiteBrandingDanach

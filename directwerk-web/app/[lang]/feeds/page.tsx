@@ -359,10 +359,10 @@ export default function FeedsPage() {
                             {feed.enabled ? common.active : common.disabled}
                         </Badge>
                     </div>
-                    <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
+                    <p className={style({font: 'body-sm', color: 'neutral-subdued'})}>
                         {feeds.defaultFeedMeta}
                     </p>
-                    <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
+                    <p className={style({font: 'body-sm', color: 'neutral-subdued'})}>
                         {interpolate(common.updatedAt, {
                             date: formatPublishedAt(feed.updatedAt, lang, format),
                         })}
@@ -370,7 +370,7 @@ export default function FeedsPage() {
                     <div className={feed.enabled ? undefined : style({opacity: 0.7})}>
                         <FeedUrlDisplay url={feed.url} />
                         {!feed.enabled ? (
-                            <p className={style({marginTop: 8, fontSize: 'body-sm', color: 'neutral-subdued'})}>
+                            <p className={style({marginTop: 8, font: 'body-sm', color: 'neutral-subdued'})}>
                                 {feeds.defaultFeedDisabledBefore}
                                 {readerHint}
                                 {feeds.defaultFeedDisabledAfter}
@@ -425,7 +425,7 @@ export default function FeedsPage() {
                             podcastPrivateError === null &&
                             (defaultPodcastPrivate === null ? (
                                 podcastEmptyPreparing ? (
-                                    <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">
+                                    <p className={style({font: 'body-sm', color: 'neutral-subdued'})} role="status">
                                         {feeds.onboardingPreparing}
                                     </p>
                                 ) : (
@@ -460,7 +460,7 @@ export default function FeedsPage() {
                 defaultPodcastPrivate !== null
             ) {
                 return (
-                    <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
+                    <p className={style({font: 'body-sm', color: 'neutral-subdued'})}>
                         {feeds.customDisabledPodcast}
                     </p>
                 )
@@ -528,7 +528,7 @@ export default function FeedsPage() {
                                             <FeedUrlDisplay url={podcastFeedUrl} />
                                         </div>
                                     ) : (
-                                        <p className={style({marginTop: 8, fontSize: 'body-sm', color: 'neutral-subdued'})}>
+                                        <p className={style({marginTop: 8, font: 'body-sm', color: 'neutral-subdued'})}>
                                             {feeds.noPublicPodcastFeed}
                                         </p>
                                     )}
@@ -536,7 +536,7 @@ export default function FeedsPage() {
                             </ListPanelRow>
                             {series.length === 0 ? (
                                 <ListPanelRow>
-                                    <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
+                                    <p className={style({font: 'body-sm', color: 'neutral-subdued'})}>
                                         {feeds.noSeriesPublished}
                                     </p>
                                 </ListPanelRow>
@@ -559,7 +559,7 @@ export default function FeedsPage() {
                                                         <FeedUrlDisplay url={feedUrl} />
                                                     </div>
                                                 ) : (
-                                                    <p className={style({marginTop: 8, fontSize: 'body-sm', color: 'neutral-subdued'})}>
+                                                    <p className={style({marginTop: 8, font: 'body-sm', color: 'neutral-subdued'})}>
                                                         {feeds.noSeriesFeed}
                                                     </p>
                                                 )}
@@ -611,7 +611,7 @@ export default function FeedsPage() {
                             articlePrivateError === null &&
                             (defaultArticlePrivate === null ? (
                                 articleEmptyPreparing ? (
-                                    <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">
+                                    <p className={style({font: 'body-sm', color: 'neutral-subdued'})} role="status">
                                         {feeds.onboardingPreparing}
                                     </p>
                                 ) : (
@@ -646,7 +646,7 @@ export default function FeedsPage() {
                 defaultArticlePrivate !== null
             ) {
                 return (
-                    <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
+                    <p className={style({font: 'body-sm', color: 'neutral-subdued'})}>
                         {feeds.customDisabledArticles}
                     </p>
                 )
@@ -703,7 +703,7 @@ export default function FeedsPage() {
                                     <FeedUrlDisplay url={articleFeedUrl} />
                                 </div>
                             ) : (
-                                <p className={style({marginTop: 8, fontSize: 'body-sm', color: 'neutral-subdued'})}>
+                                <p className={style({marginTop: 8, font: 'body-sm', color: 'neutral-subdued'})}>
                                     {feeds.noPublicArticleFeed}
                                 </p>
                             )}

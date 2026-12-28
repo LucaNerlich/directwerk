@@ -56,7 +56,7 @@ export default function LogoutButton({
         <div className={style({display: 'flex', minWidth: 0, flexDirection: 'column', gap: 8})}>
             {me !== null ? (
                 <p
-                    className={style({truncate: true, paddingX: 4, fontSize: 'ui-xs', color: 'neutral-subdued'})}
+                    className={style({truncate: true, paddingX: 4, font: 'ui-xs', color: 'neutral-subdued'})}
                     title={me.email}
                 >
                     {t(dict.shell.signedInAs, {email: me.email})}

@@ -109,7 +109,7 @@ function ResetPasswordForm() {
                             required
                         />
                         {state.fieldErrors.token !== undefined ? (
-                            <p className={style({fontSize: 'ui-xs', color: 'negative'})} id="token-error">
+                            <p className={style({font: 'ui-xs', color: 'negative'})} id="token-error">
                                 {state.fieldErrors.token}
                             </p>
                         ) : null}
@@ -142,9 +142,9 @@ function ResetPasswordForm() {
                             {showPassword ? common.hidePassword : common.showPassword}
                         </Button>
                     </div>
-                    <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})}>{auth.passwordHint}</p>
+                    <p className={style({font: 'ui-xs', color: 'neutral-subdued'})}>{auth.passwordHint}</p>
                     {state.fieldErrors.password !== undefined ? (
-                        <p className={style({fontSize: 'ui-xs', color: 'negative'})} id="password-error">
+                        <p className={style({font: 'ui-xs', color: 'negative'})} id="password-error">
                             {state.fieldErrors.password}
                         </p>
                     ) : null}
@@ -157,7 +157,7 @@ function ResetPasswordForm() {
                 <Button className={style({width: 'full'})} type="submit" disabled={isPending || state.success}>
                     {isPending ? auth.resetPending : auth.resetSubmit}
                 </Button>
-                <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})}>
+                <p className={style({font: 'ui-xs', color: 'neutral-subdued'})}>
                     {auth.loginRateLimitHint}
                 </p>
             </Form>
@@ -186,7 +186,7 @@ export default function ResetPasswordPage() {
                 </>
             }
         >
-            <Suspense fallback={<p role="status" className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>{common.loading}</p>}>
+            <Suspense fallback={<p role="status" className={style({font: 'body-sm', color: 'neutral-subdued'})}>{common.loading}</p>}>
                 <ResetPasswordForm />
             </Suspense>
         </AuthCard>

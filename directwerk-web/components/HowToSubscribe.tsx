@@ -27,10 +27,10 @@ function PodcastBlock({showPrivate}: {showPrivate: boolean}): React.JSX.Element 
     return (
         <div className={style({display: 'flex', flexDirection: 'column', gap: 16})}>
             <div className={style({display: 'flex', flexDirection: 'column', gap: 4})}>
-                <h2 className={style({fontSize: 'body-lg', fontWeight: 'bold'})}>{feeds.howToPodcastTitle}</h2>
-                <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>{feeds.howToPodcastIntro}</p>
+                <h2 className={style({font: 'body-lg', fontWeight: 'bold'})}>{feeds.howToPodcastTitle}</h2>
+                <p className={style({font: 'body-sm', color: 'neutral-subdued'})}>{feeds.howToPodcastIntro}</p>
             </div>
-            <ol className={style({listStyleType: 'decimal', display: 'flex', flexDirection: 'column', gap: 8, paddingStart: 20, fontSize: 'body-sm', color: 'neutral-subdued'})}>
+            <ol className={style({listStyleType: 'decimal', display: 'flex', flexDirection: 'column', gap: 8, paddingStart: 20, font: 'body-sm', color: 'neutral-subdued'})}>
                 <li>{feeds.howToPodcastStep1}</li>
                 <li>{feeds.howToPodcastStep2}</li>
                 <li>
@@ -50,10 +50,10 @@ function ArticlesBlock(): React.JSX.Element {
     return (
         <div className={style({display: 'flex', flexDirection: 'column', gap: 16})}>
             <div className={style({display: 'flex', flexDirection: 'column', gap: 4})}>
-                <h2 className={style({fontSize: 'body-lg', fontWeight: 'bold'})}>{feeds.howToArticlesTitle}</h2>
-                <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>{feeds.howToArticlesIntro}</p>
+                <h2 className={style({font: 'body-lg', fontWeight: 'bold'})}>{feeds.howToArticlesTitle}</h2>
+                <p className={style({font: 'body-sm', color: 'neutral-subdued'})}>{feeds.howToArticlesIntro}</p>
             </div>
-            <ol className={style({listStyleType: 'decimal', display: 'flex', flexDirection: 'column', gap: 8, paddingStart: 20, fontSize: 'body-sm', color: 'neutral-subdued'})}>
+            <ol className={style({listStyleType: 'decimal', display: 'flex', flexDirection: 'column', gap: 8, paddingStart: 20, font: 'body-sm', color: 'neutral-subdued'})}>
                 <li>{feeds.howToArticlesStep1}</li>
                 <li>{feeds.howToArticlesStep2}</li>
                 <li>

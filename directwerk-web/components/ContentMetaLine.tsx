@@ -14,7 +14,7 @@ export default function ContentMetaLine({
     }
 
     return (
-        <p className={style({marginTop: 4, fontSize: 'body-sm', color: 'neutral-subdued'})}>
+        <p className={style({marginTop: 4, font: 'body-sm', color: 'neutral-subdued'})}>
             {visible.map((item, index) => (
                 <span key={index}>
                     {index > 0 ? ' · ' : null}

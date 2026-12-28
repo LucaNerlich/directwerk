@@ -151,7 +151,7 @@ export default function AdvancedSettingsClient(): React.JSX.Element {
                                     name="umamiWebsiteId"
                                     type="text"
                                 />
-                                <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})} id="umamiWebsiteId-help">
+                                <p className={style({font: 'ui-xs', color: 'neutral-subdued'})} id="umamiWebsiteId-help">
                                     {s.umamiWebsiteIdHilfe}
                                 </p>
                             </div>
@@ -167,7 +167,7 @@ export default function AdvancedSettingsClient(): React.JSX.Element {
                                     placeholder="https://umami.example.com"
                                     type="url"
                                 />
-                                <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})} id="umamiHostUrl-help">
+                                <p className={style({font: 'ui-xs', color: 'neutral-subdued'})} id="umamiHostUrl-help">
                                     {s.umamiServerHilfe}
                                 </p>
                             </div>

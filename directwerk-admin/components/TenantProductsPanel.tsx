@@ -566,7 +566,7 @@ export default function TenantProductsPanel({
                         </AlertDescription>
                     </Alert>
                     {viewedTenantHosts.size > 0 ? (
-                        <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
+                        <p className={style({font: 'body-sm', color: 'neutral-subdued'})}>
                             Host{viewedTenantHosts.size === 1 ? '' : 's'} for
                             this tenant:{' '}
                             {[...viewedTenantHosts].join(', ')}
@@ -600,11 +600,11 @@ export default function TenantProductsPanel({
                 </>
             ) : null}
             {status ? (
-                <p aria-live="polite" role="status" className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
+                <p aria-live="polite" role="status" className={style({font: 'body-sm', color: 'neutral-subdued'})}>
                     {status}
                 </p>
             ) : null}
-            {isLoading ? <p aria-live="polite" className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>Loading products…</p> : null}
+            {isLoading ? <p aria-live="polite" className={style({font: 'body-sm', color: 'neutral-subdued'})}>Loading products…</p> : null}
 
             <SectionHeader
                 description="LEVEL products gate by tier; PACKAGE products gate by access rules below."
@@ -685,7 +685,7 @@ export default function TenantProductsPanel({
                             <TableRow key={product.id}>
                                 <TableCell>
                                     <span className={style({fontWeight: 'medium'})}>{product.title}</span>
-                                    <span className={style({display: 'block', fontSize: 'ui-xs', color: 'neutral-subdued'})}>{product.slug}</span>
+                                    <span className={style({display: 'block', font: 'ui-xs', color: 'neutral-subdued'})}>{product.slug}</span>
                                 </TableCell>
                                 <TableCell>{product.offeringType}</TableCell>
                                 <TableCell>{product.sortOrder}</TableCell>
@@ -737,7 +737,7 @@ export default function TenantProductsPanel({
                         <ListPanel aria-label={`Access rules for product ${selectedProductId}`}>
                             {rules.map((rule) => (
                                 <ListPanelRow key={rule.id}>
-                                    <span className={style({fontSize: 'body-sm'})}>
+                                    <span className={style({font: 'body-sm'})}>
                                         <span className={style({fontWeight: 'medium'})}>{rule.scopeType}</span>
                                         {rule.scopeId !== null
                                             ? ` #${rule.scopeId}`
@@ -748,7 +748,7 @@ export default function TenantProductsPanel({
                             ))}
                         </ListPanel>
                     ) : (
-                        <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
+                        <p className={style({font: 'body-sm', color: 'neutral-subdued'})}>
                             {rulesLoading ? 'Loading rules…' : 'No rules yet.'}
                         </p>
                     )}

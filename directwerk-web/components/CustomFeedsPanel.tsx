@@ -356,15 +356,15 @@ export default function CustomFeedsPanel<
                 </Alert>
             ) : null}
             {canBuild && options.length === 0 && optionsError === null ? (
-                <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>{config.noOptionsMessage(dictionary)}</p>
+                <p className={style({font: 'body-sm', color: 'neutral-subdued'})}>{config.noOptionsMessage(dictionary)}</p>
             ) : null}
             {canBuild && atFeedLimit && editingId === null ? (
-                <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
+                <p className={style({font: 'body-sm', color: 'neutral-subdued'})}>
                     {interpolate(copy.feedLimit, {max: MAX_CUSTOM_FEEDS})}
                 </p>
             ) : null}
             {showEditHiddenHint ? (
-                <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
+                <p className={style({font: 'body-sm', color: 'neutral-subdued'})}>
                     {copy.editHiddenHint}
                 </p>
             ) : null}
@@ -383,7 +383,7 @@ export default function CustomFeedsPanel<
                                 void handleSave()
                             }}
                         >
-                            <label className={style({display: 'grid', gap: 8, fontSize: 'body-sm', fontWeight: 'medium'})}>
+                            <label className={style({display: 'grid', gap: 8, font: 'body-sm', fontWeight: 'medium'})}>
                                 <span>{common.name}</span>
                                 <Input
                                     maxLength={80}
@@ -392,13 +392,13 @@ export default function CustomFeedsPanel<
                                 />
                             </label>
                             <fieldset className={style({display: 'flex', flexDirection: 'column', gap: 8, borderWidth: 0, padding: 0})}>
-                                <legend className={style({marginBottom: 4, fontSize: 'body-sm', fontWeight: 'medium'})}>
+                                <legend className={style({marginBottom: 4, font: 'body-sm', fontWeight: 'medium'})}>
                                     {config.optionsLegend(dictionary)}
                                 </legend>
                                 {options.map((option) => (
                                     <Checkbox
                                         checked={selectedIds.includes(option.id)}
-                                        className={style({fontSize: 'body-sm', fontWeight: 'normal'})}
+                                        className={style({font: 'body-sm', fontWeight: 'normal'})}
                                         key={option.id}
                                         onCheckedChange={() => toggleOption(option.id)}
                                     >
@@ -407,12 +407,12 @@ export default function CustomFeedsPanel<
                                 ))}
                             </fieldset>
                             {previewError !== null ? (
-                                <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">
+                                <p className={style({font: 'body-sm', color: 'neutral-subdued'})} role="status">
                                     {previewError} {copy.previewSaveAnyway}
                                 </p>
                             ) : null}
                             {preview !== null ? (
-                                <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">
+                                <p className={style({font: 'body-sm', color: 'neutral-subdued'})} role="status">
                                     {config.renderPreview(preview, dictionary)}
                                 </p>
                             ) : null}
@@ -435,7 +435,7 @@ export default function CustomFeedsPanel<
                 </Card>
             ) : null}
             {customFeeds.length === 0 ? (
-                <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
+                <p className={style({font: 'body-sm', color: 'neutral-subdued'})}>
                     {copy.noCustomFeeds}
                 </p>
             ) : (
@@ -450,7 +450,7 @@ export default function CustomFeedsPanel<
                                         {feed.enabled ? common.active : common.disabled}
                                     </Badge>
                                 </div>
-                                <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
+                                <p className={style({font: 'body-sm', color: 'neutral-subdued'})}>
                                     {feedOptionNames(feed)} ·{' '}
                                     {interpolate(common.updatedAt, {
                                         date: formatPublishedAt(feed.updatedAt, lang, format),
@@ -459,7 +459,7 @@ export default function CustomFeedsPanel<
                                 <div className={feed.enabled ? undefined : style({opacity: 0.7})}>
                                     <FeedUrlDisplay url={feed.url} />
                                     {!feed.enabled ? (
-                                        <p className={style({marginTop: 8, fontSize: 'body-sm', color: 'neutral-subdued'})}>
+                                        <p className={style({marginTop: 8, font: 'body-sm', color: 'neutral-subdued'})}>
                                             {config.urlDisabledHint(dictionary)}
                                         </p>
                                     ) : null}

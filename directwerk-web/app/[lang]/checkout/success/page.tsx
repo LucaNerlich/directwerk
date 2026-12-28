@@ -135,7 +135,7 @@ function CheckoutSuccessContent(): React.JSX.Element {
                           : billing.successDescChecking
                 }
             />
-            <div role="status" aria-live="polite" aria-busy={phase === 'checking'} className={style({maxWidth: 576, display: 'flex', flexDirection: 'column', gap: 12, fontSize: 'body-sm', color: 'neutral-subdued'})}>
+            <div role="status" aria-live="polite" aria-busy={phase === 'checking'} className={style({maxWidth: 576, display: 'flex', flexDirection: 'column', gap: 12, font: 'body-sm', color: 'neutral-subdued'})}>
                 {phase === 'checking' ? (
                     <p className={style({display: 'flex', alignItems: 'center', gap: 8, fontWeight: 'medium', color: 'neutral'})}>
                         <span
@@ -153,7 +153,7 @@ function CheckoutSuccessContent(): React.JSX.Element {
                 {sessionId !== null ? (
                     <p>
                         {billing.orderReference}{' '}
-                        <code className={style({borderRadius: 'default', backgroundColor: 'neutral-subtle', paddingX: 4, paddingY: 2, fontFamily: 'code', fontSize: 'ui-xs', color: 'neutral'})}>
+                        <code className={style({borderRadius: 'default', backgroundColor: 'neutral-subtle', paddingX: 4, paddingY: 2, font: 'ui-xs', fontFamily: 'code', color: 'neutral'})}>
                             {sessionId.slice(0, 16)}…
                         </code>
                     </p>
@@ -219,7 +219,7 @@ export default function CheckoutSuccessPage(): React.JSX.Element {
                         title={billing.successTitle}
                         description={billing.successDescChecking}
                     />
-                    <p role="status" className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
+                    <p role="status" className={style({font: 'body-sm', color: 'neutral-subdued'})}>
                         {common.checking}
                     </p>
                 </PageStack>

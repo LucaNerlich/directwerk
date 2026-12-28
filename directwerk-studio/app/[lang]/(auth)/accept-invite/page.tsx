@@ -65,7 +65,7 @@ function AcceptInviteForm() {
     return (
         <div className={style({display: 'grid', gap: 16})}>
             {tokenFromQuery.length > 0 ? (
-                <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">
+                <p className={style({font: 'body-sm', color: 'neutral-subdued'})} role="status">
                     {dict.auth.inviteTokenAdopted}
                 </p>
             ) : null}

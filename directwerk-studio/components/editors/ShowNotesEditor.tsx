@@ -479,7 +479,7 @@ export default function ShowNotesEditor({
 
     return (
         <div className={style({display: 'grid', gap: 8})}>
-            <p className={style({fontSize: 'body-sm', fontWeight: 'medium'})} id={labelId}>{label}</p>
+            <p className={style({font: 'body-sm', fontWeight: 'medium'})} id={labelId}>{label}</p>
             <EditorToolbar
                 allowMediaInsert={allowMediaInsert}
                 disabled={disabled}
@@ -490,7 +490,7 @@ export default function ShowNotesEditor({
             <div aria-labelledby={labelId}>
                 <EditorContent editor={editor} />
             </div>
-            <p className={style({fontSize: 'ui-xs', fontWeight: 'normal', color: 'neutral-subdued'})} id={helperId}>
+            <p className={style({font: 'ui-xs', fontWeight: 'normal', color: 'neutral-subdued'})} id={helperId}>
                 {helperText ?? 'Formatierung über die Werkzeugleiste. Links brauchen https://, http://, mailto: oder tel:.'}
             </p>
             {allowMediaInsert && mediaDialogLoaded ? (

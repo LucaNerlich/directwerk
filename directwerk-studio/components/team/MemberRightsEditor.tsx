@@ -112,7 +112,7 @@ export default function MemberRightsEditor({
 
     if (!isEditor) {
         return (
-            <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="note">
+            <p className={style({font: 'body-sm', color: 'neutral-subdued'})} role="note">
                 {user.roles.includes('TENANT_ADMIN')
                     ? team.tenantAdminsImmerVollzugriffEinschraenkungen
                     : team.einschraenkungenGeltenRedakteure}
@@ -122,7 +122,7 @@ export default function MemberRightsEditor({
 
     if (isLoading) {
         return (
-            <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">
+            <p className={style({font: 'body-sm', color: 'neutral-subdued'})} role="status">
                 Rechte werden geladen…
             </p>
         )
@@ -157,13 +157,13 @@ export default function MemberRightsEditor({
 
     return (
         <div className={style({display: 'grid', gap: 12})}>
-            <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})}>
+            <p className={style({font: 'ui-xs', color: 'neutral-subdued'})}>
                 Lesen ist für Redakteure immer erlaubt. „Nur eigene“ beschränkt eine Aktion auf
                 selbst erstellte Inhalte (ältere Inhalte ohne Autor zählen als fremd).
             </p>
             {RBAC_ENTITY_TYPES.map((entity) => (
                 <details className={style({display: 'grid', gap: 8, borderRadius: 'lg', padding: 12})} key={entity} open={entity === 'EPISODE'}>
-                    <summary className={style({cursor: 'pointer', fontSize: 'body-sm', fontWeight: 'medium'})}>
+                    <summary className={style({cursor: 'pointer', font: 'body-sm', fontWeight: 'medium'})}>
                         {rbacEntityLabel(entity)}
                     </summary>
                     <div className={style({display: 'grid', gap: 8, gridTemplateColumns: {default: 'auto', sm: 'repeat(2, 1fr)'}})}>
@@ -171,7 +171,7 @@ export default function MemberRightsEditor({
                             const supportsOwnOnly = RBAC_OWN_ONLY_OPERATIONS.includes(operation)
                             const value = matrix[entity]?.[operation] ?? 'FULL'
                             return (
-                                <label className={style({display: 'grid', gap: 4, fontSize: 'body-sm'})} key={operation}>
+                                <label className={style({display: 'grid', gap: 4, font: 'body-sm'})} key={operation}>
                                     <span className={style({fontWeight: 'medium'})}>{rbacOperationLabel(operation)}</span>
                                     <select
                                         aria-label={`${rbacEntityLabel(entity)}: ${rbacOperationLabel(operation)}`}

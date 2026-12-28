@@ -246,7 +246,7 @@ export default function DomainVerificationWizard({
                     aria-label={s.wizardProgressLabel}
                     value={progressValue}
                 />
-                <ol className={style({display: 'flex', flexWrap: 'wrap', gap: 8, fontSize: 'ui-xs', color: 'neutral-subdued'})} aria-hidden="true">
+                <ol className={style({display: 'flex', flexWrap: 'wrap', gap: 8, font: 'ui-xs', color: 'neutral-subdued'})} aria-hidden="true">
                     <li className={step === 'add' ? wizardStepCurrent : undefined}>
                         {s.wizardStepAdd}
                     </li>
@@ -278,7 +278,7 @@ export default function DomainVerificationWizard({
                                 required
                                 type="text"
                             />
-                            <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})} id="wizard-host-help">
+                            <p className={style({font: 'ui-xs', color: 'neutral-subdued'})} id="wizard-host-help">
                                 {s.hostnameOhneHttpsOhnePfad}
                             </p>
                         </div>
@@ -312,7 +312,7 @@ export default function DomainVerificationWizard({
 
                 {step === 'dns' ? (
                     <div className={style({display: 'grid', gap: 16})}>
-                        <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
+                        <p className={style({font: 'body-sm', color: 'neutral-subdued'})}>
                             {t(s.wizardDnsIntro, {host: host || '…'})}
                         </p>
                         {dnsError ? (
@@ -321,15 +321,15 @@ export default function DomainVerificationWizard({
                             </Alert>
                         ) : null}
                         {challenge === null && dnsError === null ? (
-                            <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">
+                            <p className={style({font: 'body-sm', color: 'neutral-subdued'})} role="status">
                                 {s.wizardLoadingChallenge}
                             </p>
                         ) : null}
                         {challenge !== null ? (
                             <div className={style({overflowX: 'auto', borderRadius: 'lg'})}>
-                                <table className={style({width: 'full', minWidth: 448, textAlign: 'start', fontSize: 'body-sm'})}>
+                                <table className={style({width: 'full', minWidth: 448, textAlign: 'start', font: 'body-sm'})}>
                                     <caption className="sr-only">{s.wizardDnsTableCaption}</caption>
-                                    <thead className={style({backgroundColor: 'neutral-subtle', fontSize: 'ui-xs', textTransform: 'uppercase', color: 'neutral-subdued'})}>
+                                    <thead className={style({backgroundColor: 'neutral-subtle', font: 'ui-xs', textTransform: 'uppercase', color: 'neutral-subdued'})}>
                                         <tr>
                                             <th className={style({paddingX: 12, paddingY: 8, fontWeight: 'medium'})}>{s.wizardDnsType}</th>
                                             <th className={style({paddingX: 12, paddingY: 8, fontWeight: 'medium'})}>{s.wizardDnsName}</th>
@@ -387,7 +387,7 @@ export default function DomainVerificationWizard({
                                 </table>
                             </div>
                         ) : null}
-                        <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})}>{s.wizardDnsProviderTip}</p>
+                        <p className={style({font: 'ui-xs', color: 'neutral-subdued'})}>{s.wizardDnsProviderTip}</p>
                         <div className={style({display: 'flex', flexWrap: 'wrap', gap: 8})}>
                             {challenge === null && dnsError !== null ? (
                                 <Button
@@ -443,7 +443,7 @@ export default function DomainVerificationWizard({
 
                 {step === 'check' ? (
                     <div className={style({display: 'grid', gap: 16})}>
-                        <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
+                        <p className={style({font: 'body-sm', color: 'neutral-subdued'})}>
                             {t(s.wizardCheckIntro, {host})}
                         </p>
                         {checkStatus === 'checking' || checkStatus === 'waiting' ? (
@@ -466,7 +466,7 @@ export default function DomainVerificationWizard({
                             </Alert>
                         ) : null}
                         {checkStatus === 'idle' ? (
-                            <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">
+                            <p className={style({font: 'body-sm', color: 'neutral-subdued'})} role="status">
                                 {s.wizardCheckReady}
                             </p>
                         ) : null}
@@ -524,7 +524,7 @@ export default function DomainVerificationWizard({
                                 {t(s.wizardVerified, {host})}
                             </AlertDescription>
                         </Alert>
-                        <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>{s.wizardSuccessHint}</p>
+                        <p className={style({font: 'body-sm', color: 'neutral-subdued'})}>{s.wizardSuccessHint}</p>
                         <div className={style({display: 'flex', flexWrap: 'wrap', gap: 8})}>
                             <Button
                                 onClick={() => {

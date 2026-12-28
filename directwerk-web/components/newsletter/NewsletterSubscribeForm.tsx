@@ -63,7 +63,7 @@ export default function NewsletterSubscribeForm({
                     .finally(() => setBusy(false))
             }}
         >
-            <label className={style({display: 'grid', gap: 4, fontSize: 'body-sm', fontWeight: 'medium'})}>
+            <label className={style({display: 'grid', gap: 4, font: 'body-sm', fontWeight: 'medium'})}>
                 {common.email}
                 <Input
                     aria-describedby={fieldError !== undefined ? 'newsletter-email-error' : undefined}
@@ -80,7 +80,7 @@ export default function NewsletterSubscribeForm({
                 />
             </label>
             {fieldError !== undefined ? (
-                <p className={style({fontSize: 'ui-xs', color: 'negative'})} id="newsletter-email-error">
+                <p className={style({font: 'ui-xs', color: 'negative'})} id="newsletter-email-error">
                     {fieldError}
                 </p>
             ) : null}

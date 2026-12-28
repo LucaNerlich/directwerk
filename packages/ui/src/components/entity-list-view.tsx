@@ -50,7 +50,15 @@ const gridCardSelected = style({
     height: 'full',
     outlineWidth: 2,
     outlineStyle: 'solid',
-    outlineColor: 'blue-600',
+    outlineColor: 'accent-900',
+    outlineOffset: -2,
+})
+const selectedRow = style({
+    backgroundColor: 'accent-subtle',
+    outlineWidth: 2,
+    outlineStyle: 'solid',
+    outlineColor: 'accent-900',
+    outlineOffset: -2,
 })
 
 function itemSelectionLabel<TId extends EntityListItemId>(item: EntityListViewItem<TId>): string {
@@ -243,7 +251,7 @@ export function EntityListView<TId extends EntityListItemId>({
                 const isSelected = selectedIds?.has(item.id) ?? false
                 return (
                     <ListPanelRow
-                        className={isSelected ? style({backgroundColor: 'accent-subtle'}) : undefined}
+                        className={isSelected ? selectedRow : undefined}
                         key={`${typeof item.id}:${String(item.id)}`}
                     >
                         <div className={rowContent}>

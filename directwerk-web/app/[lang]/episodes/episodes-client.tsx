@@ -165,7 +165,7 @@ export default function EpisodesClient({
                                             />
                                             {item.description !== null &&
                                             item.description.length > 0 ? (
-                                                <p className={style({lineClamp: 2, fontSize: 'body-sm', color: 'neutral-subdued'})}>
+                                                <p className={style({lineClamp: 2, font: 'body-sm', color: 'neutral-subdued'})}>
                                                     {item.description}
                                                 </p>
                                             ) : null}
@@ -324,7 +324,7 @@ export default function EpisodesClient({
                                     ? groups.map((group) => (
                                           <div className={style({display: 'flex', flexDirection: 'column', gap: 12})} key={group.key}>
                                               {showGroupLabels ? (
-                                                  <h3 className={style({fontSize: 'body', fontWeight: 'bold'})}>
+                                                  <h3 className={style({font: 'heading'})}>
                                                       {group.label}
                                                   </h3>
                                               ) : null}
@@ -397,7 +397,7 @@ export default function EpisodesClient({
                                                                           }
                                                                       />
                                                                   ) : (
-                                                                      <span className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})}>
+                                                                      <span className={style({font: 'ui-xs', color: 'neutral-subdued'})}>
                                                                           {catalog.noAudio}
                                                                       </span>
                                                                   )

@@ -1,6 +1,8 @@
 'use client'
 
 import {Button} from '@react-spectrum/s2/Button'
+import ChevronLeft from '@react-spectrum/s2/icons/ChevronLeft'
+import ChevronRight from '@react-spectrum/s2/icons/ChevronRight'
 import MenuHamburger from '@react-spectrum/s2/icons/MenuHamburger'
 import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 import {useEffect, useRef, useState, type ReactNode} from 'react'
@@ -46,14 +48,15 @@ const sidebarContent = style({display: 'flex', flexDirection: 'column', gap: 4, 
 const sidebarFooter = style({padding: 12})
 const railButton = style({
     display: 'flex',
-    minHeight: 32,
+    minHeight: 36,
     width: 'full',
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: 'default',
     backgroundColor: 'transparent',
+    font: 'body-sm',
     color: 'neutral-subdued',
-    fontSize: 'body-sm',
+    outlineStyle: 'none',
 })
 const mainColumn = style({display: 'flex', flexDirection: 'column', flexGrow: 1, minWidth: 0, width: 'full'})
 const mobileBar = style({
@@ -144,7 +147,7 @@ export default function AppShell({
                     <div className={style({padding: 12})}>
                         <button
                             aria-label={railLabel}
-                            className={railButton}
+                            className={railButton + ' dw-focus-ring'}
                             onClick={() => {
                                 const next = !open
                                 setOpen(next)
@@ -153,7 +156,11 @@ export default function AppShell({
                             title={railLabel}
                             type="button"
                         >
-                            <span aria-hidden="true">{open ? '‹' : '›'}</span>
+                            {open ? (
+                                <ChevronLeft aria-hidden="true" UNSAFE_style={{width: 16, height: 16}} />
+                            ) : (
+                                <ChevronRight aria-hidden="true" UNSAFE_style={{width: 16, height: 16}} />
+                            )}
                         </button>
                     </div>
                 </aside>

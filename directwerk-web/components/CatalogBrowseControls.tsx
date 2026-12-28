@@ -44,7 +44,7 @@ function ChipRow({
     }
     return (
         <div className={style({display: 'flex', flexDirection: 'column', gap: 8})}>
-            <p className={style({fontSize: 'body-sm', fontWeight: 'medium', color: 'neutral-subdued'})}>{legend}</p>
+            <p className={style({font: 'body-sm', fontWeight: 'medium', color: 'neutral-subdued'})}>{legend}</p>
             <div className={style({display: 'flex', flexWrap: 'wrap', gap: 8})}>
                 {tags.map((tag) => {
                     const selected = selectedIds.has(tag.id)
@@ -97,7 +97,7 @@ export default function CatalogBrowseControls(
     return (
         <div className={style({display: 'flex', flexDirection: 'column', gap: 16})}>
             <div className={style({display: 'grid', gap: 4})}>
-                <label className={style({fontSize: 'body-sm', fontWeight: 'medium'})} htmlFor={searchInputId}>
+                <label className={style({font: 'body-sm', fontWeight: 'medium'})} htmlFor={searchInputId}>
                     {searchLabel}
                 </label>
                 <div className={style({display: 'flex', flexDirection: {default: 'column', sm: 'row'}, gap: 8, alignItems: {sm: 'center'}})}>
@@ -111,7 +111,7 @@ export default function CatalogBrowseControls(
                         value={query}
                     />
                     {hitCountLabel !== null ? (
-                        <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">
+                        <p className={style({font: 'body-sm', color: 'neutral-subdued'})} role="status">
                             {hitCountLabel}
                             {query.trim().length > 0 ? (
                                 <>

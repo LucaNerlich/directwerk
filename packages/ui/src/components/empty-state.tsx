@@ -19,7 +19,7 @@ const icon = style({
     borderRadius: 'full',
     color: 'neutral-subdued',
 })
-const title = style({font: 'heading'})
+const title = style({font: 'title'})
 const description = style({font: 'body-sm', color: 'neutral-subdued', maxWidth: 448, marginTop: 8})
 const action = style({marginTop: 20})
 

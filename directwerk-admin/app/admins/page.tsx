@@ -109,7 +109,7 @@ export default function PlatformAdminsPage() {
                     )}
                     {!error && !isLoading && adminsPage ? (
                         <>
-                            <p aria-live="polite" className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
+                            <p aria-live="polite" className={style({font: 'body-sm', color: 'neutral-subdued'})}>
                                 Showing {adminsPage.content.length} of {adminsPage.totalElements}{' '}
                                 admins (page {adminsPage.page + 1}, size {adminsPage.size}).
                             </p>

@@ -110,7 +110,7 @@ export default function MediaFolderDialog({
                             : `„${folder?.name ?? ''}“ umbenennen.`}
                     </DialogDescription>
                 </DialogHeader>
-                <label className={style({display: 'grid', gap: 8, fontSize: 'body-sm', fontWeight: 'medium'})} htmlFor={nameId}>
+                <label className={style({display: 'grid', gap: 8, font: 'body-sm', fontWeight: 'medium'})} htmlFor={nameId}>
                     <span>Name</span>
                     <Input
                         aria-invalid={name.trim().length > 0 && (!nameValid || duplicate)}
@@ -124,16 +124,16 @@ export default function MediaFolderDialog({
                     />
                 </label>
                 {!nameValid && name.trim().length > 0 ? (
-                    <p className={style({fontSize: 'ui-xs', color: 'negative'})} role="alert">
+                    <p className={style({font: 'ui-xs', color: 'negative'})} role="alert">
                         Der Name darf nicht leer sein (max. 255 Zeichen).
                     </p>
                 ) : duplicate ? (
-                    <p className={style({fontSize: 'ui-xs', color: 'negative'})} role="alert">
+                    <p className={style({font: 'ui-xs', color: 'negative'})} role="alert">
                         An diesem Ort gibt es bereits einen Ordner mit diesem Namen.
                     </p>
                 ) : null}
                 {mode === 'create' ? (
-                    <label className={style({display: 'grid', gap: 8, fontSize: 'body-sm', fontWeight: 'medium'})} htmlFor={parentIdInput}>
+                    <label className={style({display: 'grid', gap: 8, font: 'body-sm', fontWeight: 'medium'})} htmlFor={parentIdInput}>
                         <span>Ablageort</span>
                         <select
                             className="dw-select"
@@ -152,7 +152,7 @@ export default function MediaFolderDialog({
                     </label>
                 ) : null}
                 {errorMessage !== null ? (
-                    <p className={style({fontSize: 'body-sm', color: 'negative'})} role="alert">
+                    <p className={style({font: 'body-sm', color: 'negative'})} role="alert">
                         {errorMessage}
                     </p>
                 ) : null}

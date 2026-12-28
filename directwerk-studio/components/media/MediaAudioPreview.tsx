@@ -189,17 +189,17 @@ export default function MediaAudioPreview({
 
     return (
         <div className={style({display: 'flex', width: 'full', flexDirection: 'column', gap: 8})} ref={rootRef}>
-            <div className={style({display: 'flex', aspectRatio: 'video', alignItems: 'center', justifyContent: 'center', borderRadius: 'default', backgroundColor: 'neutral-subtle', fontSize: 'ui-xs', fontWeight: 'medium', textTransform: 'uppercase', color: 'neutral-subdued'})}>
+            <div className={style({display: 'flex', aspectRatio: 'video', alignItems: 'center', justifyContent: 'center', borderRadius: 'default', backgroundColor: 'neutral-subtle', font: 'ui-xs', fontWeight: 'medium', textTransform: 'uppercase', color: 'neutral-subdued'})}>
                 AUDIO
             </div>
             {status === 'READY' ? (
                 isLoading ? (
-                    <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})} role="status">
+                    <p className={style({font: 'ui-xs', color: 'neutral-subdued'})} role="status">
                         Vorschau wird geladen…
                     </p>
                 ) : errorMessage !== null ? (
                     <div className={style({display: 'flex', flexDirection: 'column', gap: 8})}>
-                        <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})} role="alert">
+                        <p className={style({font: 'ui-xs', color: 'neutral-subdued'})} role="alert">
                             {errorMessage}
                         </p>
                         <Button
@@ -226,7 +226,7 @@ export default function MediaAudioPreview({
                     </Button>
                 )
             ) : (
-                <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})} role="status">
+                <p className={style({font: 'ui-xs', color: 'neutral-subdued'})} role="status">
                     Audio noch nicht bereit.
                 </p>
             )}

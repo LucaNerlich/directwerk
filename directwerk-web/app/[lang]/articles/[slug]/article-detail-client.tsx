@@ -160,7 +160,7 @@ export default function ArticleDetailClient({
                             dangerouslySetInnerHTML={{__html: renderContentHtml(article.body)}}
                         />
                     ) : (
-                        <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
+                        <p className={style({font: 'body-sm', color: 'neutral-subdued'})}>
                             {catalog.noArticleBody}
                         </p>
                     )}

@@ -130,7 +130,7 @@ function RegisterForm() {
                         ref={nameRef}
                     />
                     {state.fieldErrors.name !== undefined ? (
-                        <p className={style({fontSize: 'ui-xs', color: 'negative'})} id="name-error">
+                        <p className={style({font: 'ui-xs', color: 'negative'})} id="name-error">
                             {state.fieldErrors.name}
                         </p>
                     ) : null}
@@ -150,7 +150,7 @@ function RegisterForm() {
                         spellCheck={false}
                     />
                     {state.fieldErrors.email !== undefined ? (
-                        <p className={style({fontSize: 'ui-xs', color: 'negative'})} id="email-error">
+                        <p className={style({font: 'ui-xs', color: 'negative'})} id="email-error">
                             {state.fieldErrors.email}
                         </p>
                     ) : null}
@@ -182,9 +182,9 @@ function RegisterForm() {
                             {showPassword ? common.hidePassword : common.showPassword}
                         </Button>
                     </div>
-                    <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})}>{auth.passwordHint}</p>
+                    <p className={style({font: 'ui-xs', color: 'neutral-subdued'})}>{auth.passwordHint}</p>
                     {state.fieldErrors.password !== undefined ? (
-                        <p className={style({fontSize: 'ui-xs', color: 'negative'})} id="password-error">
+                        <p className={style({font: 'ui-xs', color: 'negative'})} id="password-error">
                             {state.fieldErrors.password}
                         </p>
                     ) : null}
@@ -197,7 +197,7 @@ function RegisterForm() {
                 <Button className={style({width: 'full'})} type="submit" disabled={isPending}>
                     {isPending ? auth.registerPending : auth.registerTitle}
                 </Button>
-                <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})}>
+                <p className={style({font: 'ui-xs', color: 'neutral-subdued'})}>
                     {auth.loginRateLimitHint}
                 </p>
             </Form>
@@ -214,7 +214,7 @@ export default function RegisterPage() {
                     title={auth.registerTitle}
                     description={auth.registerPreparing}
                 >
-                    <p role="status" className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>{common.loading}</p>
+                    <p role="status" className={style({font: 'body-sm', color: 'neutral-subdued'})}>{common.loading}</p>
                 </AuthCard>
             }
         >

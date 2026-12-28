@@ -66,7 +66,7 @@ export default function DeskSwitcher({config}: {config: SiteConfig}): React.JSX.
     return (
         <nav
             aria-label={dict.shell.desksAria}
-            className={style({display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 4, borderRadius: 'lg', backgroundColor: 'neutral-subtle', padding: 4, fontSize: 'ui-xs', fontWeight: 'medium'})}
+            className={style({display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 4, borderRadius: 'lg', backgroundColor: 'neutral-subtle', padding: 4, font: 'ui-xs', fontWeight: 'medium'})}
         >
             <LocaleLink
                 aria-current={activeDesk === 'WRITE' ? 'page' : undefined}

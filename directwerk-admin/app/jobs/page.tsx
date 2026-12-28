@@ -188,7 +188,7 @@ export default function JobsPage() {
                             </Alert>
                         ) : null}
                         {cleanupJobId ? (
-                            <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
+                            <p className={style({font: 'body-sm', color: 'neutral-subdued'})}>
                                 Cleanup job queued:{' '}
                                 <Link
                                     className={style({fontWeight: 'medium'})}
@@ -306,7 +306,7 @@ export default function JobsPage() {
 
                 {page ? (
                     <>
-                        <p aria-live="polite" className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
+                        <p aria-live="polite" className={style({font: 'body-sm', color: 'neutral-subdued'})}>
                             Showing {page.items.length} of {page.total} jobs
                             (offset {page.offset}, limit {page.limit}).
                         </p>

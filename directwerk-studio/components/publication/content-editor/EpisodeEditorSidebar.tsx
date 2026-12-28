@@ -141,7 +141,7 @@ export default function EpisodeEditorSidebar({
                         description={dict.podcast.nummerFeedAufnahmeKategorien}
                         title="Einordnung"
                     />
-                    <label className={style({display: 'grid', gap: 8, fontSize: 'body-sm', fontWeight: 'medium'})}>
+                    <label className={style({display: 'grid', gap: 8, font: 'body-sm', fontWeight: 'medium'})}>
                         <span>Folgennummer</span>
                         <Input
                             disabled={controlsDisabled}
@@ -152,18 +152,18 @@ export default function EpisodeEditorSidebar({
                             type="number"
                             value={episodeNumber}
                         />
-                        <span className={style({fontSize: 'ui-xs', fontWeight: 'normal', color: 'neutral-subdued'})}>
+                        <span className={style({font: 'ui-xs', fontWeight: 'normal', color: 'neutral-subdued'})}>
                             Optional. Bestimmt die Reihenfolge im Feed.
                         </span>
                         {episodeNumber.trim() === '' && storedEpisodeNumber !== null ? (
-                            <span className={style({fontSize: 'ui-xs', fontWeight: 'normal', color: 'neutral-subdued'})}>
+                            <span className={style({font: 'ui-xs', fontWeight: 'normal', color: 'neutral-subdued'})}>
                                 Eine gespeicherte Nummer bleibt erhalten, wenn das Feld leer
                                 gespeichert wird.
                             </span>
                         ) : null}
                     </label>
                     {showEnclosure ? (
-                        <label className={style({display: 'grid', gap: 8, fontSize: 'body-sm', fontWeight: 'medium'})}>
+                        <label className={style({display: 'grid', gap: 8, font: 'body-sm', fontWeight: 'medium'})}>
                             <span className={style({display: 'flex', cursor: 'pointer', alignItems: 'center', gap: 8})}>
                                 <Input
                                     checked={enclosureEnabled}
@@ -176,7 +176,7 @@ export default function EpisodeEditorSidebar({
                                 />
                                 Audio im Feed (Enclosure)
                             </span>
-                            <span className={style({fontSize: 'ui-xs', fontWeight: 'normal', color: 'neutral-subdued'})}>
+                            <span className={style({font: 'ui-xs', fontWeight: 'normal', color: 'neutral-subdued'})}>
                                 Ausgeschaltet bleibt die Folge im Feed ohne Audiodatei.
                             </span>
                         </label>

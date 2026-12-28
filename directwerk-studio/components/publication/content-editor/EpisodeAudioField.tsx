@@ -67,7 +67,7 @@ export default function EpisodeAudioField({
                 />
                 {hasAudio ? (
                     <>
-                        <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})} role="status">
+                        <p className={style({font: 'ui-xs', color: 'neutral-subdued'})} role="status">
                             {audioStatusKnown
                                 ? audioReady
                                     ? 'Audio bereit.'
@@ -76,7 +76,7 @@ export default function EpisodeAudioField({
                         </p>
                         {displayedFilename !== null ? (
                             <p
-                                className={style({truncate: true, fontSize: 'body-sm', fontWeight: 'medium'})}
+                                className={style({truncate: true, font: 'body-sm', fontWeight: 'medium'})}
                                 title={displayedFilename}
                             >
                                 {displayedFilename}
@@ -92,21 +92,21 @@ export default function EpisodeAudioField({
                                 Audio-Wiedergabe wird nicht unterstützt.
                             </audio>
                         ) : audioPreviewError !== null ? (
-                            <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})} role="alert">
+                            <p className={style({font: 'ui-xs', color: 'neutral-subdued'})} role="alert">
                                 {audioPreviewError}
                             </p>
                         ) : (
-                            <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})}>
+                            <p className={style({font: 'ui-xs', color: 'neutral-subdued'})}>
                                 Vorschau wird geladen…
                             </p>
                         )}
                     </>
                 ) : (
-                    <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})}>
+                    <p className={style({font: 'ui-xs', color: 'neutral-subdued'})}>
                         Vor dem Veröffentlichen muss Audio hochgeladen werden.
                     </p>
                 )}
-                <label className={style({display: 'grid', gap: 8, fontSize: 'body-sm', fontWeight: 'medium'})}>
+                <label className={style({display: 'grid', gap: 8, font: 'body-sm', fontWeight: 'medium'})}>
                     <span>{hasAudio ? 'Audio ersetzen' : 'Audio-Datei'}</span>
                     <Input
                         type="file"
@@ -118,7 +118,7 @@ export default function EpisodeAudioField({
                             event.target.value = ''
                         }}
                     />
-                    <span className={style({fontSize: 'ui-xs', fontWeight: 'normal', color: 'neutral-subdued'})}>
+                    <span className={style({font: 'ui-xs', fontWeight: 'normal', color: 'neutral-subdued'})}>
                         Max. {mediaLimitLabelFor(limits, 'AUDIO')}.
                     </span>
                 </label>
@@ -139,7 +139,7 @@ export default function EpisodeAudioField({
                     />
                 ) : null}
                 {isUploading && uploadProgress === null ? (
-                    <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})}>Upload läuft…</p>
+                    <p className={style({font: 'ui-xs', color: 'neutral-subdued'})}>Upload läuft…</p>
                 ) : null}
                 {uploadProgress !== null ? (
                     <UploadProgress

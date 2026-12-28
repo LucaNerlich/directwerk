@@ -239,7 +239,7 @@ export default function PaymentsDashboardClient(): React.JSX.Element {
             ) : null}
             {dashboard === null && errorMessage === null ? (
                 <div className={style({display: 'flex', flexDirection: 'column', gap: 16})} aria-busy="true">
-                    <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">{dict.common.loadingShort}</p>
+                    <p className={style({font: 'body-sm', color: 'neutral-subdued'})} role="status">{dict.common.loadingShort}</p>
                     <div className={style({display: 'grid', gap: 12, gridTemplateColumns: {default: 'auto', sm: 'repeat(2, 1fr)', lg: 'repeat(3, 1fr)'}})} aria-hidden="true">
                         {[0, 1, 2].map((index) => (
                             <Skeleton className={style({height: 112, width: 'full'})} key={index} />
@@ -263,12 +263,12 @@ export default function PaymentsDashboardClient(): React.JSX.Element {
                             <CardDescription>{dashboard.stripe.message}</CardDescription>
                         </CardHeader>
                         <CardContent className={style({display: 'flex', flexDirection: 'column', gap: 12})}>
-                        <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
+                        <p className={style({font: 'body-sm', color: 'neutral-subdued'})}>
                             Zahlungen möglich: {dashboard.stripe.chargesEnabled ? 'Ja' : 'Nein'}
                             {' · '}
                             Auszahlungen möglich: {dashboard.stripe.payoutsEnabled ? 'Ja' : 'Nein'}
                         </p>
-                        <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})}>
+                        <p className={style({font: 'ui-xs', color: 'neutral-subdued'})}>
                             Erst wenn Stripe verbunden ist und Zahlungen möglich sind, können Hörerinnen und Hörer per Checkout kaufen.
                         </p>
                         {dashboard.stripe.status !== 'CONNECTED' ? (
@@ -389,7 +389,7 @@ export default function PaymentsDashboardClient(): React.JSX.Element {
                                 }
                             />
                             <div className={style({display: 'grid', gap: 12, gridTemplateColumns: {default: 'auto', md: 'repeat(3, 1fr)'}})}>
-                                <label className={style({display: 'grid', gap: 8, fontSize: 'body-sm', fontWeight: 'medium'})} htmlFor="membership-search">
+                                <label className={style({display: 'grid', gap: 8, font: 'body-sm', fontWeight: 'medium'})} htmlFor="membership-search">
                                     {m.searchLabel}
                                     <Input
                                         id="membership-search"
@@ -399,7 +399,7 @@ export default function PaymentsDashboardClient(): React.JSX.Element {
                                         value={query}
                                     />
                                 </label>
-                                <label className={style({display: 'grid', gap: 8, fontSize: 'body-sm', fontWeight: 'medium'})} htmlFor="membership-status">
+                                <label className={style({display: 'grid', gap: 8, font: 'body-sm', fontWeight: 'medium'})} htmlFor="membership-status">
                                     {m.statusLabel}
                                     <SelectControl
                                         id="membership-status"
@@ -414,7 +414,7 @@ export default function PaymentsDashboardClient(): React.JSX.Element {
                                         <option value="EXPIRED">Abgelaufen</option>
                                     </SelectControl>
                                 </label>
-                                <label className={style({display: 'grid', gap: 8, fontSize: 'body-sm', fontWeight: 'medium'})} htmlFor="membership-source">
+                                <label className={style({display: 'grid', gap: 8, font: 'body-sm', fontWeight: 'medium'})} htmlFor="membership-source">
                                     {m.sourceLabel}
                                     <SelectControl
                                         id="membership-source"
@@ -427,7 +427,7 @@ export default function PaymentsDashboardClient(): React.JSX.Element {
                                     </SelectControl>
                                 </label>
                             </div>
-                            <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
+                            <p className={style({font: 'body-sm', color: 'neutral-subdued'})}>
                                 {visibleMemberships.length} von {dashboard.memberships.length} angezeigt
                                 {dashboard.stats.totalMemberships > dashboard.memberships.length
                                     ? ` · ${dashboard.stats.totalMemberships} insgesamt`

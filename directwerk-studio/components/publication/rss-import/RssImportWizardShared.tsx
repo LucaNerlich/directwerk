@@ -163,7 +163,7 @@ export default function RssImportWizardShared({
 
     if (adapter.prerequisitesMode === 'gate' && adapter.prerequisitesStatus === 'loading') {
         return (
-            <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">
+            <p className={style({font: 'body-sm', color: 'neutral-subdued'})} role="status">
                 {labels.prerequisitesLoading}
             </p>
         )
@@ -220,7 +220,7 @@ export default function RssImportWizardShared({
                 <section className={style({display: 'flex', maxWidth: 672, flexDirection: 'column', gap: 16})}>
                     <SectionHeader title={labels.urlTitle} description={labels.urlDescription} />
                     <label className={style({display: 'grid', gap: 4})}>
-                        <span className={style({fontSize: 'body-sm', fontWeight: 'medium'})}>RSS-URL</span>
+                        <span className={style({font: 'body-sm', fontWeight: 'medium'})}>RSS-URL</span>
                         <Input
                             disabled={
                                 busy ||
@@ -236,7 +236,7 @@ export default function RssImportWizardShared({
                     </label>
                     {adapter.prerequisitesMode === 'inline' &&
                     adapter.prerequisitesStatus === 'loading' ? (
-                        <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">
+                        <p className={style({font: 'body-sm', color: 'neutral-subdued'})} role="status">
                             {labels.prerequisitesLoading}
                         </p>
                     ) : null}
@@ -288,7 +288,7 @@ export default function RssImportWizardShared({
                     />
                     {adapter.currentAlreadyImportedId !== null &&
                     adapter.currentOpenHref !== null ? (
-                        <p className={style({borderRadius: 'xl', backgroundColor: 'neutral-subtle', paddingX: 16, paddingY: 12, fontSize: 'body-sm'})}>
+                        <p className={style({borderRadius: 'xl', backgroundColor: 'neutral-subtle', paddingX: 16, paddingY: 12, font: 'body-sm'})}>
                             {adapter.alreadyImportedMessage}{' '}
                             <LocaleLink href={adapter.currentOpenHref}>Öffnen</LocaleLink>
                         </p>

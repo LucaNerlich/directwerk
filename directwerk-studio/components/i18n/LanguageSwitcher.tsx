@@ -36,7 +36,7 @@ export default function LanguageSwitcher(): React.JSX.Element {
                         key={locale}
                         aria-current={active ? 'true' : undefined}
                         aria-pressed={active}
-                        className={style({minHeight: 32, paddingX: 8, fontSize: 'ui-xs'})}
+                        className={style({minHeight: 32, paddingX: 8, font: 'ui-xs'})}
                         onClick={() => {
                             if (locale === lang) {
                                 return

@@ -270,7 +270,7 @@ export default function BrandingEditor(): React.JSX.Element {
                     title="Branding"
                     description={dict.settings.titelFarbenLogoFaviconAnalyticsOeffentliche}
                 />
-                <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">Wird geladen…</p>
+                <p className={style({font: 'body-sm', color: 'neutral-subdued'})} role="status">Wird geladen…</p>
                 <Skeleton className={style({height: 384, width: 'full', maxWidth: 576})} />
             </PageStack>
         )
@@ -317,7 +317,7 @@ export default function BrandingEditor(): React.JSX.Element {
                         placeholder={dict.settings.oeffentlicherTitelWebsite}
                         type="text"
                     />
-                    <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})} id="siteTitle-help">
+                    <p className={style({font: 'ui-xs', color: 'neutral-subdued'})} id="siteTitle-help">
                         Leer lassen, um den Standard-Titel zu verwenden.
                     </p>
                 </div>
@@ -342,7 +342,7 @@ export default function BrandingEditor(): React.JSX.Element {
                         value={primaryColorDraft}
                     />
                     </div>
-                    <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})} id="primaryColor-help">
+                    <p className={style({font: 'ui-xs', color: 'neutral-subdued'})} id="primaryColor-help">
                         Farbwähler nutzen oder Hex-Wert im Format #RRGGBB eingeben, z. B. #1a1a1a. Leer lassen für die Standardfarbe. Aktuell: {branding?.primaryColor ?? 'Standard'}.
                     </p>
                 </div>
@@ -367,13 +367,13 @@ export default function BrandingEditor(): React.JSX.Element {
                         value={secondaryColorDraft}
                     />
                     </div>
-                    <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})} id="secondaryColor-help">
+                    <p className={style({font: 'ui-xs', color: 'neutral-subdued'})} id="secondaryColor-help">
                         Farbwähler nutzen oder Hex-Wert im Format #RRGGBB eingeben, z. B. #445566. Leer lassen für die Standardfarbe.
                     </p>
                 </div>
                 <div className={style({display: 'grid', gap: 12})}>
                     <div className={style({display: 'grid', gap: 8})}>
-                        <p className={style({fontSize: 'body-sm', fontWeight: 'medium'})}>Logo</p>
+                        <p className={style({font: 'body-sm', fontWeight: 'medium'})}>Logo</p>
                         {logoPreviewSrc !== null ? (
                             <img
                                 alt="Logo-Vorschau"
@@ -400,7 +400,7 @@ export default function BrandingEditor(): React.JSX.Element {
                             selectedId={null}
                         />
                         {logoPickError !== null ? (
-                            <p className={style({fontSize: 'body-sm', color: 'negative'})} role="alert">
+                            <p className={style({font: 'body-sm', color: 'negative'})} role="alert">
                                 {logoPickError}
                             </p>
                         ) : null}
@@ -420,7 +420,7 @@ export default function BrandingEditor(): React.JSX.Element {
                             type="url"
                             value={logoUrlDraft}
                         />
-                        <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})} id="logoUrl-help">
+                        <p className={style({font: 'ui-xs', color: 'neutral-subdued'})} id="logoUrl-help">
                             Bild aus der Mediathek wählen oder absolute https-URL eingeben. Leer lassen für kein Logo.
                         </p>
                         {logoUrlDraft.length > 0 ? (
@@ -441,7 +441,7 @@ export default function BrandingEditor(): React.JSX.Element {
                 </div>
                 <div className={style({display: 'grid', gap: 12})}>
                     <div className={style({display: 'grid', gap: 8})}>
-                        <p className={style({fontSize: 'body-sm', fontWeight: 'medium'})}>Favicon</p>
+                        <p className={style({font: 'body-sm', fontWeight: 'medium'})}>Favicon</p>
                         {faviconPreviewSrc !== null ? (
                             <img
                                 alt="Favicon-Vorschau"
@@ -460,7 +460,7 @@ export default function BrandingEditor(): React.JSX.Element {
                             }}
                             type="file"
                         />
-                        <span className={style({fontSize: 'ui-xs', fontWeight: 'normal', color: 'neutral-subdued'})}>
+                        <span className={style({font: 'ui-xs', fontWeight: 'normal', color: 'neutral-subdued'})}>
                             Quadratisch, z. B. 32 × 32 px als PNG oder ICO.
                         </span>
                         <MediaLibraryPicker
@@ -488,7 +488,7 @@ export default function BrandingEditor(): React.JSX.Element {
                             />
                         ) : null}
                         {faviconPickError !== null ? (
-                            <p className={style({fontSize: 'body-sm', color: 'negative'})} role="alert">
+                            <p className={style({font: 'body-sm', color: 'negative'})} role="alert">
                                 {faviconPickError}
                             </p>
                         ) : null}
@@ -509,7 +509,7 @@ export default function BrandingEditor(): React.JSX.Element {
                             type="url"
                             value={faviconUrlDraft}
                         />
-                        <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})} id="faviconUrl-help">
+                        <p className={style({font: 'ui-xs', color: 'neutral-subdued'})} id="faviconUrl-help">
                             Wird als Browser-Tab-Symbol deiner öffentlichen Website verwendet. Leer lassen für Logo bzw. Standard.
                         </p>
                         {faviconUrlDraft.length > 0 ? (
@@ -555,7 +555,7 @@ export default function BrandingEditor(): React.JSX.Element {
                                 required
                                 type="email"
                             />
-                            <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})} id="contactEmail-help">
+                            <p className={style({font: 'ui-xs', color: 'neutral-subdued'})} id="contactEmail-help">
                                 {dict.settings.kontaktEMailHilfe}
                             </p>
                         </div>
@@ -572,7 +572,7 @@ export default function BrandingEditor(): React.JSX.Element {
                     </Alert>
                 ) : null}
                 <div className={style({display: 'grid', gap: 8})}>
-                    <p className={style({fontSize: 'body-sm', fontWeight: 'medium'})} id="branding-preview-label">Vorschau</p>
+                    <p className={style({font: 'body-sm', fontWeight: 'medium'})} id="branding-preview-label">Vorschau</p>
                     <BrandTheme primaryHex={previewPrimary} secondaryHex={previewSecondary}>
                         <div
                             aria-labelledby="branding-preview-label"
@@ -582,12 +582,12 @@ export default function BrandingEditor(): React.JSX.Element {
                             <Button type="button" variant="secondary">
                                 Sekundär
                             </Button>
-                            <span className={style({fontSize: 'body-sm', fontWeight: 'medium', color: 'accent'})}>
+                            <span className={style({font: 'body-sm', fontWeight: 'medium', color: 'accent'})}>
                                 Akzent-Text
                             </span>
                         </div>
                     </BrandTheme>
-                    <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})}>
+                    <p className={style({font: 'ui-xs', color: 'neutral-subdued'})}>
                         Live-Vorschau aus deinen Entwürfen — nach dem Speichern gelten die Farben für Studio und Website.
                     </p>
                 </div>

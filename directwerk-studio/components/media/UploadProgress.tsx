@@ -22,7 +22,7 @@ export default function UploadProgress({
             aria-busy={percent < 100}
             className={className ?? fallbackCard}
         >
-            <div className={style({marginBottom: 4, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, fontSize: 'ui-xs'})}>
+            <div className={style({marginBottom: 4, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, font: 'ui-xs'})}>
                 <span id={nameId} className={style({truncate: true, fontWeight: 'medium'})}>{file.name}</span>
                 <span aria-hidden="true" className={style({flexShrink: 0, color: 'neutral-subdued'})}>{percent} %</span>
             </div>
@@ -31,7 +31,7 @@ export default function UploadProgress({
                 aria-labelledby={nameId}
                 aria-valuetext={`${percent} Prozent hochgeladen`}
             />
-            <p className={style({marginTop: 4, fontSize: 'ui-xs', color: 'neutral-subdued'})}>
+            <p className={style({marginTop: 4, font: 'ui-xs', color: 'neutral-subdued'})}>
                 {percent >= 100 ? 'Wird abgeschlossen…' : 'Hochladen… Bitte diese Seite nicht schließen.'}
             </p>
         </div>

@@ -234,7 +234,7 @@ export default function PublicationListClient<T extends PublicationListEntity>({
 
     if (isLoading) {
         return (
-            <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">
+            <p className={style({font: 'body-sm', color: 'neutral-subdued'})} role="status">
                 {loadingMessage}
             </p>
         )
@@ -262,7 +262,7 @@ export default function PublicationListClient<T extends PublicationListEntity>({
                 </Alert>
             )}
             {statusMessage !== null && (
-                <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">
+                <p className={style({font: 'body-sm', color: 'neutral-subdued'})} role="status">
                     {statusMessage}
                 </p>
             )}

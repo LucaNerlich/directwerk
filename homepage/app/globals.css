@@ -1,19 +1,5 @@
 @import '@directwerk/ui/base.css';
 
-:root {
-    --primary: var(--dw-primary);
-    --secondary: var(--dw-secondary);
-    --background: light-dark(#fcfcf9, #1c1712);
-    --foreground: light-dark(#1c1712, #f4f1ec);
-    --muted: light-dark(#f0ede6, #2d2721);
-    --muted-foreground: light-dark(#6b6258, #b8ada0);
-    --border: light-dark(#e3ded3, #3d342b);
-    --dw-brand-ink: var(--foreground);
-    --dw-brand-glass: color-mix(in oklab, var(--background) 68%, transparent);
-    --dw-brand-glass-border: color-mix(in oklab, var(--primary) 28%, var(--border));
-    --dw-edge-highlight: color-mix(in oklab, white 40%, transparent);
-}
-
 .mw-page-container { margin-inline: auto; width: 100%; max-width: 1280px; padding-inline: 20px; }
 .marketing-container { margin-inline: auto; width: 100%; max-width: 1280px; padding-inline: 20px; }
 .marketing-container-4xl { max-width: 896px; }

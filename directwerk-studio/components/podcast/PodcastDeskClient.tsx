@@ -77,7 +77,7 @@ export default function PodcastDeskClient(): React.JSX.Element {
 
     if (isLoading) {
         return (
-            <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">
+            <p className={style({font: 'body-sm', color: 'neutral-subdued'})} role="status">
                 {p.overviewLoading}
             </p>
         )
@@ -178,7 +178,7 @@ export default function PodcastDeskClient(): React.JSX.Element {
             errorMessage={errorMessage}
             extra={
                 setupComplete && publishedSeries.length === 0 ? (
-                    <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
+                    <p className={style({font: 'body-sm', color: 'neutral-subdued'})}>
                         {p.draftShowBeforeLink}{' '}
                         <LocaleLink href={`/podcast/series/${series[0].id}`}>
                             {p.sendungVeroeffentlichen}

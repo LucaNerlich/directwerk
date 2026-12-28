@@ -28,7 +28,7 @@ export function NewsletterTokenActionPage({
 }): React.JSX.Element {
     const {newsletter} = useDictionary()
     return (
-        <Suspense fallback={<p className={style({padding: 24, fontSize: 'body-sm'})}>{newsletter.loadingFallback}</p>}>
+        <Suspense fallback={<p className={style({padding: 24, font: 'body-sm'})}>{newsletter.loadingFallback}</p>}>
             <Inner action={action} />
         </Suspense>
     )
@@ -73,7 +73,7 @@ function Inner({action}: {action: keyof typeof RUNNERS}): React.JSX.Element {
         <PageStack className="dw-page-container">
             <PageHeader title={copy.title} />
             {status === 'loading' ? (
-                <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>{copy.loadingMessage}</p>
+                <p className={style({font: 'body-sm', color: 'neutral-subdued'})}>{copy.loadingMessage}</p>
             ) : null}
             {status === 'ok' ? (
                 <Alert>

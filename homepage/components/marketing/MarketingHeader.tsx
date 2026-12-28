@@ -1,4 +1,7 @@
 'use client'
+import Close from '@react-spectrum/s2/icons/Close'
+import MenuHamburger from '@react-spectrum/s2/icons/MenuHamburger'
+import OpenIn from '@react-spectrum/s2/icons/OpenIn'
 import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import Link from 'next/link'
@@ -17,7 +20,7 @@ const developerLinkStyle = style({
     borderRadius: 'full',
     paddingX: 12,
     paddingY: 8,
-    fontSize: 'body-sm',
+    font: 'body-sm',
     fontWeight: 'medium',
     textDecoration: 'none',
     transition: 'colors',
@@ -41,7 +44,7 @@ const developerMobileLinkStyle = style({
     fontWeight: {default: 'normal', isActive: 'bold'},
 })
 const developerDescriptionStyle = style({
-    fontSize: 'ui-xs',
+    font: 'ui-xs',
     color: {default: 'neutral-subdued', isActive: 'white'},
 })
 
@@ -66,24 +69,6 @@ function LogoMark(): React.JSX.Element {
     )
 }
 
-function ExternalIcon({className}: {className?: string}): React.JSX.Element {
-    return (
-        <svg
-            aria-hidden="true"
-            className={className}
-            fill="none"
-            stroke="currentColor"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth="2"
-            viewBox="0 0 24 24"
-        >
-            <path d="M7 17 17 7" />
-            <path d="M8 7h9v9" />
-        </svg>
-    )
-}
-
 function Brand({
     homeHref,
     ariaLabel,
@@ -103,14 +88,14 @@ function Brand({
         >
             <LogoMark />
             <span className={style({display: 'flex', minWidth: 0, flexDirection: 'column'})}>
-                <span className={style({truncate: true, fontSize: 'ui-xs', fontWeight: 'bold'})}>
+                <span className={style({truncate: true, font: 'ui-xs', fontWeight: 'bold'})}>
                     Directwerk
                 </span>
-                <span className={style({marginTop: 4, fontSize: 'ui-xs', fontWeight: 'bold', textTransform: 'uppercase', color: 'neutral-subdued'})}>
+                <span className={style({marginTop: 4, font: 'ui-xs', fontWeight: 'bold', textTransform: 'uppercase', color: 'neutral-subdued'})}>
                     {tagline}
                 </span>
             </span>
-            <span className={style({display: {default: 'none', sm: 'inline-block'}, marginStart: 4, borderRadius: 'full', paddingX: 8, paddingY: 2, fontSize: 'ui-xs', fontWeight: 'bold', textTransform: 'uppercase', color: 'neutral-subdued'}) + ' dw-glass-chip'}>
+            <span className={style({display: {default: 'none', sm: 'inline-block'}, marginStart: 4, borderRadius: 'full', paddingX: 8, paddingY: 2, font: 'ui-xs', fontWeight: 'bold', textTransform: 'uppercase', color: 'neutral-subdued'}) + ' dw-glass-chip'}>
                 {alphaChip}
             </span>
         </Link>
@@ -133,7 +118,7 @@ function LanguageSwitcher({
     return (
         <div
             aria-label={label}
-            className={style({display: 'flex', alignItems: 'center', gap: 2, borderRadius: 'full', borderWidth: 1, borderStyle: 'solid', borderColor: 'gray-200', padding: 2, fontSize: 'ui-xs', fontWeight: 'bold', textTransform: 'uppercase'})}
+            className={style({display: 'flex', alignItems: 'center', gap: 2, borderRadius: 'full', borderWidth: 1, borderStyle: 'solid', borderColor: 'gray-200', padding: 2, font: 'ui-xs', fontWeight: 'bold', textTransform: 'uppercase'})}
             role="group"
         >
             {locales.map((locale) => {
@@ -213,7 +198,7 @@ export default function MarketingHeader(): React.JSX.Element {
     return (
         <>
             <div className={style({backgroundColor: 'accent', color: 'white'})}>
-                <div className={style({display: 'flex', minHeight: 36, alignItems: 'center', justifyContent: 'center', gap: 8, paddingY: 4, textAlign: 'center', fontSize: 'body-sm'}) + ' marketing-container'}>
+                <div className={style({display: 'flex', minHeight: 36, alignItems: 'center', justifyContent: 'center', gap: 8, paddingY: 4, textAlign: 'center', font: 'body-sm'}) + ' marketing-container'}>
                     <span
                         aria-hidden="true"
                         className={style({display: {default: 'none', sm: 'inline-block'}, size: 6, borderRadius: 'full', opacity: 0.7})}
@@ -248,7 +233,7 @@ export default function MarketingHeader(): React.JSX.Element {
                     >
                         {copy.platformLinks.map((item) => (
                             <Link
-                                className={style({borderRadius: 'full', paddingX: 12, paddingY: 8, fontSize: 'body-sm', fontWeight: 'medium', color: 'neutral-subdued', transition: 'colors'})}
+                                className={style({borderRadius: 'full', paddingX: 12, paddingY: 8, font: 'body-sm', fontWeight: 'medium', color: 'neutral-subdued', transition: 'colors'})}
                                 href={hrefFor(lang, item.href)}
                                 key={item.href}
                             >
@@ -267,13 +252,13 @@ export default function MarketingHeader(): React.JSX.Element {
                             className={style({marginX: 4, height: 16, width: 0, backgroundColor: 'transparent-black-100'})}
                         />
                         <a
-                            className={style({display: 'flex', alignItems: 'center', gap: 4, borderRadius: 'full', paddingX: 12, paddingY: 8, fontSize: 'body-sm', fontWeight: 'medium', color: 'neutral-subdued', transition: 'colors'})}
+                            className={style({display: 'flex', alignItems: 'center', gap: 4, borderRadius: 'full', paddingX: 12, paddingY: 8, font: 'body-sm', fontWeight: 'medium', color: 'neutral-subdued', transition: 'colors'})}
                             href={DOCS_URL}
                             rel="noopener noreferrer"
                             target="_blank"
                         >
                             {copy.docs}
-                            <ExternalIcon className={style({size: 14, opacity: 0.7})} />
+                            <OpenIn aria-hidden="true" UNSAFE_style={{width: 16, height: 16, opacity: 0.7}} />
                         </a>
                     </nav>
                     <div className={style({marginStart: {default: 'auto', lg: 0}, display: {default: 'none', md: 'flex'}, flexShrink: 0, alignItems: 'center', gap: 8})}>
@@ -298,21 +283,7 @@ export default function MarketingHeader(): React.JSX.Element {
                         size="icon"
                         variant="outline"
                     >
-                        <svg
-                            aria-hidden="true"
-                            className={style({size: 20})}
-                            fill="none"
-                            stroke="currentColor"
-                            strokeLinecap="round"
-                            strokeWidth="2"
-                            viewBox="0 0 24 24"
-                        >
-                            {open ? (
-                                <path d="M6 6l12 12M18 6 6 18" />
-                            ) : (
-                                <path d="M4 7h16M4 12h16M4 17h16" />
-                            )}
-                        </svg>
+                        {open ? <Close aria-hidden="true" /> : <MenuHamburger aria-hidden="true" />}
                     </Button>
                 </div>
                 {open ? (
@@ -336,7 +307,7 @@ export default function MarketingHeader(): React.JSX.Element {
                                 />
                             </div>
                             <div>
-                                <p className={style({paddingX: 4, fontSize: 'ui-xs', fontWeight: 'bold', textTransform: 'uppercase', color: 'neutral-subdued'})}>
+                                <p className={style({paddingX: 4, font: 'ui-xs', fontWeight: 'bold', textTransform: 'uppercase', color: 'neutral-subdued'})}>
                                     {copy.platformGroup}
                                 </p>
                                 <ul className={style({marginTop: 8, display: 'grid', gap: 4})}>
@@ -349,10 +320,10 @@ export default function MarketingHeader(): React.JSX.Element {
                                                     setOpen(false)
                                                 }}
                                             >
-                                                <span className={style({fontSize: 'ui-xs', fontWeight: 'medium'})}>
+                                                <span className={style({font: 'ui-xs', fontWeight: 'medium'})}>
                                                     {item.label}
                                                 </span>
-                                                <span className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})}>
+                                                <span className={style({font: 'ui-xs', color: 'neutral-subdued'})}>
                                                     {item.description}
                                                 </span>
                                             </Link>
@@ -361,7 +332,7 @@ export default function MarketingHeader(): React.JSX.Element {
                                 </ul>
                             </div>
                             <div>
-                                <p className={style({paddingX: 4, fontSize: 'ui-xs', fontWeight: 'bold', textTransform: 'uppercase', color: 'neutral-subdued'})}>
+                                <p className={style({paddingX: 4, font: 'ui-xs', fontWeight: 'bold', textTransform: 'uppercase', color: 'neutral-subdued'})}>
                                     {copy.developersGroup}
                                 </p>
                                 <ul className={style({marginTop: 8, display: 'grid', gap: 4})}>
@@ -374,7 +345,7 @@ export default function MarketingHeader(): React.JSX.Element {
                                                 setOpen(false)
                                             }}
                                         >
-                                            <span className={style({fontSize: 'ui-xs', fontWeight: 'medium'})}>
+                                            <span className={style({font: 'ui-xs', fontWeight: 'medium'})}>
                                                 {copy.developers}
                                             </span>
                                             <span className={developerDescriptionStyle({isActive: isDevelopers})}>
@@ -389,11 +360,11 @@ export default function MarketingHeader(): React.JSX.Element {
                                             rel="noopener noreferrer"
                                             target="_blank"
                                         >
-                                            <span className={style({display: 'flex', alignItems: 'center', gap: 4, fontSize: 'ui-xs', fontWeight: 'medium'})}>
+                                            <span className={style({display: 'flex', alignItems: 'center', gap: 4, font: 'ui-xs', fontWeight: 'medium'})}>
                                                 {copy.docs}
-                                                <ExternalIcon className={style({size: 14, opacity: 0.7})} />
+                                                <OpenIn aria-hidden="true" UNSAFE_style={{width: 16, height: 16, opacity: 0.7}} />
                                             </span>
-                                            <span className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})}>
+                                            <span className={style({font: 'ui-xs', color: 'neutral-subdued'})}>
                                                 {copy.docsDescription}
                                             </span>
                                         </a>

@@ -60,7 +60,7 @@ function ProductGroups({
         ),
         href: `/manage/products/${product.id}`,
         leading: (
-            <span className={style({display: 'flex', size: 32, flexShrink: 0, alignItems: 'center', justifyContent: 'center', borderRadius: 'full', backgroundColor: 'neutral-subtle', fontSize: 'ui-xs', fontWeight: 'bold'})}>
+            <span className={style({display: 'flex', size: 32, flexShrink: 0, alignItems: 'center', justifyContent: 'center', borderRadius: 'full', backgroundColor: 'neutral-subtle', font: 'ui-xs', fontWeight: 'bold'})}>
                 {index + 1}
             </span>
         ),
@@ -157,7 +157,7 @@ export default function ProductListClient(): React.JSX.Element {
             ) : null}
             {isLoading && !errorMessage ? (
                 <div className={style({display: 'flex', flexDirection: 'column', gap: 12})} aria-busy="true">
-                    <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">{dict.common.loadingShort}</p>
+                    <p className={style({font: 'body-sm', color: 'neutral-subdued'})} role="status">{dict.common.loadingShort}</p>
                     <Skeleton className={style({height: 80, width: 'full'})} />
                     <Skeleton className={style({height: 80, width: 'full'})} />
                 </div>

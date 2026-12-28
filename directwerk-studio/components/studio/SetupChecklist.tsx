@@ -45,7 +45,7 @@ export default function SetupChecklist({
                     <p className={style({fontWeight: 'medium'})} id={id}>
                         {collapsedSummary}
                     </p>
-                    <p className={style({marginTop: 4, fontSize: 'body-sm', color: 'neutral-subdued'})}>
+                    <p className={style({marginTop: 4, font: 'body-sm', color: 'neutral-subdued'})}>
                         {dict.shell.home.setup.progressLabel
                             .replace('{done}', String(doneCount))
                             .replace('{total}', String(steps.length))}
@@ -108,7 +108,7 @@ export default function SetupChecklist({
                                         {step.done ? dict.common.done : dict.common.openStep}
                                     </Badge>
                                 </div>
-                                <p className={style({marginTop: 4, fontSize: 'body-sm', color: 'neutral-subdued'})}>
+                                <p className={style({marginTop: 4, font: 'body-sm', color: 'neutral-subdued'})}>
                                     {step.description}
                                 </p>
                             </div>

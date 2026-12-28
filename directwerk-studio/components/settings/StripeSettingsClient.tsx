@@ -108,7 +108,7 @@ export default function StripeSettingsClient(): React.JSX.Element {
                     title="Stripe"
                     description={dict.settings.verbindeStripeKontoDamitHoererinnenHoerer}
                 />
-                <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">Wird geladen…</p>
+                <p className={style({font: 'body-sm', color: 'neutral-subdued'})} role="status">Wird geladen…</p>
                 <Skeleton className={style({height: 160, width: 'full', maxWidth: 672})} />
             </PageStack>
         )
@@ -202,7 +202,7 @@ export default function StripeSettingsClient(): React.JSX.Element {
                         </CardDescription>
                     </CardHeader>
                     <CardContent className={style({display: 'grid', gap: 16})}>
-            <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
+            <p className={style({font: 'body-sm', color: 'neutral-subdued'})}>
                 Aktionscodes legst du im Stripe-Dashboard an. Der Checkout erlaubt sie automatisch.
             </p>
 

@@ -122,7 +122,7 @@ export default function ForgotPasswordPage() {
                         spellCheck={false}
                     />
                     {state.fieldErrors.email !== undefined ? (
-                        <p className={style({fontSize: 'ui-xs', color: 'negative'})} id="email-error">
+                        <p className={style({font: 'ui-xs', color: 'negative'})} id="email-error">
                             {state.fieldErrors.email}
                         </p>
                     ) : null}
@@ -141,7 +141,7 @@ export default function ForgotPasswordPage() {
                             ? auth.forgotResend
                             : auth.forgotSubmit}
                 </Button>
-                <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})}>
+                <p className={style({font: 'ui-xs', color: 'neutral-subdued'})}>
                     {auth.loginRateLimitHint}
                 </p>
             </Form>

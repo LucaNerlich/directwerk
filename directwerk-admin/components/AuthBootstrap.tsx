@@ -84,7 +84,7 @@ export default function AuthBootstrap({
             <main
                 aria-busy="true"
                 aria-live="polite"
-                className={style({display: 'grid', minHeight: 'screen', placeItems: 'center', fontSize: 'body-sm', color: 'neutral-subdued'})}
+                className={style({display: 'grid', minHeight: 'screen', placeItems: 'center', font: 'body-sm', color: 'neutral-subdued'})}
             >
                 Loading administration…
             </main>

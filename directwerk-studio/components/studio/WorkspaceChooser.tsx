@@ -48,7 +48,7 @@ function WorkspaceAvatar({workspace}: {workspace: StudioWorkspace}): React.JSX.E
     return (
         <span
             aria-hidden="true"
-            className={style({display: 'flex', size: 40, flexShrink: 0, alignItems: 'center', justifyContent: 'center', borderRadius: 'full', backgroundColor: 'accent-subtle', fontSize: 'body', fontWeight: 'bold', color: 'accent'})}
+            className={style({display: 'flex', size: 40, flexShrink: 0, alignItems: 'center', justifyContent: 'center', borderRadius: 'full', backgroundColor: 'accent-subtle', font: 'body', fontWeight: 'bold', color: 'accent'})}
         >
             {workspaceInitial(workspace.name)}
         </span>
@@ -97,7 +97,7 @@ export default function WorkspaceChooser({
                                         {workspace.name}
                                     </span>
                                     <span
-                                        className={style({width: 'full', truncate: true, fontSize: 'ui-xs', color: 'neutral-subdued'})}
+                                        className={style({width: 'full', truncate: true, font: 'ui-xs', color: 'neutral-subdued'})}
                                         title={workspace.host}
                                     >
                                         {workspace.host}
@@ -106,7 +106,7 @@ export default function WorkspaceChooser({
                                 {isActive ? (
                                     <span
                                         aria-live="polite"
-                                        className={style({flexShrink: 0, fontSize: 'ui-xs', color: 'neutral-subdued'})}
+                                        className={style({flexShrink: 0, font: 'ui-xs', color: 'neutral-subdued'})}
                                         role="status"
                                     >
                                         {dict.auth.opening}

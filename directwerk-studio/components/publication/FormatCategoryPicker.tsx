@@ -48,13 +48,13 @@ export default function FormatCategoryPicker({
         <div className={style({display: 'grid', gap: 16})}>
             {showFormats ? (
                 <fieldset className={style({margin: 0, display: 'grid', gap: 8, borderWidth: 0, padding: 0})} disabled={disabled}>
-                    <legend className={style({fontSize: 'body-sm', fontWeight: 'bold'})}>Formate</legend>
-                    <p className={style({fontSize: 'ui-xs', fontWeight: 'normal', color: 'neutral-subdued'})}>
+                    <legend className={style({font: 'body-sm', fontWeight: 'bold'})}>Formate</legend>
+                    <p className={style({font: 'ui-xs', fontWeight: 'normal', color: 'neutral-subdued'})}>
                         Mehrfachauswahl möglich. Formate erscheinen in der Folgenliste
                         und in Feeds.
                     </p>
                     {formats.length === 0 ? (
-                        <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})}>
+                        <p className={style({font: 'ui-xs', color: 'neutral-subdued'})}>
                             Keine Formate angelegt.{' '}
                             {isTenantAdmin ? (
                                 <LocaleLink href="/podcast/formats/new">Formate einrichten</LocaleLink>
@@ -62,7 +62,7 @@ export default function FormatCategoryPicker({
                         </p>
                     ) : (
                         formats.map((format) => (
-                            <label key={format.id} className={style({display: 'flex', alignItems: 'center', gap: 8, fontSize: 'body-sm'})}>
+                            <label key={format.id} className={style({display: 'flex', alignItems: 'center', gap: 8, font: 'body-sm'})}>
                                 <Input
                                     checked={selectedFormatIds.has(format.id)}
                                     className={style({size: 16, flexShrink: 0})}
@@ -85,13 +85,13 @@ export default function FormatCategoryPicker({
                 </fieldset>
             ) : null}
             <fieldset className={style({margin: 0, display: 'grid', gap: 8, borderWidth: 0, padding: 0})} disabled={disabled}>
-                <legend className={style({fontSize: 'body-sm', fontWeight: 'bold'})}>Kategorien</legend>
-                <p className={style({fontSize: 'ui-xs', fontWeight: 'normal', color: 'neutral-subdued'})}>
+                <legend className={style({font: 'body-sm', fontWeight: 'bold'})}>Kategorien</legend>
+                <p className={style({font: 'ui-xs', fontWeight: 'normal', color: 'neutral-subdued'})}>
                     Mehrfachauswahl möglich. Kategorien strukturieren Website und
                     Feeds.
                 </p>
                 {categories.length === 0 ? (
-                    <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})}>
+                    <p className={style({font: 'ui-xs', color: 'neutral-subdued'})}>
                         Keine Kategorien angelegt.{' '}
                         {isTenantAdmin ? (
                             <LocaleLink href="/manage/categories/new">Kategorie anlegen</LocaleLink>
@@ -99,7 +99,7 @@ export default function FormatCategoryPicker({
                     </p>
                 ) : (
                     categories.map((category) => (
-                        <label key={category.id} className={style({display: 'flex', alignItems: 'center', gap: 8, fontSize: 'body-sm'})}>
+                        <label key={category.id} className={style({display: 'flex', alignItems: 'center', gap: 8, font: 'body-sm'})}>
                             <Input
                                 checked={selectedCategoryIds.has(category.id)}
                                 className={style({size: 16, flexShrink: 0})}

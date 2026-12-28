@@ -152,7 +152,7 @@ export default function EntitlementDebuggerDialog({
                 ) : null}
 
                 {isLoading ? (
-                    <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">
+                    <p className={style({font: 'body-sm', color: 'neutral-subdued'})} role="status">
                         {dict.common.loading}
                     </p>
                 ) : null}
@@ -160,10 +160,10 @@ export default function EntitlementDebuggerDialog({
                 {access !== null ? (
                     <div className={style({display: 'flex', flexDirection: 'column', gap: 16})}>
                         <section aria-labelledby="entitlement-level-heading" className={style({display: 'flex', flexDirection: 'column', gap: 8})}>
-                            <h3 className={style({fontSize: 'body-sm', fontWeight: 'medium'})} id="entitlement-level-heading">
+                            <h3 className={style({font: 'body-sm', fontWeight: 'medium'})} id="entitlement-level-heading">
                                 {m.entitlementLevelHeading}
                             </h3>
-                            <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
+                            <p className={style({font: 'body-sm', color: 'neutral-subdued'})}>
                                 {access.maxLevelSortOrder === null
                                     ? m.entitlementNoLevel
                                     : t(m.entitlementMaxLevel, {
@@ -171,7 +171,7 @@ export default function EntitlementDebuggerDialog({
                                       })}
                             </p>
                             {access.activeLevels.length > 0 ? (
-                                <ul className={style({display: 'flex', flexDirection: 'column', gap: 4, fontSize: 'body-sm'})}>
+                                <ul className={style({display: 'flex', flexDirection: 'column', gap: 4, font: 'body-sm'})}>
                                     {access.activeLevels.map((level) => (
                                         <li key={level.id}>
                                             {level.title}
@@ -188,13 +188,13 @@ export default function EntitlementDebuggerDialog({
                         </section>
 
                         <section aria-labelledby="entitlement-packages-heading" className={style({display: 'flex', flexDirection: 'column', gap: 8})}>
-                            <h3 className={style({fontSize: 'body-sm', fontWeight: 'medium'})} id="entitlement-packages-heading">
+                            <h3 className={style({font: 'body-sm', fontWeight: 'medium'})} id="entitlement-packages-heading">
                                 {m.entitlementPackagesHeading}
                             </h3>
                             {access.activePackages.length === 0 ? (
-                                <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>{m.entitlementNoPackages}</p>
+                                <p className={style({font: 'body-sm', color: 'neutral-subdued'})}>{m.entitlementNoPackages}</p>
                             ) : (
-                                <ul className={style({display: 'flex', flexDirection: 'column', gap: 4, fontSize: 'body-sm'})}>
+                                <ul className={style({display: 'flex', flexDirection: 'column', gap: 4, font: 'body-sm'})}>
                                     {access.activePackages.map((pkg) => (
                                         <li key={pkg.id}>{pkg.title}</li>
                                     ))}
@@ -203,10 +203,10 @@ export default function EntitlementDebuggerDialog({
                         </section>
 
                         <section aria-labelledby="entitlement-check-heading" className={style({display: 'flex', flexDirection: 'column', gap: 12})}>
-                            <h3 className={style({fontSize: 'body-sm', fontWeight: 'medium'})} id="entitlement-check-heading">
+                            <h3 className={style({font: 'body-sm', fontWeight: 'medium'})} id="entitlement-check-heading">
                                 {m.entitlementCheckHeading}
                             </h3>
-                            <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>{m.entitlementCheckHint}</p>
+                            <p className={style({font: 'body-sm', color: 'neutral-subdued'})}>{m.entitlementCheckHint}</p>
                             <div className={style({display: 'grid', gap: 12, gridTemplateColumns: {default: 'auto', sm: 'repeat(2, 1fr)'}})}>
                                 <div className={style({display: 'grid', gap: 8})}>
                                     <Label htmlFor="entitlement-episode-id">{m.entitlementEpisodeId}</Label>
@@ -250,7 +250,7 @@ export default function EntitlementDebuggerDialog({
                             </Button>
 
                             {access.check !== null ? (
-                                <div className={style({display: 'flex', flexDirection: 'column', gap: 8, borderRadius: 'default', padding: 12, fontSize: 'body-sm'})}>
+                                <div className={style({display: 'flex', flexDirection: 'column', gap: 8, borderRadius: 'default', padding: 12, font: 'body-sm'})}>
                                     <div className={style({display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8})}>
                                         <Badge variant={access.check.allowed ? 'secondary' : 'outline'}>
                                             {access.check.allowed

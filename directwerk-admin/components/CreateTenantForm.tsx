@@ -124,7 +124,7 @@ export default function CreateTenantForm({onCreated}: CreateTenantFormProps) {
                     </Alert>
                 ) : null}
                 {state.success ? (
-                    <p aria-live="polite" className={style({fontSize: 'body-sm', color: 'neutral-subdued', gridColumnStart: {default: 'auto', md: 'span 2'}, gridColumnEnd: {default: 'auto', md: 'span 2'}})} role="status">
+                    <p aria-live="polite" className={style({font: 'body-sm', color: 'neutral-subdued', gridColumnStart: {default: 'auto', md: 'span 2'}, gridColumnEnd: {default: 'auto', md: 'span 2'}})} role="status">
                         {state.success}
                     </p>
                 ) : null}

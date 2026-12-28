@@ -55,7 +55,7 @@ export default function AltchaWidget({
 
     if (loadFailed) {
         return (
-            <p className={style({fontSize: 'body-sm', color: 'negative'})} role="alert">
+            <p className={style({font: 'body-sm', color: 'negative'})} role="alert">
                 {failureLabel}
             </p>
         )

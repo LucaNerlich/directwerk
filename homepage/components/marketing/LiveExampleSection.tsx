@@ -16,7 +16,7 @@ export default function LiveExampleSection({
                 <div className={style({display: 'grid', gap: 32, overflow: 'hidden', borderRadius: 'xl', padding: 32, gridTemplateColumns: {default: 'auto', lg: '1fr auto'}, alignItems: {lg: 'center'}}) + ' dw-glass'}>
                     <div>
                         <SectionLabel>{copy.sectionLabel}</SectionLabel>
-                        <h2 className={style({marginTop: 16, textWrap: 'balance', fontSize: 'heading-2xl', fontWeight: 'bold'})}>
+                        <h2 className={style({marginTop: 16, textWrap: 'balance', font: 'heading-2xl', fontWeight: 'bold'})}>
                             {copy.title.replace('{name}', LIVE_EXAMPLE_NAME)}
                         </h2>
                         <p className={style({marginTop: 16, maxWidth: 576, color: 'neutral-subdued'})}>

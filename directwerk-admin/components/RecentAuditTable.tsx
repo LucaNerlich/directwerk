@@ -33,7 +33,7 @@ export default function RecentAuditTable({
             <TableBody>
                 {events.map((event) => (
                     <TableRow key={event.id}>
-                        <TableCell className={style({whiteSpace: 'nowrap', fontSize: 'body-sm'})}>
+                        <TableCell className={style({whiteSpace: 'nowrap', font: 'body-sm'})}>
                             {formatTimestamp(event.createdAt)}
                         </TableCell>
                         <TableCell>

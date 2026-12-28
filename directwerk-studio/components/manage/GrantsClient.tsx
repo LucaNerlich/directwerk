@@ -223,7 +223,7 @@ export default function GrantsClient(): React.JSX.Element {
                     title={m.grantsTitle}
                     description={m.zugangManuellVergebenWiderrufenAktiveFreisc}
                 />
-                <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">{dict.common.loadingShort}</p>
+                <p className={style({font: 'body-sm', color: 'neutral-subdued'})} role="status">{dict.common.loadingShort}</p>
                 <div className={style({display: 'grid', gap: 12})} aria-hidden="true">
                     <Skeleton className={style({height: 96, width: 'full', maxWidth: 576})} />
                     <Skeleton className={style({height: 80, width: 'full'})} />
@@ -339,11 +339,11 @@ export default function GrantsClient(): React.JSX.Element {
                         type="email"
                         value={email}
                     />
-                    <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})} id={emailHelpId}>
+                    <p className={style({font: 'ui-xs', color: 'neutral-subdued'})} id={emailHelpId}>
                         An diese Adresse wird der Zugang geknüpft. Bereits registrierte Konten werden sofort freigeschaltet.
                     </p>
                     {emailError !== null ? (
-                        <p className={style({fontSize: 'body-sm', color: 'negative'})} role="alert">{emailError}</p>
+                        <p className={style({font: 'body-sm', color: 'negative'})} role="alert">{emailError}</p>
                     ) : null}
                 </div>
                 <div className={style({display: 'grid', gap: 8})}>
@@ -367,11 +367,11 @@ export default function GrantsClient(): React.JSX.Element {
                             </option>
                         ))}
                     </SelectControl>
-                    <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})} id={productHelpId}>
+                    <p className={style({font: 'ui-xs', color: 'neutral-subdued'})} id={productHelpId}>
                         Nur aktive Produkte. Stufen schließen alle niedrigeren Stufen ein; Pakete schalten nur ihre Regeln frei.
                     </p>
                     {productNotice !== null ? (
-                        <p className={style({fontSize: 'body-sm', color: 'negative'})} role="alert">
+                        <p className={style({font: 'body-sm', color: 'negative'})} role="alert">
                             {productNotice}
                         </p>
                     ) : null}

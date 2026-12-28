@@ -27,7 +27,7 @@ export default function SiteFooter(): React.JSX.Element {
 
     return (
         <footer className={style({marginTop: 64})}>
-            <div className={style({display: 'flex', flexDirection: 'column', gap: 24, paddingY: 32, fontSize: 'body-sm', color: 'neutral-subdued'}) + ' dw-page-container'}>
+            <div className={style({display: 'flex', flexDirection: 'column', gap: 24, paddingY: 32, font: 'body-sm', color: 'neutral-subdued'}) + ' dw-page-container'}>
                 <div className={style({display: 'flex', flexDirection: {default: 'column', sm: 'row'}, gap: 16, alignItems: {sm: 'start'}, justifyContent: {sm: 'space-between'}})}>
                     <div className={style({display: 'flex', flexDirection: 'column', gap: 4})}>
                         <p className={style({fontWeight: 'medium', color: 'neutral'})}>{name}</p>

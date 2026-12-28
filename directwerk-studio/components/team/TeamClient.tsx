@@ -301,7 +301,7 @@ export default function TeamClient(): React.JSX.Element {
                     eyebrow={dict.nav.verwaltung.team}
                     title={team.membersTitle}
                 />
-                <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">{dict.common.loading}</p>
+                <p className={style({font: 'body-sm', color: 'neutral-subdued'})} role="status">{dict.common.loading}</p>
                 <Skeleton className={style({height: 80, width: 'full'})} />
                 <Skeleton className={style({height: 256, width: 'full', maxWidth: 576})} />
             </PageStack>
@@ -347,7 +347,7 @@ export default function TeamClient(): React.JSX.Element {
             ),
             actions:
                 !isSelf ? (
-                    <div className="flex flex-wrap gap-2">
+                    <div className={style({display: 'flex', flexWrap: 'wrap', gap: 8})}>
                         <Button
                             disabled={busyUserId === user.userId}
                             onClick={() => {
@@ -435,7 +435,7 @@ export default function TeamClient(): React.JSX.Element {
                     showSelection={false}
                     viewMode={viewMode}
                 />
-                <p aria-live="polite" className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
+                <p aria-live="polite" className={style({font: 'body-sm', color: 'neutral-subdued'})}>
                     {t(team.pageSummary, {
                         page: page + 1,
                         pageSize,
@@ -479,13 +479,13 @@ export default function TeamClient(): React.JSX.Element {
                 {!editorsReady ? (
                     <Skeleton className={style({height: 96, width: 'full', maxWidth: 672})} />
                 ) : editors.length === 0 ? (
-                    <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
+                    <p className={style({font: 'body-sm', color: 'neutral-subdued'})}>
                         Keine aktiven Redakteure vorhanden — lade unten jemanden als Redakteur ein,
                         um Rechte zu vergeben.
                     </p>
                 ) : (
                     <div className={style({display: 'grid', maxWidth: 672, gap: 12})}>
-                        <label className={style({display: 'grid', gap: 8, fontSize: 'body-sm', fontWeight: 'medium'})} htmlFor="rights-user">
+                        <label className={style({display: 'grid', gap: 8, font: 'body-sm', fontWeight: 'medium'})} htmlFor="rights-user">
                             <span>Mitglied</span>
                             <select
                                 className="dw-select"
@@ -532,7 +532,7 @@ export default function TeamClient(): React.JSX.Element {
                                 required
                                 type="email"
                             />
-                            <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})} id="invite-email-help">
+                            <p className={style({font: 'ui-xs', color: 'neutral-subdued'})} id="invite-email-help">
                                 An diese Adresse geht die Einladung. Bereits registrierte Konten werden direkt hinzugefügt.
                             </p>
                         </div>
@@ -547,7 +547,7 @@ export default function TeamClient(): React.JSX.Element {
                                 placeholder="z. B. Alex Muster"
                                 type="text"
                             />
-                            <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})} id="invite-name-help">
+                            <p className={style({font: 'ui-xs', color: 'neutral-subdued'})} id="invite-name-help">
                                 Wird im Team angezeigt. Leer lassen, um den Namen aus dem Konto zu übernehmen.
                             </p>
                         </div>
@@ -566,7 +566,7 @@ export default function TeamClient(): React.JSX.Element {
                                     </option>
                                 ))}
                             </SelectControl>
-                            <ul className={style({display: 'grid', gap: 4, fontSize: 'ui-xs', color: 'neutral-subdued'})} id="invite-role-help">
+                            <ul className={style({display: 'grid', gap: 4, font: 'ui-xs', color: 'neutral-subdued'})} id="invite-role-help">
                                 {TENANT_INVITABLE_ROLES.map((role) => (
                                     <li key={role}>
                                         <span className={style({fontWeight: 'medium', color: 'neutral'})}>{roleLabel(role, team)}:</span>{' '}
@@ -595,7 +595,7 @@ export default function TeamClient(): React.JSX.Element {
                                     type="text"
                                     value={inviteState.inviteToken}
                                 />
-                                <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})} id="invite-token-help">
+                                <p className={style({font: 'ui-xs', color: 'neutral-subdued'})} id="invite-token-help">
                                     Nur in Entwicklungsumgebungen sichtbar — im Produktivbetrieb erhält die Person eine E-Mail.
                                 </p>
                             </div>

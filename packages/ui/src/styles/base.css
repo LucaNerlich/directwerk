@@ -123,6 +123,58 @@
     color-scheme: light dark;
     --dw-primary: #3f352b;
     --dw-secondary: #3d6b78;
+    --primary: var(--dw-primary);
+    --secondary: var(--dw-secondary);
+
+    /* Warm editorial palette shared by studio, admin, web, and homepage. */
+    --background: light-dark(#fcfcf9, #1c1712);
+    --foreground: light-dark(#1c1712, #f4f1ec);
+    --card: light-dark(#ffffff, #27221d);
+    --muted: light-dark(#f0ede6, #2d2721);
+    --muted-foreground: light-dark(#6b6258, #b8ada0);
+    --border: light-dark(#e3ded3, #3d342b);
+
+    /* Spacing scale (4px base; mirrors S2 macro pixel values). */
+    --dw-space-1: 4px;
+    --dw-space-2: 8px;
+    --dw-space-3: 12px;
+    --dw-space-4: 16px;
+    --dw-space-5: 20px;
+    --dw-space-6: 24px;
+    --dw-space-8: 32px;
+    --dw-space-10: 40px;
+    --dw-space-12: 48px;
+    --dw-space-16: 64px;
+
+    /* Radius scale matching S2 borderRadius tokens. */
+    --dw-radius-sm: 4px;
+    --dw-radius-default: 8px;
+    --dw-radius-lg: 12px;
+    --dw-radius-xl: 16px;
+    --dw-radius-full: 9999px;
+
+    /* Borders: subtle dividers, default fields, strong emphasis. */
+    --dw-border-subtle: light-dark(rgb(225, 225, 225), rgb(50, 50, 50));
+    --dw-border-default: light-dark(rgb(198, 198, 198), rgb(68, 68, 68));
+    --dw-border-strong: light-dark(rgb(163, 163, 163), rgb(120, 120, 120));
+
+    /* Native form surfaces mirror S2 fields (gray-25 / gray-300). */
+    --dw-field-bg: light-dark(rgb(255, 255, 255), rgb(34, 34, 34));
+    --dw-field-text: light-dark(rgb(41, 41, 41), rgb(219, 219, 219));
+    --dw-field-placeholder: light-dark(rgb(110, 110, 110), rgb(160, 160, 160));
+    --dw-text-muted: light-dark(rgb(94, 94, 94), rgb(168, 168, 168));
+
+    /* Focus indicator matches S2's focus-ring color. */
+    --dw-focus-ring: light-dark(#4b75ff, #4069fd);
+
+    /* System UI stack shared by S2 components, plain DOM, and the docs site. */
+    --s2-font-family-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+}
+
+@media (forced-colors: active) {
+    :root {
+        --dw-focus-ring: Highlight;
+    }
 }
 
 :root.light {
@@ -141,7 +193,7 @@ html {
 body {
     margin: 0;
     min-height: 100vh;
-    font-family: 'adobe-clean-spectrum-vf', 'Adobe Clean', system-ui, sans-serif;
+    font-family: var(--s2-font-family-sans, system-ui, sans-serif);
     -webkit-font-smoothing: antialiased;
 }
 
@@ -159,11 +211,11 @@ body {
 
 .dw-skip-link {
     position: absolute;
-    inset-inline-start: 16px;
-    top: 16px;
+    inset-inline-start: var(--dw-space-4);
+    top: var(--dw-space-4);
     z-index: 50;
-    padding: 8px 16px;
-    border-radius: 8px;
+    padding: var(--dw-space-2) var(--dw-space-4);
+    border-radius: var(--dw-radius-default);
     background: Highlight;
     color: HighlightText;
     transform: translateY(-200%);
@@ -173,8 +225,14 @@ body {
     transform: translateY(0);
 }
 
+/* Shared focus ring for custom controls that opt out of the UA outline. */
+.dw-focus-ring:focus-visible {
+    outline: 2px solid var(--dw-focus-ring);
+    outline-offset: 2px;
+}
+
 .dw-skeleton {
-    border-radius: 6px;
+    border-radius: var(--dw-radius-default);
     background: linear-gradient(
         to right,
         light-dark(rgb(230, 230, 230), rgb(60, 60, 60)) 33%,
@@ -212,18 +270,24 @@ body {
     width: 100%;
     min-width: 0;
     box-sizing: border-box;
-    border: 1px solid light-dark(rgb(198, 198, 198), rgb(99, 99, 99));
-    border-radius: 8px;
-    background: light-dark(rgb(255, 255, 255), rgb(34, 34, 34));
-    padding: 0 10px;
-    color: light-dark(rgb(41, 41, 41), rgb(219, 219, 219));
+    border: 1px solid var(--dw-border-default);
+    border-radius: var(--dw-radius-default);
+    background: var(--dw-field-bg);
+    padding: 0 var(--dw-space-3);
+    color: var(--dw-field-text);
     font: inherit;
-    font-size: 0.875rem;
+    font-size: calc(0.875rem * var(--s2-scale, 1));
 }
 
 .dw-select:focus-visible {
-    outline: 2px solid Highlight;
+    outline: 2px solid var(--dw-focus-ring);
     outline-offset: 2px;
+}
+
+@media (pointer: coarse) {
+    .dw-select {
+        min-height: 44px;
+    }
 }
 
 .dw-select:disabled {
@@ -236,22 +300,22 @@ body {
 }
 
 .dw-dl dt {
-    font-size: 0.8125rem;
+    font-size: calc(0.8125rem * var(--s2-scale, 1));
     font-weight: 600;
-    color: light-dark(rgb(94, 94, 94), rgb(168, 168, 168));
+    color: var(--dw-text-muted);
 }
 
 .dw-dl dd {
-    margin: 4px 0 0;
-    font-size: 0.875rem;
+    margin: var(--dw-space-1) 0 0;
+    font-size: calc(0.875rem * var(--s2-scale, 1));
 }
 
 .dw-list-panel > li + li {
-    border-top: 1px solid light-dark(rgb(225, 225, 225), rgb(50, 50, 50));
+    border-top: 1px solid var(--dw-border-subtle);
 }
 
 .dw-table tbody tr + tr > * {
-    border-top: 1px solid light-dark(rgb(225, 225, 225), rgb(50, 50, 50));
+    border-top: 1px solid var(--dw-border-subtle);
 }
 
 .dw-btn-ghost {
@@ -395,7 +459,7 @@ body {
 }
 
 .content-prose :where(blockquote) {
-    border-inline-start: 4px solid gray;
+    border-inline-start: 4px solid var(--dw-border-default);
     padding-inline-start: 1rem;
     font-style: italic;
 }
@@ -403,7 +467,7 @@ body {
 .content-prose :where(hr) {
     margin-block: 2rem;
     border: 0;
-    border-top: 1px solid gray;
+    border-top: 1px solid var(--dw-border-default);
 }
 
 .content-prose :where(s) {
@@ -419,7 +483,7 @@ body {
 .content-prose :where(img) {
     height: auto;
     max-width: 100%;
-    border-radius: 8px;
+    border-radius: var(--dw-radius-default);
 }
 
 .content-prose :where(figure) {
@@ -429,25 +493,25 @@ body {
 .content-prose :where(figcaption) {
     margin-top: 0.5rem;
     color: GrayText;
-    font-size: 0.875rem;
+    font-size: calc(0.875rem * var(--s2-scale, 1));
 }
 
 .content-prose :where(table) {
     margin-block: 1rem;
     width: 100%;
     border-collapse: collapse;
-    font-size: 0.875rem;
+    font-size: calc(0.875rem * var(--s2-scale, 1));
 }
 
 .content-prose :where(th, td) {
-    border: 1px solid gray;
-    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--dw-border-default);
+    padding: var(--dw-space-2) var(--dw-space-3);
     text-align: start;
     vertical-align: top;
 }
 
 .content-prose :where(th) {
-    background: color-mix(in oklab, gray 12%, transparent);
+    background: color-mix(in oklab, var(--foreground) 6%, transparent);
     font-weight: 600;
 }
 

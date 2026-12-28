@@ -121,7 +121,7 @@ export default function ArticleFeedManagementClient(): React.JSX.Element {
     }
 
     if (isLoading) {
-        return <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>Feeds werden geladen…</p>
+        return <p className={style({font: 'body-sm', color: 'neutral-subdued'})}>Feeds werden geladen…</p>
     }
 
     const generalFeedItems: EntityListViewItem[] =
@@ -221,7 +221,7 @@ export default function ArticleFeedManagementClient(): React.JSX.Element {
                             viewMode="list"
                         />
                     )}
-                    <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} aria-live="polite">
+                    <p className={style({font: 'body-sm', color: 'neutral-subdued'})} aria-live="polite">
                         {t(dict.common.feedsPageSummary, {
                             page: feedPage + 1,
                             shown: articleFeedItems.length,

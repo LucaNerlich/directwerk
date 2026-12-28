@@ -172,7 +172,7 @@ export default function ApiKeysClient({mcpUrl}: {mcpUrl: string}): React.JSX.Ele
                     title={s.apiKeysTitle}
                     description={s.apiKeysDescription}
                 />
-                <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">
+                <p className={style({font: 'body-sm', color: 'neutral-subdued'})} role="status">
                     {dict.common.loading}
                 </p>
                 <Skeleton className={style({height: 80, width: 'full'})} />
@@ -230,12 +230,12 @@ export default function ApiKeysClient({mcpUrl}: {mcpUrl: string}): React.JSX.Ele
                         >
                             <div className={style({minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4})}>
                                 <p className={style({fontWeight: 'medium'})}>{key.name}</p>
-                                <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
+                                <p className={style({font: 'body-sm', color: 'neutral-subdued'})}>
                                     {s.apiKeysPrefix}: dwk_{key.prefix}_…
                                     {' · '}
                                     {key.scopes.join(', ')}
                                 </p>
-                                <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})}>
+                                <p className={style({font: 'ui-xs', color: 'neutral-subdued'})}>
                                     {s.apiKeysCreatedAt}: {formatInstant(key.createdAt)}
                                     {' · '}
                                     {s.apiKeysLastUsed}:{' '}
@@ -318,15 +318,15 @@ export default function ApiKeysClient({mcpUrl}: {mcpUrl: string}): React.JSX.Ele
                         ) : null}
                     </div>
                     {mcpUrl ? (
-                        <pre className={style({maxHeight: 384, overflow: 'auto', borderRadius: 'default', backgroundColor: 'neutral-subtle', padding: 16, fontFamily: 'code', fontSize: 'ui-xs'})}>
+                        <pre className={style({maxHeight: 384, overflow: 'auto', borderRadius: 'default', backgroundColor: 'neutral-subtle', padding: 16, font: 'ui-xs', fontFamily: 'code'})}>
                             <code>{mcpConfig}</code>
                         </pre>
                     ) : null}
-                    <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})}>
+                    <p className={style({font: 'ui-xs', color: 'neutral-subdued'})}>
                         {mcpTransport === 'remote' ? s.apiKeysMcpRemoteHint : s.apiKeysMcpHint}
                     </p>
                     {mcpTransport === 'stdio' ? (
-                        <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})}>{s.apiKeysMcpBuildHint}</p>
+                        <p className={style({font: 'ui-xs', color: 'neutral-subdued'})}>{s.apiKeysMcpBuildHint}</p>
                     ) : null}
                 </CardContent>
             </Card>
@@ -354,7 +354,7 @@ export default function ApiKeysClient({mcpUrl}: {mcpUrl: string}): React.JSX.Ele
                                     id="api-key-secret"
                                     readOnly
                                     value={created.secret}
-                                    className={style({fontFamily: 'code', fontSize: 'body-sm'})}
+                                    className={style({font: 'body-sm', fontFamily: 'code'})}
                                 />
                                 <Button
                                     type="button"
@@ -397,8 +397,8 @@ export default function ApiKeysClient({mcpUrl}: {mcpUrl: string}): React.JSX.Ele
                                 />
                             </div>
                             <fieldset className={style({display: 'flex', flexDirection: 'column', gap: 8})}>
-                                <legend className={style({fontSize: 'body-sm', fontWeight: 'medium'})}>{s.apiKeysScopes}</legend>
-                                <label className={style({display: 'flex', alignItems: 'start', gap: 8, fontSize: 'body-sm'})}>
+                                <legend className={style({font: 'body-sm', fontWeight: 'medium'})}>{s.apiKeysScopes}</legend>
+                                <label className={style({display: 'flex', alignItems: 'start', gap: 8, font: 'body-sm'})}>
                                     <input
                                         type="checkbox"
                                         checked={scopeRead}
@@ -407,7 +407,7 @@ export default function ApiKeysClient({mcpUrl}: {mcpUrl: string}): React.JSX.Ele
                                     />
                                     <span>{s.apiKeysScopeRead}</span>
                                 </label>
-                                <label className={style({display: 'flex', alignItems: 'start', gap: 8, fontSize: 'body-sm'})}>
+                                <label className={style({display: 'flex', alignItems: 'start', gap: 8, font: 'body-sm'})}>
                                     <input
                                         type="checkbox"
                                         checked={scopeWrite}

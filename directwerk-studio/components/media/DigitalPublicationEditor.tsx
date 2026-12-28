@@ -316,7 +316,7 @@ export default function DigitalPublicationEditor({
 
             <section className={style({display: 'flex', flexDirection: 'column', gap: 16})}>
                 <SectionHeader title="Zugang" description={dict.bonus.freiAlleMitgliederBezahlt} />
-                <label className={style({display: 'grid', gap: 4, fontSize: 'body-sm'})}>
+                <label className={style({display: 'grid', gap: 4, font: 'body-sm'})}>
                     <span>Zugangsrichtlinie</span>
                     <SelectControl
                         disabled={isSaving || readOnly}

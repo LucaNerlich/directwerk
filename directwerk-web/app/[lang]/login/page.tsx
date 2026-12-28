@@ -142,7 +142,7 @@ function LoginForm() {
                         spellCheck={false}
                     />
                     {state.fieldErrors.email !== undefined ? (
-                        <p className={style({fontSize: 'ui-xs', color: 'negative'})} id="email-error">
+                        <p className={style({font: 'ui-xs', color: 'negative'})} id="email-error">
                             {state.fieldErrors.email}
                         </p>
                     ) : null}
@@ -175,7 +175,7 @@ function LoginForm() {
                         </Button>
                     </div>
                     {state.fieldErrors.password !== undefined ? (
-                        <p className={style({fontSize: 'ui-xs', color: 'negative'})} id="password-error">
+                        <p className={style({font: 'ui-xs', color: 'negative'})} id="password-error">
                             {state.fieldErrors.password}
                         </p>
                     ) : null}
@@ -188,11 +188,11 @@ function LoginForm() {
                 <Button className={style({width: 'full'})} type="submit" disabled={isPending}>
                     {isPending ? auth.loginPending : auth.loginTitle}
                 </Button>
-                <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})}>
+                <p className={style({font: 'ui-xs', color: 'neutral-subdued'})}>
                     {auth.loginRateLimitHint}
                 </p>
             </Form>
-            <Link className={style({fontSize: 'body-sm', textDecoration: 'underline'})} href={localizedPath(lang, '/forgot-password')}>{auth.forgotPasswordLink}</Link>
+            <Link className={style({font: 'body-sm', textDecoration: 'underline'})} href={localizedPath(lang, '/forgot-password')}>{auth.forgotPasswordLink}</Link>
         </AuthCard>
     )
 }
@@ -206,7 +206,7 @@ export default function LoginPage() {
                     title={auth.loginTitle}
                     description={auth.loginPreparing}
                 >
-                    <p role="status" className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>{common.loading}</p>
+                    <p role="status" className={style({font: 'body-sm', color: 'neutral-subdued'})}>{common.loading}</p>
                 </AuthCard>
             }
         >

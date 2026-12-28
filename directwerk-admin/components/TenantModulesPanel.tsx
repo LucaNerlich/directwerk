@@ -181,7 +181,7 @@ export default function TenantModulesPanel({tenantId}: TenantModulesPanelProps) 
                 </>
             ) : null}
             {status ? (
-                <p aria-live="polite" role="status" className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
+                <p aria-live="polite" role="status" className={style({font: 'body-sm', color: 'neutral-subdued'})}>
                     {status}
                 </p>
             ) : null}
@@ -197,7 +197,7 @@ export default function TenantModulesPanel({tenantId}: TenantModulesPanelProps) 
                             </div>
                         ))}
                     </div>
-                    <p aria-live="polite" className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>Loading modules…</p>
+                    <p aria-live="polite" className={style({font: 'body-sm', color: 'neutral-subdued'})}>Loading modules…</p>
                 </>
             ) : null}
 
@@ -235,9 +235,9 @@ export default function TenantModulesPanel({tenantId}: TenantModulesPanelProps) 
                                     <TableRow key={module.moduleKey}>
                                         <TableCell className={style({whiteSpace: 'normal'})}>
                                             <strong>{module.moduleKey}</strong>
-                                            <span className={style({display: 'block', fontSize: 'body-sm'})}>{module.name}</span>
+                                            <span className={style({display: 'block', font: 'body-sm'})}>{module.name}</span>
                                             {module.description ? (
-                                                <span className={style({display: 'block', fontSize: 'body-sm', color: 'neutral-subdued'})}>
+                                                <span className={style({display: 'block', font: 'body-sm', color: 'neutral-subdued'})}>
                                                     {module.description}
                                                 </span>
                                             ) : null}
@@ -254,13 +254,13 @@ export default function TenantModulesPanel({tenantId}: TenantModulesPanelProps) 
                                             <Badge variant={isEnabled ? 'default' : 'outline'}>{isEnabled ? 'Enabled' : 'Off'}</Badge>
                                             {!isEnabled &&
                                             missingDeps.length > 0 ? (
-                                                <span className={style({marginTop: 4, display: 'block', fontSize: 'ui-xs', color: 'neutral-subdued'})}>
+                                                <span className={style({marginTop: 4, display: 'block', font: 'ui-xs', color: 'neutral-subdued'})}>
                                                     Needs:{' '}
                                                     {missingDeps.join(', ')}
                                                 </span>
                                             ) : null}
                                             {module.core ? (
-                                                <span className={style({marginTop: 4, display: 'block', fontSize: 'ui-xs', color: 'neutral-subdued'})}>
+                                                <span className={style({marginTop: 4, display: 'block', font: 'ui-xs', color: 'neutral-subdued'})}>
                                                     Always on.
                                                 </span>
                                             ) : null}
