@@ -40,7 +40,7 @@ export default function OptionalOAuthSnippet({
                         copiedLabel={copiedLabel}
                         label="POST /oauth2/token"
                     />
-                    <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>{note}</p>
+                    <p className={style({font: 'body-sm', color: 'neutral-subdued'})}>{note}</p>
                 </>
             ) : null}
         </div>

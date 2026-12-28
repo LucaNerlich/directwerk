@@ -21,7 +21,7 @@ export function RssWizardStepPills({
     step: string
 }): React.JSX.Element {
     return (
-        <ol className={style({display: 'flex', flexWrap: 'wrap', gap: 8, fontSize: 'ui-xs', fontWeight: 'medium', color: 'neutral-subdued'})}>
+        <ol className={style({display: 'flex', flexWrap: 'wrap', gap: 8, font: 'ui-xs', fontWeight: 'medium', color: 'neutral-subdued'})}>
             {steps.map(({id, label}) => (
                 <li
                     aria-current={step === id ? 'step' : undefined}
@@ -50,7 +50,7 @@ export function IdCheckboxList({
         <ul className={style({display: 'grid', gap: 8})}>
             {items.map((item) => (
                 <li key={item.id}>
-                    <label className={style({display: 'flex', alignItems: 'center', gap: 8, fontSize: 'body-sm'})}>
+                    <label className={style({display: 'flex', alignItems: 'center', gap: 8, font: 'body-sm'})}>
                         <input
                             checked={selectedIds.has(item.id)}
                             disabled={disabled}
@@ -111,14 +111,14 @@ export function AccessPolicyFields({
             </SelectControl>
             {accessPolicy === 'PAID' ? (
                 <label className={style({display: 'grid', gap: 4})}>
-                    <span className={style({fontSize: 'body-sm', fontWeight: 'medium'})}>{levelLabel}</span>
+                    <span className={style({font: 'body-sm', fontWeight: 'medium'})}>{levelLabel}</span>
                     <LevelSelect
                         disabled={disabled}
                         onChange={onRequiredLevelChange}
                         value={requiredLevelSortOrder}
                     />
                     {levelHint != null ? (
-                        <span className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})}>{levelHint}</span>
+                        <span className={style({font: 'ui-xs', color: 'neutral-subdued'})}>{levelHint}</span>
                     ) : null}
                 </label>
             ) : null}
@@ -144,8 +144,8 @@ export function BulkImportPanel({
     return (
         <div className={style({display: 'grid', gap: 12, borderRadius: 'xl', backgroundColor: 'neutral-subtle', padding: 16})}>
             <div>
-                <p className={style({fontSize: 'body-sm', fontWeight: 'medium'})}>Stapelimport im Hintergrund</p>
-                <p className={style({marginTop: 4, fontSize: 'body-sm', color: 'neutral-subdued'})}>
+                <p className={style({font: 'body-sm', fontWeight: 'medium'})}>Stapelimport im Hintergrund</p>
+                <p className={style({marginTop: 4, font: 'body-sm', color: 'neutral-subdued'})}>
                     {pendingCount} neue {itemNounPlural} mit diesen Einstellungen importieren
                     {alreadyImportedCount > 0
                         ? ` (${alreadyImportedCount} bereits vorhanden werden übersprungen)`
@@ -190,7 +190,7 @@ export function OptionalCreateNameField({
     if (canCreate) {
         return (
             <label className={style({display: 'grid', gap: 4})}>
-                <span className={style({fontSize: 'body-sm', fontWeight: 'medium'})}>{label}</span>
+                <span className={style({font: 'body-sm', fontWeight: 'medium'})}>{label}</span>
                 <Input
                     disabled={disabled}
                     maxLength={255}
@@ -202,7 +202,7 @@ export function OptionalCreateNameField({
         )
     }
     if (adminOnlyHint != null) {
-        return <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>{adminOnlyHint}</p>
+        return <p className={style({font: 'body-sm', color: 'neutral-subdued'})}>{adminOnlyHint}</p>
     }
     return null
 }

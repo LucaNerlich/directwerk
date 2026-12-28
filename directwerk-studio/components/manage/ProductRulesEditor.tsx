@@ -170,7 +170,7 @@ export default function ProductRulesEditor({
                     <CardTitle>Zugriffsregeln (PACKAGE)</CardTitle>
                 </CardHeader>
                 <CardContent>
-                    <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">Regeln laden…</p>
+                    <p className={style({font: 'body-sm', color: 'neutral-subdued'})} role="status">Regeln laden…</p>
                 </CardContent>
             </Card>
         )
@@ -188,7 +188,7 @@ export default function ProductRulesEditor({
             </CardHeader>
             <CardContent className={style({display: 'grid', gap: 16})}>
             {drafts.length === 0 && loaded ? (
-                <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
+                <p className={style({font: 'body-sm', color: 'neutral-subdued'})}>
                     Noch keine Regeln. Ein Paket ohne Regeln schaltet keine bezahlten Inhalte frei.
                 </p>
             ) : null}
@@ -244,7 +244,7 @@ export default function ProductRulesEditor({
                     </SelectControl>
                     </div>
                     {draft.scopeType === 'ALL_PODCASTS' ? (
-                        <p className={style({fontSize: 'body-sm', color: 'neutral-subdued', paddingBottom: {sm: 8}})}>
+                        <p className={style({font: 'body-sm', color: 'neutral-subdued', paddingBottom: {sm: 8}})}>
                             Gilt für alle Podcasts — kein Ziel nötig.
                         </p>
                     ) : null}

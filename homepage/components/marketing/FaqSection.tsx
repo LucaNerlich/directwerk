@@ -11,7 +11,7 @@ export default function FaqSection({
         <section className="marketing-section" id="faq">
             <div className="marketing-container marketing-container-3xl">
                 <SectionLabel>{copy.sectionLabel}</SectionLabel>
-                <h2 className={style({marginTop: 16, textWrap: 'balance', fontSize: {default: 'heading-2xl', sm: 'heading-3xl'}, fontWeight: 'bold'})}>
+                <h2 className={style({marginTop: 16, textWrap: 'balance', font: {default: 'heading-2xl', sm: 'heading-3xl'}, fontWeight: 'bold'})}>
                     {copy.title}
                 </h2>
                 <div className={style({marginTop: 32, display: 'grid', gap: 12})}>
@@ -23,7 +23,7 @@ export default function FaqSection({
                                     <span aria-hidden="true" className={style({color: 'neutral-subdued'}) + ' marketing-faq-icon'}>+</span>
                                 </span>
                             </summary>
-                            <p className={style({marginTop: 12, fontSize: 'body-sm', color: 'neutral-subdued'})}>
+                            <p className={style({marginTop: 12, font: 'body-sm', color: 'neutral-subdued'})}>
                                 {faq.answer}
                             </p>
                         </details>

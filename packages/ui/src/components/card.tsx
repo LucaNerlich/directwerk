@@ -5,7 +5,7 @@ const card = style({
     display: 'flex',
     flexDirection: 'column',
     gap: 16,
-    padding: 16,
+    padding: 20,
     borderRadius: 'xl',
     backgroundColor: 'layer-1',
     boxShadow: 'elevated',

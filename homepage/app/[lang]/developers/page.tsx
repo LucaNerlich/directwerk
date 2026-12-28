@@ -56,10 +56,10 @@ export default async function DevelopersPage({
             <section className="marketing-section">
                 <div className="marketing-container marketing-container-4xl">
                     <SectionLabel>{copy.sectionLabel}</SectionLabel>
-                    <h1 className={style({marginTop: 16, textWrap: 'balance', fontSize: {default: 'heading-3xl', sm: 'heading-3xl'}, fontWeight: 'bold'})}>
+                    <h1 className={style({marginTop: 16, textWrap: 'balance', font: {default: 'heading-3xl', sm: 'heading-3xl'}, fontWeight: 'bold'})}>
                         {copy.title}
                     </h1>
-                    <p className={style({marginTop: 24, fontSize: 'body-lg', color: 'neutral-subdued'})}>
+                    <p className={style({marginTop: 24, font: 'body-lg', color: 'neutral-subdued'})}>
                         {copy.introBefore}{' '}
                         <strong className={style({fontWeight: 'medium', color: 'neutral'})}>{copy.introStrong}</strong>{' '}
                         {copy.introAfter}
@@ -69,12 +69,12 @@ export default async function DevelopersPage({
 
             <section className={style({borderTopWidth: 1, borderStyle: 'solid', borderColor: 'gray-200'}) + ' marketing-section'}>
                 <div className="marketing-container marketing-container-4xl">
-                    <h2 className={style({fontSize: 'title-2xl', fontWeight: 'bold'})}>
+                    <h2 className={style({font: 'title-2xl', fontWeight: 'bold'})}>
                         {copy.integratorTitle}
                     </h2>
                     <ul className={style({marginTop: 24, display: 'flex', flexDirection: 'column', gap: 12, color: 'neutral-subdued'})}>
                         {copy.integratorBullets.map((bullet) => (
-                            <li className={style({display: 'flex', gap: 12, fontSize: 'body-sm'})} key={bullet}>
+                            <li className={style({display: 'flex', gap: 12, font: 'body-sm'})} key={bullet}>
                                 <span aria-hidden="true" className={style({color: 'neutral'})}>
                                     →
                                 </span>
@@ -88,10 +88,10 @@ export default async function DevelopersPage({
             <section className="marketing-section">
                 <div className={style({display: 'flex', flexDirection: 'column', gap: 24}) + ' marketing-container marketing-container-4xl'}>
                     <div>
-                        <h2 className={style({fontSize: 'title-2xl', fontWeight: 'bold'})}>
+                        <h2 className={style({font: 'title-2xl', fontWeight: 'bold'})}>
                             {copy.endpointsTitle}
                         </h2>
-                        <p className={style({marginTop: 8, fontSize: 'body-sm', color: 'neutral-subdued'})}>{copy.endpointsBody}</p>
+                        <p className={style({marginTop: 8, font: 'body-sm', color: 'neutral-subdued'})}>{copy.endpointsBody}</p>
                     </div>
                     <ApiHighlightTable
                         highlights={highlights}
@@ -107,10 +107,10 @@ export default async function DevelopersPage({
             <section className={style({borderTopWidth: 1, borderStyle: 'solid', borderColor: 'gray-200'}) + ' marketing-section'}>
                 <div className={style({display: 'flex', flexDirection: 'column', gap: 32}) + ' marketing-container marketing-container-4xl'}>
                     <div>
-                        <h2 className={style({fontSize: 'title-2xl', fontWeight: 'bold'})}>
+                        <h2 className={style({font: 'title-2xl', fontWeight: 'bold'})}>
                             {copy.siteConfigTitle}
                         </h2>
-                        <p className={style({marginTop: 8, fontSize: 'body-sm', color: 'neutral-subdued'})}>{copy.siteConfigBody}</p>
+                        <p className={style({marginTop: 8, font: 'body-sm', color: 'neutral-subdued'})}>{copy.siteConfigBody}</p>
                     </div>
                     <CodeBlock
                         code={SITE_CONFIG_CURL}
@@ -130,26 +130,26 @@ export default async function DevelopersPage({
 
             <section className="marketing-section">
                 <div className={style({display: 'flex', flexDirection: 'column', gap: 24}) + ' marketing-container marketing-container-4xl'}>
-                    <h2 className={style({fontSize: 'title-2xl', fontWeight: 'bold'})}>{copy.responseTitle}</h2>
-                    <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
+                    <h2 className={style({font: 'title-2xl', fontWeight: 'bold'})}>{copy.responseTitle}</h2>
+                    <p className={style({font: 'body-sm', color: 'neutral-subdued'})}>
                         {copy.responseBodyBefore}{' '}
-                        <code className={style({borderRadius: 'default', backgroundColor: 'neutral-subtle', paddingX: 4, paddingY: 2, fontFamily: 'code', fontSize: 'ui-xs'})}>code</code>
+                        <code className={style({borderRadius: 'default', backgroundColor: 'neutral-subtle', paddingX: 4, paddingY: 2, font: 'ui-xs', fontFamily: 'code'})}>code</code>
                         {copy.responseBodyAfter}
                     </p>
                     <div className={style({display: 'grid', gap: 16, gridTemplateColumns: {default: 'auto', lg: 'repeat(2, 1fr)'}})}>
                         <div>
-                            <p className={style({marginBottom: 8, fontSize: 'ui-xs', fontWeight: 'bold', textTransform: 'uppercase', color: 'neutral-subdued'})}>
+                            <p className={style({marginBottom: 8, font: 'ui-xs', fontWeight: 'bold', textTransform: 'uppercase', color: 'neutral-subdued'})}>
                                 {copy.successLabel}
                             </p>
-                            <pre className={style({overflowX: 'auto', borderRadius: 'xl', padding: 16, fontFamily: 'code', fontSize: 'ui-xs'}) + ' dw-neo'}>
+                            <pre className={style({overflowX: 'auto', borderRadius: 'xl', padding: 16, font: 'ui-xs', fontFamily: 'code'}) + ' dw-neo'}>
                                 {RESPONSE_ENVELOPE_EXAMPLE}
                             </pre>
                         </div>
                         <div>
-                            <p className={style({marginBottom: 8, fontSize: 'ui-xs', fontWeight: 'bold', textTransform: 'uppercase', color: 'neutral-subdued'})}>
+                            <p className={style({marginBottom: 8, font: 'ui-xs', fontWeight: 'bold', textTransform: 'uppercase', color: 'neutral-subdued'})}>
                                 {copy.moduleDisabledLabel}
                             </p>
-                            <pre className={style({overflowX: 'auto', borderRadius: 'xl', padding: 16, fontFamily: 'code', fontSize: 'ui-xs'}) + ' dw-neo'}>
+                            <pre className={style({overflowX: 'auto', borderRadius: 'xl', padding: 16, font: 'ui-xs', fontFamily: 'code'}) + ' dw-neo'}>
                                 {ERROR_EXAMPLE}
                             </pre>
                         </div>

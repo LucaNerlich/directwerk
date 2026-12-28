@@ -169,7 +169,7 @@ export default function JobPage({params}: JobPageProps) {
                                 >
                                     Mark failed
                                 </Button>
-                                <p className={style({width: 'full', fontSize: 'body-sm', color: 'neutral-subdued'})}>
+                                <p className={style({width: 'full', font: 'body-sm', color: 'neutral-subdued'})}>
                                     Manual completion is for stuck jobs only —
                                     prefer letting the worker finish.
                                 </p>
@@ -177,7 +177,7 @@ export default function JobPage({params}: JobPageProps) {
                         ) : null}
 
                         {actionMessage !== null ? (
-                            <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">
+                            <p className={style({font: 'body-sm', color: 'neutral-subdued'})} role="status">
                                 {actionMessage}
                             </p>
                         ) : null}
@@ -222,7 +222,7 @@ export default function JobPage({params}: JobPageProps) {
                                     Job input as queued by the producer.
                                 </CardDescription>
                             </CardHeader>
-                            <CardContent><pre className={style({maxHeight: 384, overflow: 'auto', borderRadius: 'lg', backgroundColor: 'neutral-subtle', padding: 16, fontSize: 'ui-xs'})}>{formatPayload(job.payload)}</pre></CardContent>
+                            <CardContent><pre className={style({maxHeight: 384, overflow: 'auto', borderRadius: 'lg', backgroundColor: 'neutral-subtle', padding: 16, font: 'ui-xs'})}>{formatPayload(job.payload)}</pre></CardContent>
                         </Card>
                     </>
                 ) : null}

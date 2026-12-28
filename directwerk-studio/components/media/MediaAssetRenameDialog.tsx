@@ -113,7 +113,7 @@ export default function MediaAssetRenameDialog({
                             : dict.media.dateiUmbenennen2}
                     </DialogDescription>
                 </DialogHeader>
-                <label className={style({display: 'grid', gap: 8, fontSize: 'body-sm', fontWeight: 'medium'})} htmlFor={filenameId}>
+                <label className={style({display: 'grid', gap: 8, font: 'body-sm', fontWeight: 'medium'})} htmlFor={filenameId}>
                     <span>{dict.media.dateiname}</span>
                     <Input
                         aria-invalid={trimmed.length > 0 && !valid}
@@ -127,8 +127,8 @@ export default function MediaAssetRenameDialog({
                     />
                 </label>
                 {proposedFromReference !== null ? (
-                    <div className={style({display: 'flex', flexDirection: 'column', gap: 8, borderRadius: 'default', paddingX: 12, paddingY: 12, fontSize: 'body-sm'})}>
-                        <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})}>
+                    <div className={style({display: 'flex', flexDirection: 'column', gap: 8, borderRadius: 'default', paddingX: 12, paddingY: 12, font: 'body-sm'})}>
+                        <p className={style({font: 'ui-xs', color: 'neutral-subdued'})}>
                             {dict.media.vonReferenzUmbenennenHinweis}
                         </p>
                         <p className={style({fontWeight: 'medium'})}>
@@ -150,12 +150,12 @@ export default function MediaAssetRenameDialog({
                     </div>
                 ) : null}
                 {trimmed.length > 0 && !valid ? (
-                    <p className={style({fontSize: 'ui-xs', color: 'negative'})} role="alert">
+                    <p className={style({font: 'ui-xs', color: 'negative'})} role="alert">
                         {dict.media.dateinameUngueltig}
                     </p>
                 ) : null}
                 {errorMessage !== null ? (
-                    <p className={style({fontSize: 'body-sm', color: 'negative'})} role="alert">
+                    <p className={style({font: 'body-sm', color: 'negative'})} role="alert">
                         {errorMessage}
                     </p>
                 ) : null}

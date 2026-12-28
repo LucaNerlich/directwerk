@@ -74,7 +74,7 @@ export default function WriteDeskClient(): React.JSX.Element {
 
     if (isLoading) {
         return (
-            <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">
+            <p className={style({font: 'body-sm', color: 'neutral-subdued'})} role="status">
                 {w.overviewLoading}
             </p>
         )

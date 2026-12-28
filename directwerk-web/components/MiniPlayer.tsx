@@ -4,10 +4,12 @@ import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 import Image from 'next/image'
 import Link from 'next/link'
 
+import Close from '@react-spectrum/s2/icons/Close'
+import Pause from '@react-spectrum/s2/icons/Pause'
+import Play from '@react-spectrum/s2/icons/Play'
 import {Button} from '@directwerk/ui/components/button'
 import {isAllowedFeedUrl} from '@directwerk/api/validation/primitives'
 
-import {CloseGlyph, PauseGlyph, PlayGlyph} from '@/components/player/PlayerIcons'
 import PlayerScrubber from '@/components/player/PlayerScrubber'
 import {useAudioPlayer} from '@/lib/player/AudioPlayerContext'
 import {useDictionary} from '@/lib/i18n/LocaleProvider'
@@ -52,7 +54,7 @@ export default function MiniPlayer(): React.JSX.Element | null {
                 )}
                 <div className={style({minWidth: 0, flexGrow: 1, flexBasis: 0})}>
                     <Link
-                        className={style({display: 'block', truncate: true, fontSize: 'body-sm', fontWeight: 'medium', color: 'neutral'})}
+                        className={style({display: 'block', truncate: true, font: 'body-sm', fontWeight: 'medium', color: 'neutral'})}
                         href={track.href}
                     >
                         {track.title}
@@ -73,9 +75,9 @@ export default function MiniPlayer(): React.JSX.Element | null {
                     variant="default"
                 >
                     {isPlaying ? (
-                        <PauseGlyph className={style({size: 20})} />
+                        <Pause aria-hidden="true" />
                     ) : (
-                        <PlayGlyph className={style({size: 20})} />
+                        <Play aria-hidden="true" />
                     )}
                 </Button>
                 <Button
@@ -86,7 +88,7 @@ export default function MiniPlayer(): React.JSX.Element | null {
                     type="button"
                     variant="ghost"
                 >
-                    <CloseGlyph className={style({size: 16})} />
+                    <Close aria-hidden="true" />
                 </Button>
             </div>
         </div>

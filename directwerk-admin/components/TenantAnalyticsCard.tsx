@@ -35,7 +35,7 @@ export default function TenantAnalyticsCard({tenantId}: {tenantId: string}): Rea
             <CardContent>
                 {error ? (
                     <>
-                        <p className={style({fontSize: 'body-sm', color: 'negative'})} role="alert">
+                        <p className={style({font: 'body-sm', color: 'negative'})} role="alert">
                             {error}
                         </p>
                         <div className={style({marginTop: 8})}>
@@ -57,7 +57,7 @@ export default function TenantAnalyticsCard({tenantId}: {tenantId: string}): Rea
                                 <Skeleton className={style({height: 20, width: 160})} />
                             </div>
                         </div>
-                        <p aria-live="polite" className={style({marginTop: 8, fontSize: 'body-sm', color: 'neutral-subdued'})}>
+                        <p aria-live="polite" className={style({marginTop: 8, font: 'body-sm', color: 'neutral-subdued'})}>
                             Loading…
                         </p>
                     </>
@@ -83,7 +83,7 @@ export default function TenantAnalyticsCard({tenantId}: {tenantId: string}): Rea
                     </dl>
                 ) : null}
                 {branding && !trackingEnabled ? (
-                    <p className={style({marginTop: 12, fontSize: 'body-sm', color: 'neutral-subdued'})}>
+                    <p className={style({marginTop: 12, font: 'body-sm', color: 'neutral-subdued'})}>
                         Tracking is disabled. Tenant admins enable it in
                         directwerk-studio under Branding.
                     </p>

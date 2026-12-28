@@ -217,7 +217,7 @@ export default function OverviewQueue({desks}: OverviewQueueProps): React.JSX.El
                         viewMode={viewMode}
                     />
                     {draftSeriesCount > draftSeries.length ? (
-                        <LocaleLink className={style({fontSize: 'body-sm', textDecoration: 'underline'})} href="/podcast/series">
+                        <LocaleLink className={style({font: 'body-sm', textDecoration: 'underline'})} href="/podcast/series">
                             {home.viewAll}
                         </LocaleLink>
                     ) : null}
@@ -234,7 +234,7 @@ export default function OverviewQueue({desks}: OverviewQueueProps): React.JSX.El
                         viewMode={viewMode}
                     />
                     {awaitingEpisodeCount > awaitingEpisodes.length ? (
-                        <LocaleLink className={style({fontSize: 'body-sm', textDecoration: 'underline'})} href="/podcast/episodes">
+                        <LocaleLink className={style({font: 'body-sm', textDecoration: 'underline'})} href="/podcast/episodes">
                             {home.viewAll}
                         </LocaleLink>
                     ) : null}
@@ -251,7 +251,7 @@ export default function OverviewQueue({desks}: OverviewQueueProps): React.JSX.El
                         viewMode={viewMode}
                     />
                     {awaitingArticleCount > awaitingArticles.length ? (
-                        <LocaleLink className={style({fontSize: 'body-sm', textDecoration: 'underline'})} href="/write/articles">
+                        <LocaleLink className={style({font: 'body-sm', textDecoration: 'underline'})} href="/write/articles">
                             {home.viewAll}
                         </LocaleLink>
                     ) : null}

@@ -285,7 +285,7 @@ export default function SeriesEditor({seriesId}: SeriesEditorProps): React.JSX.E
                         Erneut versuchen
                     </Button>
                 </Alert>
-                <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
+                <p className={style({font: 'body-sm', color: 'neutral-subdued'})}>
                     <LocaleLink href="/podcast/series">Zurück zur Übersicht</LocaleLink>
                 </p>
             </PageStack>
@@ -323,7 +323,7 @@ export default function SeriesEditor({seriesId}: SeriesEditorProps): React.JSX.E
                         id="series-basics-heading"
                         title="Grundlagen"
                     />
-                    <label className={style({display: 'grid', gap: 8, fontSize: 'body-sm', fontWeight: 'medium'})} htmlFor="series-title">
+                    <label className={style({display: 'grid', gap: 8, font: 'body-sm', fontWeight: 'medium'})} htmlFor="series-title">
                         <span>Titel</span>
                     </label>
                     <Input
@@ -340,7 +340,7 @@ export default function SeriesEditor({seriesId}: SeriesEditorProps): React.JSX.E
                         maxLength={255}
                     />
                     <div className={style({display: 'grid', gap: 8})}>
-                        <label className={style({display: 'grid', gap: 8, fontSize: 'body-sm', fontWeight: 'medium'})} htmlFor="series-slug">
+                        <label className={style({display: 'grid', gap: 8, font: 'body-sm', fontWeight: 'medium'})} htmlFor="series-slug">
                             <span>Slug</span>
                         </label>
                         <Input
@@ -351,11 +351,11 @@ export default function SeriesEditor({seriesId}: SeriesEditorProps): React.JSX.E
                             pattern={HTML_SLUG_PATTERN}
                             maxLength={64}
                         />
-                        <p className={style({fontSize: 'ui-xs', fontWeight: 'normal', color: 'neutral-subdued'})}>
+                        <p className={style({font: 'ui-xs', fontWeight: 'normal', color: 'neutral-subdued'})}>
                             Kleinbuchstaben, Zahlen und Bindestriche. Wird in Feed-URL und Links verwendet.
                         </p>
                     </div>
-                    <label className={style({display: 'grid', gap: 8, fontSize: 'body-sm', fontWeight: 'medium'})} htmlFor="series-description">
+                    <label className={style({display: 'grid', gap: 8, font: 'body-sm', fontWeight: 'medium'})} htmlFor="series-description">
                         <span>Beschreibung</span>
                         <Textarea
                             id="series-description"
@@ -363,11 +363,11 @@ export default function SeriesEditor({seriesId}: SeriesEditorProps): React.JSX.E
                             value={values.description}
                             onChange={(event) => setField('description', event.target.value)}
                         />
-                        <span className={style({fontSize: 'ui-xs', fontWeight: 'normal', color: 'neutral-subdued'})}>
+                        <span className={style({font: 'ui-xs', fontWeight: 'normal', color: 'neutral-subdued'})}>
                             Kurzbeschreibung für Podcast-Apps und Verzeichnisse.
                         </span>
                     </label>
-                    <label className={style({display: 'grid', gap: 8, fontSize: 'body-sm', fontWeight: 'medium'})} htmlFor="series-language">
+                    <label className={style({display: 'grid', gap: 8, font: 'body-sm', fontWeight: 'medium'})} htmlFor="series-language">
                         <span>Sprache</span>
                         <Input
                             id="series-language"
@@ -376,7 +376,7 @@ export default function SeriesEditor({seriesId}: SeriesEditorProps): React.JSX.E
                             maxLength={8}
                             required
                         />
-                        <span className={style({fontSize: 'ui-xs', fontWeight: 'normal', color: 'neutral-subdued'})}>
+                        <span className={style({font: 'ui-xs', fontWeight: 'normal', color: 'neutral-subdued'})}>
                             ISO-Code, z. B. „de“ oder „en“.
                         </span>
                     </label>
@@ -387,7 +387,7 @@ export default function SeriesEditor({seriesId}: SeriesEditorProps): React.JSX.E
                         id="series-feed-heading"
                         title="Feed-Details"
                     />
-                    <label className={style({display: 'grid', gap: 8, fontSize: 'body-sm', fontWeight: 'medium'})} htmlFor="series-itunes-category">
+                    <label className={style({display: 'grid', gap: 8, font: 'body-sm', fontWeight: 'medium'})} htmlFor="series-itunes-category">
                         <span>iTunes-Kategorie</span>
                         <Input
                             id="series-itunes-category"
@@ -399,7 +399,7 @@ export default function SeriesEditor({seriesId}: SeriesEditorProps): React.JSX.E
                             Apple-Podcast-Kategorie des Feeds (z. B. Comedy, News).
                         </span>
                     </label>
-                    <label className={style({display: 'grid', gap: 8, fontSize: 'body-sm', fontWeight: 'medium'})} htmlFor="series-explicit">
+                    <label className={style({display: 'grid', gap: 8, font: 'body-sm', fontWeight: 'medium'})} htmlFor="series-explicit">
                         <span>Explicit-Inhalte</span>
                         <SelectControl
                             id="series-explicit"
@@ -439,7 +439,7 @@ export default function SeriesEditor({seriesId}: SeriesEditorProps): React.JSX.E
                         }}
                         type="file"
                     />
-                    <span className={style({fontSize: 'ui-xs', fontWeight: 'normal', color: 'neutral-subdued'})}>
+                    <span className={style({font: 'ui-xs', fontWeight: 'normal', color: 'neutral-subdued'})}>
                         Max. {mediaLimitLabelFor(coverUpload.limits, 'IMAGE')}.
                     </span>
                     <MediaLibraryPicker
@@ -466,7 +466,7 @@ export default function SeriesEditor({seriesId}: SeriesEditorProps): React.JSX.E
                         id="series-access-heading"
                         title="Zugriff"
                     />
-                    <label className={style({display: 'grid', gap: 8, fontSize: 'body-sm', fontWeight: 'medium'})}>
+                    <label className={style({display: 'grid', gap: 8, font: 'body-sm', fontWeight: 'medium'})}>
                         <span>Mindest-Stufe für Folgen (Standard)</span>
                         <LevelSelect
                             onChange={(value) => setField('defaultRequiredLevelSortOrder', value)}
@@ -492,13 +492,13 @@ export default function SeriesEditor({seriesId}: SeriesEditorProps): React.JSX.E
                             hint="Direkt nach dem Veröffentlichen kann der Feed noch 404 liefern, bis der Snapshot geschrieben ist."
                         />
                     ) : values.status === 'DRAFT' ? (
-                        <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
+                        <p className={style({font: 'body-sm', color: 'neutral-subdued'})}>
                             Der öffentliche Feed erscheint, sobald die Sendung
                             veröffentlicht ist.
                         </p>
                     ) : null}
                     {isNew ? (
-                        <label className={style({display: 'flex', cursor: 'pointer', alignItems: 'center', gap: 8, fontSize: 'body-sm', fontWeight: 'medium'})}>
+                        <label className={style({display: 'flex', cursor: 'pointer', alignItems: 'center', gap: 8, font: 'body-sm', fontWeight: 'medium'})}>
                             <Input
                                 checked={values.publishOnCreate}
                                 className={style({size: 16, flexShrink: 0})}
@@ -520,7 +520,7 @@ export default function SeriesEditor({seriesId}: SeriesEditorProps): React.JSX.E
                                     </Button>
                                 </div>
                             ) : null}
-                            <label className={style({display: 'grid', gap: 8, fontSize: 'body-sm', fontWeight: 'medium'})}>
+                            <label className={style({display: 'grid', gap: 8, font: 'body-sm', fontWeight: 'medium'})}>
                                 <span>Status</span>
                                 <SelectControl
                                     value={values.status}

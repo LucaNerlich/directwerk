@@ -88,7 +88,7 @@ export default function BonusLibraryClient(): React.JSX.Element {
                     title={b.title}
                     description={b.veroeffentlichbareDokumenteAbonnentenTitel}
                 />
-                <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">{dict.common.loading}</p>
+                <p className={style({font: 'body-sm', color: 'neutral-subdued'})} role="status">{dict.common.loading}</p>
                 <div className={style({display: 'grid', gap: 16})} aria-hidden="true">
                     <Skeleton className={style({height: 80, width: 'full'})} />
                     <Skeleton className={style({height: 80, width: 'full'})} />
@@ -182,7 +182,7 @@ export default function BonusLibraryClient(): React.JSX.Element {
                         showSelection={false}
                         viewMode={viewMode}
                     />
-                    <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
+                    <p className={style({font: 'body-sm', color: 'neutral-subdued'})}>
                         {b.paidNeedRule}{' '}
                         <LocaleLink className={style({textDecoration: 'underline'})} href="/manage/products">
                             {b.digitalAssetRule}

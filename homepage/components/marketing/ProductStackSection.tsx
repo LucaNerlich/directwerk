@@ -13,7 +13,7 @@ export default function ProductStackSection({
         <section className="marketing-section" id="products">
             <div className="marketing-container">
                 <SectionLabel>{copy.sectionLabel}</SectionLabel>
-                <h2 className={style({marginTop: 16, maxWidth: 672, textWrap: 'balance', fontSize: {default: 'heading-2xl', sm: 'heading-3xl'}, fontWeight: 'bold'})}>
+                <h2 className={style({marginTop: 16, maxWidth: 672, textWrap: 'balance', font: {default: 'heading-2xl', sm: 'heading-3xl'}, fontWeight: 'bold'})}>
                     {copy.title}
                 </h2>
                 <p className={style({marginTop: 16, maxWidth: 672, color: 'neutral-subdued'})}>{copy.body}</p>

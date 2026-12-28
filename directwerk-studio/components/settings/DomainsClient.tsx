@@ -100,7 +100,7 @@ export default function DomainsClient(): React.JSX.Element {
                     title={dict.nav.verwaltung.domains}
                     description={s.eigeneDomainsOeffentlicheWebsiteErstPruefen}
                 />
-                <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">
+                <p className={style({font: 'body-sm', color: 'neutral-subdued'})} role="status">
                     {dict.common.loading}
                 </p>
                 <Skeleton className={style({height: 80, width: 'full'})} />

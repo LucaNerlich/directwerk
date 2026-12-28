@@ -646,7 +646,7 @@ function SeriesStep({
             ) : (
                 <div className={style({display: 'grid', gap: 12})}>
                     <label className={style({display: 'grid', gap: 4})}>
-                        <span className={style({fontSize: 'body-sm', fontWeight: 'medium'})}>Titel</span>
+                        <span className={style({font: 'body-sm', fontWeight: 'medium'})}>Titel</span>
                         <Input
                             disabled={busy}
                             maxLength={255}
@@ -660,7 +660,7 @@ function SeriesStep({
                         />
                     </label>
                     <label className={style({display: 'grid', gap: 4})}>
-                        <span className={style({fontSize: 'body-sm', fontWeight: 'medium'})}>Slug</span>
+                        <span className={style({font: 'body-sm', fontWeight: 'medium'})}>Slug</span>
                         <Input
                             disabled={busy}
                             maxLength={64}
@@ -673,7 +673,7 @@ function SeriesStep({
                         />
                     </label>
                     <label className={style({display: 'grid', gap: 4})}>
-                        <span className={style({fontSize: 'body-sm', fontWeight: 'medium'})}>Beschreibung</span>
+                        <span className={style({font: 'body-sm', fontWeight: 'medium'})}>Beschreibung</span>
                         <Textarea
                             disabled={busy}
                             onChange={(event) => setSeriesDescription(event.target.value)}
@@ -682,7 +682,7 @@ function SeriesStep({
                         />
                     </label>
                     <label className={style({display: 'grid', gap: 4})}>
-                        <span className={style({fontSize: 'body-sm', fontWeight: 'medium'})}>Sprache</span>
+                        <span className={style({font: 'body-sm', fontWeight: 'medium'})}>Sprache</span>
                         <Input
                             disabled={busy}
                             maxLength={8}
@@ -691,7 +691,7 @@ function SeriesStep({
                         />
                     </label>
                     <label className={style({display: 'grid', gap: 4})}>
-                        <span className={style({fontSize: 'body-sm', fontWeight: 'medium'})}>iTunes-Kategorie</span>
+                        <span className={style({font: 'body-sm', fontWeight: 'medium'})}>iTunes-Kategorie</span>
                         <Input
                             disabled={busy}
                             maxLength={128}
@@ -700,7 +700,7 @@ function SeriesStep({
                         />
                     </label>
                     {preview.channel.imageUrl !== null ? (
-                        <label className={style({display: 'flex', alignItems: 'center', gap: 8, fontSize: 'body-sm'})}>
+                        <label className={style({display: 'flex', alignItems: 'center', gap: 8, font: 'body-sm'})}>
                             <input
                                 checked={importSeriesCover}
                                 disabled={busy}
@@ -853,7 +853,7 @@ function FormatsStep({
                 description={dict.podcast.formateJederImportiertenFolgeAngehaengtKann}
             />
             {formats.length === 0 ? (
-                <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>Noch keine Formate vorhanden.</p>
+                <p className={style({font: 'body-sm', color: 'neutral-subdued'})}>Noch keine Formate vorhanden.</p>
             ) : (
                 <IdCheckboxList
                     items={formats}
@@ -906,7 +906,7 @@ function FormatsStep({
                         paidLabel={dict.write.allPaid}
                         levelLabel="Mindest-Stufe für alle"
                     />
-                    <label className={style({display: 'flex', alignItems: 'center', gap: 8, fontSize: 'body-sm'})}>
+                    <label className={style({display: 'flex', alignItems: 'center', gap: 8, font: 'body-sm'})}>
                         <input
                             checked={importAudio}
                             disabled={busy}
@@ -915,7 +915,7 @@ function FormatsStep({
                         />
                         MP3s nach S3 streamen
                     </label>
-                    <label className={style({display: 'flex', alignItems: 'center', gap: 8, fontSize: 'body-sm'})}>
+                    <label className={style({display: 'flex', alignItems: 'center', gap: 8, font: 'body-sm'})}>
                         <input
                             checked={importImage}
                             disabled={busy}
@@ -971,13 +971,13 @@ function EpisodeItemFields({
     return (
         <>
             {currentEpisode.imageUrl !== null ? (
-                <p className={style({borderRadius: 'xl', backgroundColor: 'neutral-subtle', paddingX: 16, paddingY: 12, fontSize: 'body-sm', color: 'neutral-subdued'})}>
+                <p className={style({borderRadius: 'xl', backgroundColor: 'neutral-subtle', paddingX: 16, paddingY: 12, font: 'body-sm', color: 'neutral-subdued'})}>
                     Cover im Feed erkannt. Es wird beim Import serverseitig direkt nach S3
                     gestreamt.
                 </p>
             ) : null}
             <label className={style({display: 'grid', gap: 4})}>
-                <span className={style({fontSize: 'body-sm', fontWeight: 'medium'})}>Titel</span>
+                <span className={style({font: 'body-sm', fontWeight: 'medium'})}>Titel</span>
                 <Input
                     disabled={busy}
                     maxLength={255}
@@ -986,7 +986,7 @@ function EpisodeItemFields({
                 />
             </label>
             <label className={style({display: 'grid', gap: 4})}>
-                <span className={style({fontSize: 'body-sm', fontWeight: 'medium'})}>Slug</span>
+                <span className={style({font: 'body-sm', fontWeight: 'medium'})}>Slug</span>
                 <Input
                     disabled={busy}
                     maxLength={64}
@@ -996,7 +996,7 @@ function EpisodeItemFields({
                 />
             </label>
             <label className={style({display: 'grid', gap: 4})}>
-                <span className={style({fontSize: 'body-sm', fontWeight: 'medium'})}>Shownotes</span>
+                <span className={style({font: 'body-sm', fontWeight: 'medium'})}>Shownotes</span>
                 <Textarea
                     disabled={busy}
                     onChange={(event) => setEpisodeDescription(event.target.value)}
@@ -1005,7 +1005,7 @@ function EpisodeItemFields({
                 />
             </label>
             <label className={style({display: 'grid', gap: 4})}>
-                <span className={style({fontSize: 'body-sm', fontWeight: 'medium'})}>Folgennummer</span>
+                <span className={style({font: 'body-sm', fontWeight: 'medium'})}>Folgennummer</span>
                 <Input
                     disabled={busy}
                     min={1}
@@ -1027,12 +1027,12 @@ function EpisodeItemFields({
                 levelLabel="Mindest-Stufe"
                 levelHint="Ohne Auswahl gilt die Standard-Stufe der Sendung."
             />
-            <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
+            <p className={style({font: 'body-sm', color: 'neutral-subdued'})}>
                 Audio: {currentEpisode.audioMimeType ?? 'unbekannt'},{' '}
                 {formatBytes(currentEpisode.audioSizeBytes) ?? '—'},{' '}
                 {formatDuration(currentEpisode.durationSeconds) ?? 'unbekannt'}
             </p>
-            <label className={style({display: 'flex', alignItems: 'center', gap: 8, fontSize: 'body-sm'})}>
+            <label className={style({display: 'flex', alignItems: 'center', gap: 8, font: 'body-sm'})}>
                 <input
                     checked={importAudio}
                     disabled={busy || currentEpisode.audioUrl == null}
@@ -1041,7 +1041,7 @@ function EpisodeItemFields({
                 />
                 MP3 nach S3 streamen
             </label>
-            <label className={style({display: 'flex', alignItems: 'center', gap: 8, fontSize: 'body-sm'})}>
+            <label className={style({display: 'flex', alignItems: 'center', gap: 8, font: 'body-sm'})}>
                 <input
                     checked={importImage}
                     disabled={busy || currentEpisode.imageUrl == null}

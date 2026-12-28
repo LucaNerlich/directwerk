@@ -52,7 +52,7 @@ export default function LevelSelect({
     return (
         <span className={style({display: 'grid', gap: 4})}>
         <select
-            className={style({display: 'flex', height: 36, width: 'full', borderRadius: 'default', borderWidth: 1, borderStyle: 'solid', borderColor: 'gray-400', backgroundColor: 'transparent', paddingX: 12, fontSize: 'body-sm', boxShadow: 'elevated', outlineStyle: 'none'}) + ' dw-focus-ring'}
+            className="dw-select"
             disabled={disabled || state === 'loading' || state === 'error'}
             id={id}
             onChange={(event) => {
@@ -86,7 +86,7 @@ export default function LevelSelect({
             )}
         </select>
         {state === 'error' ? (
-            <span className={style({fontSize: 'ui-xs', color: 'negative'})} role="alert">
+            <span className={style({font: 'ui-xs', color: 'negative'})} role="alert">
                 {levelsDict.keepSelection}
             </span>
         ) : null}

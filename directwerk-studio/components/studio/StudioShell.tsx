@@ -31,9 +31,9 @@ const brandFallback = style({
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: 'accent-subtle',
-    color: 'accent',
     font: 'ui-xs',
     fontWeight: 'bold',
+    color: 'accent',
 })
 const brandWrap = style({display: 'flex', minWidth: 0, flexDirection: 'column', gap: 12})
 const brandLink = style({
@@ -46,8 +46,8 @@ const brandLink = style({
     textDecoration: 'none',
 }) + ' dw-focus-ring'
 const brandCopy = style({minWidth: 0})
-const brandName = style({truncate: true, fontSize: 'body-sm', fontWeight: 'bold'})
-const brandMeta = style({fontSize: 'ui-xs', color: 'neutral-subdued'})
+const brandName = style({truncate: true, font: 'body-sm', fontWeight: 'bold'})
+const brandMeta = style({font: 'ui-xs', color: 'neutral-subdued'})
 
 function TenantBrandMark({
     branding,

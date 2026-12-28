@@ -1,6 +1,7 @@
 'use client'
 import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
+import Search from '@react-spectrum/s2/icons/Search'
 import Link from 'next/link'
 import {useRouter} from 'next/navigation'
 import {useEffect, useMemo, useRef, useState, useSyncExternalStore} from 'react'
@@ -71,25 +72,6 @@ function rememberTrigger(node: EventTarget | null): void {
     }
 }
 
-function SearchGlyph(): React.JSX.Element {
-    return (
-        <svg
-            aria-hidden
-            fill="none"
-            height="1em"
-            stroke="currentColor"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth="2"
-            viewBox="0 0 24 24"
-            width="1em"
-        >
-            <circle cx="11" cy="11" r="7" />
-            <path d="m20 20-3.5-3.5" />
-        </svg>
-    )
-}
-
 export function HeaderSearchButton({
     className,
     showLabel = false,
@@ -117,7 +99,7 @@ export function HeaderSearchButton({
                 setSearchOpen(true)
             }}
         >
-            <SearchGlyph />
+            <Search aria-hidden="true" />
             {showLabel ? <span>{dictionary.search.open}</span> : null}
         </Button>
     )

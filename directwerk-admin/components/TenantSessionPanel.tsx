@@ -131,7 +131,7 @@ export default function TenantSessionPanel({
                     </Button>
                 </div>
             ) : (
-                <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>No tenant session.</p>
+                <p className={style({font: 'body-sm', color: 'neutral-subdued'})}>No tenant session.</p>
             )}
             <form className={style({display: 'grid', gap: 16, gridTemplateColumns: {default: 'auto', sm: 'repeat(3, 1fr)'}})} onSubmit={(event) => void handleLogin(event)}>
                 <div className={style({display: 'flex', flexDirection: 'column', gap: 8})}>
@@ -171,7 +171,7 @@ export default function TenantSessionPanel({
                     <Alert aria-live="polite" className={style({gridColumnStart: {default: 'auto', sm: 'span 3'}, gridColumnEnd: {default: 'auto', sm: 'span 3'}})} variant="destructive"><AlertDescription>{error}</AlertDescription></Alert>
                 ) : null}
                 {status ? (
-                    <p aria-live="polite" role="status" className={style({fontSize: 'body-sm', color: 'neutral-subdued', gridColumnStart: {default: 'auto', sm: 'span 3'}, gridColumnEnd: {default: 'auto', sm: 'span 3'}})}>
+                    <p aria-live="polite" role="status" className={style({font: 'body-sm', color: 'neutral-subdued', gridColumnStart: {default: 'auto', sm: 'span 3'}, gridColumnEnd: {default: 'auto', sm: 'span 3'}})}>
                         {status}
                     </p>
                 ) : null}

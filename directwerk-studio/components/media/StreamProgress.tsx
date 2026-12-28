@@ -25,7 +25,7 @@ export default function StreamProgress({
             aria-busy={percent === null || percent < 100}
             className={className ?? fallbackCard}
         >
-            <div className={style({marginBottom: 4, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, fontSize: 'ui-xs'})}>
+            <div className={style({marginBottom: 4, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, font: 'ui-xs'})}>
                 <span id={nameId} className={style({truncate: true, fontWeight: 'medium'})}>
                     {label}
                 </span>
@@ -38,7 +38,7 @@ export default function StreamProgress({
                 aria-labelledby={nameId}
                 aria-valuetext={percent === null ? 'Unbekannter Fortschritt' : `${percent} Prozent`}
             />
-            <p className={style({marginTop: 4, fontSize: 'ui-xs', color: 'neutral-subdued'})}>{detail}</p>
+            <p className={style({marginTop: 4, font: 'ui-xs', color: 'neutral-subdued'})}>{detail}</p>
         </div>
     )
 }

@@ -14,7 +14,7 @@ export default function FeedsSection({
         <section className="marketing-section" id="feeds">
             <div className="marketing-container">
                 <SectionLabel>{copy.sectionLabel}</SectionLabel>
-                <h2 className={style({marginTop: 16, maxWidth: 672, textWrap: 'balance', fontSize: {default: 'heading-2xl', sm: 'heading-3xl'}, fontWeight: 'bold'})}>
+                <h2 className={style({marginTop: 16, maxWidth: 672, textWrap: 'balance', font: {default: 'heading-2xl', sm: 'heading-3xl'}, fontWeight: 'bold'})}>
                     {copy.title}
                 </h2>
                 <p className={style({marginTop: 16, maxWidth: 672, color: 'neutral-subdued'})}>{copy.body}</p>
@@ -23,7 +23,7 @@ export default function FeedsSection({
                         {copy.types.map((feed) => (
                             <article className={style({borderRadius: 'xl', padding: 24}) + ' dw-neo'} key={feed.title}>
                                 <h3 className={style({fontWeight: 'bold'})}>{feed.title}</h3>
-                                <p className={style({marginTop: 8, fontSize: 'body-sm', color: 'neutral-subdued'})}>
+                                <p className={style({marginTop: 8, font: 'body-sm', color: 'neutral-subdued'})}>
                                     {feed.copy}
                                 </p>
                             </article>

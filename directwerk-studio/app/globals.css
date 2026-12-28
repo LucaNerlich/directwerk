@@ -2,27 +2,27 @@
 
 .editor-surface {
     min-height: 14rem;
-    border-radius: 8px;
-    border: 1px solid light-dark(rgb(198, 198, 198), rgb(99, 99, 99));
-    background: light-dark(rgb(255, 255, 255), rgb(34, 34, 34));
-    padding: 12px 16px;
+    border-radius: var(--dw-radius-default);
+    border: 1px solid var(--dw-border-default);
+    background: var(--dw-field-bg);
+    padding: var(--dw-space-3) var(--dw-space-4);
     outline: none;
 }
 
 .editor-surface:focus-visible {
-    border-color: Highlight;
-    box-shadow: 0 0 0 2px color-mix(in oklab, Highlight 50%, transparent);
+    border-color: var(--dw-focus-ring);
+    box-shadow: 0 0 0 2px color-mix(in oklab, var(--dw-focus-ring) 50%, transparent);
 }
 
 .editor-surface:empty::before {
     content: attr(data-placeholder);
-    color: light-dark(rgb(110, 110, 110), rgb(160, 160, 160));
+    color: var(--dw-field-placeholder);
 }
 
 .editor-surface img {
     height: auto;
     max-width: 100%;
-    border-radius: 8px;
+    border-radius: var(--dw-radius-default);
 }
 
 .editor-surface img.ProseMirror-selectednode {
@@ -42,19 +42,13 @@
 }
 
 .editor-surface :where(blockquote) {
-    border-inline-start: 4px solid light-dark(rgb(198, 198, 198), rgb(99, 99, 99));
-    padding-inline-start: 16px;
+    border-inline-start: 4px solid var(--dw-border-default);
+    padding-inline-start: var(--dw-space-4);
     font-style: italic;
 }
 
 .editor-surface :where(hr) {
-    margin-block: 24px;
+    margin-block: var(--dw-space-6);
     border: 0;
-    border-top: 1px solid light-dark(rgb(198, 198, 198), rgb(99, 99, 99));
-}
-
-
-.dw-focus-ring:focus-visible {
-    outline: 2px solid Highlight;
-    outline-offset: 2px;
+    border-top: 1px solid var(--dw-border-default);
 }

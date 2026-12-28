@@ -66,6 +66,7 @@ Module briefs: [`Directwerk/directwerk-podcast/README.md`](../Directwerk/directw
 | [`directwerk-admin-implementation.md`](directwerk-admin-implementation.md) | Platform admin |
 | [`frontend-pages.md`](frontend-pages.md) | Adding routes |
 | [`ui-system.md`](ui-system.md) | `@directwerk/ui`, tokens, components |
+| [`design-audit.md`](design-audit.md) | Cross-app consistency audit, typography/icon consultation |
 
 ---
 

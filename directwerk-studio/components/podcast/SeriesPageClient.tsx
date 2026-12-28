@@ -86,7 +86,7 @@ export default function SeriesPageClient(): React.JSX.Element {
 
     if (isLoading) {
         return (
-            <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">
+            <p className={style({font: 'body-sm', color: 'neutral-subdued'})} role="status">
                 {p.showsLoading}
             </p>
         )
@@ -124,7 +124,7 @@ export default function SeriesPageClient(): React.JSX.Element {
                 </Alert>
             )}
             {statusMessage !== null && (
-                <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">
+                <p className={style({font: 'body-sm', color: 'neutral-subdued'})} role="status">
                     {statusMessage}
                 </p>
             )}
@@ -162,7 +162,7 @@ export default function SeriesPageClient(): React.JSX.Element {
             )}
 
             {series.length > 0 ? (
-                <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
+                <p className={style({font: 'body-sm', color: 'neutral-subdued'})}>
                     {dict.common.nextStep}{' '}
                     <LocaleLink href="/podcast/formats">{p.formateFestlegen}</LocaleLink>
                     {' '}

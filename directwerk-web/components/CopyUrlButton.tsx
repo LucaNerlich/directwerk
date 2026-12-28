@@ -42,7 +42,7 @@ export default function CopyUrlButton({
                 {state === 'copied' ? common.copySuccessSr : null}
             </span>
             {state === 'failed' ? (
-                <span className={style({maxWidth: 220, fontSize: 'ui-xs', color: 'neutral-subdued'})} role="status">
+                <span className={style({maxWidth: 220, font: 'ui-xs', color: 'neutral-subdued'})} role="status">
                     {common.copyFailed}
                 </span>
             ) : null}

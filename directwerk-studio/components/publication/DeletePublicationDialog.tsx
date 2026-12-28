@@ -117,7 +117,7 @@ export default function DeletePublicationDialog({
                         {`„${item.title}“ ist ${item.status === 'PUBLISHED' ? 'veröffentlicht' : 'zur Veröffentlichung geplant'} und damit öffentlich sichtbar. Das Löschen kann nicht rückgängig gemacht werden. Tippe zur Bestätigung den Slug „${confirmToken}“ ein.`}
                     </DialogDescription>
                 </DialogHeader>
-                <label className={style({display: 'grid', gap: 4, fontSize: 'body-sm', fontWeight: 'medium'})} htmlFor="delete-publication-slug">
+                <label className={style({display: 'grid', gap: 4, font: 'body-sm', fontWeight: 'medium'})} htmlFor="delete-publication-slug">
                     <span>Slug zur Bestätigung</span>
                     <Input
                         autoComplete="off"
@@ -129,7 +129,7 @@ export default function DeletePublicationDialog({
                     />
                 </label>
                 {errorMessage != null && errorMessage.length > 0 ? (
-                    <p className={style({fontSize: 'body-sm', color: 'negative'})} role="alert">
+                    <p className={style({font: 'body-sm', color: 'negative'})} role="alert">
                         {errorMessage}
                     </p>
                 ) : null}

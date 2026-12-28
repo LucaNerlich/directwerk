@@ -114,7 +114,7 @@ export default function BulkDeletePublicationDialog({
                         {`${description} Darunter sind öffentlich sichtbare Inhalte. Tippe zur Bestätigung „${CONFIRM_TOKEN}“ ein.`}
                     </DialogDescription>
                 </DialogHeader>
-                <label className={style({display: 'grid', gap: 4, fontSize: 'body-sm', fontWeight: 'medium'})} htmlFor="bulk-delete-confirm">
+                <label className={style({display: 'grid', gap: 4, font: 'body-sm', fontWeight: 'medium'})} htmlFor="bulk-delete-confirm">
                     <span>Bestätigung</span>
                     <Input
                         autoComplete="off"

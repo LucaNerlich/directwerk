@@ -197,7 +197,7 @@ export default function MediaInlinePickerDialog({
                             </Button>
                         ))}
                     </div>
-                    <label className={style({display: 'grid', gap: 8, fontSize: 'body-sm', fontWeight: 'medium'})} htmlFor={searchId}>
+                    <label className={style({display: 'grid', gap: 8, font: 'body-sm', fontWeight: 'medium'})} htmlFor={searchId}>
                         <span className="sr-only">Mediathek durchsuchen</span>
                         <Input
                             id={searchId}
@@ -208,7 +208,7 @@ export default function MediaInlinePickerDialog({
                         />
                     </label>
                     {folderOptions.length > 0 ? (
-                        <label className={style({display: 'grid', gap: 8, fontSize: 'body-sm', fontWeight: 'medium'})} htmlFor={folderId}>
+                        <label className={style({display: 'grid', gap: 8, font: 'body-sm', fontWeight: 'medium'})} htmlFor={folderId}>
                             <span>Ordner</span>
                             <select
                                 className="dw-select"
@@ -286,16 +286,16 @@ export default function MediaInlinePickerDialog({
                                         ) : (
                                             <span
                                                 aria-hidden="true"
-                                                className={style({display: 'flex', size: 56, flexShrink: 0, alignItems: 'center', justifyContent: 'center', borderRadius: 'default', backgroundColor: 'neutral-subtle', fontSize: 'ui-xs', fontWeight: 'bold', textTransform: 'uppercase', color: 'neutral-subdued'})}
+                                                className={style({display: 'flex', size: 56, flexShrink: 0, alignItems: 'center', justifyContent: 'center', borderRadius: 'default', backgroundColor: 'neutral-subtle', font: 'ui-xs', fontWeight: 'bold', textTransform: 'uppercase', color: 'neutral-subdued'})}
                                             >
                                                 {asset.assetType}
                                             </span>
                                         )}
                                         <span className={style({minWidth: 0, flexGrow: 1, flexBasis: 0})}>
-                                            <span className={style({display: 'block', truncate: true, fontSize: 'body-sm', fontWeight: 'medium'})}>
+                                            <span className={style({display: 'block', truncate: true, font: 'body-sm', fontWeight: 'medium'})}>
                                                 {asset.originalFilename ?? `Asset #${asset.id}`}
                                             </span>
-                                            <span className={style({marginTop: 2, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 4, fontSize: 'ui-xs', color: 'neutral-subdued'})}>
+                                            <span className={style({marginTop: 2, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 4, font: 'ui-xs', color: 'neutral-subdued'})}>
                                                 <Badge variant="secondary">
                                                     {assetTypeLabel(asset.assetType)}
                                                 </Badge>
@@ -327,7 +327,7 @@ export default function MediaInlinePickerDialog({
                         </ul>
                     )}
                     {!isLoading && errorMessage === null && privateCount > 0 ? (
-                        <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})} role="note">
+                        <p className={style({font: 'ui-xs', color: 'neutral-subdued'})} role="note">
                             {privateCount} private Datei(en) ausgeblendet — nur
                             öffentliche Dateien mit stabiler URL können eingebettet
                             werden.

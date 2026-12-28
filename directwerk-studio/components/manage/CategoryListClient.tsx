@@ -39,7 +39,7 @@ export default function CategoryListClient(): React.JSX.Element {
             title: category.name,
             href: isTenantAdmin ? `/manage/categories/${category.id}` : undefined,
             description: (
-                <code className={style({borderRadius: 'default', backgroundColor: 'neutral-subtle', paddingX: 4, paddingY: 2, fontFamily: 'code', fontSize: 'ui-xs'})}>
+                <code className={style({borderRadius: 'default', backgroundColor: 'neutral-subtle', paddingX: 4, paddingY: 2, font: 'ui-xs', fontFamily: 'code'})}>
                     {category.slug}
                 </code>
             ),
@@ -73,7 +73,7 @@ export default function CategoryListClient(): React.JSX.Element {
             ) : null}
             {isLoading && !errorMessage ? (
                 <div className={style({display: 'grid', gap: 12})} aria-busy="true">
-                    <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">{dict.common.loadingShort}</p>
+                    <p className={style({font: 'body-sm', color: 'neutral-subdued'})} role="status">{dict.common.loadingShort}</p>
                     <Skeleton className={style({height: 64, width: 'full'})} />
                     <Skeleton className={style({height: 64, width: 'full'})} />
                 </div>

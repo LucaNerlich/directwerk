@@ -23,7 +23,7 @@ export default function FeedUrlActions({
         <div className={style({display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8})}>
             {safeLinkHref(url) !== null ? (
                 <a
-                    className={style({fontSize: 'body-sm', fontWeight: 'medium', color: 'accent'})}
+                    className={style({font: 'body-sm', fontWeight: 'medium', color: 'accent'})}
                     href={url}
                     rel="noreferrer"
                     target="_blank"

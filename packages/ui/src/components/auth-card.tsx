@@ -19,7 +19,7 @@ const card = style({
     backgroundColor: 'layer-1',
     boxShadow: 'elevated',
 })
-const title = style({font: 'heading-xl'})
+const title = style({font: 'heading-2xl'})
 const description = style({font: 'body-sm', color: 'neutral-subdued', marginTop: 4})
 const footer = style({font: 'body-sm', color: 'neutral-subdued', paddingTop: 16})
 

@@ -307,7 +307,7 @@ export default function MediaLibraryPicker({
 
     return (
         <div className={style({display: 'grid', gap: 8})}>
-            <div className={style({display: 'grid', gap: 8, fontSize: 'body-sm', fontWeight: 'medium'})}>
+            <div className={style({display: 'grid', gap: 8, font: 'body-sm', fontWeight: 'medium'})}>
                 <span id={`${helpId}-label`}>{label}</span>
                 <div className={style({position: 'relative'})} ref={rootRef}>
                     <Button
@@ -341,12 +341,12 @@ export default function MediaLibraryPicker({
                                   }}
                               >
                                   {isLoading ? (
-                                      <p className={style({paddingX: 4, paddingY: 8, fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">
+                                      <p className={style({paddingX: 4, paddingY: 8, font: 'body-sm', color: 'neutral-subdued'})} role="status">
                                           {dict.media.mediathekGeladen}
                                       </p>
                                   ) : (
                                       <>
-                                          <label className={style({display: 'grid', gap: 4, fontSize: 'body-sm', fontWeight: 'medium'})} htmlFor={searchId}>
+                                          <label className={style({display: 'grid', gap: 4, font: 'body-sm', fontWeight: 'medium'})} htmlFor={searchId}>
                                               <span className="sr-only">{dict.media.mediathekDurchsuchen}</span>
                                               <Input
                                                   autoFocus
@@ -358,7 +358,7 @@ export default function MediaLibraryPicker({
                                               />
                                           </label>
                                           {groups.length === 0 ? (
-                                              <p className={style({paddingX: 4, paddingY: 8, fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">
+                                              <p className={style({paddingX: 4, paddingY: 8, font: 'body-sm', color: 'neutral-subdued'})} role="status">
                                                   {dict.media.diesenFilterGibtKeineTreffer}
                                               </p>
                                           ) : (
@@ -370,7 +370,7 @@ export default function MediaLibraryPicker({
                                               >
                                                   {groups.map((group) => (
                                                       <li key={group.key}>
-                                                          <p className={style({paddingX: 4, paddingY: 4, fontSize: 'ui-xs', fontWeight: 'medium', color: 'neutral-subdued'})}>
+                                                          <p className={style({paddingX: 4, paddingY: 4, font: 'ui-xs', fontWeight: 'medium', color: 'neutral-subdued'})}>
                                                               {group.label}
                                                           </p>
                                                           <ul className={style({display: 'grid', gap: 2})} role="group" aria-label={group.label}>
@@ -380,7 +380,7 @@ export default function MediaLibraryPicker({
                                                                       <li key={asset.id} role="presentation">
                                                                           <button
                                                                               aria-selected={isSelected}
-                                                                              className={style({display: 'flex', width: 'full', alignItems: 'center', borderRadius: 'default', paddingX: 4, paddingY: 4, textAlign: 'start', fontSize: 'body-sm'})}
+                                                                              className={style({display: 'flex', width: 'full', alignItems: 'center', borderRadius: 'default', paddingX: 4, paddingY: 4, textAlign: 'start', font: 'body-sm'})}
                                                                               disabled={disabled || isSelected}
                                                                               onClick={() => {
                                                                                   onSelect(asset)
@@ -411,11 +411,11 @@ export default function MediaLibraryPicker({
                 </div>
                 {errorMessage !== null ? (
                     <div className={style({display: 'grid', gap: 4})}>
-                        <p className={style({fontSize: 'body-sm', color: 'negative'})} role="alert">
+                        <p className={style({font: 'body-sm', color: 'negative'})} role="alert">
                             {errorMessage}
                         </p>
                         <button
-                            className={style({justifySelf: 'start', fontSize: 'body-sm', fontWeight: 'medium', color: 'accent'})}
+                            className={style({justifySelf: 'start', font: 'body-sm', fontWeight: 'medium', color: 'accent'})}
                             disabled={disabled}
                             onClick={() => {
                                 setOpen(true)
@@ -428,7 +428,7 @@ export default function MediaLibraryPicker({
                     </div>
                 ) : null}
             </div>
-            <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})} id={`${helpId}-help`}>
+            <p className={style({font: 'ui-xs', color: 'neutral-subdued'})} id={`${helpId}-help`}>
                 Nur bereite {assetTypeLabel(assetType)}-Dateien stehen zur Auswahl.
                 {hasLoaded && assets.length === 0 && !isLoading
                     ? ` ${dict.media.ladeZuerstPassendeDateiMediathekHoch}`

@@ -144,7 +144,7 @@ export default function NewsletterListDetailClient(): React.JSX.Element {
             />
             {list && isTenantAdmin ? (
                 <div className={style({display: 'grid', maxWidth: 576, gap: 12})}>
-                    <label className={style({display: 'grid', gap: 4, fontSize: 'body-sm', fontWeight: 'medium'})}>
+                    <label className={style({display: 'grid', gap: 4, font: 'body-sm', fontWeight: 'medium'})}>
                         Name
                         <Input
                             disabled={busy}
@@ -202,7 +202,7 @@ export default function NewsletterListDetailClient(): React.JSX.Element {
                 </Alert>
             ) : null}
             <section className={style({display: 'grid', gap: 8})}>
-                <h2 className={style({fontSize: 'body-lg', fontWeight: 'bold'})}>Abonnenten</h2>
+                <h2 className={style({font: 'body-lg', fontWeight: 'bold'})}>Abonnenten</h2>
                 {subsQuery.isLoading ? <Skeleton className={style({height: 48, width: 'full'})} /> : null}
                 {subsQuery.error !== null ? (
                     <Alert variant="destructive">
@@ -213,12 +213,12 @@ export default function NewsletterListDetailClient(): React.JSX.Element {
                     </Alert>
                 ) : null}
                 {subsQuery.data?.length === 0 ? (
-                    <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>Noch keine Anmeldungen.</p>
+                    <p className={style({font: 'body-sm', color: 'neutral-subdued'})}>Noch keine Anmeldungen.</p>
                 ) : null}
                 <ul className={style({display: 'grid', gap: 8})}>
                     {subsQuery.data?.map((row) => (
                         <li
-                            className={style({display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8, borderRadius: 'default', paddingX: 12, paddingY: 8, fontSize: 'body-sm'})}
+                            className={style({display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8, borderRadius: 'default', paddingX: 12, paddingY: 8, font: 'body-sm'})}
                             key={row.id}
                         >
                             <span>

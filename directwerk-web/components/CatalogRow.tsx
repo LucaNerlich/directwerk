@@ -81,7 +81,7 @@ export default function CatalogRow({
                 </div>
                 <ContentMetaLine items={metaItems} />
                 {excerpt !== undefined && excerpt !== null && excerpt.length > 0 ? (
-                    <p className={style({marginTop: 4, lineClamp: 2, fontSize: 'body-sm', color: 'neutral-subdued'})}>
+                    <p className={style({marginTop: 4, lineClamp: 2, font: 'body-sm', color: 'neutral-subdued'})}>
                         {excerpt}
                     </p>
                 ) : null}

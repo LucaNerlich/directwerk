@@ -94,10 +94,10 @@ export default function ContactFormSection(): React.JSX.Element {
         <section className="marketing-section" id="contact">
             <div className="marketing-container">
                 <div className={style({borderRadius: 'xl', borderWidth: 1, borderStyle: 'solid', borderColor: 'gray-300', backgroundColor: 'accent', paddingX: {default: 32, sm: 48}, paddingY: 48, color: 'white'})}>
-                    <p className={style({fontSize: 'ui-xs', fontWeight: 'bold', textTransform: 'uppercase', color: 'white'})}>
+                    <p className={style({font: 'ui-xs', fontWeight: 'bold', textTransform: 'uppercase', color: 'white'})}>
                         {copy.eyebrow}
                     </p>
-                    <h2 className={style({marginTop: 16, maxWidth: 576, textWrap: 'balance', fontSize: 'heading-2xl', fontWeight: 'bold'})}>
+                    <h2 className={style({marginTop: 16, maxWidth: 576, textWrap: 'balance', font: 'heading-2xl', fontWeight: 'bold'})}>
                         {copy.title}
                     </h2>
                     <p className={style({marginTop: 16, maxWidth: 512, color: 'white'})}>{copy.body}</p>
@@ -152,13 +152,13 @@ export default function ContactFormSection(): React.JSX.Element {
                         </div>
 
                         {status === 'success' ? (
-                            <p className={style({fontSize: 'body-sm', color: 'white'})} role="status">
+                            <p className={style({font: 'body-sm', color: 'white'})} role="status">
                                 {copy.success}
                             </p>
                         ) : null}
 
                         {status === 'error' && errorMessage ? (
-                            <p className={style({borderRadius: 'default', backgroundColor: 'negative', paddingX: 12, paddingY: 8, fontSize: 'body-sm', color: 'white'})} role="alert">
+                            <p className={style({borderRadius: 'default', backgroundColor: 'negative', paddingX: 12, paddingY: 8, font: 'body-sm', color: 'white'})} role="alert">
                                 {errorMessage}
                             </p>
                         ) : null}

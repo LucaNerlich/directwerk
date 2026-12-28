@@ -432,7 +432,7 @@ function CategoriesStep({
                     disabled={busy}
                 />
             ) : (
-                <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>Noch keine Kategorien vorhanden.</p>
+                <p className={style({font: 'body-sm', color: 'neutral-subdued'})}>Noch keine Kategorien vorhanden.</p>
             )}
             <OptionalCreateNameField
                 canCreate={canCreateCategories}
@@ -477,7 +477,7 @@ function CategoriesStep({
                         paidLabel={dict.write.allPaid}
                         levelLabel="Mindest-Stufe für alle"
                     />
-                    <label className={style({display: 'flex', alignItems: 'center', gap: 8, fontSize: 'body-sm'})}>
+                    <label className={style({display: 'flex', alignItems: 'center', gap: 8, font: 'body-sm'})}>
                         <input
                             checked={importHero}
                             disabled={busy}
@@ -486,7 +486,7 @@ function CategoriesStep({
                         />
                         Titelbilder nach S3 streamen
                     </label>
-                    <label className={style({display: 'flex', alignItems: 'center', gap: 8, fontSize: 'body-sm'})}>
+                    <label className={style({display: 'flex', alignItems: 'center', gap: 8, font: 'body-sm'})}>
                         <input
                             checked={importInlineImages}
                             disabled={busy}
@@ -542,7 +542,7 @@ function ArticleItemFields({
     return (
         <>
             <label className={style({display: 'grid', gap: 4})}>
-                <span className={style({fontSize: 'body-sm', fontWeight: 'medium'})}>Titel</span>
+                <span className={style({font: 'body-sm', fontWeight: 'medium'})}>Titel</span>
                 <Input
                     disabled={busy}
                     maxLength={255}
@@ -551,7 +551,7 @@ function ArticleItemFields({
                 />
             </label>
             <label className={style({display: 'grid', gap: 4})}>
-                <span className={style({fontSize: 'body-sm', fontWeight: 'medium'})}>Slug</span>
+                <span className={style({font: 'body-sm', fontWeight: 'medium'})}>Slug</span>
                 <Input
                     disabled={busy}
                     maxLength={64}
@@ -561,7 +561,7 @@ function ArticleItemFields({
                 />
             </label>
             <label className={style({display: 'grid', gap: 4})}>
-                <span className={style({fontSize: 'body-sm', fontWeight: 'medium'})}>Teaser</span>
+                <span className={style({font: 'body-sm', fontWeight: 'medium'})}>Teaser</span>
                 <Textarea
                     disabled={busy}
                     onChange={(event) => setArticleExcerpt(event.target.value)}
@@ -570,7 +570,7 @@ function ArticleItemFields({
                 />
             </label>
             <label className={style({display: 'grid', gap: 4})}>
-                <span className={style({fontSize: 'body-sm', fontWeight: 'medium'})}>Text</span>
+                <span className={style({font: 'body-sm', fontWeight: 'medium'})}>Text</span>
                 <Textarea
                     disabled={busy}
                     onChange={(event) => setArticleBody(event.target.value)}
@@ -589,7 +589,7 @@ function ArticleItemFields({
                 paidLabel={dict.common.access.paid}
                 levelLabel="Mindest-Stufe"
             />
-            <label className={style({display: 'flex', alignItems: 'center', gap: 8, fontSize: 'body-sm'})}>
+            <label className={style({display: 'flex', alignItems: 'center', gap: 8, font: 'body-sm'})}>
                 <input
                     checked={importHero}
                     disabled={busy || currentArticle.imageUrl == null}
@@ -598,7 +598,7 @@ function ArticleItemFields({
                 />
                 Titelbild nach S3 streamen
             </label>
-            <label className={style({display: 'flex', alignItems: 'center', gap: 8, fontSize: 'body-sm'})}>
+            <label className={style({display: 'flex', alignItems: 'center', gap: 8, font: 'body-sm'})}>
                 <input
                     checked={importInlineImages}
                     disabled={busy}

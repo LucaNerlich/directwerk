@@ -328,7 +328,7 @@ export default function TenantPage({params}: TenantPageProps) {
                                 <Alert aria-live="polite" variant="destructive"><AlertDescription>{lifecycleError}</AlertDescription></Alert>
                             ) : null}
                             {lifecycleStatus ? (
-                                <p aria-live="polite" role="status" className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
+                                <p aria-live="polite" role="status" className={style({font: 'body-sm', color: 'neutral-subdued'})}>
                                     {lifecycleStatus}
                                 </p>
                             ) : null}

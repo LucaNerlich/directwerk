@@ -75,7 +75,7 @@ export default function FormatListClient(): React.JSX.Element {
                 </Alert>
             ) : null}
             {isLoading && !errorMessage ? (
-                <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">{p.formatsLoading}</p>
+                <p className={style({font: 'body-sm', color: 'neutral-subdued'})} role="status">{p.formatsLoading}</p>
             ) : null}
             {formats && formats.length === 0 ? (
                 <EmptyState
@@ -94,7 +94,7 @@ export default function FormatListClient(): React.JSX.Element {
                 <div className={style({display: 'flex', flexDirection: 'column', gap: 16})}>
                     {formats.length > 1 ? (
                         <div className={style({display: 'grid', gap: 4})}>
-                            <label className={style({fontSize: 'body-sm', fontWeight: 'medium'})} htmlFor={searchInputId}>
+                            <label className={style({font: 'body-sm', fontWeight: 'medium'})} htmlFor={searchInputId}>
                                 {p.formateDurchsuchen}
                             </label>
                             <Input
@@ -130,7 +130,7 @@ export default function FormatListClient(): React.JSX.Element {
                 </div>
             ) : null}
 
-            <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
+            <p className={style({font: 'body-sm', color: 'neutral-subdued'})}>
                 {p.setupDonePrompt}{' '}
                 <LocaleLink href="/podcast/episodes/new">{p.createNewEpisode}</LocaleLink>
                 {' · '}

@@ -201,7 +201,7 @@ export default function AuditPage(): React.JSX.Element {
 
             {!error && !isLoading && page ? (
                 <>
-                    <p aria-live="polite" className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
+                    <p aria-live="polite" className={style({font: 'body-sm', color: 'neutral-subdued'})}>
                         Showing {page.content.length} of {page.totalElements} events
                         (page {page.page + 1}, size {page.size}).
                     </p>
@@ -221,7 +221,7 @@ export default function AuditPage(): React.JSX.Element {
                                 <TableBody>
                                     {page.content.map((event) => (
                                         <TableRow key={event.id}>
-                                            <TableCell className={style({whiteSpace: 'nowrap', fontSize: 'body-sm'})}>
+                                            <TableCell className={style({whiteSpace: 'nowrap', font: 'body-sm'})}>
                                                 {new Date(event.createdAt).toLocaleString()}
                                             </TableCell>
                                             <TableCell>
@@ -264,7 +264,7 @@ export default function AuditPage(): React.JSX.Element {
                                                         : 'Show'}
                                                 </Button>
                                                 {expandedId === event.id ? (
-                                                    <pre className={style({marginTop: 8, maxWidth: 576, overflowX: 'auto', borderRadius: 'default', backgroundColor: 'neutral-subtle', padding: 12, fontSize: 'ui-xs'})}>
+                                                    <pre className={style({marginTop: 8, maxWidth: 576, overflowX: 'auto', borderRadius: 'default', backgroundColor: 'neutral-subtle', padding: 12, font: 'ui-xs'})}>
                                                         {formatDetails(event.details)}
                                                     </pre>
                                                 ) : null}

@@ -73,7 +73,7 @@ export default function TenantStorageUploadForm({
                         type="file"
                     />
                     {oversize ? (
-                        <p className={style({fontSize: 'body-sm', color: 'negative'})} role="alert">
+                        <p className={style({font: 'body-sm', color: 'negative'})} role="alert">
                             The file is larger than 10 MB.
                         </p>
                     ) : null}
@@ -111,7 +111,7 @@ export default function TenantStorageUploadForm({
             </Form>
 
             {state.error ? <Alert variant="destructive"><AlertDescription>{state.error}</AlertDescription></Alert> : null}
-            {state.success ? <p aria-live="polite" className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">{state.success}</p> : null}
+            {state.success ? <p aria-live="polite" className={style({font: 'body-sm', color: 'neutral-subdued'})} role="status">{state.success}</p> : null}
             </CardContent>
         </Card>
     )

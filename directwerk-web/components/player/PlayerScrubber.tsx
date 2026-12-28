@@ -24,7 +24,7 @@ export default function PlayerScrubber({
 
     return (
         <div className={style({display: 'flex', width: 'full', minWidth: 0, alignItems: 'center', gap: 8})}>
-            <span className={style({width: 40, flexShrink: 0, fontSize: 'ui-xs', color: 'neutral-subdued'})}>
+            <span className={style({width: 40, flexShrink: 0, font: 'ui-xs', color: 'neutral-subdued'})}>
                 {formatPlaybackClock(value)}
             </span>
             <input
@@ -43,7 +43,7 @@ export default function PlayerScrubber({
                 type="range"
                 value={value}
             />
-            <span className={style({width: 40, flexShrink: 0, textAlign: 'end', fontSize: 'ui-xs', color: 'neutral-subdued'})}>
+            <span className={style({width: 40, flexShrink: 0, textAlign: 'end', font: 'ui-xs', color: 'neutral-subdued'})}>
                 {formatPlaybackClock(max)}
             </span>
         </div>

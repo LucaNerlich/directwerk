@@ -197,7 +197,7 @@ export default function IntegrationsClient(): React.JSX.Element {
                         {email?.platformProvider ?? '—'})
                     </CardDescription>
                 </CardHeader>
-                <CardContent className={style({display: 'flex', flexDirection: 'column', gap: 12, fontSize: 'body-sm'})}>
+                <CardContent className={style({display: 'flex', flexDirection: 'column', gap: 12, font: 'body-sm'})}>
                     <p>
                         Eigene Vorlagen: {email?.customTemplateCount ?? 0}.{' '}
                         <LocaleLink className={style({textDecoration: 'underline'})} href="/settings/email">
@@ -256,7 +256,7 @@ export default function IntegrationsClient(): React.JSX.Element {
                             value={fromName}
                         />
                     </div>
-                    <label className={style({display: 'grid', gap: 4, fontSize: 'body-sm'})}>
+                    <label className={style({display: 'grid', gap: 4, font: 'body-sm'})}>
                         <span>Region</span>
                         <SelectControl
                             disabled={isSaving}

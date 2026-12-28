@@ -137,7 +137,7 @@ export default function MediaAssetDetailPanel({
 
                 <div className={style({display: 'flex', flexDirection: 'column', gap: 16, paddingX: 16})}>
                     {asset !== null ? (
-                        <dl className={style({display: 'grid', gap: 8, fontSize: 'body-sm'})}>
+                        <dl className={style({display: 'grid', gap: 8, font: 'body-sm'})}>
                             <div className={style({display: 'flex', justifyContent: 'space-between', gap: 16})}>
                                 <dt className={style({color: 'neutral-subdued'})}>{dict.media.referenzMetaTyp}</dt>
                                 <dd>{assetTypeLabel(asset.assetType)}</dd>
@@ -158,21 +158,21 @@ export default function MediaAssetDetailPanel({
                     ) : null}
 
                     <section aria-labelledby="media-references-heading" className={style({display: 'flex', flexDirection: 'column', gap: 12})}>
-                        <h3 className={style({fontSize: 'body-sm', fontWeight: 'medium'})} id="media-references-heading">
+                        <h3 className={style({font: 'body-sm', fontWeight: 'medium'})} id="media-references-heading">
                             {dict.media.verwendungen}
                         </h3>
                         {isLoading ? (
-                            <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">
+                            <p className={style({font: 'body-sm', color: 'neutral-subdued'})} role="status">
                                 {dict.media.referenzenWerdenGeladen}
                             </p>
                         ) : null}
                         {errorMessage !== null ? (
-                            <p className={style({fontSize: 'body-sm', color: 'negative'})} role="alert">
+                            <p className={style({font: 'body-sm', color: 'negative'})} role="alert">
                                 {errorMessage}
                             </p>
                         ) : null}
                         {!isLoading && references !== null && references.length === 0 ? (
-                            <div className={style({borderRadius: 'default', paddingX: 12, paddingY: 16, fontSize: 'body-sm'})}>
+                            <div className={style({borderRadius: 'default', paddingX: 12, paddingY: 16, font: 'body-sm'})}>
                                 <p className={style({fontWeight: 'medium'})}>{dict.media.keineVerwendungen}</p>
                                 <p className={style({marginTop: 4, color: 'neutral-subdued'})}>
                                     {dict.media.keineVerwendungenHinweis}
@@ -194,13 +194,13 @@ export default function MediaAssetDetailPanel({
                                                 </Badge>
                                                 {href !== null ? (
                                                     <LocaleLink
-                                                        className={style({display: 'block', truncate: true, fontSize: 'body-sm', fontWeight: 'medium'})}
+                                                        className={style({display: 'block', truncate: true, font: 'body-sm', fontWeight: 'medium'})}
                                                         href={href}
                                                     >
                                                         {ref.title || `#${ref.id}`}
                                                     </LocaleLink>
                                                 ) : (
-                                                    <p className={style({truncate: true, fontSize: 'body-sm', fontWeight: 'medium'})}>
+                                                    <p className={style({truncate: true, font: 'body-sm', fontWeight: 'medium'})}>
                                                         {ref.title || `#${ref.id}`}
                                                     </p>
                                                 )}
@@ -210,7 +210,7 @@ export default function MediaAssetDetailPanel({
                                 })}
                             </ul>
                         ) : null}
-                        <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})}>
+                        <p className={style({font: 'ui-xs', color: 'neutral-subdued'})}>
                             {dict.media.referenzenHtmlHinweis}
                         </p>
                     </section>

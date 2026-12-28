@@ -81,7 +81,7 @@ export default function NotifySubscribersControls({
     const showRetry = mode === 'published' && preview?.canRetry === true && onRetry !== undefined
 
     return (
-        <div className={style({display: 'flex', flexDirection: 'column', gap: 8, fontSize: 'body-sm'})}>
+        <div className={style({display: 'flex', flexDirection: 'column', gap: 8, font: 'body-sm'})}>
             {mode === 'draft' ? (
                 <Checkbox
                     checked={notifySubscribers}

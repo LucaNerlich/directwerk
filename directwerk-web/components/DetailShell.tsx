@@ -43,7 +43,7 @@ export function DetailLockedPanel({
         <section className={style({display: 'flex', flexDirection: 'column', gap: 12, borderRadius: 'xl', backgroundColor: 'layer-1', padding: 20})}>
             <SectionHeader title={title} />
             {description !== undefined ? (
-                <div className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>{description}</div>
+                <div className={style({font: 'body-sm', color: 'neutral-subdued'})}>{description}</div>
             ) : null}
             <div className={style({display: 'flex', flexWrap: 'wrap', gap: 8})}>
                 {!isAuthenticated ? (
@@ -90,7 +90,7 @@ export default function DetailShell({
     return (
         <PageStack className="dw-page-container">
             <Link
-                className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}
+                className={style({font: 'body-sm', color: 'neutral-subdued'})}
                 href={backHref}
             >
                 {backLabel}

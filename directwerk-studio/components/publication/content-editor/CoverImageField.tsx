@@ -63,7 +63,7 @@ export default function CoverImageField({
                         src={previewUrl}
                     />
                 ) : null}
-                <label className={style({display: 'grid', gap: 8, fontSize: 'body-sm', fontWeight: 'medium'})}>
+                <label className={style({display: 'grid', gap: 8, font: 'body-sm', fontWeight: 'medium'})}>
                     <span>{assetId === null ? uploadLabel : replaceLabel}</span>
                     <Input
                         accept="image/png,image/jpeg,image/webp"
@@ -75,7 +75,7 @@ export default function CoverImageField({
                         }}
                         type="file"
                     />
-                    <span className={style({fontSize: 'ui-xs', fontWeight: 'normal', color: 'neutral-subdued'})}>
+                    <span className={style({font: 'ui-xs', fontWeight: 'normal', color: 'neutral-subdued'})}>
                         Max. {mediaLimitLabelFor(limits, 'IMAGE')}.
                     </span>
                 </label>

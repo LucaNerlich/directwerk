@@ -332,20 +332,20 @@ export default function AccountPage() {
                         title={account.accessTitle}
                     />
                     {highestLevel !== null ? (
-                        <p className={style({fontSize: 'body-sm'})}>
+                        <p className={style({font: 'body-sm'})}>
                             {account.accessLevelLine}{' '}
                             <strong>{highestLevel.title}</strong>
                             {account.accessLevelSuffix}
                         </p>
                     ) : (
-                        <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
+                        <p className={style({font: 'body-sm', color: 'neutral-subdued'})}>
                             {account.noPaidAccess}{' '}
                             <Link href={localizedPath(lang, '/pricing')}>{nav.viewPlans}</Link>
                         </p>
                     )}
                     <SectionHeader as="h3" title={account.unlockedLevelsTitle} />
                     {access.activeLevels.length === 0 ? (
-                        <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
+                        <p className={style({font: 'body-sm', color: 'neutral-subdued'})}>
                             {common.noneDash}{' '}
                             <Link href={localizedPath(lang, '/pricing')}>{nav.chooseMembership}</Link>
                         </p>
@@ -357,7 +357,7 @@ export default function AccountPage() {
                                     key={level.id}
                                 >
                                     <p className={style({fontWeight: 'medium'})}>{level.title}</p>
-                                    <p className={style({marginTop: 4, fontSize: 'body-sm', color: 'neutral-subdued'})}>
+                                    <p className={style({marginTop: 4, font: 'body-sm', color: 'neutral-subdued'})}>
                                         {account.levelUnlockHint}
                                     </p>
                                 </li>
@@ -366,7 +366,7 @@ export default function AccountPage() {
                     )}
                     <SectionHeader as="h3" title={account.unlockedPackagesTitle} />
                     {access.activePackages.length === 0 ? (
-                        <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>{account.noPackages}</p>
+                        <p className={style({font: 'body-sm', color: 'neutral-subdued'})}>{account.noPackages}</p>
                     ) : (
                         <ul className={style({display: 'flex', flexDirection: 'column', gap: 8})}>
                             {access.activePackages.map((pkg) => (
@@ -375,7 +375,7 @@ export default function AccountPage() {
                                     key={pkg.id}
                                 >
                                     <p className={style({fontWeight: 'medium'})}>{pkg.title}</p>
-                                    <p className={style({marginTop: 4, fontSize: 'body-sm', color: 'neutral-subdued'})}>
+                                    <p className={style({marginTop: 4, font: 'body-sm', color: 'neutral-subdued'})}>
                                         {account.packageUnlockHint}{' '}
                                         <Link
                                             className={style({fontWeight: 'medium', color: 'neutral'})}
@@ -411,7 +411,7 @@ export default function AccountPage() {
                             })
                         }}
                     >
-                        <label className={style({display: 'grid', gap: 8, fontSize: 'body-sm', fontWeight: 'medium'})}>
+                        <label className={style({display: 'grid', gap: 8, font: 'body-sm', fontWeight: 'medium'})}>
                             <span>{account.redeemLabel}</span>
                             <Input
                                 autoComplete="off"
@@ -455,7 +455,7 @@ export default function AccountPage() {
                     title={account.subscriptionsTitle}
                 />
                 {subscriptions.length === 0 ? (
-                    <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
+                    <p className={style({font: 'body-sm', color: 'neutral-subdued'})}>
                         {account.noSubscriptions}{' '}
                         <Link href={localizedPath(lang, '/pricing')}>{nav.chooseMembership}</Link>
                     </p>
@@ -504,7 +504,7 @@ export default function AccountPage() {
                     </ResponsiveTable>
                 )}
                 {hasNonStripeMembership ? (
-                    <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
+                    <p className={style({font: 'body-sm', color: 'neutral-subdued'})}>
                         {account.externalMembershipHint}
                     </p>
                 ) : null}
@@ -538,13 +538,13 @@ export default function AccountPage() {
             {emailNotifyAvailable && emailNotificationsEnabled !== null && (
                 <section className={style({display: 'flex', flexDirection: 'column', gap: 12, borderRadius: 'xl', backgroundColor: 'layer-1', padding: 20})}>
                     <SectionHeader title={account.notificationsTitle} />
-                    <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
+                    <p className={style({font: 'body-sm', color: 'neutral-subdued'})}>
                         {account.emailNotifyLabel}{' '}
                         <Badge variant={emailNotificationsEnabled ? 'secondary' : 'outline'}>
                             {emailNotificationsEnabled ? common.on : common.off}
                         </Badge>
                     </p>
-                    <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
+                    <p className={style({font: 'body-sm', color: 'neutral-subdued'})}>
                         {account.emailNotifyHelp}
                     </p>
                     <Button
@@ -581,7 +581,7 @@ export default function AccountPage() {
             {me !== null && (
                 <section className={style({display: 'flex', flexDirection: 'column', gap: 12, borderRadius: 'xl', backgroundColor: 'layer-1', padding: 20})}>
                     <SectionHeader title={account.passwordTitle} />
-                    <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
+                    <p className={style({font: 'body-sm', color: 'neutral-subdued'})}>
                         {account.passwordHelp} <strong>{me.email}</strong>.
                     </p>
                     <Form action={changePasswordAction}>
@@ -625,7 +625,7 @@ export default function AccountPage() {
                     {isLoggingOut ? nav.logoutPending : nav.logout}
                 </Button>
             </Form>
-            <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
+            <p className={style({font: 'body-sm', color: 'neutral-subdued'})}>
                 <Link href={localizedPath(lang, '/')}>{nav.toHome}</Link>
             </p>
         </PageStack>

@@ -117,7 +117,7 @@ export default function DeskLanding({
                         viewMode={drafts.viewMode}
                     />
                     {drafts.items.length > 5 ? (
-                        <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
+                        <p className={style({font: 'body-sm', color: 'neutral-subdued'})}>
                             <LocaleLink href={drafts.showAllHref}>{drafts.showAllLabel}</LocaleLink>
                         </p>
                     ) : null}
@@ -127,7 +127,7 @@ export default function DeskLanding({
             {extra}
 
             {footer !== undefined ? (
-                <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>{footer}</p>
+                <p className={style({font: 'body-sm', color: 'neutral-subdued'})}>{footer}</p>
             ) : null}
         </PageStack>
     )

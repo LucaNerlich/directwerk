@@ -10,7 +10,7 @@ import {Skeleton} from '@directwerk/ui/components/skeleton'
  */
 export function AdminLoadingText({text}: {text: string}): React.JSX.Element {
     return (
-        <p aria-live="polite" className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
+        <p aria-live="polite" className={style({font: 'body-sm', color: 'neutral-subdued'})}>
             {text}
         </p>
     )

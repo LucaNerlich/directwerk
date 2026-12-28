@@ -324,7 +324,7 @@ export default function TenantStoragePage({params}: TenantStoragePageProps) {
                             eyebrow="Tenant storage"
                             title={tenant.name}
                         />
-                        <p className={style({maxWidth: 896, fontSize: 'body-sm', color: 'neutral-subdued'})}>
+                        <p className={style({maxWidth: 896, font: 'body-sm', color: 'neutral-subdued'})}>
                             Deletes are queued (S3 remove + CDN purge via
                             background jobs; rows tombstone as ARCHIVED when
                             done). Tenant EDITOR / TENANT_ADMIN use studio for
@@ -335,26 +335,26 @@ export default function TenantStoragePage({params}: TenantStoragePageProps) {
                         {assets ? (
                             <section aria-label="Storage usage" className={style({display: 'grid', gap: 12, gridTemplateColumns: {default: 'auto', sm: 'repeat(3, 1fr)'}})}>
                                 <div className={style({borderRadius: 'xl', backgroundColor: 'layer-1', padding: 16, boxShadow: 'elevated'})}>
-                                    <p className={style({fontSize: 'ui-xs', fontWeight: 'bold', textTransform: 'uppercase', color: 'neutral-subdued'})}>
+                                    <p className={style({font: 'ui-xs', fontWeight: 'bold', textTransform: 'uppercase', color: 'neutral-subdued'})}>
                                         Assets
                                     </p>
-                                    <p className={style({marginTop: 4, fontSize: 'title-2xl', fontWeight: 'bold'})}>
+                                    <p className={style({marginTop: 4, font: 'title-2xl', fontWeight: 'bold'})}>
                                         {assets.length}
                                     </p>
                                 </div>
                                 <div className={style({borderRadius: 'xl', backgroundColor: 'layer-1', padding: 16, boxShadow: 'elevated'})}>
-                                    <p className={style({fontSize: 'ui-xs', fontWeight: 'bold', textTransform: 'uppercase', color: 'neutral-subdued'})}>
+                                    <p className={style({font: 'ui-xs', fontWeight: 'bold', textTransform: 'uppercase', color: 'neutral-subdued'})}>
                                         Displayed asset data
                                     </p>
-                                    <p className={style({marginTop: 4, fontSize: 'title-2xl', fontWeight: 'bold'})}>
+                                    <p className={style({marginTop: 4, font: 'title-2xl', fontWeight: 'bold'})}>
                                         {formatBytes(totalBytes) ?? '—'}
                                     </p>
                                 </div>
                                 <div className={style({borderRadius: 'xl', backgroundColor: 'layer-1', padding: 16, boxShadow: 'elevated'})}>
-                                    <p className={style({fontSize: 'ui-xs', fontWeight: 'bold', textTransform: 'uppercase', color: 'neutral-subdued'})}>
+                                    <p className={style({font: 'ui-xs', fontWeight: 'bold', textTransform: 'uppercase', color: 'neutral-subdued'})}>
                                         Queued deletes
                                     </p>
-                                    <p className={style({marginTop: 4, fontSize: 'title-2xl', fontWeight: 'bold'})}>
+                                    <p className={style({marginTop: 4, font: 'title-2xl', fontWeight: 'bold'})}>
                                         {assets.filter((asset) => asset.status === 'PENDING_DELETE').length}
                                     </p>
                                 </div>

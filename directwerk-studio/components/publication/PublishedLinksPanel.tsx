@@ -40,17 +40,17 @@ export default function PublishedLinksPanel({
             aria-label={title}
             className={style({display: 'grid', gap: 12, borderRadius: 'xl', backgroundColor: 'neutral-subtle', padding: 16})}
         >
-            <p className={style({fontSize: 'body-sm', fontWeight: 'bold'})}>{title}</p>
+            <p className={style({font: 'body-sm', fontWeight: 'bold'})}>{title}</p>
             {links.map((link) => (
                 <div className={style({display: 'grid', gap: 4})} key={link.url}>
-                    <p className={style({fontSize: 'ui-xs', fontWeight: 'medium', color: 'neutral-subdued'})}>{link.label}</p>
-                    <p className={style({wordBreak: 'break-all', fontSize: 'ui-xs'})}>
+                    <p className={style({font: 'ui-xs', fontWeight: 'medium', color: 'neutral-subdued'})}>{link.label}</p>
+                    <p className={style({wordBreak: 'break-all', font: 'ui-xs'})}>
                         <code>{link.url}</code>
                     </p>
                     <div className={style({display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8})}>
                         {safeLinkHref(link.url) !== null ? (
                             <a
-                                className={style({fontSize: 'body-sm', fontWeight: 'medium', color: 'accent'})}
+                                className={style({font: 'body-sm', fontWeight: 'medium', color: 'accent'})}
                                 href={link.url}
                                 rel="noreferrer"
                                 target="_blank"
@@ -77,15 +77,15 @@ export default function PublishedLinksPanel({
                         </Button>
                     </div>
                     {copiedUrl === link.url ? (
-                        <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})} role="status">
+                        <p className={style({font: 'ui-xs', color: 'neutral-subdued'})} role="status">
                             Link kopiert.
                         </p>
                     ) : null}
                 </div>
             ))}
-            {hint !== undefined ? <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})}>{hint}</p> : null}
+            {hint !== undefined ? <p className={style({font: 'ui-xs', color: 'neutral-subdued'})}>{hint}</p> : null}
             {errorMessage !== null ? (
-                <p className={style({fontSize: 'ui-xs', color: 'negative'})} role="alert">
+                <p className={style({font: 'ui-xs', color: 'negative'})} role="alert">
                     {errorMessage}
                 </p>
             ) : null}

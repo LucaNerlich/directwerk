@@ -44,8 +44,8 @@ export default function NewsletterListClient(): React.JSX.Element {
             title: list.name,
             href: `/write/lists/${list.id}`,
             description: (
-                <span className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
-                    <code className={style({borderRadius: 'default', backgroundColor: 'neutral-subtle', paddingX: 4, paddingY: 2, fontFamily: 'code', fontSize: 'ui-xs'})}>{list.slug}</code>
+                <span className={style({font: 'body-sm', color: 'neutral-subdued'})}>
+                    <code className={style({borderRadius: 'default', backgroundColor: 'neutral-subtle', paddingX: 4, paddingY: 2, font: 'ui-xs', fontFamily: 'code'})}>{list.slug}</code>
                     {' · '}
                     {list.activeCount} aktiv · {list.pendingCount} ausstehend
                     {list.status === 'ARCHIVED' ? ' · archiviert' : ''}
@@ -87,7 +87,7 @@ export default function NewsletterListClient(): React.JSX.Element {
                         void handleCreate()
                     }}
                 >
-                    <label className={style({display: 'grid', gap: 4, fontSize: 'body-sm', fontWeight: 'medium'})}>
+                    <label className={style({display: 'grid', gap: 4, font: 'body-sm', fontWeight: 'medium'})}>
                         Name
                         <Input
                             disabled={busy}
@@ -101,7 +101,7 @@ export default function NewsletterListClient(): React.JSX.Element {
                             value={name}
                         />
                     </label>
-                    <label className={style({display: 'grid', gap: 4, fontSize: 'body-sm', fontWeight: 'medium'})}>
+                    <label className={style({display: 'grid', gap: 4, font: 'body-sm', fontWeight: 'medium'})}>
                         Slug
                         <Input
                             disabled={busy}

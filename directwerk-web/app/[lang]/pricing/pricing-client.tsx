@@ -275,10 +275,10 @@ function PricingContent({
                                             {product.offeringType === 'LEVEL' ? common.level : common.package}
                                         </Badge>
                                     </div>
-                                    <CardTitle className={style({fontSize: 'heading-lg'})}>{product.title}</CardTitle>
+                                    <CardTitle>{product.title}</CardTitle>
                                 </CardHeader>
-                                <CardContent className={style({flexGrow: 1, flexBasis: 0, fontSize: 'body-sm', color: 'neutral-subdued'})}>
-                                    <p className={style({fontSize: 'body-lg', fontWeight: 'bold', color: 'neutral'})}>
+                                <CardContent className={style({flexGrow: 1, flexBasis: 0, font: 'body-sm', color: 'neutral-subdued'})}>
+                                    <p className={style({font: 'body-lg', fontWeight: 'bold', color: 'neutral'})}>
                                         {formatMoney(
                                             product.priceCents,
                                             product.currency,
@@ -314,7 +314,7 @@ function PricingContent({
                     </div>
                 )
             ) : null}
-            <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
+            <p className={style({font: 'body-sm', color: 'neutral-subdued'})}>
                 <Link href={localizedPath(lang, '/register')}>{billing.footerRegister}</Link>
                 {' · '}
                 <Link href={localizedPath(lang, '/account')}>{billing.footerAccount}</Link>

@@ -80,7 +80,7 @@ export default function Header({children}: {children: ReactNode}) {
                 {hasToken ? (
                     <div className={style({display: 'flex', flexDirection: 'column', gap: 8})}>
                         {logoutError ? (
-                            <p className={style({fontSize: 'ui-xs', color: 'negative'})} role="alert">
+                            <p className={style({font: 'ui-xs', color: 'negative'})} role="alert">
                                 Log out failed. Please try again.
                             </p>
                         ) : null}
@@ -106,7 +106,7 @@ export default function Header({children}: {children: ReactNode}) {
                         Log in
                     </Button>
                 )}
-                <nav aria-label="Legal" className={style({display: 'flex', gap: 16, paddingX: 4, paddingTop: 4, fontSize: 'ui-xs', color: 'neutral-subdued'})}>
+                <nav aria-label="Legal" className={style({display: 'flex', gap: 16, paddingX: 4, paddingTop: 4, font: 'ui-xs', color: 'neutral-subdued'})}>
                     <Link className={style({textDecoration: 'underline'})} href="/imprint">
                         Imprint
                     </Link>
@@ -118,8 +118,8 @@ export default function Header({children}: {children: ReactNode}) {
             }
             brand={
                 <Link className={style({display: 'block', minWidth: 0})} href="/">
-                    <span className={style({display: 'block', truncate: true, fontSize: 'body-sm', fontWeight: 'bold'})}>Directwerk</span>
-                    <span className={style({display: 'block', fontSize: 'ui-xs', color: 'neutral-subdued'})}>
+                    <span className={style({display: 'block', truncate: true, font: 'body-sm', fontWeight: 'bold'})}>Directwerk</span>
+                    <span className={style({display: 'block', font: 'ui-xs', color: 'neutral-subdued'})}>
                         Platform Admin
                     </span>
                 </Link>

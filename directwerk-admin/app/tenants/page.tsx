@@ -80,7 +80,7 @@ export default function TenantsPage(): React.JSX.Element {
                     />
                     {!error && !isLoading && tenantsPage ? (
                         <>
-                            <p aria-live="polite" className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
+                            <p aria-live="polite" className={style({font: 'body-sm', color: 'neutral-subdued'})}>
                                 Showing {tenantsPage.content.length} of {tenantsPage.totalElements}{' '}
                                 tenants (page {tenantsPage.page + 1}, size {tenantsPage.size}).
                             </p>

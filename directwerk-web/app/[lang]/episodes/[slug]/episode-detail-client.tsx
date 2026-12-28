@@ -130,7 +130,6 @@ export default function EpisodeDetailClient({
                         />
                         <div className={style({minWidth: 0, flexGrow: 1, flexBasis: 0})}>
                             <PageHeader
-                                className={style({borderBottomWidth: 0, paddingBottom: 0})}
                                 actions={
                                     <AccessPolicyBadge
                                         policy={episode.accessPolicy}
@@ -182,7 +181,7 @@ export default function EpisodeDetailClient({
                                 isAuthenticated={isAuthenticated}
                             />
                         ) : (
-                            <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
+                            <p className={style({font: 'body-sm', color: 'neutral-subdued'})}>
                                 {catalog.noPublicAudioUrl}
                             </p>
                         )}

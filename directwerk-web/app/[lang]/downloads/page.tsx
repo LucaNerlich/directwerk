@@ -117,7 +117,7 @@ export default function DownloadsPage(): React.JSX.Element {
             ) : null}
             {downloads.length > 0 ? (
                 <>
-                    <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
+                    <p className={style({font: 'body-sm', color: 'neutral-subdued'})}>
                         {interpolate(hasMore ? copy.downloadsCountPartial : copy.downloadsCountAvailable, {
                             count: downloads.length,
                             noun:
@@ -148,7 +148,7 @@ export default function DownloadsPage(): React.JSX.Element {
                                         }
                                         title={item.title}
                                     >
-                                        <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
+                                        <p className={style({font: 'body-sm', color: 'neutral-subdued'})}>
                                             {copy.unlockedGeneric}
                                         </p>
                                         {safeDownloadUrl !== null ? (
@@ -161,7 +161,7 @@ export default function DownloadsPage(): React.JSX.Element {
                                             {common.download}
                                         </ButtonLink>
                                         ) : (
-                                            <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="alert">
+                                            <p className={style({font: 'body-sm', color: 'neutral-subdued'})} role="alert">
                                                 {copy.invalidDownloadLink}
                                             </p>
                                         )}

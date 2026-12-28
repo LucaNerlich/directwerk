@@ -31,7 +31,7 @@ import PageHeader from '@directwerk/ui/components/page-header'
 
 export default function MyPage() {
   return (
-    <PageStack className="page-container"> {/* web only */}
+    <PageStack className="dw-page-container"> {/* web only */}
       <PageHeader title="…" description="…" />
       {/* content */}
     </PageStack>
@@ -39,7 +39,7 @@ export default function MyPage() {
 }
 ```
 
-Studio/admin pages typically use `<PageStack>` without `page-container`.
+Studio/admin pages typically use `<PageStack>` without `dw-page-container`.
 
 ## 3. Data fetching
 
@@ -60,11 +60,18 @@ Every list or detail page needs:
 ## 5. Styling rules
 
 - Import components from `@directwerk/ui/components/*` (no package barrel).
-- Use semantic tokens: `bg-card`, `text-muted-foreground`, `border-border`.
-- Use `ListPanel`, `SectionHeader`, `StatCard` for repeated patterns.
+- Use the S2 `style()` macro with S2 tokens (`layer-1`, `neutral-subdued`,
+  `accent-subtle`, `gray-200`, `'focus-ring'`, `borderRadius: 'xl'`, …); in
+  plain CSS use the `--dw-*` tokens from `packages/ui/src/styles/base.css`.
+- Spacing follows the 4px scale: 16px compact gaps, 20px panel padding, 24px
+  prominent panels, 32px `PageStack` gap. Do not add extra bottom margin to
+  `PageHeader`/`SectionHeader`.
+- Use `ListPanel`, `SectionHeader`, `StatCard`, `Card` for repeated patterns.
 - Put prose HTML in `className="content-prose"`.
+- Focus: prefer S2 components; for custom controls clear the UA outline and add
+  `dw-focus-ring`.
 - App-specific CSS belongs only in that app's `globals.css` (e.g. studio
-  `.editor-surface`).
+  `.editor-surface`). Shared tokens and utilities belong in `@directwerk/ui`.
 
 ## 6. Tests
 

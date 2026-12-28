@@ -42,7 +42,7 @@ function VerifyEmailContent() {
 
     if (state === 'verifying') {
         return (
-            <p role="status" className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
+            <p role="status" className={style({font: 'body-sm', color: 'neutral-subdued'})}>
                 {auth.verifyPending}
             </p>
         )
@@ -73,7 +73,7 @@ export default function VerifyEmailPage() {
                 </Link>
             }
         >
-            <Suspense fallback={<p role="status" className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>{common.loading}</p>}>
+            <Suspense fallback={<p role="status" className={style({font: 'body-sm', color: 'neutral-subdued'})}>{common.loading}</p>}>
                 <VerifyEmailContent />
             </Suspense>
         </AuthCard>

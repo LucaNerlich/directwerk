@@ -173,7 +173,7 @@ export default function SubscribersClient(): React.JSX.Element {
                     title={m.subscribersTitle}
                     description={m.werZugangDeinenBezahltenInhaltenKauf}
                 />
-                <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">{dict.common.loading}</p>
+                <p className={style({font: 'body-sm', color: 'neutral-subdued'})} role="status">{dict.common.loading}</p>
                 <div className={style({display: 'grid', gap: 12})} aria-hidden="true">
                     <Skeleton className={style({height: 96, width: 'full'})} />
                     <Skeleton className={style({height: 96, width: 'full'})} />
@@ -205,7 +205,7 @@ export default function SubscribersClient(): React.JSX.Element {
         ),
         extra:
             subscriber.subscriptions.length === 0 ? (
-                <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>Keine Produkte</p>
+                <p className={style({font: 'body-sm', color: 'neutral-subdued'})}>Keine Produkte</p>
             ) : (
                 <ul className={style({display: 'flex', flexDirection: 'column', gap: 12})}>
                     {subscriber.subscriptions.map((item) => (
@@ -215,7 +215,7 @@ export default function SubscribersClient(): React.JSX.Element {
                         >
                             <div>
                                 <p>{item.productTitle}</p>
-                                <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
+                                <p className={style({font: 'body-sm', color: 'neutral-subdued'})}>
                                     {subscriptionStatusLabel(item.status)}
                                     {' · '}
                                     {subscriptionSourceLabel(item.source)}
@@ -364,7 +364,7 @@ export default function SubscribersClient(): React.JSX.Element {
                     showSelection={false}
                     viewMode={viewMode}
                 />
-                <p aria-live="polite" className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
+                <p aria-live="polite" className={style({font: 'body-sm', color: 'neutral-subdued'})}>
                     {t(m.pageSummary, {
                         page: page + 1,
                         pageSize,

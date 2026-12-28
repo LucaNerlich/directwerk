@@ -160,7 +160,7 @@ export default function BulkEditDialog({
                     </DialogDescription>
                 </DialogHeader>
                 {draftCount < selectedCount ? (
-                    <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
+                    <p className={style({font: 'body-sm', color: 'neutral-subdued'})}>
                         {draftCount} von {selectedCount} ausgewählten Einträgen sind
                         Entwürfe — veröffentlichte {contentLabelPlural} werden
                         übersprungen.
@@ -184,9 +184,9 @@ export default function BulkEditDialog({
                     </Alert>
                 ) : null}
                 <fieldset className={style({margin: 0, display: 'flex', flexDirection: 'column', gap: 8, borderWidth: 0, padding: 0})}>
-                    <legend className={style({fontSize: 'body-sm', fontWeight: 'medium'})}>Änderung</legend>
+                    <legend className={style({font: 'body-sm', fontWeight: 'medium'})}>Änderung</legend>
                     {hasFormats ? (
-                        <label className={style({display: 'flex', alignItems: 'center', gap: 8, fontSize: 'body-sm'})}>
+                        <label className={style({display: 'flex', alignItems: 'center', gap: 8, font: 'body-sm'})}>
                             <Input
                                 checked={kind === 'formats'}
                                 className={style({size: 16, flexShrink: 0})}
@@ -198,7 +198,7 @@ export default function BulkEditDialog({
                         </label>
                     ) : null}
                     {hasCategories ? (
-                        <label className={style({display: 'flex', alignItems: 'center', gap: 8, fontSize: 'body-sm'})}>
+                        <label className={style({display: 'flex', alignItems: 'center', gap: 8, font: 'body-sm'})}>
                             <Input
                                 checked={kind === 'categories'}
                                 className={style({size: 16, flexShrink: 0})}
@@ -209,7 +209,7 @@ export default function BulkEditDialog({
                             Kategorien
                         </label>
                     ) : null}
-                    <label className={style({display: 'flex', alignItems: 'center', gap: 8, fontSize: 'body-sm'})}>
+                    <label className={style({display: 'flex', alignItems: 'center', gap: 8, font: 'body-sm'})}>
                         <Input
                             checked={kind === 'accessPolicy'}
                             className={style({size: 16, flexShrink: 0})}
@@ -222,12 +222,12 @@ export default function BulkEditDialog({
                 </fieldset>
                 {kind === 'formats' ? (
                     <div className={style({display: 'grid', gap: 8})}>
-                        <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})} id="bulk-edit-formats-hint">
+                        <p className={style({font: 'ui-xs', color: 'neutral-subdued'})} id="bulk-edit-formats-hint">
                             Ersetzt die Formate aller ausgewählten Entwürfe durch diese Auswahl.
                         </p>
                         <div aria-describedby="bulk-edit-formats-hint" className={style({display: 'flex', maxHeight: 192, flexDirection: 'column', gap: 8, overflowY: 'auto', borderRadius: 'lg', padding: 12})} role="group" aria-label={dict.publication.formateWaehlen}>
                         {formatOptions.map((format) => (
-                            <label className={style({display: 'flex', alignItems: 'center', gap: 8, fontSize: 'body-sm'})} key={format.id}>
+                            <label className={style({display: 'flex', alignItems: 'center', gap: 8, font: 'body-sm'})} key={format.id}>
                                 <Input
                                     checked={selectedFormatIds.includes(format.id)}
                                     className={style({size: 16, flexShrink: 0})}
@@ -244,12 +244,12 @@ export default function BulkEditDialog({
                 ) : null}
                 {kind === 'categories' ? (
                     <div className={style({display: 'grid', gap: 8})}>
-                        <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})} id="bulk-edit-categories-hint">
+                        <p className={style({font: 'ui-xs', color: 'neutral-subdued'})} id="bulk-edit-categories-hint">
                             Ersetzt die Kategorien aller ausgewählten Entwürfe durch diese Auswahl.
                         </p>
                         <div aria-describedby="bulk-edit-categories-hint" aria-label={dict.publication.kategorienWaehlen} className={style({display: 'flex', maxHeight: 192, flexDirection: 'column', gap: 8, overflowY: 'auto', borderRadius: 'lg', padding: 12})} role="group">
                         {categories.map((category) => (
-                            <label className={style({display: 'flex', alignItems: 'center', gap: 8, fontSize: 'body-sm'})} key={category.id}>
+                            <label className={style({display: 'flex', alignItems: 'center', gap: 8, font: 'body-sm'})} key={category.id}>
                                 <Input
                                     checked={selectedCategoryIds.includes(category.id)}
                                     className={style({size: 16, flexShrink: 0})}
@@ -268,13 +268,13 @@ export default function BulkEditDialog({
                     <div className={style({display: 'grid', gap: 8})}>
                         <AccessPolicySelect onChange={setAccessPolicy} value={accessPolicy} />
                         {accessPolicy === 'PAID' ? (
-                            <label className={style({display: 'grid', gap: 8, fontSize: 'body-sm', fontWeight: 'medium'})}>
+                            <label className={style({display: 'grid', gap: 8, font: 'body-sm', fontWeight: 'medium'})}>
                                 <span>Mindest-Level</span>
                                 <LevelSelect
                                     onChange={setLevelSortOrder}
                                     value={levelSortOrder}
                                 />
-                                <span className={style({fontSize: 'ui-xs', fontWeight: 'normal', color: 'neutral-subdued'})}>
+                                <span className={style({font: 'ui-xs', fontWeight: 'normal', color: 'neutral-subdued'})}>
                                     Ohne Level würde die Datei für die niedrigste Stufe gelten.
                                 </span>
                             </label>

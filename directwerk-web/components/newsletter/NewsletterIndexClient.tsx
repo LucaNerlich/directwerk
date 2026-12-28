@@ -126,9 +126,9 @@ export default function NewsletterIndexClient({
                         >
                             <p className={style({fontWeight: 'medium', color: 'neutral'})}>{list.name}</p>
                             {list.description?.trim() ? (
-                                <p className={style({marginTop: 4, fontSize: 'body-sm', color: 'neutral-subdued'})}>{list.description}</p>
+                                <p className={style({marginTop: 4, font: 'body-sm', color: 'neutral-subdued'})}>{list.description}</p>
                             ) : (
-                                <p className={style({marginTop: 4, fontSize: 'body-sm', color: 'neutral-subdued'})}>{newsletter.subscribe}</p>
+                                <p className={style({marginTop: 4, font: 'body-sm', color: 'neutral-subdued'})}>{newsletter.subscribe}</p>
                             )}
                         </Link>
                     </li>

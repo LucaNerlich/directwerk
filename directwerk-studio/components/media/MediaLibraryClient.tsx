@@ -830,7 +830,7 @@ export default function MediaLibraryClient(): React.JSX.Element {
 
     function renderTypePlaceholder(assetType: string): React.JSX.Element {
         return (
-            <div className={style({display: 'flex', aspectRatio: 'video', alignItems: 'center', justifyContent: 'center', borderRadius: 'default', backgroundColor: 'neutral-subtle', fontSize: 'ui-xs', fontWeight: 'medium', textTransform: 'uppercase', color: 'neutral-subdued'})}>
+            <div className={style({display: 'flex', aspectRatio: 'video', alignItems: 'center', justifyContent: 'center', borderRadius: 'default', backgroundColor: 'neutral-subtle', font: 'ui-xs', fontWeight: 'medium', textTransform: 'uppercase', color: 'neutral-subdued'})}>
                 {assetType}
             </div>
         )
@@ -868,7 +868,7 @@ export default function MediaLibraryClient(): React.JSX.Element {
 
     function renderAssetMeta(asset: MediaAsset): React.JSX.Element {
         return (
-            <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})}>
+            <p className={style({font: 'body-sm', color: 'neutral-subdued'})}>
                 {assetTypeLabel(asset.assetType)} · {mediaStatusLabel(asset.status)}
                 {asset.visibility ? ` · ${visibilityLabel(asset.visibility)}` : ''}
                 {' · '}
@@ -989,7 +989,7 @@ export default function MediaLibraryClient(): React.JSX.Element {
                     title="Bibliothek"
                     description="Lade Audio, Bilder und Dokumente hoch — per Klick oder per Drag-and-drop."
                 />
-                <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">Wird geladen…</p>
+                <p className={style({font: 'body-sm', color: 'neutral-subdued'})} role="status">Wird geladen…</p>
                 <div className={style({display: 'grid', gap: 16, gridTemplateColumns: {default: 'auto', sm: 'repeat(2, 1fr)', lg: 'repeat(3, 1fr)'}})} aria-hidden="true">
                     {[0, 1, 2].map((index) => (
                         <Skeleton className={style({height: 176, width: 'full'})} key={index} />
@@ -1059,7 +1059,7 @@ export default function MediaLibraryClient(): React.JSX.Element {
                         ? ` Uploads landen in „${currentFolder.name}“.`
                         : ''}
                 </p>
-                <p className={style({marginTop: 4, fontSize: 'ui-xs', color: 'neutral-subdued'})}>
+                <p className={style({marginTop: 4, font: 'ui-xs', color: 'neutral-subdued'})}>
                     Audio bis {mediaLimitLabelFor(uploadLimits, 'AUDIO')} · Video bis {mediaLimitLabelFor(uploadLimits, 'VIDEO')}
                     {' · '}Bilder bis {mediaLimitLabelFor(uploadLimits, 'IMAGE')} · Dokumente bis {mediaLimitLabelFor(uploadLimits, 'DOCUMENT')}
                 </p>
@@ -1085,7 +1085,7 @@ export default function MediaLibraryClient(): React.JSX.Element {
                         ) : undefined
                     }
                 />
-                <label className={style({display: 'grid', gap: 8, fontSize: 'body-sm', fontWeight: 'medium'})} htmlFor={searchId}>
+                <label className={style({display: 'grid', gap: 8, font: 'body-sm', fontWeight: 'medium'})} htmlFor={searchId}>
                     <span className="sr-only">{dict.media.mediathekDurchsuchen}</span>
                     <Input
                         id={searchId}
@@ -1096,7 +1096,7 @@ export default function MediaLibraryClient(): React.JSX.Element {
                     />
                 </label>
             <div className={style({display: 'grid', gap: 16, gridTemplateColumns: {default: 'auto', sm: 'repeat(2, 1fr)', lg: 'repeat(4, 1fr)'}})}>
-                <label className={style({display: 'grid', gap: 8, fontSize: 'body-sm', fontWeight: 'medium'})} htmlFor="typeFilter">
+                <label className={style({display: 'grid', gap: 8, font: 'body-sm', fontWeight: 'medium'})} htmlFor="typeFilter">
                     Typ filtern
                     <SelectControl
                         id="typeFilter"
@@ -1110,7 +1110,7 @@ export default function MediaLibraryClient(): React.JSX.Element {
                         <option value="DOCUMENT">Dokument</option>
                     </SelectControl>
                 </label>
-                <label className={style({display: 'grid', gap: 8, fontSize: 'body-sm', fontWeight: 'medium'})} htmlFor="statusFilter">
+                <label className={style({display: 'grid', gap: 8, font: 'body-sm', fontWeight: 'medium'})} htmlFor="statusFilter">
                     Status filtern
                     <SelectControl
                         id="statusFilter"
@@ -1125,7 +1125,7 @@ export default function MediaLibraryClient(): React.JSX.Element {
                 </label>
                 <Checkbox
                     checked={orphanOnly}
-                    className={style({alignItems: 'end', gap: 8, fontSize: 'body-sm', fontWeight: 'medium'})}
+                    className={style({alignItems: 'end', gap: 8, font: 'body-sm', fontWeight: 'medium'})}
                     id="orphanFilter"
                     onCheckedChange={(checked) => setOrphanOnly(checked === true)}
                 >
@@ -1133,7 +1133,7 @@ export default function MediaLibraryClient(): React.JSX.Element {
                 </Checkbox>
                 <Checkbox
                     checked={includeSubfolders}
-                    className={style({alignItems: 'end', gap: 8, fontSize: 'body-sm', fontWeight: 'medium'})}
+                    className={style({alignItems: 'end', gap: 8, font: 'body-sm', fontWeight: 'medium'})}
                     id="subfolderFilter"
                     onCheckedChange={(checked) => setIncludeSubfolders(checked === true)}
                 >
@@ -1144,7 +1144,7 @@ export default function MediaLibraryClient(): React.JSX.Element {
 
             <section aria-label="Ordner" className={style({display: 'flex', flexDirection: 'column', gap: 12})}>
                 <div className={style({display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 4})}>
-                    <nav aria-label="Brotkrumen" className={style({display: 'flex', minWidth: 0, flexWrap: 'wrap', alignItems: 'center', gap: 4, fontSize: 'body-sm'})}>
+                    <nav aria-label="Brotkrumen" className={style({display: 'flex', minWidth: 0, flexWrap: 'wrap', alignItems: 'center', gap: 4, font: 'body-sm'})}>
                         <Button
                             onClick={() => setFolderView(null)}
                             size="sm"
@@ -1179,7 +1179,7 @@ export default function MediaLibraryClient(): React.JSX.Element {
                     </Button>
                 </div>
                 {currentFolder !== null ? (
-                    <div className={style({display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, fontSize: 'body-sm'})}>
+                    <div className={style({display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, font: 'body-sm'})}>
                         <span className={style({color: 'neutral-subdued'})}>
                             Ordner „{currentFolder.name}“ verwalten:
                         </span>
@@ -1230,10 +1230,10 @@ export default function MediaLibraryClient(): React.JSX.Element {
                                         onClick={() => setFolderView(folder.id)}
                                         type="button"
                                     >
-                                        <span className={style({truncate: true, fontSize: 'body-sm', fontWeight: 'medium'})}>
+                                        <span className={style({truncate: true, font: 'body-sm', fontWeight: 'medium'})}>
                                             {folder.name}
                                         </span>
-                                        <span className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})}>
+                                        <span className={style({font: 'ui-xs', color: 'neutral-subdued'})}>
                                             {fileCount} {fileCount === 1 ? 'Datei' : 'Dateien'}
                                             {subCount > 0
                                                 ? ` · ${subCount} ${'Ordner'}`
@@ -1261,7 +1261,7 @@ export default function MediaLibraryClient(): React.JSX.Element {
             ) : null}
 
             {pendingCount > 0 ? (
-                <div className={style({display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12, borderRadius: 'xl', backgroundColor: 'neutral-subtle', paddingX: 16, paddingY: 12, fontSize: 'body-sm'})}>
+                <div className={style({display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12, borderRadius: 'xl', backgroundColor: 'neutral-subtle', paddingX: 16, paddingY: 12, font: 'body-sm'})}>
                     <Badge variant="outline">{pendingCount} ausstehend</Badge>
                     <span className={style({color: 'neutral-subdued'})}>Ausstehende Uploads wurden noch nicht bestätigt.</span>
                     <Button

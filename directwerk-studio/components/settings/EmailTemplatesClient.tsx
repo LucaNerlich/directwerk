@@ -100,7 +100,7 @@ export default function EmailTemplatesClient(): React.JSX.Element {
                         </option>
                     ))}
                 </SelectControl>
-                <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})}>
+                <p className={style({font: 'ui-xs', color: 'neutral-subdued'})}>
                     {contentType === 'EPISODE'
                         ? dict.settings.abonnentenVersendetSobaldNeueFolgeErscheint
                         : dict.settings.abonnentenVersendetSobaldNeuerBeitragErsche}
@@ -109,7 +109,7 @@ export default function EmailTemplatesClient(): React.JSX.Element {
 
             {isLoading ? (
                 <div className={style({display: 'grid', gap: 12})} aria-busy="true">
-                    <p className={style({fontSize: 'body-sm', color: 'neutral-subdued'})} role="status">Wird geladen…</p>
+                    <p className={style({font: 'body-sm', color: 'neutral-subdued'})} role="status">Wird geladen…</p>
                     <Skeleton className={style({height: 40, width: 'full', maxWidth: 576})} />
                     <Skeleton className={style({height: 192, width: 'full', maxWidth: 576})} />
                 </div>
@@ -211,7 +211,7 @@ function TemplateForm({
                     required
                     type="text"
                 />
-                <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})} id="subjectTemplate-help">
+                <p className={style({font: 'ui-xs', color: 'neutral-subdued'})} id="subjectTemplate-help">
                     {'{{title}}'} wird durch den Titel der Folge bzw. des Beitrags ersetzt.
                 </p>
             </div>
@@ -226,7 +226,7 @@ function TemplateForm({
                     required
                     rows={12}
                 />
-                <p className={style({fontSize: 'ui-xs', color: 'neutral-subdued'})} id="bodyHtml-help">
+                <p className={style({font: 'ui-xs', color: 'neutral-subdued'})} id="bodyHtml-help">
                     {contentType === 'EPISODE' ? (
                         <>
                             HTML für den E-Mail-Text. Erforderliche Platzhalter:{' '}

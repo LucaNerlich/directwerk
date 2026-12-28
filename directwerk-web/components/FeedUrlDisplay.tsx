@@ -72,7 +72,7 @@ export default function FeedUrlDisplay({
             <div className={style({minWidth: 0, flexGrow: 1, flexBasis: 0})}>
                 {title !== undefined ? <p className={style({fontWeight: 'medium'})}>{title}</p> : null}
                 {description !== undefined ? (
-                    <p className={style({marginTop: 4, fontSize: 'body-sm', color: 'neutral-subdued'})}>{description}</p>
+                    <p className={style({marginTop: 4, font: 'body-sm', color: 'neutral-subdued'})}>{description}</p>
                 ) : null}
             </div>
             <div className={style({display: 'flex', flexShrink: 0, flexWrap: 'wrap', alignItems: 'center', gap: 8})}>
@@ -105,7 +105,7 @@ export default function FeedUrlDisplay({
                 ) : null}
             </div>
             <p
-                className={style({wordBreak: 'break-all', borderRadius: 'default', backgroundColor: 'neutral-subtle', paddingX: 12, paddingY: 8, fontFamily: 'code', fontSize: 'ui-xs', color: 'neutral-subdued'})}
+                className={style({wordBreak: 'break-all', borderRadius: 'default', backgroundColor: 'neutral-subtle', paddingX: 12, paddingY: 8, font: 'ui-xs', fontFamily: 'code', color: 'neutral-subdued'})}
                 id={urlId}
             >
                 {visible ? url : maskedUrl(url, common)}
