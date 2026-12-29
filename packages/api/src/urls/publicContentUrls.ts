@@ -14,43 +14,18 @@ export function publicSiteOrigin(publicSiteUrl: string | null): string | null {
     return null
 }
 
-function localizedPublicPath(path: string): string {
-    const normalized = path.startsWith('/') ? path : `/${path}`
-    return `/${DEFAULT_PUBLIC_LOCALE}${normalized}`
-}
+function publicPageUrl(section: string) {
+    return (publicSiteUrl: string | null, slug: string): string | null => {
+        const origin = publicSiteOrigin(publicSiteUrl)
+        const trimmed = slug.trim()
+        if (origin === null || trimmed.length === 0) {
+            return null
+        }
 
-export function publicEpisodePageUrl(
-    publicSiteUrl: string | null,
-    episodeSlug: string,
-): string | null {
-    const origin = publicSiteOrigin(publicSiteUrl)
-    if (origin === null || episodeSlug.trim().length === 0) {
-        return null
+        return `${origin}/${DEFAULT_PUBLIC_LOCALE}/${section}/${encodeURIComponent(trimmed)}`
     }
-
-    return `${origin}${localizedPublicPath(`/episodes/${encodeURIComponent(episodeSlug.trim())}`)}`
 }
 
-export function publicArticlePageUrl(
-    publicSiteUrl: string | null,
-    articleSlug: string,
-): string | null {
-    const origin = publicSiteOrigin(publicSiteUrl)
-    if (origin === null || articleSlug.trim().length === 0) {
-        return null
-    }
-
-    return `${origin}${localizedPublicPath(`/articles/${encodeURIComponent(articleSlug.trim())}`)}`
-}
-
-export function publicNewsletterSubscribeUrl(
-    publicSiteUrl: string | null,
-    listSlug: string,
-): string | null {
-    const origin = publicSiteOrigin(publicSiteUrl)
-    if (origin === null || listSlug.trim().length === 0) {
-        return null
-    }
-
-    return `${origin}${localizedPublicPath(`/newsletter/${encodeURIComponent(listSlug.trim())}`)}`
-}
+export const publicEpisodePageUrl = publicPageUrl('episodes')
+export const publicArticlePageUrl = publicPageUrl('articles')
+export const publicNewsletterSubscribeUrl = publicPageUrl('newsletter')

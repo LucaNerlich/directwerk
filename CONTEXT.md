@@ -218,7 +218,7 @@ Domain glossary and deepening modules for AI navigation. Terms here name **seams
 ### 39. Shared feed URL grammar (`packages/api/src/urls/feedUrls.ts`)
 
 **Interface:** TS mirror of Java `FeedUrls` + public content URL helpers.  
-**Seam:** Studio and web build the same RSS/enclosure paths.
+**Seam:** Web builds public RSS paths; Java `FeedUrls` owns enclosure URLs.
 
 ### 40. Admin platform modules API (`platformModulesApi.ts` + validators)
 

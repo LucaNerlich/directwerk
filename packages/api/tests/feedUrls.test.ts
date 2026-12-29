@@ -1,10 +1,6 @@
 import {describe, expect, it} from 'vitest'
 
 import {
-    publicArticleFeedUrl,
-    publicEnclosure,
-    publicPodcastFeedUrl,
-    privateEnclosure,
     resolvePublicArticleFeedUrl,
     resolvePublicPodcastFeedUrl,
     tenantArticleFeed,
@@ -36,23 +32,14 @@ describe('feedUrls', () => {
         )
     })
 
-    it('builds enclosure URLs', () => {
-        expect(publicEnclosure('https://demo.test', 'tenant', 'episode-1')).toBe(
-            'https://demo.test/feeds/tenant/e/episode-1.mp3',
-        )
-        expect(
-            privateEnclosure('https://demo.test', 'tenant', 'tok', 'episode-1'),
-        ).toBe('https://demo.test/feeds/tenant/u/tok/e/episode-1.mp3')
-    })
-
     it('builds the tenant-wide public podcast feed URL on loopback', () => {
-        expect(publicPodcastFeedUrl('alpha-b.localhost', 'alpha-show-b')).toBe(
+        expect(tenantPodcastFeed('alpha-b.localhost', 'alpha-show-b')).toBe(
             'http://alpha-b.localhost:8080/feeds/alpha-show-b/podcast.xml',
         )
     })
 
     it('uses https for non-loopback hosts', () => {
-        expect(publicPodcastFeedUrl('show.example.test', 'demo')).toBe(
+        expect(tenantPodcastFeed('show.example.test', 'demo')).toBe(
             'https://show.example.test/feeds/demo/podcast.xml',
         )
     })
@@ -66,15 +53,6 @@ describe('feedUrls', () => {
         )
     })
 
-    it('encodes every path segment of enclosure URLs', () => {
-        expect(
-            publicEnclosure('https://demo.test', 'my tenant', 'episode 1'),
-        ).toBe('https://demo.test/feeds/my%20tenant/e/episode%201.mp3')
-        expect(
-            privateEnclosure('https://demo.test', 'my tenant', 'tok 123', 'episode 1'),
-        ).toBe('https://demo.test/feeds/my%20tenant/u/tok%20123/e/episode%201.mp3')
-    })
-
     it('matches Java tenantArticleFeed', () => {
         expect(tenantArticleFeed('https://alpha.example.test', 'alpha')).toBe(
             'https://alpha.example.test/feeds/alpha/articles.xml',
@@ -82,7 +60,7 @@ describe('feedUrls', () => {
     })
 
     it('builds the tenant-wide public article feed URL on loopback', () => {
-        expect(publicArticleFeedUrl('alpha-b.localhost', 'alpha-show-b')).toBe(
+        expect(tenantArticleFeed('alpha-b.localhost', 'alpha-show-b')).toBe(
             'http://alpha-b.localhost:8080/feeds/alpha-show-b/articles.xml',
         )
     })
@@ -119,13 +97,13 @@ describe('feedUrls', () => {
     })
 
     it('rejects hosts containing path separators', () => {
-        expect(() => publicPodcastFeedUrl('evil.com/x', 'demo')).toThrow()
+        expect(() => tenantPodcastFeed('evil.com/x', 'demo')).toThrow()
     })
 
     it('rejects invalid ports and preserves bracketed IPv6 loopback hosts', () => {
-        expect(() => publicPodcastFeedUrl('example.test:not-a-port', 'demo')).toThrow()
-        expect(() => publicPodcastFeedUrl('example.test:65536', 'demo')).toThrow()
-        expect(publicPodcastFeedUrl('[::1]:9090', 'demo')).toBe(
+        expect(() => tenantPodcastFeed('example.test:not-a-port', 'demo')).toThrow()
+        expect(() => tenantPodcastFeed('example.test:65536', 'demo')).toThrow()
+        expect(tenantPodcastFeed('[::1]:9090', 'demo')).toBe(
             'http://[::1]:9090/feeds/demo/podcast.xml',
         )
     })

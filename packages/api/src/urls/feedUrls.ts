@@ -13,7 +13,7 @@ import {isLoopbackHostname} from './urlPolicy'
 const HOSTNAME_PATTERN = /^[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?$/
 
 /** Resolve an API/public origin from a hostname (no path). */
-export function publicFeedOrigin(hostname: string, apiPort = 8080): string {
+function publicFeedOrigin(hostname: string): string {
     const host = hostname.trim().toLowerCase()
     if (
         host.length === 0 ||
@@ -62,7 +62,7 @@ export function publicFeedOrigin(hostname: string, apiPort = 8080): string {
         if (explicitPort !== null) {
             return `http://${authority}`
         }
-        return `http://${parsed.hostname}:${apiPort}`
+        return `http://${parsed.hostname}:8080`
     }
     return `https://${authority}`
 }
@@ -83,48 +83,50 @@ function normalizeOrigin(originOrHost: string): string {
     return publicFeedOrigin(originOrHost)
 }
 
+function tenantFeed(origin: string, tenantSlug: string, file: string): string {
+    return `${normalizeOrigin(origin)}/feeds/${encodeURIComponent(tenantSlug)}/${file}`
+}
+
 /** Public tenant-level podcast feed: `/feeds/{tenantSlug}/podcast.xml`. */
 export function tenantPodcastFeed(origin: string, tenantSlug: string): string {
-    return `${normalizeOrigin(origin)}/feeds/${encodeURIComponent(tenantSlug)}/podcast.xml`
-}
-
-/** Public episode enclosure proxy: `/feeds/{tenantSlug}/e/{episodeSlug}.mp3`. */
-export function publicEnclosure(
-    origin: string,
-    tenantSlug: string,
-    episodeSlug: string,
-): string {
-    return `${normalizeOrigin(origin)}/feeds/${encodeURIComponent(tenantSlug)}/e/${encodeURIComponent(episodeSlug)}.mp3`
-}
-
-/** Private episode enclosure proxy. */
-export function privateEnclosure(
-    origin: string,
-    tenantSlug: string,
-    feedToken: string,
-    episodeSlug: string,
-): string {
-    return (
-        `${normalizeOrigin(origin)}/feeds/${encodeURIComponent(tenantSlug)}/u/${encodeURIComponent(feedToken)}` +
-        `/e/${encodeURIComponent(episodeSlug)}.mp3`
-    )
+    return tenantFeed(origin, tenantSlug, 'podcast.xml')
 }
 
 /** Public tenant-level article feed: `/feeds/{tenantSlug}/articles.xml`. */
 export function tenantArticleFeed(origin: string, tenantSlug: string): string {
-    return `${normalizeOrigin(origin)}/feeds/${encodeURIComponent(tenantSlug)}/articles.xml`
+    return tenantFeed(origin, tenantSlug, 'articles.xml')
 }
 
-/** Browser-safe tenant-wide public article feed URL. */
-export function publicArticleFeedUrl(originHost: string, tenantSlug: string): string {
-    return tenantArticleFeed(normalizeOrigin(originHost), tenantSlug)
-}
-
-export interface ResolvePublicArticleFeedUrlOptions {
+export interface ResolvePublicFeedUrlOptions {
     /** Tenant request host when no absolute origin is available. */
     originHost?: string
     /** Same-origin web app base URL (preferred for directwerk-web feed proxy). */
     webOrigin?: string
+}
+
+function resolvePublicFeedUrl(
+    config: Pick<PublicSiteConfig, 'enabledModules' | 'publicSiteUrl' | 'tenant'>,
+    options: ResolvePublicFeedUrlOptions,
+    module: string,
+    file: string,
+    fallback: string | null,
+): string | null {
+    if (!config.enabledModules.includes(module)) {
+        return null
+    }
+
+    const preferredOrigin =
+        options.webOrigin ?? config.publicSiteUrl ?? options.originHost ?? null
+    if (preferredOrigin !== null) {
+        try {
+            return tenantFeed(preferredOrigin, config.tenant.slug, file)
+        } catch {
+            // Unvalidated caller-supplied origin — fall through to the
+            // server-provided (validated) URL below.
+        }
+    }
+
+    return fallback
 }
 
 /**
@@ -137,29 +139,9 @@ export function resolvePublicArticleFeedUrl(
         PublicSiteConfig,
         'enabledModules' | 'publicArticleRssUrl' | 'publicSiteUrl' | 'tenant'
     >,
-    options: ResolvePublicArticleFeedUrlOptions = {},
+    options: ResolvePublicFeedUrlOptions = {},
 ): string | null {
-    if (!config.enabledModules.includes('ARTICLE_RSS')) {
-        return null
-    }
-
-    const preferredOrigin =
-        options.webOrigin ?? config.publicSiteUrl ?? options.originHost ?? null
-    if (preferredOrigin !== null) {
-        try {
-            return tenantArticleFeed(preferredOrigin, config.tenant.slug)
-        } catch {
-            // Unvalidated caller-supplied origin — fall through to the
-            // server-provided (validated) URL below.
-        }
-    }
-
-    return config.publicArticleRssUrl
-}
-
-export interface ResolvePublicPodcastFeedUrlOptions {
-    originHost?: string
-    webOrigin?: string
+    return resolvePublicFeedUrl(config, options, 'ARTICLE_RSS', 'articles.xml', config.publicArticleRssUrl)
 }
 
 /** Podcast counterpart to {@link resolvePublicArticleFeedUrl}. */
@@ -168,27 +150,7 @@ export function resolvePublicPodcastFeedUrl(
         PublicSiteConfig,
         'enabledModules' | 'publicRssUrl' | 'publicSiteUrl' | 'tenant'
     >,
-    options: ResolvePublicPodcastFeedUrlOptions = {},
+    options: ResolvePublicFeedUrlOptions = {},
 ): string | null {
-    if (!config.enabledModules.includes('PODCAST_RSS')) {
-        return null
-    }
-
-    const preferredOrigin =
-        options.webOrigin ?? config.publicSiteUrl ?? options.originHost ?? null
-    if (preferredOrigin !== null) {
-        try {
-            return tenantPodcastFeed(preferredOrigin, config.tenant.slug)
-        } catch {
-            // Unvalidated caller-supplied origin — fall through to the
-            // server-provided (validated) URL below.
-        }
-    }
-
-    return config.publicRssUrl
-}
-
-/** Browser-safe tenant-wide public podcast feed URL. */
-export function publicPodcastFeedUrl(originHost: string, tenantSlug: string): string {
-    return tenantPodcastFeed(normalizeOrigin(originHost), tenantSlug)
+    return resolvePublicFeedUrl(config, options, 'PODCAST_RSS', 'podcast.xml', config.publicRssUrl)
 }
