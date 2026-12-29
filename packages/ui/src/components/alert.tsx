@@ -100,20 +100,4 @@ function AlertDescription({
   )
 }
 
-function AlertAction({
-  children,
-  className,
-  ...props
-}: {
-  children?: ReactNode
-  className?: string
-  [key: string]: unknown
-}): React.JSX.Element {
-  return (
-    <div className={className} {...(props as Record<string, unknown>)}>
-      {children}
-    </div>
-  )
-}
-
-export { Alert, AlertTitle, AlertDescription, AlertAction }
+export { Alert, AlertTitle, AlertDescription }

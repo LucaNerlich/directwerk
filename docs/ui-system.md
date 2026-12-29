@@ -50,8 +50,7 @@ App `globals.css` files should hold **app-specific** rules only (studio
 palette tokens or `.dw-focus-ring` per app.
 
 `BrandTheme` validates six-digit tenant hex colors, overrides `--dw-primary`,
-`--dw-secondary` (and legacy `--primary`/`--ring`), and computes a readable
-foreground. Put `className="dw-brand"` on `BrandTheme` to enable the tenant
+`--dw-secondary` (and legacy `--primary`/`--secondary`). Put `className="dw-brand"` on `BrandTheme` to enable the tenant
 brand wash and glass chrome.
 
 ## Tokens

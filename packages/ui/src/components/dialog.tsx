@@ -20,26 +20,17 @@ const closeBtn = style({position: 'absolute', top: 12, insetEnd: 12})
 const titleStyle = style({font: 'title', marginY: 0})
 const descriptionStyle = style({font: 'body-sm', color: 'neutral-subdued', margin: 0})
 
-export type DialogChangeDetails = {cancel: () => void}
-
 function Dialog({
     open,
     onOpenChange,
     children,
 }: {
     open?: boolean
-    onOpenChange?: (open: boolean, details: DialogChangeDetails) => void
+    onOpenChange?: (open: boolean) => void
     children: ReactNode
 }): React.JSX.Element {
     return (
-        <DialogTrigger
-            isOpen={open}
-            onOpenChange={(next) =>
-                onOpenChange?.(next, {
-                    cancel: () => undefined,
-                })
-            }
-        >
+        <DialogTrigger isOpen={open} onOpenChange={onOpenChange}>
             {children}
         </DialogTrigger>
     )
@@ -94,49 +85,22 @@ function DialogHeader({className, ...props}: React.ComponentProps<'div'>): React
     return <div className={header + (className ? ` ${className}` : '')} {...props} />
 }
 
-function DialogFooter({className, children, ...props}: React.ComponentProps<'div'>): React.JSX.Element {
-    return (
-        <div className={footer + (className ? ` ${className}` : '')} {...props}>
-            {children}
-        </div>
-    )
+function DialogFooter({className, ...props}: React.ComponentProps<'div'>): React.JSX.Element {
+    return <div className={footer + (className ? ` ${className}` : '')} {...props} />
 }
 
-function DialogTitle({
-    children,
-    className,
-    ...props
-}: {
-    className?: string
-    children?: ReactNode
-    [key: string]: unknown
-}): React.JSX.Element {
+type TextPartProps = {className?: string; children?: ReactNode; [key: string]: unknown}
+
+function DialogTitle({className, children, ...props}: TextPartProps): React.JSX.Element {
     return (
-        <Heading
-            slot="title"
-            styles={titleStyle}
-            UNSAFE_className={className}
-            {...(props as Record<string, unknown>)}
-        >
+        <Heading slot="title" styles={titleStyle} UNSAFE_className={className} {...props}>
             {children}
         </Heading>
     )
 }
 
-function DialogDescription({
-    children,
-    className,
-    ...props
-}: {
-    className?: string
-    children?: ReactNode
-    [key: string]: unknown
-}): React.JSX.Element {
-    return (
-        <p className={descriptionStyle + (className ? ` ${className}` : '')} {...(props as Record<string, unknown>)}>
-            {children}
-        </p>
-    )
+function DialogDescription({className, ...props}: TextPartProps): React.JSX.Element {
+    return <p className={descriptionStyle + (className ? ` ${className}` : '')} {...props} />
 }
 
 export {

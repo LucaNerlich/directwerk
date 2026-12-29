@@ -27,50 +27,23 @@ type Props = Omit<ComponentProps<'input'>, 'onChange' | 'value' | 'defaultValue'
   type?: string
 }
 
-const nativeFallbackTypes = new Set(['radio', 'checkbox', 'color', 'range'])
+const nativeFallbackTypes = new Set(['hidden', 'radio', 'checkbox', 'color', 'range'])
 
 function Input({ className, onChange, value, defaultValue, type, ...props }: Props) {
-  if (type === 'hidden') {
-    return (
-      <input
-        className={className}
-        onChange={onChange}
-        type={type}
-        {...props}
-        {...(value === undefined ? {} : {value})}
-        {...(defaultValue === undefined ? {} : {defaultValue})}
-      />
-    )
-  }
-
-  if (type === 'file' || (type !== undefined && nativeFallbackTypes.has(type))) {
-    const classNameValue = type === 'file' ? nativeInput + (className ? ` ${className}` : '') : className
-    return (
-      <input
-        className={classNameValue}
-        onChange={onChange}
-        type={type}
-        {...props}
-        {...(value === undefined ? {} : {value})}
-        {...(defaultValue === undefined ? {} : {defaultValue})}
-      />
-    )
-  }
-
   // React Aria's text field does not forward numeric DOM constraints/step; keep a native
   // number input when callers rely on min/max/step so browser validation still works.
-  const hasNumberConstraints =
-    type === 'number' &&
-    (props.min !== undefined || props.max !== undefined || props.step !== undefined)
-  if (hasNumberConstraints) {
+  const styledNative =
+    type === 'file' ||
+    (type === 'number' && (props.min !== undefined || props.max !== undefined || props.step !== undefined))
+  if (styledNative || (type !== undefined && nativeFallbackTypes.has(type))) {
     return (
       <input
-        className={nativeInput + (className ? ` ${className}` : '')}
+        className={styledNative ? nativeInput + (className ? ` ${className}` : '') : className}
         onChange={onChange}
         type={type}
         {...props}
-        {...(value === undefined ? {} : {value})}
-        {...(defaultValue === undefined ? {} : {defaultValue})}
+        value={value}
+        defaultValue={defaultValue}
       />
     )
   }

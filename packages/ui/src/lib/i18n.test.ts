@@ -5,40 +5,37 @@ import {defaultLocale, locales} from './locale'
 import {
     localeFromPathname,
     matchAcceptLanguage,
-    matchLocale,
     resolveLocalePreference,
     splitPathSuffix,
     stripLocalePrefix,
     writeLocaleCookie,
 } from './i18n'
 
-describe('matchLocale', () => {
+describe('matchAcceptLanguage', () => {
     it('defaults to de when the header is missing or empty', () => {
-        expect(matchLocale(null)).toBe('de')
-        expect(matchLocale('')).toBe('de')
-        expect(matchLocale('fr-FR,fr;q=0.9')).toBe('de')
+        expect(matchAcceptLanguage(null, locales, defaultLocale)).toBe('de')
+        expect(matchAcceptLanguage('', locales, defaultLocale)).toBe('de')
+        expect(matchAcceptLanguage('fr-FR,fr;q=0.9', locales, defaultLocale)).toBe('de')
     })
 
     it('prefers the highest-quality supported tag', () => {
-        expect(matchLocale('en-US,en;q=0.9,de;q=0.8')).toBe('en')
-        expect(matchLocale('de-DE,de;q=0.9,en;q=0.8')).toBe('de')
+        expect(matchAcceptLanguage('en-US,en;q=0.9,de;q=0.8', locales, defaultLocale)).toBe('en')
+        expect(matchAcceptLanguage('de-DE,de;q=0.9,en;q=0.8', locales, defaultLocale)).toBe('de')
     })
 
     it('matches primary subtags', () => {
-        expect(matchLocale('en-GB')).toBe('en')
-        expect(matchLocale('de-AT,de;q=0.9')).toBe('de')
+        expect(matchAcceptLanguage('en-GB', locales, defaultLocale)).toBe('en')
+        expect(matchAcceptLanguage('de-AT,de;q=0.9', locales, defaultLocale)).toBe('de')
     })
 
     it('drops ranges with q=0', () => {
-        expect(matchLocale('en;q=0,de;q=0.5')).toBe('de')
+        expect(matchAcceptLanguage('en;q=0,de;q=0.5', locales, defaultLocale)).toBe('de')
     })
 
     it('resolves a wildcard to the fallback', () => {
-        expect(matchLocale('*')).toBe('de')
+        expect(matchAcceptLanguage('*', locales, defaultLocale)).toBe('de')
     })
-})
 
-describe('matchAcceptLanguage', () => {
     it('honours a custom supported set and fallback', () => {
         expect(matchAcceptLanguage('fr;q=0.9,es;q=0.8', ['es', 'fr'], 'es')).toBe('fr')
         expect(matchAcceptLanguage('xx', ['es', 'fr'], 'es')).toBe('es')

@@ -3,8 +3,7 @@ import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import {useId, useState} from 'react'
 
-import {Button} from '@directwerk/ui/components/button'
-import ButtonLink from '@/components/ButtonLink'
+import {Button, ButtonLink} from '@directwerk/ui/components/button'
 import {isAllowedFeedUrl} from '@directwerk/api/validation/primitives'
 
 import CopyUrlButton from '@/components/CopyUrlButton'

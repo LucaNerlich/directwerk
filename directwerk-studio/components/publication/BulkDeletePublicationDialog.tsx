@@ -98,9 +98,8 @@ export default function BulkDeletePublicationDialog({
     const tokenMatches = typedToken.trim() === CONFIRM_TOKEN
     return (
         <Dialog
-            onOpenChange={(nextOpen, eventDetails) => {
+            onOpenChange={(nextOpen) => {
                 if (pending && !nextOpen) {
-                    eventDetails.cancel()
                     return
                 }
                 onOpenChange(nextOpen)

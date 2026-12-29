@@ -101,9 +101,8 @@ export default function DeletePublicationDialog({
 
     return (
         <Dialog
-            onOpenChange={(nextOpen, eventDetails) => {
+            onOpenChange={(nextOpen) => {
                 if (pending && !nextOpen) {
-                    eventDetails.cancel()
                     return
                 }
                 onOpenChange(nextOpen)

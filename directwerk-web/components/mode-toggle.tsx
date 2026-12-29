@@ -6,7 +6,7 @@ import {Button} from '@directwerk/ui/components/button'
 import BrightnessContrast from '@react-spectrum/s2/icons/BrightnessContrast'
 import Lighten from '@react-spectrum/s2/icons/Lighten'
 
-import {useTheme} from '@/components/theme-provider'
+import {useTheme} from '@directwerk/ui/components/theme-provider'
 import {useDictionary} from '@/lib/i18n/LocaleProvider'
 
 export default function ModeToggle({

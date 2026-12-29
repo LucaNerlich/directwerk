@@ -1,5 +1,4 @@
 'use client'
-import ButtonLink from '@/components/ButtonLink'
 import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import Link from 'next/link'
@@ -8,7 +7,7 @@ import useSWR from 'swr'
 
 import {Alert, AlertDescription} from '@directwerk/ui/components/alert'
 import {Badge} from '@directwerk/ui/components/badge'
-import {Button} from '@directwerk/ui/components/button'
+import {Button, ButtonLink} from '@directwerk/ui/components/button'
 import ConfirmDialog from '@directwerk/ui/components/confirm-dialog'
 import EmptyState from '@directwerk/ui/components/empty-state'
 import PageHeader from '@directwerk/ui/components/page-header'

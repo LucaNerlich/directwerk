@@ -128,7 +128,6 @@ export default function MediaAssetDetailPanel({
             <SheetContent
                 className={style({width: 'full', overflowY: 'auto', maxWidth: {sm: 512}})}
                 closeLabel={dict.media.schliessen}
-                side="right"
             >
                 <SheetHeader>
                     <SheetTitle>{title}</SheetTitle>

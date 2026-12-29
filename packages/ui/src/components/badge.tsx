@@ -1,22 +1,16 @@
 'use client'
 
 import { Badge as S2Badge } from '@react-spectrum/s2/Badge'
-import type { ReactNode } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
 
-type BadgeVariant =
-  | 'default'
-  | 'secondary'
-  | 'destructive'
-  | 'outline'
-  | 'ghost'
-  | 'link'
-  | 'accent'
-  | 'neutral'
-  | 'negative'
-  | 'positive'
-  | 'notice'
-  | 'informative'
-  | 'gray'
+type S2BadgeProps = ComponentProps<typeof S2Badge>
+
+const VARIANT_MAP = {
+  default: { variant: 'accent', fillStyle: 'bold' },
+  secondary: { variant: 'neutral', fillStyle: 'subtle' },
+  destructive: { variant: 'negative', fillStyle: 'bold' },
+  outline: { variant: 'neutral', fillStyle: 'outline' },
+} satisfies Record<string, Pick<S2BadgeProps, 'variant' | 'fillStyle'>>
 
 function Badge({
   variant = 'default',
@@ -24,28 +18,13 @@ function Badge({
   children,
   ...props
 }: {
-  variant?: BadgeVariant
+  variant?: keyof typeof VARIANT_MAP
   className?: string
   children?: ReactNode
   [key: string]: unknown
 }): React.JSX.Element {
-  const fillStyle =
-    variant === 'outline' ? 'outline' : variant === 'secondary' || variant === 'ghost' ? 'subtle' : 'bold'
-  const mapped =
-    variant === 'default' || variant === 'link'
-      ? 'accent'
-      : variant === 'destructive'
-        ? 'negative'
-        : variant === 'outline' || variant === 'secondary' || variant === 'ghost'
-          ? 'neutral'
-          : variant
   return (
-    <S2Badge
-      UNSAFE_className={className}
-      fillStyle={fillStyle}
-      variant={mapped as 'accent'}
-      {...(props as Record<string, unknown>)}
-    >
+    <S2Badge UNSAFE_className={className} {...VARIANT_MAP[variant]} {...(props as Record<string, unknown>)}>
       {children}
     </S2Badge>
   )

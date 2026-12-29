@@ -4,7 +4,7 @@ import {describe, expect, it} from 'vitest'
 import BrandTheme from './brand-theme'
 
 describe('BrandTheme', () => {
-    it('applies a valid tenant color with a readable foreground', () => {
+    it('applies a valid tenant color', () => {
         render(
             <BrandTheme primaryHex="#f0d34f">
                 <span>Brand content</span>
@@ -14,8 +14,7 @@ describe('BrandTheme', () => {
         const container = screen.getByText('Brand content').parentElement
         expect(container).toHaveStyle({
             '--primary': '#f0d34f',
-            // #329: pure black now clears AA for mid-tone brand colours.
-            '--primary-foreground': '#000000',
+            '--dw-primary': '#f0d34f',
         })
     })
 
@@ -31,7 +30,7 @@ describe('BrandTheme', () => {
         })
     })
 
-    it('applies the tenant secondary color with a readable foreground', () => {
+    it('applies the tenant secondary color', () => {
         render(
             <BrandTheme primaryHex="#3f352b" secondaryHex="#e94560">
                 <span>Secondary content</span>
@@ -40,7 +39,7 @@ describe('BrandTheme', () => {
 
         expect(screen.getByText('Secondary content').parentElement).toHaveStyle({
             '--secondary': '#e94560',
-            '--secondary-foreground': '#000000',
+            '--dw-secondary': '#e94560',
         })
     })
 

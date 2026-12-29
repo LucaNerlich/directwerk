@@ -2,11 +2,12 @@ import {act} from 'react'
 import {hydrateRoot} from 'react-dom/client'
 import {renderToString} from 'react-dom/server'
 
-import {cleanup, render, screen} from '@testing-library/react'
-import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
+import {render, screen} from '@testing-library/react'
+import {beforeEach, describe, expect, it, vi} from 'vitest'
 
-import {ThemeProvider, useTheme} from '@/components/theme-provider'
-import {STUDIO_THEME_STORAGE_KEY} from '@/lib/studio/theme-init-script'
+import {ThemeProvider, useTheme} from './theme-provider'
+
+const STORAGE_KEY = 'dw.test.theme'
 
 function ThemeProbe(): React.JSX.Element {
     const {theme, resolvedTheme, setTheme} = useTheme()
@@ -33,15 +34,11 @@ describe('ThemeProvider', () => {
         document.documentElement.classList.remove('light', 'dark')
     })
 
-    afterEach(() => {
-        cleanup()
-    })
-
     it('applies a stored theme after mount and persists toggles', async () => {
-        window.localStorage.setItem(STUDIO_THEME_STORAGE_KEY, 'dark')
+        window.localStorage.setItem(STORAGE_KEY, 'dark')
 
         render(
-            <ThemeProvider>
+            <ThemeProvider storageKey={STORAGE_KEY}>
                 <ThemeProbe />
             </ThemeProvider>,
         )
@@ -53,13 +50,13 @@ describe('ThemeProvider', () => {
         screen.getByRole('button', {name: 'light'}).click()
         expect(await screen.findByTestId('theme')).toHaveTextContent('light')
         expect(document.documentElement.classList.contains('light')).toBe(true)
-        expect(window.localStorage.getItem(STUDIO_THEME_STORAGE_KEY)).toBe('light')
+        expect(window.localStorage.getItem(STORAGE_KEY)).toBe('light')
     })
 
     it('hydrates on a dark-preference OS without a mismatch', async () => {
         const container = document.createElement('div')
         container.innerHTML = renderToString(
-            <ThemeProvider>
+            <ThemeProvider storageKey={STORAGE_KEY}>
                 <ThemeProbe />
             </ThemeProvider>,
         )
@@ -87,7 +84,7 @@ describe('ThemeProvider', () => {
             await act(async () => {
                 root = hydrateRoot(
                     container,
-                    <ThemeProvider>
+                    <ThemeProvider storageKey={STORAGE_KEY}>
                         <ThemeProbe />
                     </ThemeProvider>,
                     {
@@ -113,5 +110,36 @@ describe('ThemeProvider', () => {
             window.matchMedia = originalMatchMedia
             container.remove()
         }
+    })
+})
+
+describe('ThemeProvider initial snapshot', () => {
+    it('starts light even when the system prefers dark, then applies the preference', async () => {
+        window.localStorage.clear()
+        vi.stubGlobal('matchMedia', vi.fn().mockImplementation((query: string) => ({
+            matches: query.includes('dark'),
+            media: query,
+            addEventListener: vi.fn(),
+            removeEventListener: vi.fn(),
+            addListener: vi.fn(),
+            removeListener: vi.fn(),
+        })))
+
+        let firstRender: string | null = null
+        function Probe(): React.JSX.Element {
+            const {resolvedTheme} = useTheme()
+            firstRender ??= resolvedTheme
+            return <span data-testid="resolved">{resolvedTheme}</span>
+        }
+
+        render(
+            <ThemeProvider storageKey={STORAGE_KEY}>
+                <Probe />
+            </ThemeProvider>,
+        )
+
+        expect(firstRender).toBe('light')
+        expect(await screen.findByTestId('resolved')).toHaveTextContent('dark')
+        vi.unstubAllGlobals()
     })
 })

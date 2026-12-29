@@ -10,17 +10,13 @@ import {
     type ReactNode,
 } from 'react'
 
-import {WEB_THEME_STORAGE_KEY} from '@/lib/theme/theme-init-script'
-
 export type Theme = 'dark' | 'light' | 'system'
-
-export {WEB_THEME_STORAGE_KEY}
 
 type ThemeProviderProps = {
     children: ReactNode
     defaultTheme?: Theme
-    /** localStorage key — web-scoped, parallel to Studio `dw.studio.theme`. */
-    storageKey?: string
+    /** App-scoped localStorage key; must match the key passed to `themeInitScript`. */
+    storageKey: string
 }
 
 type ThemeProviderState = {
@@ -74,17 +70,16 @@ function applyThemeClass(resolved: 'light' | 'dark'): void {
  * globals' dark tokens. Persists to localStorage.
  *
  * Until the client mounts, the document class is owned by the SSR-safe
- * `themeInitScript` string (`lib/theme/theme-init-script.ts`) so this provider
+ * `themeInitScript` string (`lib/theme-init-script.ts`) so this provider
  * does not overwrite the pre-paint theme during hydration.
  */
 export function ThemeProvider({
     children,
     defaultTheme = 'system',
-    storageKey = WEB_THEME_STORAGE_KEY,
+    storageKey,
 }: ThemeProviderProps): React.JSX.Element {
     const [theme, setThemeState] = useState<Theme | null>(null)
-    // Server and first client render must agree; the effect below applies the
-    // stored/system preference right after mount.
+    // SSR has no window; start with the server value and resolve on mount.
     const [resolvedTheme, setResolvedTheme] = useState<'light' | 'dark'>('light')
     const [hydrated, setHydrated] = useState(false)
 
@@ -143,8 +138,12 @@ export function ThemeProvider({
     )
 }
 
+export function useOptionalTheme(): ThemeProviderState | null {
+    return useContext(ThemeProviderContext)
+}
+
 export function useTheme(): ThemeProviderState {
-    const context = useContext(ThemeProviderContext)
+    const context = useOptionalTheme()
     if (context === null) {
         throw new Error('useTheme must be used within a ThemeProvider')
     }

@@ -414,7 +414,7 @@ export default function DigitalPublicationEditor({
                         Löschen
                     </Button>
                 ) : null}
-                <LocaleButtonLink type="button" variant="ghost" href={"/bonus"}>
+                <LocaleButtonLink variant="ghost" href={"/bonus"}>
                     Zurück zur Liste
                 </LocaleButtonLink>
             </div>

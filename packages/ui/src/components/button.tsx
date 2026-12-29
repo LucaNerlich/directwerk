@@ -3,143 +3,133 @@
 import {Button as S2Button} from '@react-spectrum/s2/Button'
 import {LinkButton} from '@react-spectrum/s2/LinkButton'
 import {useCallback, useRef} from 'react'
-import type {ComponentProps, ReactNode, Ref} from 'react'
+import type {ComponentProps, MouseEvent, ReactNode, Ref} from 'react'
 
-type LegacyVariant = 'default' | 'outline' | 'secondary' | 'ghost' | 'destructive' | 'link'
-type LegacySize = 'default' | 'xs' | 'sm' | 'lg' | 'icon' | 'icon-xs' | 'icon-sm' | 'icon-lg'
-
-type S2ButtonVariant = 'primary' | 'secondary' | 'accent' | 'negative' | 'premium' | 'genai'
-
-const VARIANT_MAP: Record<LegacyVariant, {variant: S2ButtonVariant; fillStyle?: 'fill' | 'outline'}> = {
-    default: {variant: 'primary'},
+const VARIANT_MAP = {
+    default: {variant: 'primary', fillStyle: undefined},
     outline: {variant: 'secondary', fillStyle: 'outline'},
-    secondary: {variant: 'secondary'},
+    secondary: {variant: 'secondary', fillStyle: undefined},
     ghost: {variant: 'secondary', fillStyle: 'outline'},
     destructive: {variant: 'negative', fillStyle: 'outline'},
-    link: {variant: 'secondary', fillStyle: 'outline'},
-}
+} as const
 
-const SIZE_MAP: Record<LegacySize, 'S' | 'M' | 'L'> = {
+const SIZE_MAP = {
     default: 'M',
-    xs: 'S',
     sm: 'S',
     lg: 'L',
     icon: 'M',
-    'icon-xs': 'S',
     'icon-sm': 'S',
     'icon-lg': 'L',
+} as const
+
+type Appearance = {
+    variant?: keyof typeof VARIANT_MAP
+    size?: keyof typeof SIZE_MAP
+    className?: string
+    children?: ReactNode
 }
 
-type Props = Omit<ComponentProps<'button'>, 'onClick' | 'disabled'> & {
-    variant?: LegacyVariant | S2ButtonVariant
-    size?: LegacySize
-    fillStyle?: 'fill' | 'outline'
-    disabled?: boolean
-    isDisabled?: boolean
-    isPending?: boolean
-    pending?: boolean
-    staticColor?: 'white' | 'black' | 'auto'
-    onClick?: ComponentProps<'button'>['onClick']
-    onPress?: (event: unknown) => void
-    children?: ReactNode
-    className?: string
-    title?: string
-    ref?: Ref<HTMLButtonElement>
+function appearance({variant = 'default', size = 'default', className}: Appearance) {
+    const ghostClass = variant === 'ghost' ? 'dw-btn-ghost' : undefined
+    return {
+        ...VARIANT_MAP[variant],
+        size: SIZE_MAP[size],
+        UNSAFE_className: [className, ghostClass].filter(Boolean).join(' ') || undefined,
+    }
 }
+
+type Props = Omit<ComponentProps<'button'>, 'onClick' | 'disabled'> &
+    Appearance & {
+        disabled?: boolean
+        staticColor?: 'white' | 'black' | 'auto'
+        onClick?: ComponentProps<'button'>['onClick']
+        ref?: Ref<HTMLButtonElement>
+    }
+
+type S2Ref = {UNSAFE_getDOMNode: () => HTMLButtonElement | null} | null
 
 /** Legacy-named wrapper around the S2 Button; new code can import S2 directly. */
 function Button({
-    variant = 'default',
-    size = 'default',
-    fillStyle,
+    variant,
+    size,
     disabled,
-    isDisabled,
-    pending,
-    isPending,
     onClick,
-    onPress,
     staticColor,
     className,
     children,
     ref,
     ...rest
 }: Props): React.JSX.Element {
-    const nodeRef = useRef<HTMLElement | null>(null)
+    const nodeRef = useRef<HTMLButtonElement | null>(null)
     const setRef = useCallback(
-        (node: unknown) => {
-            const element =
-                node && typeof node === 'object'
-                    ? 'UNSAFE_getDOMNode' in node &&
-                      typeof (node as {UNSAFE_getDOMNode?: unknown}).UNSAFE_getDOMNode === 'function'
-                        ? (node as {UNSAFE_getDOMNode: () => HTMLElement}).UNSAFE_getDOMNode()
-                        : 'element' in node
-                          ? (node as {element: HTMLElement}).element
-                          : node instanceof HTMLElement
-                            ? node
-                            : null
-                    : (node as HTMLElement | null)
+        (node: S2Ref) => {
+            const element = node?.UNSAFE_getDOMNode() ?? null
             nodeRef.current = element
             if (typeof ref === 'function') {
-                ref(element as HTMLButtonElement | null)
+                ref(element)
             } else if (ref) {
-                ref.current = element as HTMLButtonElement | null
+                ref.current = element
             }
         },
         [ref],
     )
-    const isLegacyVariant = variant in VARIANT_MAP
-    const mapped = isLegacyVariant
-        ? VARIANT_MAP[variant as LegacyVariant]
-        : {variant: variant as S2ButtonVariant, fillStyle}
-    const ghostClass = variant === 'ghost' || variant === 'link' ? 'dw-btn-ghost' : undefined
-    const mergedClassName = [className, ghostClass].filter(Boolean).join(' ') || undefined
-    const common = {
-        variant: mapped.variant,
-        fillStyle: fillStyle ?? mapped.fillStyle,
-        size: SIZE_MAP[size],
-        isDisabled: isDisabled ?? disabled,
-        isPending: isPending ?? pending,
-        staticColor,
-        UNSAFE_className: mergedClassName,
-        'data-slot': 'button',
-        onPress:
-            onClick !== undefined || onPress !== undefined
-                ? (event: unknown) => {
-                      onPress?.(event)
-                      if (onClick !== undefined) {
-                          const domEvent = Object.assign(Object.create((event as object) ?? {}), {
-                              currentTarget: nodeRef.current,
-                              target: (event as {target?: EventTarget}).target ?? nodeRef.current,
-                              nativeEvent: event,
-                          })
-                          onClick(
-                              domEvent as ComponentProps<'button'>['onClick'] extends (e: infer E) => unknown
-                                  ? E
-                                  : never,
-                          )
-                      }
-                  }
-                : undefined,
-    }
-
-    if (typeof (rest as {href?: unknown}).href === 'string') {
-        return (
-            <LinkButton
-                href={(rest as {href: string}).href}
-                {...(rest as Record<string, unknown>)}
-                {...common}
-                ref={setRef as never}
-            >
-                {children}
-            </LinkButton>
-        )
-    }
 
     return (
-        <S2Button {...(rest as Record<string, unknown>)} {...common} ref={setRef as never}>
+        <S2Button
+            {...(rest as Record<string, unknown>)}
+            {...appearance({variant, size, className})}
+            isDisabled={disabled}
+            staticColor={staticColor}
+            data-slot="button"
+            onPress={
+                onClick !== undefined
+                    ? (event) => {
+                          const domEvent = Object.assign(Object.create(event), {
+                              currentTarget: nodeRef.current,
+                              target: event.target ?? nodeRef.current,
+                              nativeEvent: event,
+                          })
+                          onClick(domEvent as MouseEvent<HTMLButtonElement>)
+                      }
+                    : undefined
+            }
+            ref={setRef}
+        >
             {children}
         </S2Button>
     )
 }
 
-export {Button}
+type ButtonLinkProps = Omit<
+    ComponentProps<typeof LinkButton>,
+    'href' | 'variant' | 'size' | 'children' | 'className'
+> &
+    Appearance & {
+        href: string
+        onClick?: ComponentProps<'a'>['onClick']
+    }
+
+function ButtonLink({
+    variant,
+    size,
+    className,
+    children,
+    onClick,
+    onPress,
+    ...rest
+}: ButtonLinkProps): React.JSX.Element {
+    return (
+        <LinkButton
+            {...appearance({variant, size, className})}
+            onPress={(event) => {
+                onPress?.(event)
+                onClick?.(event as unknown as MouseEvent<HTMLAnchorElement>)
+            }}
+            {...rest}
+        >
+            {children}
+        </LinkButton>
+    )
+}
+
+export {Button, ButtonLink, type ButtonLinkProps}

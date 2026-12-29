@@ -3,9 +3,8 @@ import {connection} from 'next/server'
 
 import AuthBootstrap from '@/components/AuthBootstrap'
 import Header from '@/components/Header'
+import SpectrumProvider from '@directwerk/ui/components/spectrum-provider'
 import UmamiAnalytics from '@directwerk/ui/components/umami-analytics'
-
-import {ClientProvider} from './provider'
 
 import './globals.css'
 
@@ -25,12 +24,12 @@ export default async function RootLayout({
     return (
         <html lang="en">
             <body>
-                <ClientProvider>
+                <SpectrumProvider lang="en">
                     <UmamiAnalytics />
                     <AuthBootstrap>
                         <Header>{children}</Header>
                     </AuthBootstrap>
-                </ClientProvider>
+                </SpectrumProvider>
             </body>
         </html>
     )

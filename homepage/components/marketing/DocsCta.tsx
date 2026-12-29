@@ -1,5 +1,5 @@
 import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
-import ButtonLink from '@/components/ButtonLink'
+import {ButtonLink} from '@directwerk/ui/components/button'
 import {Card, CardContent} from '@directwerk/ui/components/card'
 
 import type {Dictionary} from '@/lib/i18n/get-dictionary'
