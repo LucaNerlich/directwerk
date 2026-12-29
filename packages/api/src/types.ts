@@ -7,6 +7,9 @@ import type {
     TenantInvitableRole,
 } from './constants'
 import {MODULE_PRESETS} from './constants'
+import type {components} from './generated/openapi'
+
+type Schemas = components['schemas']
 
 /** Hand-written DTO types for the Directwerk REST API (backend records are authoritative). */
 
@@ -308,73 +311,20 @@ export interface SeriesPurgeQueued {
     seriesId: number
 }
 
-export interface CreateArticleInput {
-    slug: string
-    title: string
-    body?: string
-    excerpt?: string
-    seoDescription?: string
-    accessPolicy: AccessPolicy
-    heroAssetId?: number
-    requiredLevelSortOrder?: number
-}
+export type CreateArticleInput = Omit<Schemas['CreateArticleRequest'], 'categoryIds'> & {accessPolicy: AccessPolicy}
 
-export interface UpdateArticleInput {
-    slug?: string
-    title?: string
-    body?: string
-    excerpt?: string
-    seoDescription?: string
-    accessPolicy?: AccessPolicy
-    heroAssetId?: number
-    clearHeroAsset?: boolean
-    requiredLevelSortOrder?: number
-}
+export type UpdateArticleInput = Schemas['UpdateArticleRequest']
 
-export interface CreateEpisodeInput {
-    seriesId: number
-    slug: string
-    title: string
-    description?: string
-    accessPolicy: AccessPolicy
-    episodeNumber?: number
-    requiredLevelSortOrder?: number
-    coverAssetId?: number
-}
+export type CreateEpisodeInput = Omit<
+    Schemas['CreateEpisodeRequest'],
+    'audioAssetId' | 'durationSeconds' | 'formatIds' | 'categoryIds'
+> & {accessPolicy: AccessPolicy}
 
-export interface UpdateEpisodeInput {
-    slug?: string
-    title?: string
-    description?: string
-    accessPolicy?: AccessPolicy
-    episodeNumber?: number
-    requiredLevelSortOrder?: number
-    coverAssetId?: number
-    clearCoverAsset?: boolean
-}
+export type UpdateEpisodeInput = Omit<Schemas['UpdateEpisodeRequest'], 'durationSeconds' | 'clearEpisodeNumber'>
 
-export interface CreateSeriesInput {
-    slug: string
-    title: string
-    description?: string
-    coverAssetId?: number
-    language?: string
-    itunesCategory?: string
-    itunesExplicit?: boolean
-    defaultRequiredLevelSortOrder?: number
-}
+export type CreateSeriesInput = Schemas['CreateSeriesRequest']
 
-export interface UpdateSeriesInput {
-    slug?: string
-    title?: string
-    description?: string
-    coverAssetId?: number
-    language?: string
-    itunesCategory?: string
-    itunesExplicit?: boolean
-    defaultRequiredLevelSortOrder?: number
-    status?: SeriesStatus
-}
+export type UpdateSeriesInput = Schemas['UpdateSeriesRequest']
 
 export interface RssImportChannel {
     title: string
@@ -408,41 +358,15 @@ export interface RssImportPreview {
     truncated: boolean
 }
 
-export interface ImportEpisodeInput {
-    seriesId: number
-    feedUrl: string
-    guid: string
-    slug?: string
-    title: string
-    description?: string
-    episodeNumber?: number
-    durationSeconds?: number
-    accessPolicy?: AccessPolicy
-    requiredLevelSortOrder?: number
-    formatIds?: number[]
-    categoryIds?: number[]
-    audioUrl?: string
-    imageUrl?: string
-    audioAssetId?: number
-    coverAssetId?: number
-    /** Original RSS pubDate; preserved when the episode is published. */
-    publishedAt?: string
-}
+/** `publishedAt`: Original RSS pubDate; preserved when the episode is published. */
+export type ImportEpisodeInput = Schemas['ImportEpisodeRequest']
 
 export interface ImportedEpisodeResult {
     episode: EpisodeDetail
     alreadyImported: boolean
 }
 
-export interface BulkImportInput {
-    feedUrl: string
-    seriesId: number
-    formatIds?: number[]
-    accessPolicy?: AccessPolicy
-    requiredLevelSortOrder?: number
-    importAudio?: boolean
-    importImage?: boolean
-}
+export type BulkImportInput = Schemas['BulkImportRequest']
 
 export interface BulkImportQueuedResult {
     jobId: string
@@ -478,23 +402,8 @@ export interface ArticleRssImportPreview {
     truncated: boolean
 }
 
-export interface ImportArticleInput {
-    feedUrl: string
-    guid: string
-    slug?: string
-    title: string
-    body?: string
-    excerpt?: string
-    accessPolicy?: AccessPolicy
-    requiredLevelSortOrder?: number
-    categoryIds?: number[]
-    imageUrl?: string
-    heroAssetId?: number
-    importHero?: boolean
-    importInlineImages?: boolean
-    /** Original RSS pubDate; preserved when the article is published. */
-    publishedAt?: string
-}
+/** `publishedAt`: Original RSS pubDate; preserved when the article is published. */
+export type ImportArticleInput = Schemas['ImportArticleRequest']
 
 export interface ImportedArticleResult {
     article: ArticleDetail
@@ -518,40 +427,23 @@ export interface ArticleBulkImportQueuedResult {
 }
 
 /** Bulk publish/unpublish/delete selection. Mirrors the backend 1–100 id cap. */
-export interface BulkIdsInput {
-    ids: number[]
-}
+export type BulkIdsInput = Schemas['BulkIdsRequest']
 
-export interface BulkPublishInput extends BulkIdsInput {
-    notifySubscribers?: boolean
-    /** ISO instant; omit to publish with the current time. */
-    publishedAt?: string
-}
+/** `publishedAt`: ISO instant; omit to publish with the current time. */
+export type BulkPublishInput = Schemas['BulkPublishRequest']
 
 /** Atomic bulk-delete result: every echoed id was deleted. */
 export interface BulkDeleteResult {
     deletedIds: number[]
 }
 
-export interface IngestRemoteAssetInput {
-    sourceUrl: string
-    assetType: AssetType
-    visibility?: AssetVisibility
-    filename?: string
-    /** When false, returns a pending asset immediately and streams in the background. */
-    waitForCompletion?: boolean
-}
+/** `waitForCompletion`: When false, returns a pending asset immediately and streams in the background. */
+export type IngestRemoteAssetInput = Schemas['IngestAssetRequest']
 
-export interface PublishOptions {
-    notifySubscribers?: boolean
-    /** ISO instant; omit or leave empty in the UI to publish with the current time. */
-    publishedAt?: string
-}
+/** `publishedAt`: ISO instant; omit or leave empty in the UI to publish with the current time. */
+export type PublishOptions = Schemas['PublishOptionsRequest']
 
-export interface ScheduleOptions {
-    scheduledAt: string
-    notifySubscribers?: boolean
-}
+export type ScheduleOptions = Schemas['ScheduleEpisodeRequest']
 
 // ---------------------------------------------------------------------------
 // Media assets
@@ -710,23 +602,9 @@ export interface DigitalPublication {
     availableActions: PublicationAction[]
 }
 
-export interface CreateDigitalPublicationInput {
-    slug: string
-    title: string
-    description?: string
-    assetId: number
-    accessPolicy?: AccessPolicy
-    requiredLevelSortOrder?: number
-}
+export type CreateDigitalPublicationInput = Schemas['CreateDigitalPublicationRequest']
 
-export interface UpdateDigitalPublicationInput {
-    slug?: string
-    title?: string
-    description?: string
-    assetId?: number
-    accessPolicy?: AccessPolicy
-    requiredLevelSortOrder?: number
-}
+export type UpdateDigitalPublicationInput = Schemas['UpdateDigitalPublicationRequest']
 
 // ---------------------------------------------------------------------------
 // Tenant integrations (studio hub)
@@ -749,13 +627,7 @@ export interface EspConnection {
     apiKeyConfigured: boolean
 }
 
-export interface ConnectMailgunInput {
-    domain: string
-    fromEmail: string
-    fromName?: string
-    region?: EspRegion | string
-    apiKey: string
-}
+export type ConnectMailgunInput = Schemas['ConnectMailgunRequest']
 
 export type MailgunTestRecipientStatus = 'QUEUED' | 'FAILED'
 
@@ -945,37 +817,14 @@ export interface LevelSummary {
 }
 
 
-export interface CreateFormatInput {
-    slug: string
-    name: string
-    description?: string
-    requiredLevelSortOrder?: number
-    sortOrder?: number
-    coverAssetId?: number
-}
+export type CreateFormatInput = Schemas['CreateFormatRequest']
 
-export interface UpdateFormatInput {
-    name?: string
-    description?: string
-    requiredLevelSortOrder?: number
-    sortOrder?: number
-    active?: boolean
-    coverAssetId?: number
-}
+export type UpdateFormatInput = Omit<Schemas['UpdateFormatRequest'], 'slug'>
 
-export interface CreateCategoryInput {
-    slug: string
-    name: string
-    parentId?: number
-}
+export type CreateCategoryInput = Schemas['CreateCategoryRequest']
 
-export interface UpdateCategoryInput {
-    name?: string
-    parentId?: number
-    /** #530: true lifts the parent; an omitted `parentId` alone means "leave unchanged". */
-    clearParentId?: boolean
-    active?: boolean
-}
+/** `clearParentId`: #530: true lifts the parent; an omitted `parentId` alone means "leave unchanged". */
+export type UpdateCategoryInput = Omit<Schemas['UpdateCategoryRequest'], 'slug'>
 
 // ---------------------------------------------------------------------------
 // Subscriptions / billing
@@ -1022,26 +871,9 @@ export interface ProductAccessRuleInput {
     scopeId?: number | null
 }
 
-export interface CreateProductInput {
-    slug: string
-    title: string
-    sortOrder?: number
-    offeringType?: OfferingType
-    description?: string
-    priceCents?: number
-    currency?: string
-    billingInterval?: BillingInterval
-}
+export type CreateProductInput = Schemas['CreateProductRequest']
 
-export interface UpdateProductInput {
-    title?: string
-    sortOrder?: number
-    active?: boolean
-    description?: string
-    priceCents?: number
-    currency?: string
-    billingInterval?: BillingInterval
-}
+export type UpdateProductInput = Schemas['UpdateProductRequest']
 
 export interface SubscriptionGrant {
     id: number
@@ -1055,10 +887,7 @@ export interface SubscriptionGrant {
     externalSubscriptionId: string | null
 }
 
-export interface GrantSubscriptionInput {
-    email: string
-    productId: number
-}
+export type GrantSubscriptionInput = Schemas['GrantSubscriptionRequest']
 
 export interface AccessCode {
     id: number
@@ -1073,11 +902,7 @@ export interface AccessCode {
     redeemedByEmail: string | null
 }
 
-export interface CreateAccessCodesInput {
-    productId: number
-    durationDays: number
-    count?: number
-}
+export type CreateAccessCodesInput = Schemas['CreateAccessCodesRequest']
 
 export interface AccessCodeRedemption {
     productId: number
@@ -1331,10 +1156,8 @@ export interface TenantContactEmail {
     contactEmail: string | null
 }
 
-export interface UpdateTenantContactEmailInput {
-    /** Required non-blank mailbox for podcast RSS/iTunes owner tags. */
-    contactEmail: string
-}
+/** `contactEmail`: Required non-blank mailbox for podcast RSS/iTunes owner tags. */
+export type UpdateTenantContactEmailInput = Schemas['ContactEmailUpdateRequest']
 
 export interface TenantSubscriber {
     userId: number
@@ -1357,16 +1180,6 @@ export interface TenantSubscriberSubscription {
 }
 
 /** Tenant-admin entitlement debugger (`GET /tenant/subscribers/{id}/access`). */
-export type SubscriberAccessCheckReason =
-    | 'FREE'
-    | 'LEVEL'
-    | 'PACKAGE_RULE'
-    | 'DENIED_LEVEL'
-    | 'DENIED_NO_MATCH'
-    | 'NOT_PUBLISHED'
-    | 'SERIES_NOT_PUBLISHED'
-    | 'CONTENT_NOT_FOUND'
-
 export interface SubscriberAccessMatchedRule {
     ruleId: number | null
     productId: number
@@ -1418,10 +1231,7 @@ export interface ContentEmailTemplate {
     updatedAt: string | null
 }
 
-export interface UpsertContentEmailTemplateInput {
-    subjectTemplate: string
-    bodyHtml: string
-}
+export type UpsertContentEmailTemplateInput = Schemas['UpsertContentEmailTemplateRequest']
 
 export interface TenantDomain {
     host: string
@@ -1453,10 +1263,7 @@ export interface CreateTenantApiKeyInput {
     scopes: TenantApiKeyScope[]
 }
 
-export interface AddTenantDomainInput {
-    host: string
-    isPrimary?: boolean
-}
+export type AddTenantDomainInput = Schemas['AddDomainRequest']
 
 export interface DomainVerificationChallenge {
     host: string
@@ -1475,10 +1282,6 @@ export interface TenantUser {
     lastLoginAt: string | null
 }
 
-export interface TenantUsers {
-    content: TenantUser[]
-}
-
 /** Paginated tenant directory page (#561). */
 export interface DirectoryListPage<T> {
     content: T[]
@@ -1493,11 +1296,7 @@ export interface TenantUserListQuery {
     q?: string
 }
 
-export interface TenantSubscriberListQuery {
-    page?: number
-    size?: number
-    q?: string
-}
+export type TenantSubscriberListQuery = TenantUserListQuery
 
 export interface InviteTenantUserInput {
     email: string
@@ -1540,11 +1339,7 @@ export interface Tenant {
     primaryDomain?: string | null
 }
 
-export interface TenantDomainSummary {
-    host: string
-    primary: boolean
-    verified: boolean
-}
+export type TenantDomainSummary = TenantDomain
 
 export interface TenantDetail {
     id: number
@@ -1577,12 +1372,7 @@ export interface TenantList {
 }
 
 /** Paginated tenant list for the platform admin surface (#438). */
-export interface TenantListPage {
-    content: Tenant[]
-    totalElements: number
-    page: number
-    size: number
-}
+export type TenantListPage = DirectoryListPage<Tenant>
 
 export interface TenantModuleActivation {
     moduleKey: string
@@ -1609,14 +1399,7 @@ export interface TenantCreationResponse {
     adminInvitation: TenantAdminInvitation | null
 }
 
-export interface CreateTenantInput {
-    name: string
-    slug: string
-    primaryDomain?: string
-    modulePreset?: string
-    adminEmail?: string
-    adminName?: string
-}
+export type CreateTenantInput = Schemas['CreateTenantRequest']
 
 /** Platform module catalog entry from GET /api/v1/platform/modules */
 export interface ModuleDescriptor {
@@ -1637,20 +1420,7 @@ export interface PlatformAdmin {
 }
 
 /** Paginated platform admin list (#438). */
-export interface PlatformAdminPage {
-    content: PlatformAdmin[]
-    totalElements: number
-    page: number
-    size: number
-}
-
-export interface InvitePlatformAdminResponse {
-    userId: number
-    email: string
-    name: string | null
-    status: string
-    inviteToken: string | null
-}
+export type PlatformAdminPage = DirectoryListPage<PlatformAdmin>
 
 export interface QueueJob {
     id: string
@@ -1678,12 +1448,7 @@ export interface PlatformAuditEvent {
     createdAt: string
 }
 
-export interface PlatformAuditPage {
-    content: PlatformAuditEvent[]
-    totalElements: number
-    page: number
-    size: number
-}
+export type PlatformAuditPage = DirectoryListPage<PlatformAuditEvent>
 
 export interface PlatformOverview {
     tenantCounts: {
@@ -1723,12 +1488,14 @@ export {
 export type {TenantInvitableRole} from './constants'
 
 
-export interface JobListPage {
-    items: QueueJob[]
+export interface PaginatedPage<T> {
+    items: T[]
     total: number
     offset: number
     limit: number
 }
+
+export type JobListPage = PaginatedPage<QueueJob>
 
 /** Response when the platform-admin on-demand S3 orphan cleanup job is queued. */
 export interface StorageCleanupQueued {
