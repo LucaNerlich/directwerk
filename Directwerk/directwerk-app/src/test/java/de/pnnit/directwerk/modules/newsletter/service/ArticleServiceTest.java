@@ -298,8 +298,7 @@ class ArticleServiceTest {
 
     @Test
     void updateDraftStagesWorkingDraftOnPublishedArticle() {
-        Article published = draftArticle();
-        published.setStatus(ArticleStatus.PUBLISHED);
+        Article published = publishedArticle();
         published.setTitle("Live title");
         published.setBody("<p>Live</p>");
         when(articleRepository.findByIdAndTenantId(ARTICLE_ID, TENANT_ID)).thenReturn(Optional.of(published));
@@ -327,8 +326,7 @@ class ArticleServiceTest {
 
     @Test
     void applyWorkingDraftCopiesOverlayOntoLiveColumns() {
-        Article published = draftArticle();
-        published.setStatus(ArticleStatus.PUBLISHED);
+        Article published = publishedArticle();
         published.setTitle("Live title");
         published.setBody("<p>Live</p>");
         published.setWorkingDraft(java.util.Map.of(
@@ -344,8 +342,7 @@ class ArticleServiceTest {
 
     @Test
     void applyWorkingDraftForUnpublishDropsInactiveTaxonomyAndKeepsLiveSlug() {
-        Article published = draftArticle();
-        published.setStatus(ArticleStatus.PUBLISHED);
+        Article published = publishedArticle();
         published.setTitle("Live title");
         published.setSlug("live-slug");
         Category inactive = new Category();
@@ -388,8 +385,7 @@ class ArticleServiceTest {
 
     @Test
     void applyWorkingDraftForUnpublishAppliesUnclaimedSlug() {
-        Article published = draftArticle();
-        published.setStatus(ArticleStatus.PUBLISHED);
+        Article published = publishedArticle();
         published.setSlug("live-slug");
         published.setWorkingDraft(java.util.Map.of("slug", "fresh-slug"));
         when(articleRepository.existsByTenantIdAndSlugAndIdNot(TENANT_ID, "fresh-slug", ARTICLE_ID))
@@ -403,8 +399,7 @@ class ArticleServiceTest {
 
     @Test
     void applyWorkingDraftForUnpublishKeepsLiveHeroWhenDraftHeroIsMissing() {
-        Article published = draftArticle();
-        published.setStatus(ArticleStatus.PUBLISHED);
+        Article published = publishedArticle();
         MediaAsset liveHero = mediaAsset(TENANT_ID, AssetType.IMAGE, AssetStatus.READY);
         published.setHeroAsset(liveHero);
         published.setWorkingDraft(java.util.Map.of("heroAssetId", 56L));
@@ -418,8 +413,7 @@ class ArticleServiceTest {
 
     @Test
     void applyWorkingDraftForUnpublishKeepsLiveHeroWhenDraftHeroIsNotReady() {
-        Article published = draftArticle();
-        published.setStatus(ArticleStatus.PUBLISHED);
+        Article published = publishedArticle();
         MediaAsset liveHero = mediaAsset(TENANT_ID, AssetType.IMAGE, AssetStatus.READY);
         published.setHeroAsset(liveHero);
         published.setWorkingDraft(java.util.Map.of("heroAssetId", 56L));
@@ -489,8 +483,7 @@ class ArticleServiceTest {
 
     @Test
     void deletePublishedArticleDeletesAndRequestsFeedRefresh() {
-        Article published = draftArticle();
-        published.setStatus(ArticleStatus.PUBLISHED);
+        Article published = publishedArticle();
         when(articleRepository.findByIdAndTenantId(ARTICLE_ID, TENANT_ID)).thenReturn(Optional.of(published));
 
         articleService.deleteArticle(TENANT_ID, ARTICLE_ID);
@@ -520,8 +513,7 @@ class ArticleServiceTest {
 
     @Test
     void bulkDeleteDeletesAllWithSingleRefreshAndDedupesIds() {
-        Article published = draftArticle();
-        published.setStatus(ArticleStatus.PUBLISHED);
+        Article published = publishedArticle();
         Article draft = draftArticle();
         draft.setId(8L);
         when(articleRepository.findByIdAndTenantId(ARTICLE_ID, TENANT_ID)).thenReturn(Optional.of(published));
@@ -575,6 +567,12 @@ class ArticleServiceTest {
         article.setBody("Body");
         article.setStatus(ArticleStatus.DRAFT);
         article.setAccessPolicy(AccessPolicy.FREE);
+        return article;
+    }
+
+    private static Article publishedArticle() {
+        Article article = draftArticle();
+        article.setStatus(ArticleStatus.PUBLISHED);
         return article;
     }
 

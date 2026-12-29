@@ -82,34 +82,13 @@ class StripeWebhookServiceTest {
 
     @Test
     void checkoutCompletedCreatesStripeSubscription() {
-        StripeOperations.StripeWebhookPayload payload = new StripeOperations.StripeWebhookPayload(
-                "evt_1",
-                "checkout.session.completed",
-                "acct_1",
-                "cus_1",
-                "sub_1",
-                "price_1",
-                Instant.parse("2026-09-01T00:00:00Z"),
-                "active",
-                true,
-                true,
-                true,
-                Map.of("tenant_id", "7", "user_id", "3", "product_id", "11"),
-                "pi_1",
-                false,
-                "paid",
-                true
-        );
-        when(stripeOperations.parseWebhook("{}", "t=1,v1=sig")).thenReturn(payload);
-        when(processedWebhookEventRepository.insertIfAbsent("evt_1", "checkout.session.completed", "acct_1"))
-                .thenReturn(1);
-        TenantStripeAccount account = account(7L, "acct_1");
-        when(stripeConnectService.findByStripeAccountId("acct_1")).thenReturn(account);
-        SubscriptionProduct product = new SubscriptionProduct();
-        product.setId(11L);
-        when(subscriptionProductRepository.findByIdAndTenantId(11L, 7L)).thenReturn(Optional.of(product));
+        var payload = payload("evt_1", "checkout.session.completed")
+                .subscription("sub_1").price("price_1").periodEnd(EVENT_TIME).status("active")
+                .tenantMetadata().paymentIntent("pi_1").paymentStatus("paid").build();
+        givenAccount();
+        givenProduct(11L);
 
-        service.applyParsedEvent(service.parseAndValidate("{}", "t=1,v1=sig"));
+        deliver(payload, "t=1,v1=sig", 1);
 
         verify(stripeSubscriptionSyncService).upsertStripeSubscription(
                 7L,
@@ -128,38 +107,18 @@ class StripeWebhookServiceTest {
 
     @Test
     void staleUpdatedDoesNotResurrectCanceledSubscription() {
-        StripeOperations.StripeWebhookPayload payload = new StripeOperations.StripeWebhookPayload(
-                "evt_stale",
-                "customer.subscription.updated",
-                "acct_1",
-                "cus_1",
-                "sub_1",
-                "price_1",
-                Instant.parse("2026-09-01T00:00:00Z"),
-                "active",
-                true,
-                true,
-                true,
-                Map.of("tenant_id", "7", "user_id", "3", "product_id", "11"),
-                null,
-                false,
-                null,
-                true
-        );
-        when(stripeOperations.parseWebhook("{}", "t=1,v1=sig")).thenReturn(payload);
-        when(processedWebhookEventRepository.insertIfAbsent("evt_stale", "customer.subscription.updated", "acct_1"))
-                .thenReturn(1);
-        TenantStripeAccount account = account(7L, "acct_1");
-        when(stripeConnectService.findByStripeAccountId("acct_1")).thenReturn(account);
+        var payload = payload("evt_stale", "customer.subscription.updated")
+                .subscription("sub_1").price("price_1").periodEnd(EVENT_TIME).status("active")
+                .tenantMetadata().build();
+        givenAccount();
 
-        Subscription canceled = new Subscription();
-        canceled.setStatus(SubscriptionStatus.CANCELED);
+        Subscription canceled = subscription(SubscriptionStatus.CANCELED);
         when(subscriptionRepository.findByTenantIdAndExternalSubscriptionId(7L, "sub_1"))
                 .thenReturn(Optional.of(canceled));
         // Live Stripe says canceled too — a stale event must not reactivate.
         when(stripeOperations.retrieveSubscriptionStatus("acct_1", "sub_1")).thenReturn("canceled");
 
-        service.applyParsedEvent(service.parseAndValidate("{}", "t=1,v1=sig"));
+        deliver(payload, "t=1,v1=sig", 1);
 
         verify(stripeSubscriptionSyncService, never()).upsertStripeSubscription(
                 any(), any(), any(), any(), any(), any(), any(), any(), anyBoolean()
@@ -168,40 +127,20 @@ class StripeWebhookServiceTest {
 
     @Test
     void updatedAppliesWhenLiveLookupConfirmsActive() {
-        StripeOperations.StripeWebhookPayload payload = new StripeOperations.StripeWebhookPayload(
-                "evt_live",
-                "customer.subscription.updated",
-                "acct_1",
-                "cus_1",
-                "sub_2",
-                "price_1",
-                Instant.parse("2026-09-01T00:00:00Z"),
-                "active",
-                true,
-                true,
-                true,
-                Map.of("tenant_id", "7", "user_id", "3", "product_id", "11"),
-                null,
-                false,
-                null,
-                true
-        );
-        when(stripeOperations.parseWebhook("{}", "t=1,v1=sig")).thenReturn(payload);
-        when(processedWebhookEventRepository.insertIfAbsent("evt_live", "customer.subscription.updated", "acct_1"))
-                .thenReturn(1);
-        TenantStripeAccount account = account(7L, "acct_1");
-        when(stripeConnectService.findByStripeAccountId("acct_1")).thenReturn(account);
+        var payload = payload("evt_live", "customer.subscription.updated")
+                .subscription("sub_2").price("price_1").periodEnd(EVENT_TIME).status("active")
+                .tenantMetadata().build();
+        givenAccount();
         // The local row is CANCELED; live Stripe confirms active, so the guard must lock the
         // row (after the HTTP call) and let the upsert through.
-        Subscription canceled = new Subscription();
-        canceled.setStatus(SubscriptionStatus.CANCELED);
+        Subscription canceled = subscription(SubscriptionStatus.CANCELED);
         when(subscriptionRepository.findByTenantIdAndExternalSubscriptionId(7L, "sub_2"))
                 .thenReturn(Optional.of(canceled));
         when(stripeOperations.retrieveSubscriptionStatus("acct_1", "sub_2")).thenReturn("active");
         when(subscriptionRepository.findByTenantIdAndExternalSubscriptionIdForUpdate(7L, "sub_2"))
                 .thenReturn(Optional.of(canceled));
 
-        service.applyParsedEvent(service.parseAndValidate("{}", "t=1,v1=sig"));
+        deliver(payload, "t=1,v1=sig", 1);
 
         verify(stripeOperations).retrieveSubscriptionStatus("acct_1", "sub_2");
         // Issue #745: the provider HTTP call must finish before the write transaction opens;
@@ -224,29 +163,10 @@ class StripeWebhookServiceTest {
 
     @Test
     void replayIsIgnored() {
-        StripeOperations.StripeWebhookPayload payload = new StripeOperations.StripeWebhookPayload(
-                "evt_dup",
-                "checkout.session.completed",
-                "acct_1",
-                null,
-                null,
-                null,
-                null,
-                null,
-                false,
-                false,
-                false,
-                Map.of(),
-                null,
-                false,
-                "paid",
-                true
-        );
-        when(stripeOperations.parseWebhook("{}", "sig")).thenReturn(payload);
-        when(processedWebhookEventRepository.insertIfAbsent("evt_dup", "checkout.session.completed", "acct_1"))
-                .thenReturn(0);
+        var payload = payload("evt_dup", "checkout.session.completed")
+                .customer(null).flags(false).paymentStatus("paid").build();
 
-        service.applyParsedEvent(service.parseAndValidate("{}", "sig"));
+        deliver(payload, "sig", 0);
 
         verify(stripeSubscriptionSyncService, never()).upsertStripeSubscription(
                 any(), any(), any(), any(), any(), any(), any(), any(), anyBoolean()
@@ -256,35 +176,15 @@ class StripeWebhookServiceTest {
 
     @Test
     void stalePaymentFailedDoesNotDowngradeALiveActiveSubscription() {
-        StripeOperations.StripeWebhookPayload payload = new StripeOperations.StripeWebhookPayload(
-                "evt_fail_stale",
-                "invoice.payment_failed",
-                "acct_1",
-                "cus_1",
-                "sub_9",
-                null,
-                null,
-                "past_due",
-                true,
-                true,
-                true,
-                Map.of(),
-                null,
-                false,
-                null,
-                true
-        );
-        when(stripeOperations.parseWebhook("{}", "sig")).thenReturn(payload);
-        when(processedWebhookEventRepository.insertIfAbsent("evt_fail_stale", "invoice.payment_failed", "acct_1"))
-                .thenReturn(1);
-        when(stripeConnectService.findByStripeAccountId("acct_1")).thenReturn(account(7L, "acct_1"));
-        Subscription active = new Subscription();
-        active.setStatus(SubscriptionStatus.ACTIVE);
+        var payload = payload("evt_fail_stale", "invoice.payment_failed")
+                .subscription("sub_9").status("past_due").build();
+        givenAccount();
+        Subscription active = subscription(SubscriptionStatus.ACTIVE);
         when(subscriptionRepository.findByTenantIdAndExternalSubscriptionId(7L, "sub_9"))
                 .thenReturn(Optional.of(active));
         when(stripeOperations.retrieveSubscriptionStatus("acct_1", "sub_9")).thenReturn("active");
 
-        service.applyParsedEvent(service.parseAndValidate("{}", "sig"));
+        deliver(payload);
 
         verify(stripeSubscriptionSyncService, never()).syncStripeSubscriptionByExternalId(
                 any(), any(), any(), any());
@@ -292,30 +192,11 @@ class StripeWebhookServiceTest {
 
     @Test
     void paymentFailedMarksPastDue() {
-        StripeOperations.StripeWebhookPayload payload = new StripeOperations.StripeWebhookPayload(
-                "evt_fail",
-                "invoice.payment_failed",
-                "acct_1",
-                "cus_1",
-                "sub_9",
-                null,
-                null,
-                "past_due",
-                true,
-                true,
-                true,
-                Map.of(),
-                null,
-                false,
-                null,
-                true
-        );
-        when(stripeOperations.parseWebhook("{}", "sig")).thenReturn(payload);
-        when(processedWebhookEventRepository.insertIfAbsent("evt_fail", "invoice.payment_failed", "acct_1"))
-                .thenReturn(1);
-        when(stripeConnectService.findByStripeAccountId("acct_1")).thenReturn(account(7L, "acct_1"));
+        var payload = payload("evt_fail", "invoice.payment_failed")
+                .subscription("sub_9").status("past_due").build();
+        givenAccount();
 
-        service.applyParsedEvent(service.parseAndValidate("{}", "sig"));
+        deliver(payload);
 
         verify(stripeSubscriptionSyncService).syncStripeSubscriptionByExternalId(
                 eq(7L),
@@ -327,29 +208,11 @@ class StripeWebhookServiceTest {
 
     @Test
     void asyncPaymentFailedClearsTheOpenIncompleteSubscription() {
-        StripeOperations.StripeWebhookPayload payload = new StripeOperations.StripeWebhookPayload(
-                "evt_async_fail",
-                "checkout.session.async_payment_failed",
-                "acct_1",
-                "cus_1",
-                "sub_9",
-                null,
-                null,
-                "incomplete",
-                true,
-                true,
-                true,
-                Map.of(),
-                null,
-                false,
-                "unpaid",
-                true
-        );
-        when(stripeOperations.parseWebhook("{}", "sig")).thenReturn(payload);
-        when(processedWebhookEventRepository.insertIfAbsent("evt_async_fail", "checkout.session.async_payment_failed", "acct_1"))
-                .thenReturn(1);
-        when(stripeConnectService.findByStripeAccountId("acct_1")).thenReturn(account(7L, "acct_1"));
-        service.applyParsedEvent(service.parseAndValidate("{}", "sig"));
+        var payload = payload("evt_async_fail", "checkout.session.async_payment_failed")
+                .subscription("sub_9").status("incomplete").paymentStatus("unpaid").build();
+        givenAccount();
+
+        deliver(payload);
 
         // The status filter now runs under the row lock inside the sync service.
         verify(stripeSubscriptionSyncService).cancelIfOpen(7L, "sub_9");
@@ -357,30 +220,11 @@ class StripeWebhookServiceTest {
 
     @Test
     void incompleteExpiredMapsToCanceled() {
-        StripeOperations.StripeWebhookPayload payload = new StripeOperations.StripeWebhookPayload(
-                "evt_expired",
-                "customer.subscription.updated",
-                "acct_1",
-                "cus_1",
-                "sub_9",
-                null,
-                null,
-                "incomplete_expired",
-                true,
-                true,
-                true,
-                Map.of(),
-                null,
-                false,
-                null,
-                true
-        );
-        when(stripeOperations.parseWebhook("{}", "sig")).thenReturn(payload);
-        when(processedWebhookEventRepository.insertIfAbsent("evt_expired", "customer.subscription.updated", "acct_1"))
-                .thenReturn(1);
-        when(stripeConnectService.findByStripeAccountId("acct_1")).thenReturn(account(7L, "acct_1"));
+        var payload = payload("evt_expired", "customer.subscription.updated")
+                .subscription("sub_9").status("incomplete_expired").build();
+        givenAccount();
 
-        service.applyParsedEvent(service.parseAndValidate("{}", "sig"));
+        deliver(payload);
 
         verify(stripeSubscriptionSyncService).syncStripeSubscriptionByExternalId(
                 eq(7L),
@@ -393,30 +237,11 @@ class StripeWebhookServiceTest {
 
     @Test
     void pausedSubscriptionStatusMapsToPastDue() {
-        StripeOperations.StripeWebhookPayload payload = new StripeOperations.StripeWebhookPayload(
-                "evt_paused",
-                "customer.subscription.updated",
-                "acct_1",
-                "cus_1",
-                "sub_9",
-                null,
-                null,
-                "paused",
-                true,
-                true,
-                true,
-                Map.of(),
-                null,
-                false,
-                null,
-                true
-        );
-        when(stripeOperations.parseWebhook("{}", "sig")).thenReturn(payload);
-        when(processedWebhookEventRepository.insertIfAbsent("evt_paused", "customer.subscription.updated", "acct_1"))
-                .thenReturn(1);
-        when(stripeConnectService.findByStripeAccountId("acct_1")).thenReturn(account(7L, "acct_1"));
+        var payload = payload("evt_paused", "customer.subscription.updated")
+                .subscription("sub_9").status("paused").build();
+        givenAccount();
 
-        service.applyParsedEvent(service.parseAndValidate("{}", "sig"));
+        deliver(payload);
 
         verify(stripeSubscriptionSyncService).syncStripeSubscriptionByExternalId(
                 eq(7L),
@@ -429,30 +254,11 @@ class StripeWebhookServiceTest {
 
     @Test
     void unknownSubscriptionStatusFailsClosedToPastDue() {
-        StripeOperations.StripeWebhookPayload payload = new StripeOperations.StripeWebhookPayload(
-                "evt_unknown",
-                "customer.subscription.updated",
-                "acct_1",
-                "cus_1",
-                "sub_9",
-                null,
-                null,
-                "some_future_status",
-                true,
-                true,
-                true,
-                Map.of(),
-                null,
-                false,
-                null,
-                true
-        );
-        when(stripeOperations.parseWebhook("{}", "sig")).thenReturn(payload);
-        when(processedWebhookEventRepository.insertIfAbsent("evt_unknown", "customer.subscription.updated", "acct_1"))
-                .thenReturn(1);
-        when(stripeConnectService.findByStripeAccountId("acct_1")).thenReturn(account(7L, "acct_1"));
+        var payload = payload("evt_unknown", "customer.subscription.updated")
+                .subscription("sub_9").status("some_future_status").build();
+        givenAccount();
 
-        service.applyParsedEvent(service.parseAndValidate("{}", "sig"));
+        deliver(payload);
 
         verify(stripeSubscriptionSyncService).syncStripeSubscriptionByExternalId(
                 eq(7L),
@@ -464,30 +270,12 @@ class StripeWebhookServiceTest {
     }
 
     @Test
-    void invoicePaidOnlyReactivatesOverdueSubscriptions() {        StripeOperations.StripeWebhookPayload payload = new StripeOperations.StripeWebhookPayload(
-                "evt_invoice",
-                "invoice.paid",
-                "acct_1",
-                "cus_1",
-                "sub_9",
-                null,
-                Instant.parse("2026-10-01T00:00:00Z"),
-                null,
-                true,
-                true,
-                true,
-                Map.of(),
-                null,
-                false,
-                null,
-                true
-        );
-        when(stripeOperations.parseWebhook("{}", "sig")).thenReturn(payload);
-        when(processedWebhookEventRepository.insertIfAbsent("evt_invoice", "invoice.paid", "acct_1"))
-                .thenReturn(1);
-        when(stripeConnectService.findByStripeAccountId("acct_1")).thenReturn(account(7L, "acct_1"));
+    void invoicePaidOnlyReactivatesOverdueSubscriptions() {
+        var payload = payload("evt_invoice", "invoice.paid")
+                .subscription("sub_9").periodEnd(Instant.parse("2026-10-01T00:00:00Z")).build();
+        givenAccount();
 
-        service.applyParsedEvent(service.parseAndValidate("{}", "sig"));
+        deliver(payload);
 
         verify(stripeSubscriptionSyncService).markInvoicePaid(
                 7L, "sub_9", Instant.parse("2026-10-01T00:00:00Z"));
@@ -495,90 +283,36 @@ class StripeWebhookServiceTest {
     }
 
     @Test
-    void fullRefundCancelsOneTimeGrant() {        StripeOperations.StripeWebhookPayload payload = new StripeOperations.StripeWebhookPayload(
-                "evt_ref",
-                "charge.refunded",
-                "acct_1",
-                "cus_1",
-                null,
-                null,
-                null,
-                null,
-                true,
-                true,
-                true,
-                Map.of(),
-                "pi_refund",
-                true,
-                null,
-                true
-        );
-        when(stripeOperations.parseWebhook("{}", "sig")).thenReturn(payload);
-        when(processedWebhookEventRepository.insertIfAbsent("evt_ref", "charge.refunded", "acct_1"))
-                .thenReturn(1);
-        when(stripeConnectService.findByStripeAccountId("acct_1")).thenReturn(account(7L, "acct_1"));
+    void fullRefundCancelsOneTimeGrant() {
+        var payload = payload("evt_ref", "charge.refunded")
+                .paymentIntent("pi_refund").fullyRefunded(true).build();
+        givenAccount();
 
-        service.applyParsedEvent(service.parseAndValidate("{}", "sig"));
+        deliver(payload);
 
         verify(stripeSubscriptionSyncService).cancelStripeOneTimeByPaymentId(7L, "pi_refund");
     }
 
     @Test
     void partialRefundDoesNotCancelOneTimeGrant() {
-        StripeOperations.StripeWebhookPayload payload = new StripeOperations.StripeWebhookPayload(
-                "evt_partial",
-                "charge.refunded",
-                "acct_1",
-                "cus_1",
-                null,
-                null,
-                null,
-                null,
-                true,
-                true,
-                true,
-                Map.of(),
-                "pi_partial",
-                false,
-                null,
-                true
-        );
-        when(stripeOperations.parseWebhook("{}", "sig")).thenReturn(payload);
-        when(processedWebhookEventRepository.insertIfAbsent("evt_partial", "charge.refunded", "acct_1"))
-                .thenReturn(1);
-        when(stripeConnectService.findByStripeAccountId("acct_1")).thenReturn(account(7L, "acct_1"));
+        var payload = payload("evt_partial", "charge.refunded")
+                .paymentIntent("pi_partial").fullyRefunded(false).build();
+        givenAccount();
 
-        service.applyParsedEvent(service.parseAndValidate("{}", "sig"));
+        deliver(payload);
 
         verify(stripeSubscriptionSyncService, never()).cancelStripeOneTimeByPaymentId(any(), any());
     }
 
     @Test
     void checkoutCompletedWithMismatchedTenantMetadataIsIgnored() {
-        StripeOperations.StripeWebhookPayload payload = new StripeOperations.StripeWebhookPayload(
-                "evt_xtenant",
-                "checkout.session.completed",
-                "acct_1",
-                "cus_1",
-                "sub_1",
-                "price_1",
-                Instant.parse("2026-09-01T00:00:00Z"),
-                "active",
-                true,
-                true,
-                true,
-                Map.of("tenant_id", "8", "user_id", "3", "product_id", "11"),
-                "pi_1",
-                false,
-                "paid",
-                true
-        );
-        when(stripeOperations.parseWebhook("{}", "sig")).thenReturn(payload);
-        when(processedWebhookEventRepository.insertIfAbsent("evt_xtenant", "checkout.session.completed", "acct_1"))
-                .thenReturn(1);
-        when(stripeConnectService.findByStripeAccountId("acct_1")).thenReturn(account(7L, "acct_1"));
+        var payload = payload("evt_xtenant", "checkout.session.completed")
+                .subscription("sub_1").price("price_1").periodEnd(EVENT_TIME).status("active")
+                .metadata(Map.of("tenant_id", "8", "user_id", "3", "product_id", "11"))
+                .paymentIntent("pi_1").paymentStatus("paid").build();
+        givenAccount();
 
-        service.applyParsedEvent(service.parseAndValidate("{}", "sig"));
+        deliver(payload);
 
         verify(stripeSubscriptionSyncService, never()).upsertStripeSubscription(
                 any(), any(), any(), any(), any(), any(), any(), any(), anyBoolean()
@@ -588,30 +322,12 @@ class StripeWebhookServiceTest {
 
     @Test
     void subscriptionUpdatedWithGarbledTenantMetadataIsIgnored() {
-        StripeOperations.StripeWebhookPayload payload = new StripeOperations.StripeWebhookPayload(
-                "evt_garbled",
-                "customer.subscription.updated",
-                "acct_1",
-                "cus_1",
-                "sub_1",
-                "price_1",
-                Instant.parse("2026-09-01T00:00:00Z"),
-                "active",
-                true,
-                true,
-                true,
-                Map.of("tenant_id", "not-a-number", "user_id", "3", "product_id", "11"),
-                null,
-                false,
-                null,
-                true
-        );
-        when(stripeOperations.parseWebhook("{}", "sig")).thenReturn(payload);
-        when(processedWebhookEventRepository.insertIfAbsent("evt_garbled", "customer.subscription.updated", "acct_1"))
-                .thenReturn(1);
-        when(stripeConnectService.findByStripeAccountId("acct_1")).thenReturn(account(7L, "acct_1"));
+        var payload = payload("evt_garbled", "customer.subscription.updated")
+                .subscription("sub_1").price("price_1").periodEnd(EVENT_TIME).status("active")
+                .metadata(Map.of("tenant_id", "not-a-number", "user_id", "3", "product_id", "11")).build();
+        givenAccount();
 
-        service.applyParsedEvent(service.parseAndValidate("{}", "sig"));
+        deliver(payload);
 
         verify(stripeSubscriptionSyncService, never()).upsertStripeSubscription(
                 any(), any(), any(), any(), any(), any(), any(), any(), anyBoolean()
@@ -621,34 +337,17 @@ class StripeWebhookServiceTest {
 
     @Test
     void subscriptionUpdatedPrefersLivePriceOverStaleMetadata() {
-        StripeOperations.StripeWebhookPayload payload = new StripeOperations.StripeWebhookPayload(
-                "evt_downgrade",
-                "customer.subscription.updated",
-                "acct_1",
-                "cus_1",
-                "sub_2",
-                "price_cheap",
-                Instant.parse("2026-09-01T00:00:00Z"),
-                "active",
-                true,
-                true,
-                true,
-                Map.of("tenant_id", "7", "user_id", "3", "product_id", "11"),
-                null,
-                false,
-                null,
-                true
-        );
-        when(stripeOperations.parseWebhook("{}", "sig")).thenReturn(payload);
-        when(processedWebhookEventRepository.insertIfAbsent("evt_downgrade", "customer.subscription.updated", "acct_1"))
-                .thenReturn(1);
-        when(stripeConnectService.findByStripeAccountId("acct_1")).thenReturn(account(7L, "acct_1"));
+        var payload = payload("evt_downgrade", "customer.subscription.updated")
+                .subscription("sub_2").price("price_cheap").periodEnd(EVENT_TIME).status("active")
+                .tenantMetadata().build();
+        givenAccount();
         SubscriptionProduct cheap = new SubscriptionProduct();
         cheap.setId(22L);
         cheap.setStripePriceId("price_cheap");
         when(subscriptionProductRepository.findFirstByTenantIdAndStripePriceIdOrderByIdAsc(7L, "price_cheap"))
                 .thenReturn(Optional.of(cheap));
-        service.applyParsedEvent(service.parseAndValidate("{}", "sig"));
+
+        deliver(payload);
 
         // Stale metadata says product 11 (expensive); the live price resolves to 22 (cheap).
         verify(stripeSubscriptionSyncService).upsertStripeSubscription(
@@ -662,33 +361,13 @@ class StripeWebhookServiceTest {
 
     @Test
     void checkoutCompletedUnpaidStaysIncomplete() {
-        StripeOperations.StripeWebhookPayload payload = new StripeOperations.StripeWebhookPayload(
-                "evt_unpaid",
-                "checkout.session.completed",
-                "acct_1",
-                "cus_1",
-                "sub_1",
-                "price_1",
-                Instant.parse("2026-09-01T00:00:00Z"),
-                null,
-                true,
-                true,
-                true,
-                Map.of("tenant_id", "7", "user_id", "3", "product_id", "11"),
-                "pi_1",
-                false,
-                "unpaid",
-                true
-        );
-        when(stripeOperations.parseWebhook("{}", "sig")).thenReturn(payload);
-        when(processedWebhookEventRepository.insertIfAbsent("evt_unpaid", "checkout.session.completed", "acct_1"))
-                .thenReturn(1);
-        when(stripeConnectService.findByStripeAccountId("acct_1")).thenReturn(account(7L, "acct_1"));
-        SubscriptionProduct product = new SubscriptionProduct();
-        product.setId(11L);
-        when(subscriptionProductRepository.findByIdAndTenantId(11L, 7L)).thenReturn(Optional.of(product));
+        var payload = payload("evt_unpaid", "checkout.session.completed")
+                .subscription("sub_1").price("price_1").periodEnd(EVENT_TIME)
+                .tenantMetadata().paymentIntent("pi_1").paymentStatus("unpaid").build();
+        givenAccount();
+        givenProduct(11L);
 
-        service.applyParsedEvent(service.parseAndValidate("{}", "sig"));
+        deliver(payload);
 
         verify(stripeSubscriptionSyncService).upsertStripeSubscription(
                 eq(7L),
@@ -707,38 +386,17 @@ class StripeWebhookServiceTest {
 
     @Test
     void staleUnpaidCheckoutCompletedDoesNotDowngradeActiveSubscription() {
-        StripeOperations.StripeWebhookPayload payload = new StripeOperations.StripeWebhookPayload(
-                "evt_unpaid_stale",
-                "checkout.session.completed",
-                "acct_1",
-                "cus_1",
-                "sub_1",
-                "price_1",
-                Instant.parse("2026-09-01T00:00:00Z"),
-                null,
-                true,
-                true,
-                true,
-                Map.of("tenant_id", "7", "user_id", "3", "product_id", "11"),
-                "pi_1",
-                false,
-                "unpaid",
-                true
-        );
-        when(stripeOperations.parseWebhook("{}", "sig")).thenReturn(payload);
-        when(processedWebhookEventRepository.insertIfAbsent(
-                "evt_unpaid_stale", "checkout.session.completed", "acct_1")).thenReturn(1);
-        when(stripeConnectService.findByStripeAccountId("acct_1")).thenReturn(account(7L, "acct_1"));
-        SubscriptionProduct product = new SubscriptionProduct();
-        product.setId(11L);
-        when(subscriptionProductRepository.findByIdAndTenantId(11L, 7L)).thenReturn(Optional.of(product));
-        Subscription active = new Subscription();
-        active.setStatus(SubscriptionStatus.ACTIVE);
+        var payload = payload("evt_unpaid_stale", "checkout.session.completed")
+                .subscription("sub_1").price("price_1").periodEnd(EVENT_TIME)
+                .tenantMetadata().paymentIntent("pi_1").paymentStatus("unpaid").build();
+        givenAccount();
+        givenProduct(11L);
+        Subscription active = subscription(SubscriptionStatus.ACTIVE);
         when(subscriptionRepository.findByTenantIdAndExternalSubscriptionId(7L, "sub_1"))
                 .thenReturn(Optional.of(active));
         when(stripeOperations.retrieveSubscriptionStatus("acct_1", "sub_1")).thenReturn("active");
 
-        service.applyParsedEvent(service.parseAndValidate("{}", "sig"));
+        deliver(payload);
 
         verify(stripeSubscriptionSyncService, never()).upsertStripeSubscription(
                 any(), any(), any(), any(), any(), any(), any(), any(),
@@ -748,62 +406,22 @@ class StripeWebhookServiceTest {
 
     @Test
     void unpaidOneTimeCheckoutCompletedIsSkippedUntilAsyncPaymentSucceeds() {
-        StripeOperations.StripeWebhookPayload unpaid = new StripeOperations.StripeWebhookPayload(
-                "evt_unpaid_one_time",
-                "checkout.session.completed",
-                "acct_1",
-                "cus_1",
-                null,
-                "price_1",
-                null,
-                null,
-                true,
-                true,
-                true,
-                Map.of("tenant_id", "7", "user_id", "3", "product_id", "11"),
-                "pi_1",
-                false,
-                "unpaid",
-                true
-        );
-        when(stripeOperations.parseWebhook("{}", "sig")).thenReturn(unpaid);
-        when(processedWebhookEventRepository.insertIfAbsent(
-                "evt_unpaid_one_time", "checkout.session.completed", "acct_1")).thenReturn(1);
-        when(stripeConnectService.findByStripeAccountId("acct_1")).thenReturn(account(7L, "acct_1"));
-        SubscriptionProduct product = new SubscriptionProduct();
-        product.setId(11L);
-        when(subscriptionProductRepository.findByIdAndTenantId(11L, 7L)).thenReturn(Optional.of(product));
+        var unpaid = payload("evt_unpaid_one_time", "checkout.session.completed")
+                .price("price_1").tenantMetadata().paymentIntent("pi_1").paymentStatus("unpaid").build();
+        givenAccount();
+        givenProduct(11L);
 
-        service.applyParsedEvent(service.parseAndValidate("{}", "sig"));
+        deliver(unpaid);
 
         verify(stripeSubscriptionSyncService, never()).upsertStripeSubscription(
                 any(), any(), any(), any(), any(), any(), any(), any(),
                 anyBoolean(), anyBoolean(), anyBoolean()
         );
 
-        StripeOperations.StripeWebhookPayload paid = new StripeOperations.StripeWebhookPayload(
-                "evt_paid_one_time",
-                "checkout.session.async_payment_succeeded",
-                "acct_1",
-                "cus_1",
-                null,
-                "price_1",
-                null,
-                null,
-                true,
-                true,
-                true,
-                Map.of("tenant_id", "7", "user_id", "3", "product_id", "11"),
-                "pi_2",
-                false,
-                "paid",
-                true
-        );
-        when(stripeOperations.parseWebhook("{}", "sig")).thenReturn(paid);
-        when(processedWebhookEventRepository.insertIfAbsent(
-                "evt_paid_one_time", "checkout.session.async_payment_succeeded", "acct_1")).thenReturn(1);
+        var paid = payload("evt_paid_one_time", "checkout.session.async_payment_succeeded")
+                .price("price_1").tenantMetadata().paymentIntent("pi_2").paymentStatus("paid").build();
 
-        service.applyParsedEvent(service.parseAndValidate("{}", "sig"));
+        deliver(paid);
 
         verify(stripeSubscriptionSyncService).upsertStripeSubscription(
                 eq(7L),
@@ -824,39 +442,18 @@ class StripeWebhookServiceTest {
     void checkoutCompletedDoesNotResurrectCanceledSubscription() {
         // #536: a paid checkout-completed (or its delayed async_payment_succeeded) used to skip
         // the canceled-row guard entirely and re-grant paid access.
-        StripeOperations.StripeWebhookPayload payload = new StripeOperations.StripeWebhookPayload(
-                "evt_checkout_stale",
-                "checkout.session.completed",
-                "acct_1",
-                "cus_1",
-                "sub_1",
-                "price_1",
-                Instant.parse("2026-09-01T00:00:00Z"),
-                "active",
-                true,
-                true,
-                true,
-                Map.of("tenant_id", "7", "user_id", "3", "product_id", "11"),
-                "pi_1",
-                false,
-                "paid",
-                true
-        );
-        when(stripeOperations.parseWebhook("{}", "sig")).thenReturn(payload);
-        when(processedWebhookEventRepository.insertIfAbsent("evt_checkout_stale", "checkout.session.completed", "acct_1"))
-                .thenReturn(1);
-        when(stripeConnectService.findByStripeAccountId("acct_1")).thenReturn(account(7L, "acct_1"));
-        SubscriptionProduct product = new SubscriptionProduct();
-        product.setId(11L);
-        when(subscriptionProductRepository.findByIdAndTenantId(11L, 7L)).thenReturn(Optional.of(product));
+        var payload = payload("evt_checkout_stale", "checkout.session.completed")
+                .subscription("sub_1").price("price_1").periodEnd(EVENT_TIME).status("active")
+                .tenantMetadata().paymentIntent("pi_1").paymentStatus("paid").build();
+        givenAccount();
+        givenProduct(11L);
 
-        Subscription canceled = new Subscription();
-        canceled.setStatus(SubscriptionStatus.CANCELED);
+        Subscription canceled = subscription(SubscriptionStatus.CANCELED);
         when(subscriptionRepository.findByTenantIdAndExternalSubscriptionId(7L, "sub_1"))
                 .thenReturn(Optional.of(canceled));
         when(stripeOperations.retrieveSubscriptionStatus("acct_1", "sub_1")).thenReturn("canceled");
 
-        service.applyParsedEvent(service.parseAndValidate("{}", "sig"));
+        deliver(payload);
 
         verify(stripeSubscriptionSyncService, never()).upsertStripeSubscription(
                 any(), any(), any(), any(), any(), any(), any(), any(), anyBoolean()
@@ -865,37 +462,18 @@ class StripeWebhookServiceTest {
 
     @Test
     void staleUpdatedDoesNotReactivateWhenLiveStatusIsPastDue() {
-        StripeOperations.StripeWebhookPayload payload = new StripeOperations.StripeWebhookPayload(
-                "evt_pastdue",
-                "customer.subscription.updated",
-                "acct_1",
-                "cus_1",
-                "sub_1",
-                "price_1",
-                Instant.parse("2026-09-01T00:00:00Z"),
-                "active",
-                true,
-                true,
-                true,
-                Map.of("tenant_id", "7", "user_id", "3", "product_id", "11"),
-                null,
-                false,
-                null,
-                true
-        );
-        when(stripeOperations.parseWebhook("{}", "sig")).thenReturn(payload);
-        when(processedWebhookEventRepository.insertIfAbsent("evt_pastdue", "customer.subscription.updated", "acct_1"))
-                .thenReturn(1);
-        when(stripeConnectService.findByStripeAccountId("acct_1")).thenReturn(account(7L, "acct_1"));
+        var payload = payload("evt_pastdue", "customer.subscription.updated")
+                .subscription("sub_1").price("price_1").periodEnd(EVENT_TIME).status("active")
+                .tenantMetadata().build();
+        givenAccount();
 
-        Subscription canceled = new Subscription();
-        canceled.setStatus(SubscriptionStatus.CANCELED);
+        Subscription canceled = subscription(SubscriptionStatus.CANCELED);
         when(subscriptionRepository.findByTenantIdAndExternalSubscriptionId(7L, "sub_1"))
                 .thenReturn(Optional.of(canceled));
         // Live Stripe is past_due: not in good standing, so it must not re-grant entitlements.
         when(stripeOperations.retrieveSubscriptionStatus("acct_1", "sub_1")).thenReturn("past_due");
 
-        service.applyParsedEvent(service.parseAndValidate("{}", "sig"));
+        deliver(payload);
 
         verify(stripeSubscriptionSyncService, never()).upsertStripeSubscription(
                 any(), any(), any(), any(), any(), any(), any(), any(), anyBoolean()
@@ -904,28 +482,10 @@ class StripeWebhookServiceTest {
 
     @Test
     void undeserializedHandledEventFailsAndRollsBackProcessedMarker() {
-        StripeOperations.StripeWebhookPayload payload = new StripeOperations.StripeWebhookPayload(
-                "evt_deleted_bad",
-                "customer.subscription.deleted",
-                "acct_1",
-                "cus_1",
-                "sub_1",
-                null,
-                null,
-                null,
-                false,
-                false,
-                false,
-                Map.of(),
-                null,
-                false,
-                null,
-                false
-        );
-        when(stripeOperations.parseWebhook("{}", "sig")).thenReturn(payload);
-        when(processedWebhookEventRepository.insertIfAbsent(
-                "evt_deleted_bad", "customer.subscription.deleted", "acct_1")).thenReturn(1);
-        when(stripeConnectService.findByStripeAccountId("acct_1")).thenReturn(account(7L, "acct_1"));
+        var payload = payload("evt_deleted_bad", "customer.subscription.deleted")
+                .subscription("sub_1").unserialized().build();
+        stubWebhook(payload, "sig", 1);
+        givenAccount();
 
         assertThatThrownBy(() -> service.rejectUndeserializedHandledEvent(payload))
                 .isInstanceOf(IllegalStateException.class)
@@ -942,27 +502,9 @@ class StripeWebhookServiceTest {
 
     @Test
     void undeserializedHandledEventWithoutMappedAccountIsIgnored() {
-        StripeOperations.StripeWebhookPayload payload = new StripeOperations.StripeWebhookPayload(
-                "evt_deleted_unmapped",
-                "customer.subscription.deleted",
-                "acct_unmapped",
-                "cus_1",
-                "sub_1",
-                null,
-                null,
-                null,
-                false,
-                false,
-                false,
-                Map.of(),
-                null,
-                false,
-                null,
-                false
-        );
-        when(stripeOperations.parseWebhook("{}", "sig")).thenReturn(payload);
-        when(processedWebhookEventRepository.insertIfAbsent(
-                "evt_deleted_unmapped", "customer.subscription.deleted", "acct_unmapped")).thenReturn(1);
+        var payload = payload("evt_deleted_unmapped", "customer.subscription.deleted")
+                .account("acct_unmapped").subscription("sub_1").unserialized().build();
+        stubWebhook(payload, "sig", 1);
 
         service.rejectUndeserializedHandledEvent(payload);
         service.applyParsedEvent(service.parseAndValidate("{}", "sig"));
@@ -975,29 +517,10 @@ class StripeWebhookServiceTest {
 
     @Test
     void accountUpdatedWithUndeserializedDataObjectIsIgnored() {
-        StripeOperations.StripeWebhookPayload payload = new StripeOperations.StripeWebhookPayload(
-                "evt_acct_bad",
-                "account.updated",
-                "acct_1",
-                null,
-                null,
-                null,
-                null,
-                null,
-                false,
-                false,
-                false,
-                Map.of(),
-                null,
-                false,
-                null,
-                false
-        );
-        when(stripeOperations.parseWebhook("{}", "sig")).thenReturn(payload);
-        when(processedWebhookEventRepository.insertIfAbsent("evt_acct_bad", "account.updated", "acct_1"))
-                .thenReturn(1);
+        var payload = payload("evt_acct_bad", "account.updated")
+                .customer(null).unserialized().build();
 
-        service.applyParsedEvent(service.parseAndValidate("{}", "sig"));
+        deliver(payload);
 
         verify(stripeConnectService, never())
                 .applyAccountUpdate(any(), anyBoolean(), anyBoolean(), anyBoolean());
@@ -1005,29 +528,10 @@ class StripeWebhookServiceTest {
 
     @Test
     void accountUpdatedAppliesDeserializedCapabilities() {
-        StripeOperations.StripeWebhookPayload payload = new StripeOperations.StripeWebhookPayload(
-                "evt_acct_ok",
-                "account.updated",
-                "acct_1",
-                null,
-                null,
-                null,
-                null,
-                null,
-                true,
-                true,
-                true,
-                Map.of(),
-                null,
-                false,
-                null,
-                true
-        );
-        when(stripeOperations.parseWebhook("{}", "sig")).thenReturn(payload);
-        when(processedWebhookEventRepository.insertIfAbsent("evt_acct_ok", "account.updated", "acct_1"))
-                .thenReturn(1);
+        var payload = payload("evt_acct_ok", "account.updated")
+                .customer(null).build();
 
-        service.applyParsedEvent(service.parseAndValidate("{}", "sig"));
+        deliver(payload);
 
         verify(stripeConnectService).applyAccountUpdate("acct_1", true, true, true);
     }
@@ -1036,32 +540,11 @@ class StripeWebhookServiceTest {
     void checkoutCompletedCancelsOrphanWhenRebindIsRefused() {
         // #944: dual checkout race — second webhook must cancel the unbound Stripe sub and still
         // keep the event processed (do not throw / fail the job).
-        StripeOperations.StripeWebhookPayload payload = new StripeOperations.StripeWebhookPayload(
-                "evt_rebind",
-                "checkout.session.completed",
-                "acct_1",
-                "cus_1",
-                "sub_orphan",
-                "price_1",
-                Instant.parse("2026-09-01T00:00:00Z"),
-                "active",
-                true,
-                true,
-                true,
-                Map.of("tenant_id", "7", "user_id", "3", "product_id", "11"),
-                "pi_1",
-                false,
-                "paid",
-                true
-        );
-        when(stripeOperations.parseWebhook("{}", "sig")).thenReturn(payload);
-        when(processedWebhookEventRepository.insertIfAbsent("evt_rebind", "checkout.session.completed", "acct_1"))
-                .thenReturn(1);
-        TenantStripeAccount account = account(7L, "acct_1");
-        when(stripeConnectService.findByStripeAccountId("acct_1")).thenReturn(account);
-        SubscriptionProduct product = new SubscriptionProduct();
-        product.setId(11L);
-        when(subscriptionProductRepository.findByIdAndTenantId(11L, 7L)).thenReturn(Optional.of(product));
+        var payload = payload("evt_rebind", "checkout.session.completed")
+                .subscription("sub_orphan").price("price_1").periodEnd(EVENT_TIME).status("active")
+                .tenantMetadata().paymentIntent("pi_1").paymentStatus("paid").build();
+        givenAccount();
+        givenProduct(11L);
         when(stripeSubscriptionSyncService.upsertStripeSubscription(
                 7L,
                 3L,
@@ -1077,7 +560,7 @@ class StripeWebhookServiceTest {
         )).thenThrow(new StripeSubscriptionRebindRefusedException(7L, 99L, "sub_old", "sub_orphan"));
         when(stripeOperations.isConfigured()).thenReturn(true);
 
-        service.applyParsedEvent(service.parseAndValidate("{}", "sig"));
+        deliver(payload);
 
         verify(stripeOperations).cancelSubscription("acct_1", "sub_orphan");
         verify(transactionManager).commit(any());
@@ -1088,33 +571,11 @@ class StripeWebhookServiceTest {
     void checkoutCompletedUnmarksProcessedWhenOrphanCancelFails() {
         // After processed commit, a Stripe cancel failure must drop the marker so the next
         // job attempt re-enters the refuse path instead of insertIfAbsent==0 skipping cancel.
-        StripeOperations.StripeWebhookPayload payload = new StripeOperations.StripeWebhookPayload(
-                "evt_rebind_cancel_fail",
-                "checkout.session.completed",
-                "acct_1",
-                "cus_1",
-                "sub_orphan",
-                "price_1",
-                Instant.parse("2026-09-01T00:00:00Z"),
-                "active",
-                true,
-                true,
-                true,
-                Map.of("tenant_id", "7", "user_id", "3", "product_id", "11"),
-                "pi_1",
-                false,
-                "paid",
-                true
-        );
-        when(stripeOperations.parseWebhook("{}", "sig")).thenReturn(payload);
-        when(processedWebhookEventRepository.insertIfAbsent(
-                        "evt_rebind_cancel_fail", "checkout.session.completed", "acct_1"))
-                .thenReturn(1);
-        TenantStripeAccount account = account(7L, "acct_1");
-        when(stripeConnectService.findByStripeAccountId("acct_1")).thenReturn(account);
-        SubscriptionProduct product = new SubscriptionProduct();
-        product.setId(11L);
-        when(subscriptionProductRepository.findByIdAndTenantId(11L, 7L)).thenReturn(Optional.of(product));
+        var payload = payload("evt_rebind_cancel_fail", "checkout.session.completed")
+                .subscription("sub_orphan").price("price_1").periodEnd(EVENT_TIME).status("active")
+                .tenantMetadata().paymentIntent("pi_1").paymentStatus("paid").build();
+        givenAccount();
+        givenProduct(11L);
         when(stripeSubscriptionSyncService.upsertStripeSubscription(
                 7L,
                 3L,
@@ -1133,11 +594,100 @@ class StripeWebhookServiceTest {
                 .when(stripeOperations)
                 .cancelSubscription("acct_1", "sub_orphan");
 
-        assertThatThrownBy(() -> service.applyParsedEvent(service.parseAndValidate("{}", "sig")))
+        assertThatThrownBy(() -> deliver(payload))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("stripe down");
 
         verify(processedWebhookEventRepository).deleteByEventId("evt_rebind_cancel_fail");
+    }
+
+    private void stubWebhook(StripeOperations.StripeWebhookPayload payload, String signature, int inserted) {
+        when(stripeOperations.parseWebhook("{}", signature)).thenReturn(payload);
+        when(processedWebhookEventRepository.insertIfAbsent(
+                payload.eventId(), payload.type(), payload.connectedAccountId())).thenReturn(inserted);
+    }
+
+    private void deliver(StripeOperations.StripeWebhookPayload payload) {
+        deliver(payload, "sig", 1);
+    }
+
+    private void deliver(StripeOperations.StripeWebhookPayload payload, String signature, int inserted) {
+        stubWebhook(payload, signature, inserted);
+        service.applyParsedEvent(service.parseAndValidate("{}", signature));
+    }
+
+    private void givenAccount() {
+        when(stripeConnectService.findByStripeAccountId("acct_1")).thenReturn(account(7L, "acct_1"));
+    }
+
+    private void givenProduct(long productId) {
+        SubscriptionProduct product = new SubscriptionProduct();
+        product.setId(productId);
+        when(subscriptionProductRepository.findByIdAndTenantId(productId, 7L)).thenReturn(Optional.of(product));
+    }
+
+    private static Subscription subscription(SubscriptionStatus status) {
+        Subscription subscription = new Subscription();
+        subscription.setStatus(status);
+        return subscription;
+    }
+
+    private static final Map<String, String> TENANT_METADATA =
+            Map.of("tenant_id", "7", "user_id", "3", "product_id", "11");
+    private static final Instant EVENT_TIME = Instant.parse("2026-09-01T00:00:00Z");
+
+    private static PayloadBuilder payload(String eventId, String type) {
+        return new PayloadBuilder(eventId, type);
+    }
+
+    private static final class PayloadBuilder {
+        private final String eventId;
+        private final String type;
+        private String account = "acct_1";
+        private String customer = "cus_1";
+        private String subscription;
+        private String price;
+        private Instant periodEnd;
+        private String status;
+        private boolean flags = true;
+        private boolean deserialized = true;
+        private Map<String, String> metadata = Map.of();
+        private String paymentIntent;
+        private boolean fullyRefunded;
+        private String paymentStatus;
+
+        private PayloadBuilder(String eventId, String type) {
+            this.eventId = eventId;
+            this.type = type;
+        }
+
+        PayloadBuilder account(String v) { account = v; return this; }
+        PayloadBuilder customer(String v) { customer = v; return this; }
+        PayloadBuilder subscription(String v) { subscription = v; return this; }
+        PayloadBuilder price(String v) { price = v; return this; }
+        PayloadBuilder periodEnd(Instant v) { periodEnd = v; return this; }
+        PayloadBuilder status(String v) { status = v; return this; }
+        PayloadBuilder flags(boolean v) { flags = v; return this; }
+        PayloadBuilder metadata(Map<String, String> v) { metadata = v; return this; }
+        PayloadBuilder tenantMetadata() { metadata = TENANT_METADATA; return this; }
+        PayloadBuilder paymentIntent(String v) { paymentIntent = v; return this; }
+        PayloadBuilder fullyRefunded(boolean v) { fullyRefunded = v; return this; }
+        PayloadBuilder paymentStatus(String v) { paymentStatus = v; return this; }
+        PayloadBuilder deserialized(boolean v) { deserialized = v; return this; }
+
+        PayloadBuilder unserialized() {
+            flags = false;
+            deserialized = false;
+            return this;
+        }
+
+        StripeOperations.StripeWebhookPayload build() {
+            return new StripeOperations.StripeWebhookPayload(
+                    eventId, type, account, customer, subscription, price, periodEnd, status,
+                    flags, flags, flags, metadata, paymentIntent, fullyRefunded, paymentStatus,
+                    deserialized
+            );
+        }
     }
 
     private static TenantStripeAccount account(Long tenantId, String stripeAccountId) {

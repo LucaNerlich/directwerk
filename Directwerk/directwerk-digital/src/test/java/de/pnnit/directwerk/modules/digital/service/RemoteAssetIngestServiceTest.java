@@ -93,6 +93,8 @@ class RemoteAssetIngestServiceTest {
         TenantContext.setTenantId(10L);
         transactionStatus = org.mockito.Mockito.mock(TransactionStatus.class);
         lenient().when(transactionManager.getTransaction(any())).thenReturn(transactionStatus);
+        lenient().when(directwerkConfig.isStorageEnabled()).thenReturn(true);
+        lenient().when(directwerkConfig.storage()).thenReturn(storage());
         service = new RemoteAssetIngestService(
                 s3Client,
                 remoteContentClient,
@@ -113,23 +115,10 @@ class RemoteAssetIngestServiceTest {
 
     @Test
     void streamsKnownLengthBodyToS3WithoutBufferingWholeFile() throws Exception {
-        Tenant tenant = new Tenant();
-        tenant.setId(10L);
-        tenant.setSlug("alpha");
-        when(tenantRepository.requireById(10L)).thenReturn(tenant);
-        when(directwerkConfig.isStorageEnabled()).thenReturn(true);
-        when(directwerkConfig.storage()).thenReturn(storage());
+        Tenant tenant = givenTenant();
 
         byte[] body = "id3-fake-mp3".getBytes(StandardCharsets.UTF_8);
-        when(remoteContentClient.get(any(URI.class), any(Duration.class))).thenReturn(
-                new JdkRemoteContentClient.RemoteResponse(
-                        URI.create("https://1.1.1.1/ep.mp3"),
-                        200,
-                        "audio/mpeg",
-                        (long) body.length,
-                        new ByteArrayInputStream(body)
-                )
-        );
+        stubRemoteOk("https://1.1.1.1/ep.mp3", "audio/mpeg", body);
         stubSavedAsset();
         doAnswer(invocation -> {
             RequestBody requestBody = invocation.getArgument(1);
@@ -159,23 +148,10 @@ class RemoteAssetIngestServiceTest {
 
     @Test
     void replacesGenericBinExtensionWithExtensionForResolvedMime() throws Exception {
-        Tenant tenant = new Tenant();
-        tenant.setId(10L);
-        tenant.setSlug("alpha");
-        when(tenantRepository.requireById(10L)).thenReturn(tenant);
-        when(directwerkConfig.isStorageEnabled()).thenReturn(true);
-        when(directwerkConfig.storage()).thenReturn(storage());
+        Tenant tenant = givenTenant();
 
         byte[] body = "id3-fake-mp3".getBytes(StandardCharsets.UTF_8);
-        when(remoteContentClient.get(any(URI.class), any(Duration.class))).thenReturn(
-                new JdkRemoteContentClient.RemoteResponse(
-                        URI.create("https://1.1.1.1/download"),
-                        200,
-                        "audio/mpeg",
-                        (long) body.length,
-                        new ByteArrayInputStream(body)
-                )
-        );
+        stubRemoteOk("https://1.1.1.1/download", "audio/mpeg", body);
         stubSavedAsset();
         doAnswer(invocation -> null).when(s3Client)
                 .putObject(any(PutObjectRequest.class), any(RequestBody.class));
@@ -194,12 +170,7 @@ class RemoteAssetIngestServiceTest {
 
     @Test
     void startIngestFromUrlAssignsUsableFinalKeyForExtensionlessHint() {
-        Tenant tenant = new Tenant();
-        tenant.setId(10L);
-        tenant.setSlug("alpha");
-        when(tenantRepository.requireById(10L)).thenReturn(tenant);
-        when(directwerkConfig.isStorageEnabled()).thenReturn(true);
-        when(directwerkConfig.storage()).thenReturn(storage());
+        Tenant tenant = givenTenant();
         stubSavedAsset();
 
         MediaAsset pending = service.startIngestFromUrl(new RemoteAssetIngestApi.IngestCommand(
@@ -216,23 +187,10 @@ class RemoteAssetIngestServiceTest {
 
     @Test
     void streamsLargeKnownLengthBodyViaMultipart() throws Exception {
-        Tenant tenant = new Tenant();
-        tenant.setId(10L);
-        tenant.setSlug("alpha");
-        when(tenantRepository.requireById(10L)).thenReturn(tenant);
-        when(directwerkConfig.isStorageEnabled()).thenReturn(true);
-        when(directwerkConfig.storage()).thenReturn(storage());
+        Tenant tenant = givenTenant();
 
         byte[] body = new byte[(8 * 1024 * 1024) + 1];
-        when(remoteContentClient.get(any(URI.class), any(Duration.class))).thenReturn(
-                new JdkRemoteContentClient.RemoteResponse(
-                        URI.create("https://1.1.1.1/large-ep.mp3"),
-                        200,
-                        "audio/mpeg",
-                        (long) body.length,
-                        new ByteArrayInputStream(body)
-                )
-        );
+        stubRemoteOk("https://1.1.1.1/large-ep.mp3", "audio/mpeg", body);
         stubSavedAsset();
         when(s3Client.createMultipartUpload(any(CreateMultipartUploadRequest.class))).thenReturn(
                 CreateMultipartUploadResponse.builder().uploadId("upload-1").build()
@@ -264,12 +222,7 @@ class RemoteAssetIngestServiceTest {
 
     @Test
     void startIngestFromUrlPreparesAssetAndEnqueuesJob() {
-        Tenant tenant = new Tenant();
-        tenant.setId(10L);
-        tenant.setSlug("alpha");
-        when(tenantRepository.requireById(10L)).thenReturn(tenant);
-        when(directwerkConfig.isStorageEnabled()).thenReturn(true);
-        when(directwerkConfig.storage()).thenReturn(storage());
+        Tenant tenant = givenTenant();
         stubSavedAsset();
 
         MediaAsset pending = service.startIngestFromUrl(new RemoteAssetIngestApi.IngestCommand(
@@ -292,8 +245,6 @@ class RemoteAssetIngestServiceTest {
 
     @Test
     void reusesReadyAssetWithSameImportSourceUrl() {
-        when(directwerkConfig.isStorageEnabled()).thenReturn(true);
-        when(directwerkConfig.storage()).thenReturn(storage());
         Tenant tenant = new Tenant();
         tenant.setId(10L);
         tenant.setSlug("alpha");
@@ -323,8 +274,6 @@ class RemoteAssetIngestServiceTest {
 
     @Test
     void startIngestFromUrlReusesPendingAssetWithoutEnqueue() {
-        when(directwerkConfig.isStorageEnabled()).thenReturn(true);
-        when(directwerkConfig.storage()).thenReturn(storage());
         Tenant tenant = new Tenant();
         tenant.setId(10L);
         tenant.setSlug("alpha");
@@ -352,8 +301,6 @@ class RemoteAssetIngestServiceTest {
 
     @Test
     void rejectsUnavailableQueueBeforeCreatingAsset() {
-        when(directwerkConfig.isStorageEnabled()).thenReturn(true);
-        when(directwerkConfig.storage()).thenReturn(storage());
         when(mediaAssetRepository.findFirstByTenant_IdAndImportSourceUrlAndAssetTypeAndStatusInOrderByIdDesc(
                 any(),
                 any(),
@@ -385,12 +332,7 @@ class RemoteAssetIngestServiceTest {
 
     @Test
     void rollsBackPendingAssetWhenEnqueueFails() {
-        Tenant tenant = new Tenant();
-        tenant.setId(10L);
-        tenant.setSlug("alpha");
-        when(tenantRepository.requireById(10L)).thenReturn(tenant);
-        when(directwerkConfig.isStorageEnabled()).thenReturn(true);
-        when(directwerkConfig.storage()).thenReturn(storage());
+        Tenant tenant = givenTenant();
         when(mediaAssetRepository.saveAndFlush(any(MediaAsset.class))).thenAnswer(invocation -> {
             MediaAsset asset = invocation.getArgument(0);
             asset.setId(42L);
@@ -427,8 +369,6 @@ class RemoteAssetIngestServiceTest {
         asset.setTenant(tenant);
         asset.setS3Key("alpha/private/audio/asset-42_episode.mp3");
         asset.setIngestCleanupToken(java.util.UUID.randomUUID());
-        when(directwerkConfig.isStorageEnabled()).thenReturn(true);
-        when(directwerkConfig.storage()).thenReturn(storage());
         when(mediaAssetRepository.findByIdForUpdate(42L)).thenReturn(java.util.Optional.of(asset));
 
         when(mediaDeleteJobProducerProvider.getIfAvailable()).thenReturn(mediaDeleteJobProducer);
@@ -451,8 +391,6 @@ class RemoteAssetIngestServiceTest {
         asset.setTenant(tenant);
         asset.setS3Key("alpha/staging/asset-42_episode.mp3");
         asset.setIngestCleanupToken(java.util.UUID.randomUUID());
-        when(directwerkConfig.isStorageEnabled()).thenReturn(true);
-        when(directwerkConfig.storage()).thenReturn(storage());
         when(mediaAssetRepository.findByIdForUpdate(42L)).thenReturn(java.util.Optional.of(asset));
         when(mediaDeleteJobProducerProvider.getIfAvailable()).thenReturn(mediaDeleteJobProducer);
 
@@ -479,8 +417,6 @@ class RemoteAssetIngestServiceTest {
         asset.setTenant(tenant);
         asset.setS3Key("alpha/staging/asset-42_episode.mp3");
         asset.setIngestCleanupToken(java.util.UUID.randomUUID());
-        when(directwerkConfig.isStorageEnabled()).thenReturn(true);
-        when(directwerkConfig.storage()).thenReturn(storage());
         when(mediaAssetRepository.findByIdForUpdate(42L)).thenReturn(java.util.Optional.of(asset));
 
         TransactionSynchronizationManager.initSynchronization();
@@ -503,8 +439,6 @@ class RemoteAssetIngestServiceTest {
         asset.setTenant(tenant);
         asset.setStatus(AssetStatus.PENDING_DELETE);
         asset.setIngestCleanupToken(java.util.UUID.randomUUID());
-        when(directwerkConfig.isStorageEnabled()).thenReturn(true);
-        when(directwerkConfig.storage()).thenReturn(storage());
         when(mediaAssetRepository.findByIdForUpdate(42L)).thenReturn(java.util.Optional.of(asset));
 
         assertThatThrownBy(() -> service.discard(
@@ -526,8 +460,6 @@ class RemoteAssetIngestServiceTest {
         asset.setTenant(tenant);
         asset.setS3Key("alpha/private/audio/asset-42_episode.mp3");
         asset.setIngestCleanupToken(java.util.UUID.randomUUID());
-        when(directwerkConfig.isStorageEnabled()).thenReturn(true);
-        when(directwerkConfig.storage()).thenReturn(storage());
         when(mediaAssetRepository.findByIdForUpdate(42L)).thenReturn(Optional.of(asset));
         when(mediaAssetRepository.hasAttachedReferences(42L)).thenReturn(true);
 
@@ -543,27 +475,14 @@ class RemoteAssetIngestServiceTest {
 
     @Test
     void removesPendingAssetWhenUnknownLengthStreamFails() throws Exception {
-        Tenant tenant = new Tenant();
-        tenant.setId(10L);
-        tenant.setSlug("alpha");
-        when(tenantRepository.requireById(10L)).thenReturn(tenant);
-        when(directwerkConfig.isStorageEnabled()).thenReturn(true);
-        when(directwerkConfig.storage()).thenReturn(storage());
+        Tenant tenant = givenTenant();
         InputStream broken = new InputStream() {
             @Override
             public int read() throws IOException {
                 throw new IOException("upstream disconnected");
             }
         };
-        when(remoteContentClient.get(any(URI.class), any(Duration.class))).thenReturn(
-                new JdkRemoteContentClient.RemoteResponse(
-                        URI.create("https://1.1.1.1/ep.mp3"),
-                        200,
-                        "audio/mpeg",
-                        null,
-                        broken
-                )
-        );
+        stubRemoteGet("https://1.1.1.1/ep.mp3", 200, "audio/mpeg", null, broken);
         when(mediaAssetRepository.saveAndFlush(any(MediaAsset.class))).thenAnswer(invocation -> {
             MediaAsset asset = invocation.getArgument(0);
             asset.setId(42L);
@@ -588,21 +507,8 @@ class RemoteAssetIngestServiceTest {
     void removesThePendingRowWhenTheRemoteResponseIsNotOk() throws Exception {
         // #718: every throw before the stream starts bypassed the row cleanup and left a
         // PENDING row that nothing heals and that poisons the async import's reuse lookup.
-        Tenant tenant = new Tenant();
-        tenant.setId(10L);
-        tenant.setSlug("alpha");
-        when(tenantRepository.requireById(10L)).thenReturn(tenant);
-        when(directwerkConfig.isStorageEnabled()).thenReturn(true);
-        when(directwerkConfig.storage()).thenReturn(storage());
-        when(remoteContentClient.get(any(URI.class), any(Duration.class))).thenReturn(
-                new JdkRemoteContentClient.RemoteResponse(
-                        URI.create("https://1.1.1.1/ep.mp3"),
-                        403,
-                        "audio/mpeg",
-                        null,
-                        new ByteArrayInputStream(new byte[0])
-                )
-        );
+        Tenant tenant = givenTenant();
+        stubRemoteGet("https://1.1.1.1/ep.mp3", 403, "audio/mpeg", null, new ByteArrayInputStream(new byte[0]));
         stubSavedAsset();
 
         assertThatThrownBy(() -> service.ingestFromUrl(new RemoteAssetIngestApi.IngestCommand(
@@ -658,23 +564,10 @@ class RemoteAssetIngestServiceTest {
 
     @Test
     void derivesStoredExtensionFromResolvedMimeNotFilenameHint() throws Exception {
-        Tenant tenant = new Tenant();
-        tenant.setId(10L);
-        tenant.setSlug("alpha");
-        when(tenantRepository.requireById(10L)).thenReturn(tenant);
-        when(directwerkConfig.isStorageEnabled()).thenReturn(true);
-        when(directwerkConfig.storage()).thenReturn(storage());
+        Tenant tenant = givenTenant();
 
         byte[] body = "png-bytes".getBytes(StandardCharsets.UTF_8);
-        when(remoteContentClient.get(any(URI.class), any(Duration.class))).thenReturn(
-                new JdkRemoteContentClient.RemoteResponse(
-                        URI.create("https://1.1.1.1/pic"),
-                        200,
-                        "image/png",
-                        (long) body.length,
-                        new ByteArrayInputStream(body)
-                )
-        );
+        stubRemoteOk("https://1.1.1.1/pic", "image/png", body);
         stubSavedAsset();
         doAnswer(invocation -> null).when(s3Client)
                 .putObject(any(PutObjectRequest.class), any(RequestBody.class));
@@ -708,18 +601,8 @@ class RemoteAssetIngestServiceTest {
         deleted.setStatus(AssetStatus.PENDING_DELETE);
         when(mediaAssetRepository.findById(42L)).thenReturn(Optional.of(pending));
         when(mediaAssetRepository.findByIdForUpdate(42L)).thenReturn(Optional.of(deleted));
-        when(directwerkConfig.isStorageEnabled()).thenReturn(true);
-        when(directwerkConfig.storage()).thenReturn(storage());
         byte[] body = "id3-fake-mp3".getBytes(StandardCharsets.UTF_8);
-        when(remoteContentClient.get(any(URI.class), any(Duration.class))).thenReturn(
-                new JdkRemoteContentClient.RemoteResponse(
-                        URI.create("https://1.1.1.1/ep.mp3"),
-                        200,
-                        "audio/mpeg",
-                        (long) body.length,
-                        new ByteArrayInputStream(body)
-                )
-        );
+        stubRemoteOk("https://1.1.1.1/ep.mp3", "audio/mpeg", body);
         doAnswer(invocation -> null).when(s3Client)
                 .putObject(any(PutObjectRequest.class), any(RequestBody.class));
 
@@ -745,8 +628,6 @@ class RemoteAssetIngestServiceTest {
         pending.setStatus(AssetStatus.PENDING);
         pending.setS3Key("alpha/public/images/asset-42_episode.png");
         when(mediaAssetRepository.findById(42L)).thenReturn(Optional.of(pending));
-        when(directwerkConfig.isStorageEnabled()).thenReturn(true);
-        when(directwerkConfig.storage()).thenReturn(storage());
 
         service.processQueuedIngest(
                 new de.pnnit.directwerk.modules.digital.job.RemoteAssetIngestJobPayload(
@@ -813,6 +694,25 @@ class RemoteAssetIngestServiceTest {
                 java.time.Instant.now(),
                 java.time.Instant.now()
         );
+    }
+
+    private Tenant givenTenant() {
+        Tenant tenant = new Tenant();
+        tenant.setId(10L);
+        tenant.setSlug("alpha");
+        when(tenantRepository.requireById(10L)).thenReturn(tenant);
+        return tenant;
+    }
+
+    private void stubRemoteGet(String url, int status, String contentType, Long length, InputStream body)
+            throws Exception {
+        when(remoteContentClient.get(any(URI.class), any(Duration.class))).thenReturn(
+                new JdkRemoteContentClient.RemoteResponse(
+                        URI.create(url), status, contentType, length, body));
+    }
+
+    private void stubRemoteOk(String url, String contentType, byte[] body) throws Exception {
+        stubRemoteGet(url, 200, contentType, (long) body.length, new ByteArrayInputStream(body));
     }
 
     private void stubSavedAsset() {

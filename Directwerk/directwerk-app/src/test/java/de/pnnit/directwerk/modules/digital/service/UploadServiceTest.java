@@ -132,6 +132,9 @@ class UploadServiceTest {
         tenant.setId(10L);
         tenant.setSlug("alpha-show-a");
         TenantContext.setTenantId(10L);
+        lenient().when(directwerkConfig.isStorageEnabled()).thenReturn(true);
+        lenient().when(directwerkConfig.storage()).thenReturn(storageProps());
+        lenient().when(tenantRepository.requireById(10L)).thenReturn(tenant);
     }
 
     @AfterEach
@@ -142,16 +145,7 @@ class UploadServiceTest {
 
     @Test
     void createUploadUrlPersistsPendingAssetAndReturnsPresignedPut() throws Exception {
-        when(directwerkConfig.isStorageEnabled()).thenReturn(true);
-        when(directwerkConfig.storage()).thenReturn(storageProps());
-        when(tenantRepository.requireById(10L)).thenReturn(tenant);
-        when(mediaAssetRepository.saveAndFlush(any(MediaAsset.class))).thenAnswer(invocation -> {
-            MediaAsset asset = invocation.getArgument(0);
-            asset.setId(1001L);
-            return asset;
-        });
-        when(presignedPut.url()).thenReturn(URI.create("https://s3.example/put").toURL());
-        when(s3Presigner.presignPutObject(any(PutObjectPresignRequest.class))).thenReturn(presignedPut);
+        stubUploadPersistence();
         doAnswer(invocation -> {
             MediaAsset asset = invocation.getArgument(1);
             asset.setFolderId(invocation.getArgument(2));
@@ -194,9 +188,6 @@ class UploadServiceTest {
 
     @Test
     void createUploadUrlRejectsSystemScope() {
-        when(directwerkConfig.isStorageEnabled()).thenReturn(true);
-        when(directwerkConfig.storage()).thenReturn(storageProps());
-        when(tenantRepository.requireById(10L)).thenReturn(tenant);
 
         // Regression: SYSTEM assets bypass CONTENT entitlement checks server-side, so the
         // upload API must never mint them — no server flow creates SYSTEM assets.
@@ -218,9 +209,6 @@ class UploadServiceTest {
 
     @Test
     void createUploadUrlRejectsInvalidMime() {
-        when(directwerkConfig.isStorageEnabled()).thenReturn(true);
-        when(directwerkConfig.storage()).thenReturn(storageProps());
-        when(tenantRepository.requireById(10L)).thenReturn(tenant);
 
         assertThatThrownBy(() -> uploadService.createUploadUrl(new UploadApi.CreateUploadUrlCommand(
                 "x.exe",
@@ -237,16 +225,7 @@ class UploadServiceTest {
 
     @Test
     void createUploadUrlReplacesMissingExtensionWithMimeDerivedExtension() throws Exception {
-        when(directwerkConfig.isStorageEnabled()).thenReturn(true);
-        when(directwerkConfig.storage()).thenReturn(storageProps());
-        when(tenantRepository.requireById(10L)).thenReturn(tenant);
-        when(mediaAssetRepository.saveAndFlush(any(MediaAsset.class))).thenAnswer(invocation -> {
-            MediaAsset asset = invocation.getArgument(0);
-            asset.setId(1001L);
-            return asset;
-        });
-        when(presignedPut.url()).thenReturn(URI.create("https://s3.example/put").toURL());
-        when(s3Presigner.presignPutObject(any(PutObjectPresignRequest.class))).thenReturn(presignedPut);
+        stubUploadPersistence();
 
         UploadApi.UploadUrlResult result = uploadService.createUploadUrl(new UploadApi.CreateUploadUrlCommand(
                 "download",
@@ -271,16 +250,7 @@ class UploadServiceTest {
 
     @Test
     void createUploadUrlDerivesObjectExtensionFromMimeNotCallerFilename() throws Exception {
-        when(directwerkConfig.isStorageEnabled()).thenReturn(true);
-        when(directwerkConfig.storage()).thenReturn(storageProps());
-        when(tenantRepository.requireById(10L)).thenReturn(tenant);
-        when(mediaAssetRepository.saveAndFlush(any(MediaAsset.class))).thenAnswer(invocation -> {
-            MediaAsset asset = invocation.getArgument(0);
-            asset.setId(1001L);
-            return asset;
-        });
-        when(presignedPut.url()).thenReturn(URI.create("https://s3.example/put").toURL());
-        when(s3Presigner.presignPutObject(any(PutObjectPresignRequest.class))).thenReturn(presignedPut);
+        stubUploadPersistence();
 
         // Regression: an active caller extension must not survive despite an image/* Content-Type.
         UploadApi.UploadUrlResult result = uploadService.createUploadUrl(new UploadApi.CreateUploadUrlCommand(
@@ -303,24 +273,8 @@ class UploadServiceTest {
 
     @Test
     void confirmUploadPromotesStagingObject() {
-        when(directwerkConfig.isStorageEnabled()).thenReturn(true);
-        when(directwerkConfig.storage()).thenReturn(storageProps());
-        when(tenantRepository.requireById(10L)).thenReturn(tenant);
 
-        MediaAsset pending = new MediaAsset();
-        pending.setId(55L);
-        pending.setTenant(tenant);
-        pending.setS3Key("alpha-show-a/staging/sess/episode.mp3");
-        pending.setVisibility(AssetVisibility.PRIVATE);
-        pending.setScope(AssetScope.CONTENT);
-        pending.setAssetType(AssetType.AUDIO);
-        pending.setStatus(AssetStatus.PENDING);
-        pending.setMimeType("audio/mpeg");
-        pending.setSizeBytes(2048L);
-        pending.setOriginalFilename("episode.mp3");
-        when(mediaAssetRepository.findById(55L)).thenReturn(Optional.of(pending));
-        when(mediaAssetRepository.findByIdForUpdate(55L)).thenReturn(Optional.of(pending));
-        when(mediaAssetRepository.saveAndFlush(any(MediaAsset.class))).thenAnswer(inv -> inv.getArgument(0));
+        MediaAsset pending = givenConfirmable(pendingAudio());
         when(s3Client.headObject(any(HeadObjectRequest.class))).thenReturn(
                 HeadObjectResponse.builder()
                         .contentLength(2048L)
@@ -348,9 +302,6 @@ class UploadServiceTest {
     void confirmUploadDeletesTheCopyWhenTheRowLeftPendingMidConfirm() {
         // Issue #582: an ARCHIVED/PENDING_DELETE transition is not "a concurrent confirm won",
         // so the copy at the deterministic final key must be removed instead of leaking forever.
-        when(directwerkConfig.isStorageEnabled()).thenReturn(true);
-        when(directwerkConfig.storage()).thenReturn(storageProps());
-        when(tenantRepository.requireById(10L)).thenReturn(tenant);
 
         MediaAsset archived = new MediaAsset();
         archived.setId(55L);
@@ -365,22 +316,10 @@ class UploadServiceTest {
         archived.setOriginalFilename("episode.mp3");
         // The first read still sees PENDING (the copy happens), the locked transition sees
         // ARCHIVED — the interleaving the issue describes.
-        MediaAsset pending = new MediaAsset();
-        pending.setId(55L);
-        pending.setTenant(tenant);
-        pending.setS3Key("alpha-show-a/staging/sess/episode.mp3");
-        pending.setVisibility(AssetVisibility.PRIVATE);
-        pending.setScope(AssetScope.CONTENT);
-        pending.setAssetType(AssetType.AUDIO);
-        pending.setStatus(AssetStatus.PENDING);
-        pending.setMimeType("audio/mpeg");
-        pending.setSizeBytes(2048L);
-        pending.setOriginalFilename("episode.mp3");
+        MediaAsset pending = pendingAudio();
         when(mediaAssetRepository.findById(55L)).thenReturn(Optional.of(pending));
         when(mediaAssetRepository.findByIdForUpdate(55L)).thenReturn(Optional.of(archived));
-        when(s3Client.headObject(any(HeadObjectRequest.class))).thenReturn(
-                HeadObjectResponse.builder().contentLength(2048L).contentType("audio/mpeg").build()
-        );
+        stubHead(2048L, "audio/mpeg");
 
         assertThatThrownBy(() -> uploadService.confirmUpload(new UploadApi.ConfirmUploadCommand(55L)))
                 .isInstanceOf(UploadValidationException.class);
@@ -392,21 +331,8 @@ class UploadServiceTest {
 
     @Test
     void confirmUploadKeepsTheCopyWhenAConcurrentConfirmWonWithTheSameKey() {
-        when(directwerkConfig.isStorageEnabled()).thenReturn(true);
-        when(directwerkConfig.storage()).thenReturn(storageProps());
-        when(tenantRepository.requireById(10L)).thenReturn(tenant);
 
-        MediaAsset pending = new MediaAsset();
-        pending.setId(55L);
-        pending.setTenant(tenant);
-        pending.setS3Key("alpha-show-a/staging/sess/episode.mp3");
-        pending.setVisibility(AssetVisibility.PRIVATE);
-        pending.setScope(AssetScope.CONTENT);
-        pending.setAssetType(AssetType.AUDIO);
-        pending.setStatus(AssetStatus.PENDING);
-        pending.setMimeType("audio/mpeg");
-        pending.setSizeBytes(2048L);
-        pending.setOriginalFilename("episode.mp3");
+        MediaAsset pending = pendingAudio();
         MediaAsset ready = new MediaAsset();
         ready.setId(55L);
         ready.setTenant(tenant);
@@ -414,9 +340,7 @@ class UploadServiceTest {
         ready.setStatus(AssetStatus.READY);
         when(mediaAssetRepository.findById(55L)).thenReturn(Optional.of(pending));
         when(mediaAssetRepository.findByIdForUpdate(55L)).thenReturn(Optional.of(ready));
-        when(s3Client.headObject(any(HeadObjectRequest.class))).thenReturn(
-                HeadObjectResponse.builder().contentLength(2048L).contentType("audio/mpeg").build()
-        );
+        stubHead(2048L, "audio/mpeg");
 
         assertThatThrownBy(() -> uploadService.confirmUpload(new UploadApi.ConfirmUploadCommand(55L)))
                 .isInstanceOf(UploadValidationException.class);
@@ -426,24 +350,10 @@ class UploadServiceTest {
 
     @Test
     void confirmUploadAppendsSanitizedFilenameStem() {
-        when(directwerkConfig.isStorageEnabled()).thenReturn(true);
-        when(directwerkConfig.storage()).thenReturn(storageProps());
-        when(tenantRepository.requireById(10L)).thenReturn(tenant);
 
-        MediaAsset pending = new MediaAsset();
-        pending.setId(55L);
-        pending.setTenant(tenant);
-        pending.setS3Key("alpha-show-a/staging/sess/episode_42.mp3");
-        pending.setVisibility(AssetVisibility.PRIVATE);
-        pending.setScope(AssetScope.CONTENT);
-        pending.setAssetType(AssetType.AUDIO);
-        pending.setStatus(AssetStatus.PENDING);
-        pending.setMimeType("audio/mpeg");
-        pending.setSizeBytes(2048L);
-        pending.setOriginalFilename("episode 42.mp3");
-        when(mediaAssetRepository.findById(55L)).thenReturn(Optional.of(pending));
-        when(mediaAssetRepository.findByIdForUpdate(55L)).thenReturn(Optional.of(pending));
-        when(mediaAssetRepository.saveAndFlush(any(MediaAsset.class))).thenAnswer(inv -> inv.getArgument(0));
+        MediaAsset pending = givenConfirmable(pending(
+                "alpha-show-a/staging/sess/episode_42.mp3", AssetVisibility.PRIVATE, AssetScope.CONTENT,
+                AssetType.AUDIO, "audio/mpeg", 2048L, "episode 42.mp3"));
         when(s3Client.headObject(any(HeadObjectRequest.class))).thenReturn(
                 HeadObjectResponse.builder()
                         .contentLength(2048L)
@@ -464,27 +374,11 @@ class UploadServiceTest {
     void confirmUploadDerivesFinalKeyExtensionFromMimeTypeAfterPendingRename() {
         // Regression: rename on a PENDING asset can rewrite originalFilename to an active
         // extension; the final key must keep the MIME-derived extension.
-        when(directwerkConfig.isStorageEnabled()).thenReturn(true);
-        when(directwerkConfig.storage()).thenReturn(storageProps());
-        when(tenantRepository.requireById(10L)).thenReturn(tenant);
 
-        MediaAsset pending = new MediaAsset();
-        pending.setId(55L);
-        pending.setTenant(tenant);
-        pending.setS3Key("alpha-show-a/staging/sess/evil.png");
-        pending.setVisibility(AssetVisibility.PUBLIC);
-        pending.setScope(AssetScope.TENANT_PUBLIC);
-        pending.setAssetType(AssetType.IMAGE);
-        pending.setStatus(AssetStatus.PENDING);
-        pending.setMimeType("image/png");
-        pending.setSizeBytes(1024L);
-        pending.setOriginalFilename("evil.html");
-        when(mediaAssetRepository.findById(55L)).thenReturn(Optional.of(pending));
-        when(mediaAssetRepository.findByIdForUpdate(55L)).thenReturn(Optional.of(pending));
-        when(mediaAssetRepository.saveAndFlush(any(MediaAsset.class))).thenAnswer(inv -> inv.getArgument(0));
-        when(s3Client.headObject(any(HeadObjectRequest.class))).thenReturn(
-                HeadObjectResponse.builder().contentLength(1024L).contentType("image/png").build()
-        );
+        MediaAsset pending = givenConfirmable(pending(
+                "alpha-show-a/staging/sess/evil.png", AssetVisibility.PUBLIC, AssetScope.TENANT_PUBLIC,
+                AssetType.IMAGE, "image/png", 1024L, "evil.html"));
+        stubHead(1024L, "image/png");
 
         UploadApi.ConfirmUploadResult result = uploadService.confirmUpload(new UploadApi.ConfirmUploadCommand(55L));
 
@@ -497,24 +391,8 @@ class UploadServiceTest {
 
     @Test
     void confirmUploadEnqueuesCleanupWhenS3DeleteFails() {
-        when(directwerkConfig.isStorageEnabled()).thenReturn(true);
-        when(directwerkConfig.storage()).thenReturn(storageProps());
-        when(tenantRepository.requireById(10L)).thenReturn(tenant);
 
-        MediaAsset pending = new MediaAsset();
-        pending.setId(55L);
-        pending.setTenant(tenant);
-        pending.setS3Key("alpha-show-a/staging/sess/episode.mp3");
-        pending.setVisibility(AssetVisibility.PRIVATE);
-        pending.setScope(AssetScope.CONTENT);
-        pending.setAssetType(AssetType.AUDIO);
-        pending.setStatus(AssetStatus.PENDING);
-        pending.setMimeType("audio/mpeg");
-        pending.setSizeBytes(2048L);
-        pending.setOriginalFilename("episode.mp3");
-        when(mediaAssetRepository.findById(55L)).thenReturn(Optional.of(pending));
-        when(mediaAssetRepository.findByIdForUpdate(55L)).thenReturn(Optional.of(pending));
-        when(mediaAssetRepository.saveAndFlush(any(MediaAsset.class))).thenAnswer(inv -> inv.getArgument(0));
+        MediaAsset pending = givenConfirmable(pendingAudio());
         when(s3Client.headObject(any(HeadObjectRequest.class))).thenReturn(
                 HeadObjectResponse.builder()
                         .contentLength(2048L)
@@ -538,24 +416,8 @@ class UploadServiceTest {
 
     @Test
     void confirmUploadEnqueuesCleanupWhenAPerKeyDeleteFails() {
-        when(directwerkConfig.isStorageEnabled()).thenReturn(true);
-        when(directwerkConfig.storage()).thenReturn(storageProps());
-        when(tenantRepository.requireById(10L)).thenReturn(tenant);
 
-        MediaAsset pending = new MediaAsset();
-        pending.setId(55L);
-        pending.setTenant(tenant);
-        pending.setS3Key("alpha-show-a/staging/sess/episode.mp3");
-        pending.setVisibility(AssetVisibility.PRIVATE);
-        pending.setScope(AssetScope.CONTENT);
-        pending.setAssetType(AssetType.AUDIO);
-        pending.setStatus(AssetStatus.PENDING);
-        pending.setMimeType("audio/mpeg");
-        pending.setSizeBytes(2048L);
-        pending.setOriginalFilename("episode.mp3");
-        when(mediaAssetRepository.findById(55L)).thenReturn(Optional.of(pending));
-        when(mediaAssetRepository.findByIdForUpdate(55L)).thenReturn(Optional.of(pending));
-        when(mediaAssetRepository.saveAndFlush(any(MediaAsset.class))).thenAnswer(inv -> inv.getArgument(0));
+        MediaAsset pending = givenConfirmable(pendingAudio());
         when(s3Client.headObject(any(HeadObjectRequest.class))).thenReturn(
                 HeadObjectResponse.builder()
                         .contentLength(2048L)
@@ -581,16 +443,8 @@ class UploadServiceTest {
         // #563: on the S3-compatible endpoints this deployment uses, HEAD 404 raises a plain
         // S3Exception (no error body to model as NoSuchKeyException) — the documented answer is
         // 400 UPLOAD_VALIDATION_FAILED, not the 500 the catch-all produced.
-        when(directwerkConfig.isStorageEnabled()).thenReturn(true);
-        when(directwerkConfig.storage()).thenReturn(storageProps());
-        when(tenantRepository.requireById(10L)).thenReturn(tenant);
 
-        MediaAsset pending = new MediaAsset();
-        pending.setId(55L);
-        pending.setTenant(tenant);
-        pending.setS3Key("alpha-show-a/staging/sess/episode.mp3");
-        pending.setAssetType(AssetType.AUDIO);
-        pending.setStatus(AssetStatus.PENDING);
+        MediaAsset pending = pendingAudio();
         when(mediaAssetRepository.findById(55L)).thenReturn(Optional.of(pending));
 
         when(s3Client.headObject(any(HeadObjectRequest.class))).thenThrow(
@@ -606,20 +460,8 @@ class UploadServiceTest {
         // #564: the missing-object branch only threw, so the row stayed PENDING forever — the
         // staging sweep cannot heal it (its key is never in the bucket listing), and the asset
         // kept showing in the library with its declared size counted.
-        when(directwerkConfig.isStorageEnabled()).thenReturn(true);
-        when(directwerkConfig.storage()).thenReturn(storageProps());
-        when(tenantRepository.requireById(10L)).thenReturn(tenant);
 
-        MediaAsset pending = new MediaAsset();
-        pending.setId(55L);
-        pending.setTenant(tenant);
-        pending.setS3Key("alpha-show-a/staging/sess/episode.mp3");
-        pending.setAssetType(AssetType.AUDIO);
-        pending.setStatus(AssetStatus.PENDING);
-        when(mediaAssetRepository.findById(55L)).thenReturn(Optional.of(pending));
-        // rejectPendingAsset re-reads the row for update inside its own transaction.
-        when(mediaAssetRepository.findByIdForUpdate(55L)).thenReturn(Optional.of(pending));
-        when(mediaAssetRepository.saveAndFlush(any(MediaAsset.class))).thenAnswer(inv -> inv.getArgument(0));
+        MediaAsset pending = givenConfirmable(pendingAudio());
 
         when(s3Client.headObject(any(HeadObjectRequest.class))).thenThrow(
                 S3Exception.builder().statusCode(404).message("Not Found").build());
@@ -635,26 +477,9 @@ class UploadServiceTest {
 
     @Test
     void confirmUploadSizeMismatchArchivesPendingAsset() {
-        when(directwerkConfig.isStorageEnabled()).thenReturn(true);
-        when(directwerkConfig.storage()).thenReturn(storageProps());
-        when(tenantRepository.requireById(10L)).thenReturn(tenant);
 
-        MediaAsset pending = new MediaAsset();
-        pending.setId(55L);
-        pending.setTenant(tenant);
-        pending.setS3Key("alpha-show-a/staging/sess/episode.mp3");
-        pending.setVisibility(AssetVisibility.PRIVATE);
-        pending.setScope(AssetScope.CONTENT);
-        pending.setAssetType(AssetType.AUDIO);
-        pending.setStatus(AssetStatus.PENDING);
-        pending.setMimeType("audio/mpeg");
-        pending.setSizeBytes(2048L);
-        pending.setOriginalFilename("episode.mp3");
-        when(mediaAssetRepository.findById(55L)).thenReturn(Optional.of(pending));
-        when(mediaAssetRepository.findByIdForUpdate(55L)).thenReturn(Optional.of(pending));
-        when(mediaAssetRepository.saveAndFlush(any(MediaAsset.class))).thenAnswer(inv -> inv.getArgument(0));
-        when(s3Client.headObject(any(HeadObjectRequest.class))).thenReturn(
-                HeadObjectResponse.builder().contentLength(4096L).contentType("audio/mpeg").build());
+        MediaAsset pending = givenConfirmable(pendingAudio());
+        stubHead(4096L, "audio/mpeg");
 
         assertThatThrownBy(() -> uploadService.confirmUpload(new UploadApi.ConfirmUploadCommand(55L)))
                 .isInstanceOf(UploadValidationException.class);
@@ -667,24 +492,8 @@ class UploadServiceTest {
 
     @Test
     void confirmUploadStoresChecksumFromHeadNotEtag() {
-        when(directwerkConfig.isStorageEnabled()).thenReturn(true);
-        when(directwerkConfig.storage()).thenReturn(storageProps());
-        when(tenantRepository.requireById(10L)).thenReturn(tenant);
 
-        MediaAsset pending = new MediaAsset();
-        pending.setId(55L);
-        pending.setTenant(tenant);
-        pending.setS3Key("alpha-show-a/staging/sess/episode.mp3");
-        pending.setVisibility(AssetVisibility.PRIVATE);
-        pending.setScope(AssetScope.CONTENT);
-        pending.setAssetType(AssetType.AUDIO);
-        pending.setStatus(AssetStatus.PENDING);
-        pending.setMimeType("audio/mpeg");
-        pending.setSizeBytes(2048L);
-        pending.setOriginalFilename("episode.mp3");
-        when(mediaAssetRepository.findById(55L)).thenReturn(Optional.of(pending));
-        when(mediaAssetRepository.findByIdForUpdate(55L)).thenReturn(Optional.of(pending));
-        when(mediaAssetRepository.saveAndFlush(any(MediaAsset.class))).thenAnswer(inv -> inv.getArgument(0));
+        MediaAsset pending = givenConfirmable(pendingAudio());
         when(s3Client.headObject(any(HeadObjectRequest.class))).thenReturn(
                 HeadObjectResponse.builder()
                         .contentLength(2048L)
@@ -697,6 +506,49 @@ class UploadServiceTest {
 
         // Issue #364: the column holds the real SHA-256 the SDK exposes, never the ETag.
         assertThat(pending.getChecksumSha256()).isEqualTo("Zm9vYmFy");
+    }
+
+    private void stubUploadPersistence() throws Exception {
+        when(mediaAssetRepository.saveAndFlush(any(MediaAsset.class))).thenAnswer(invocation -> {
+            MediaAsset asset = invocation.getArgument(0);
+            asset.setId(1001L);
+            return asset;
+        });
+        when(presignedPut.url()).thenReturn(URI.create("https://s3.example/put").toURL());
+        when(s3Presigner.presignPutObject(any(PutObjectPresignRequest.class))).thenReturn(presignedPut);
+    }
+
+    private MediaAsset pendingAudio() {
+        return pending("alpha-show-a/staging/sess/episode.mp3", AssetVisibility.PRIVATE,
+                AssetScope.CONTENT, AssetType.AUDIO, "audio/mpeg", 2048L, "episode.mp3");
+    }
+
+    private MediaAsset pending(String key, AssetVisibility visibility, AssetScope scope,
+            AssetType type, String mime, long size, String filename) {
+        MediaAsset pending = new MediaAsset();
+        pending.setId(55L);
+        pending.setTenant(tenant);
+        pending.setS3Key(key);
+        pending.setVisibility(visibility);
+        pending.setScope(scope);
+        pending.setAssetType(type);
+        pending.setStatus(AssetStatus.PENDING);
+        pending.setMimeType(mime);
+        pending.setSizeBytes(size);
+        pending.setOriginalFilename(filename);
+        return pending;
+    }
+
+    private MediaAsset givenConfirmable(MediaAsset pending) {
+        when(mediaAssetRepository.findById(55L)).thenReturn(Optional.of(pending));
+        when(mediaAssetRepository.findByIdForUpdate(55L)).thenReturn(Optional.of(pending));
+        when(mediaAssetRepository.saveAndFlush(any(MediaAsset.class))).thenAnswer(inv -> inv.getArgument(0));
+        return pending;
+    }
+
+    private void stubHead(long size, String contentType) {
+        when(s3Client.headObject(any(HeadObjectRequest.class))).thenReturn(
+                HeadObjectResponse.builder().contentLength(size).contentType(contentType).build());
     }
 
     private static DirectwerkProperties.Storage storageProps() {
@@ -724,16 +576,7 @@ class UploadServiceTest {
 
     @Test
     void createUploadUrlRecordsCreatorFromContext() throws Exception {
-        when(directwerkConfig.isStorageEnabled()).thenReturn(true);
-        when(directwerkConfig.storage()).thenReturn(storageProps());
-        when(tenantRepository.requireById(10L)).thenReturn(tenant);
-        when(mediaAssetRepository.saveAndFlush(any(MediaAsset.class))).thenAnswer(invocation -> {
-            MediaAsset asset = invocation.getArgument(0);
-            asset.setId(1001L);
-            return asset;
-        });
-        when(presignedPut.url()).thenReturn(URI.create("https://s3.example/put").toURL());
-        when(s3Presigner.presignPutObject(any(PutObjectPresignRequest.class))).thenReturn(presignedPut);
+        stubUploadPersistence();
         authenticate(10L, 5L, Role.EDITOR);
 
         uploadService.createUploadUrl(new UploadApi.CreateUploadUrlCommand(
@@ -755,9 +598,6 @@ class UploadServiceTest {
 
     @Test
     void createUploadUrlRejectsForeignOwnerUserId() {
-        when(directwerkConfig.isStorageEnabled()).thenReturn(true);
-        when(directwerkConfig.storage()).thenReturn(storageProps());
-        when(tenantRepository.requireById(10L)).thenReturn(tenant);
         authenticate(10L, 5L, Role.EDITOR);
 
         // Regression: an editor must not mint USER-scoped assets owned by
@@ -780,9 +620,6 @@ class UploadServiceTest {
 
     @Test
     void createUploadUrlRejectsUnknownEpisodeId() {
-        when(directwerkConfig.isStorageEnabled()).thenReturn(true);
-        when(directwerkConfig.storage()).thenReturn(storageProps());
-        when(tenantRepository.requireById(10L)).thenReturn(tenant);
         authenticate(10L, 5L, Role.EDITOR);
 
         // Regression: caller-supplied episodeId must resolve to an episode of
@@ -805,8 +642,6 @@ class UploadServiceTest {
 
     @Test
     void createUploadUrlDeniedWithDenyCreateOverride() {
-        when(directwerkConfig.isStorageEnabled()).thenReturn(true);
-        when(directwerkConfig.storage()).thenReturn(storageProps());
         when(overrideRepository.findByTenantIdAndUserId(10L, 5L)).thenReturn(List.of(
                 override(ContentEntityType.MEDIA_ASSET, ContentOperation.CREATE, RestrictionScope.DENY)));
         authenticate(10L, 5L, Role.EDITOR);
@@ -827,15 +662,8 @@ class UploadServiceTest {
 
     @Test
     void confirmUploadDeniedWithDenyUpdateOverride() {
-        when(directwerkConfig.isStorageEnabled()).thenReturn(true);
-        when(directwerkConfig.storage()).thenReturn(storageProps());
-        when(tenantRepository.requireById(10L)).thenReturn(tenant);
 
-        MediaAsset pending = new MediaAsset();
-        pending.setId(55L);
-        pending.setTenant(tenant);
-        pending.setS3Key("alpha-show-a/staging/sess/episode.mp3");
-        pending.setStatus(AssetStatus.PENDING);
+        MediaAsset pending = pendingAudio();
         pending.setCreatedBy(7L);
         when(mediaAssetRepository.findById(55L)).thenReturn(Optional.of(pending));
 

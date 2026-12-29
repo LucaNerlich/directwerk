@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -101,12 +102,8 @@ class RssFeedSnapshotServiceTest {
     @Test
     void refreshJobUploadsTheCanonicalS3ObjectAndMarksItWritten() {
         Fixture fixture = fixture();
-        enableRss(fixture);
-        stubCanonicalDomain(fixture);
-        when(fixture.subscriberFeedRepository.findByTenantIdOrderByIdAsc(10L)).thenReturn(List.of());
-        when(fixture.rssFeedService.buildPublicFeed(
-                fixture.tenant, null, "https", "alpha.example.test", 443
-        )).thenReturn("<rss>generated</rss>");
+        stubCanonicalRss(fixture);
+        stubPublicFeed(fixture, "<rss>generated</rss>");
 
         fixture.service.refreshTenant(10L);
 
@@ -123,13 +120,10 @@ class RssFeedSnapshotServiceTest {
         when(fixture.tenantRepository.findById(10L)).thenReturn(Optional.of(fixture.tenant));
         when(fixture.moduleGateService.isModuleActive(10L, "PODCAST_RSS"))
                 .thenReturn(false);
-        when(fixture.subscriberFeedRepository.findByTenantIdOrderByIdAsc(10L)).thenReturn(List.of());
 
         fixture.service.refreshTenant(10L);
 
-        ArgumentCaptor<DeleteObjectRequest> deleted = ArgumentCaptor.forClass(DeleteObjectRequest.class);
-        verify(fixture.s3Client).deleteObject(deleted.capture());
-        assertThat(deleted.getValue().key()).isEqualTo("alpha/public/rss/podcast.xml");
+        assertThat(deletedKey(fixture)).isEqualTo("alpha/public/rss/podcast.xml");
         verify(fixture.s3Client, never()).putObject(
                 any(PutObjectRequest.class), any(software.amazon.awssdk.core.sync.RequestBody.class)
         );
@@ -143,12 +137,9 @@ class RssFeedSnapshotServiceTest {
     @Test
     void refreshDeletesDisabledPrivateFeedAndPurgesPrivateCdn() {
         Fixture fixture = fixture();
-        enableRss(fixture);
-        stubCanonicalDomain(fixture);
+        stubCanonicalRss(fixture);
         when(fixture.storage.privateCdnBaseUrl()).thenReturn("https://private.example.test");
-        when(fixture.rssFeedService.buildPublicFeed(
-                fixture.tenant, null, "https", "alpha.example.test", 443
-        )).thenReturn("<rss>generated</rss>");
+        stubPublicFeed(fixture, "<rss>generated</rss>");
         SubscriberFeed disabled = new SubscriberFeed();
         disabled.setId(42L);
         disabled.setTenant(fixture.tenant);
@@ -157,9 +148,7 @@ class RssFeedSnapshotServiceTest {
 
         fixture.service.refreshTenant(10L);
 
-        ArgumentCaptor<DeleteObjectRequest> deleted = ArgumentCaptor.forClass(DeleteObjectRequest.class);
-        verify(fixture.s3Client).deleteObject(deleted.capture());
-        assertThat(deleted.getValue().key()).isEqualTo("alpha/private/rss/feed-42.xml");
+        assertThat(deletedKey(fixture)).isEqualTo("alpha/private/rss/feed-42.xml");
         ArgumentCaptor<URL> purged = ArgumentCaptor.forClass(URL.class);
         verify(fixture.cdnPurgeClient).purgeUrl(purged.capture());
         assertThat(purged.getValue().toString())
@@ -171,12 +160,9 @@ class RssFeedSnapshotServiceTest {
     @Test
     void refreshWithdrawsEnabledCustomFeedWhenFeedBuilderModuleIsOff() {
         Fixture fixture = fixture();
-        enableRss(fixture);
-        stubCanonicalDomain(fixture);
+        stubCanonicalRss(fixture);
         when(fixture.storage.privateCdnBaseUrl()).thenReturn("https://private.example.test");
-        when(fixture.rssFeedService.buildPublicFeed(
-                fixture.tenant, null, "https", "alpha.example.test", 443
-        )).thenReturn("<rss>generated</rss>");
+        stubPublicFeed(fixture, "<rss>generated</rss>");
         SubscriberFeed custom = new SubscriberFeed();
         custom.setId(42L);
         custom.setTenant(fixture.tenant);
@@ -186,28 +172,20 @@ class RssFeedSnapshotServiceTest {
 
         fixture.service.refreshTenant(10L);
 
-        ArgumentCaptor<DeleteObjectRequest> deleted = ArgumentCaptor.forClass(DeleteObjectRequest.class);
-        verify(fixture.s3Client).deleteObject(deleted.capture());
-        assertThat(deleted.getValue().key()).isEqualTo("alpha/private/rss/feed-42.xml");
+        assertThat(deletedKey(fixture)).isEqualTo("alpha/private/rss/feed-42.xml");
         verify(fixture.rssFeedService, never()).buildPrivateFeed(any(), any(), any(), any(), any(Integer.class));
     }
 
     @Test
     void refreshWithdrawsObjectsUnderAPreviousTenantSlug() {
         Fixture fixture = fixture();
-        enableRss(fixture);
-        stubCanonicalDomain(fixture);
+        stubCanonicalRss(fixture);
         when(fixture.stateStore.stalePrefixes(10L)).thenReturn(List.of("old-alpha"));
-        when(fixture.subscriberFeedRepository.findByTenantIdOrderByIdAsc(10L)).thenReturn(List.of());
-        when(fixture.rssFeedService.buildPublicFeed(
-                fixture.tenant, null, "https", "alpha.example.test", 443
-        )).thenReturn("<rss>generated</rss>");
+        stubPublicFeed(fixture, "<rss>generated</rss>");
 
         fixture.service.refreshTenant(10L);
 
-        ArgumentCaptor<DeleteObjectRequest> deleted = ArgumentCaptor.forClass(DeleteObjectRequest.class);
-        verify(fixture.s3Client).deleteObject(deleted.capture());
-        assertThat(deleted.getValue().key()).isEqualTo("old-alpha/public/rss/podcast.xml");
+        assertThat(deletedKey(fixture)).isEqualTo("old-alpha/public/rss/podcast.xml");
         verify(fixture.stateStore).clearStalePrefix(10L, "old-alpha");
         verify(fixture.s3Client).putObject(any(PutObjectRequest.class), any(software.amazon.awssdk.core.sync.RequestBody.class));
     }
@@ -220,7 +198,6 @@ class RssFeedSnapshotServiceTest {
         when(fixture.directwerkConfig.email()).thenReturn(new DirectwerkProperties.Email(
                 "smtp", null, null, "https://studio.example.test", null, null, null, null, 30
         ));
-        when(fixture.subscriberFeedRepository.findByTenantIdOrderByIdAsc(10L)).thenReturn(List.of());
         when(fixture.rssFeedService.buildPublicFeed(
                 fixture.tenant, null, "https", "studio.example.test", 443
         )).thenReturn("<rss>generated</rss>");
@@ -241,7 +218,6 @@ class RssFeedSnapshotServiceTest {
         when(fixture.directwerkConfig.email()).thenReturn(new DirectwerkProperties.Email(
                 "smtp", null, null, "http://studio.example.test:8080", null, null, null, null, 30
         ));
-        when(fixture.subscriberFeedRepository.findByTenantIdOrderByIdAsc(10L)).thenReturn(List.of());
         when(fixture.rssFeedService.buildPublicFeed(
                 fixture.tenant, null, "http", "studio.example.test", 8080
         )).thenReturn("<rss>generated</rss>");
@@ -257,8 +233,7 @@ class RssFeedSnapshotServiceTest {
     @Test
     void refreshIsolatesFailingSeriesFeedAndStillRefreshesPrivateFeeds() {
         Fixture fixture = fixture();
-        enableRss(fixture);
-        stubCanonicalDomain(fixture);
+        stubCanonicalRss(fixture);
         PodcastSeries publishedSeries = new PodcastSeries();
         publishedSeries.setId(20L);
         publishedSeries.setTenant(fixture.tenant);
@@ -266,9 +241,7 @@ class RssFeedSnapshotServiceTest {
         when(fixture.podcastSeriesRepository.findByTenantIdAndStatusOrderByTitleAscIdAsc(
                 10L, de.pnnit.directwerk.modules.podcast.entity.SeriesStatus.PUBLISHED
         )).thenReturn(List.of(publishedSeries));
-        when(fixture.rssFeedService.buildPublicFeed(
-                fixture.tenant, null, "https", "alpha.example.test", 443
-        )).thenReturn("<rss>tenant</rss>");
+        stubPublicFeed(fixture, "<rss>tenant</rss>");
         when(fixture.rssFeedService.buildPublicFeed(
                 fixture.tenant, publishedSeries, "https", "alpha.example.test", 443
         )).thenThrow(new IllegalStateException("series feed boom"));
@@ -297,15 +270,11 @@ class RssFeedSnapshotServiceTest {
     @Test
     void refreshSkipsSnapshotForNonPublishedSeries() {
         Fixture fixture = fixture();
-        enableRss(fixture);
-        stubCanonicalDomain(fixture);
+        stubCanonicalRss(fixture);
         when(fixture.podcastSeriesRepository.findByTenantIdAndStatusOrderByTitleAscIdAsc(
                 10L, de.pnnit.directwerk.modules.podcast.entity.SeriesStatus.PUBLISHED
         )).thenReturn(List.of());
-        when(fixture.subscriberFeedRepository.findByTenantIdOrderByIdAsc(10L)).thenReturn(List.of());
-        when(fixture.rssFeedService.buildPublicFeed(
-                fixture.tenant, null, "https", "alpha.example.test", 443
-        )).thenReturn("<rss>tenant</rss>");
+        stubPublicFeed(fixture, "<rss>tenant</rss>");
 
         fixture.service.refreshTenant(10L);
 
@@ -318,23 +287,17 @@ class RssFeedSnapshotServiceTest {
     @Test
     void refreshWithdrawsPreviouslyWrittenSeriesThatIsNoLongerPublished() {
         Fixture fixture = fixture();
-        enableRss(fixture);
-        stubCanonicalDomain(fixture);
+        stubCanonicalRss(fixture);
         when(fixture.podcastSeriesRepository.findByTenantIdAndStatusOrderByTitleAscIdAsc(
                 10L, de.pnnit.directwerk.modules.podcast.entity.SeriesStatus.PUBLISHED
         )).thenReturn(List.of());
         when(fixture.stateStore.writtenSubjectIds(10L, RssSnapshotKind.SERIES.name()))
                 .thenReturn(List.of(20L));
-        when(fixture.subscriberFeedRepository.findByTenantIdOrderByIdAsc(10L)).thenReturn(List.of());
-        when(fixture.rssFeedService.buildPublicFeed(
-                fixture.tenant, null, "https", "alpha.example.test", 443
-        )).thenReturn("<rss>tenant</rss>");
+        stubPublicFeed(fixture, "<rss>tenant</rss>");
 
         fixture.service.refreshTenant(10L);
 
-        ArgumentCaptor<DeleteObjectRequest> deleted = ArgumentCaptor.forClass(DeleteObjectRequest.class);
-        verify(fixture.s3Client).deleteObject(deleted.capture());
-        assertThat(deleted.getValue().key()).isEqualTo("alpha/public/rss/series-20.xml");
+        assertThat(deletedKey(fixture)).isEqualTo("alpha/public/rss/series-20.xml");
         verify(fixture.stateStore).clearWritten(10L, RssSnapshotKind.SERIES.name(), 20L);
     }
 
@@ -373,6 +336,7 @@ class RssFeedSnapshotServiceTest {
         when(storage.bucket()).thenReturn("feeds");
         when(directwerkConfig.storage()).thenReturn(storage);
         when(stateStore.stalePrefixes(10L)).thenReturn(List.of());
+        lenient().when(subscriberFeedRepository.findByTenantIdOrderByIdAsc(10L)).thenReturn(List.of());
 
         Tenant tenant = new Tenant();
         tenant.setId(10L);
@@ -422,6 +386,23 @@ class RssFeedSnapshotServiceTest {
     private static void stubCanonicalDomain(Fixture fixture) {
         when(fixture.tenantPublicHostResolver.findPrimaryVerifiedHost(10L))
                 .thenReturn(Optional.of("alpha.example.test"));
+    }
+
+    private static void stubCanonicalRss(Fixture fixture) {
+        enableRss(fixture);
+        stubCanonicalDomain(fixture);
+    }
+
+    private static void stubPublicFeed(Fixture fixture, String content) {
+        when(fixture.rssFeedService.buildPublicFeed(
+                fixture.tenant, null, "https", "alpha.example.test", 443
+        )).thenReturn(content);
+    }
+
+    private static String deletedKey(Fixture fixture) {
+        ArgumentCaptor<DeleteObjectRequest> deleted = ArgumentCaptor.forClass(DeleteObjectRequest.class);
+        verify(fixture.s3Client).deleteObject(deleted.capture());
+        return deleted.getValue().key();
     }
 
     private record Fixture(

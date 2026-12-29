@@ -142,8 +142,7 @@ class ArticlePublicationWorkflowServiceTest {
 
     @Test
     void publishIndexesTheArticleAndUnpublishDeletesIt() {
-        Article article = draftArticle();
-        when(articleService.requireArticle(10L, 7L)).thenReturn(article);
+        Article article = givenActionArticle();
 
         articlePublicationWorkflowService.publish(10L, 7L, false, null);
         articlePublicationWorkflowService.unpublish(10L, 7L);
@@ -158,8 +157,7 @@ class ArticlePublicationWorkflowServiceTest {
 
     @Test
     void publishDraftArticleSetsPublishedState() {
-        Article article = draftArticle();
-        when(articleService.requireArticle(10L, 7L)).thenReturn(article);
+        Article article = givenActionArticle();
 
         Article published = articlePublicationWorkflowService.publish(10L, 7L, false, null);
 
@@ -172,8 +170,7 @@ class ArticlePublicationWorkflowServiceTest {
     @Test
     void publishWithBackdatedPublishedAt() {
         Instant backdated = Instant.parse("2020-06-01T12:00:00Z");
-        Article article = draftArticle();
-        when(articleService.requireArticle(10L, 7L)).thenReturn(article);
+        Article article = givenActionArticle();
 
         Article published = articlePublicationWorkflowService.publish(10L, 7L, false, backdated);
 
@@ -182,8 +179,7 @@ class ArticlePublicationWorkflowServiceTest {
 
     @Test
     void publishRejectsFuturePublishedAt() {
-        Article article = draftArticle();
-        when(articleService.requireArticle(10L, 7L)).thenReturn(article);
+        Article article = givenActionArticle();
 
         assertThatThrownBy(() -> articlePublicationWorkflowService.publish(
                 10L,
@@ -197,9 +193,8 @@ class ArticlePublicationWorkflowServiceTest {
 
     @Test
     void publishRequiresBody() {
-        Article article = draftArticle();
+        Article article = givenActionArticle();
         article.setBody("");
-        when(articleService.requireArticle(10L, 7L)).thenReturn(article);
 
         assertThatThrownBy(() -> articlePublicationWorkflowService.publish(10L, 7L, false, null))
                 .isInstanceOf(ArticleValidationException.class)
@@ -208,9 +203,8 @@ class ArticlePublicationWorkflowServiceTest {
 
     @Test
     void publishWithNotifySubscribersEnqueuesNotificationOnFirstPublish() {
-        Article article = draftArticle();
+        Article article = givenActionArticle();
         article.getNewsletterLists().add(newsletterList(1L));
-        when(articleService.requireArticle(10L, 7L)).thenReturn(article);
         // notificationGate mock is stubbed lenient() in setUp; email/EMAIL_NOTIFY gates live there now.
         when(articleRepository.claimEmailNotification(eq(10L), eq(7L), any())).thenReturn(1);
 
@@ -230,12 +224,11 @@ class ArticlePublicationWorkflowServiceTest {
     @Test
     void paidArticleNotificationUsesOnlyTheAuthorExcerpt() {
         // #1392: a short paid article with no excerpt leaked its body text into the email.
-        Article article = draftArticle();
+        Article article = givenActionArticle();
         article.setAccessPolicy(AccessPolicy.PAID);
         article.setExcerpt(null);
         article.setBody("<p>Short paid body</p>");
         article.getNewsletterLists().add(newsletterList(1L));
-        when(articleService.requireArticle(10L, 7L)).thenReturn(article);
         when(articleRepository.claimEmailNotification(eq(10L), eq(7L), any())).thenReturn(1);
 
         articlePublicationWorkflowService.publish(10L, 7L, true, null);
@@ -248,12 +241,11 @@ class ArticlePublicationWorkflowServiceTest {
 
     @Test
     void paidArticleNotificationKeepsTheAuthorExcerpt() {
-        Article article = draftArticle();
+        Article article = givenActionArticle();
         article.setAccessPolicy(AccessPolicy.PAID);
         article.setExcerpt("Teaser only");
         article.setBody("<p>Short paid body</p>");
         article.getNewsletterLists().add(newsletterList(1L));
-        when(articleService.requireArticle(10L, 7L)).thenReturn(article);
         when(articleRepository.claimEmailNotification(eq(10L), eq(7L), any())).thenReturn(1);
 
         articlePublicationWorkflowService.publish(10L, 7L, true, null);
@@ -266,10 +258,9 @@ class ArticlePublicationWorkflowServiceTest {
 
     @Test
     void publishWithNotifySubscribersSkipsWhenAlreadyNotified() {
-        Article article = draftArticle();
+        Article article = givenActionArticle();
         article.getNewsletterLists().add(newsletterList(1L));
         article.setEmailNotifiedAt(Instant.parse("2026-01-01T00:00:00Z"));
-        when(articleService.requireArticle(10L, 7L)).thenReturn(article);
         // notificationGate mock is stubbed lenient() in setUp; email/EMAIL_NOTIFY gates live there now.
         when(articleRepository.claimEmailNotification(eq(10L), eq(7L), any())).thenReturn(0);
 
@@ -280,8 +271,7 @@ class ArticlePublicationWorkflowServiceTest {
 
     @Test
     void publishWithNotifySubscribersSkipsWhenNoNewsletterLists() {
-        Article article = draftArticle();
-        when(articleService.requireArticle(10L, 7L)).thenReturn(article);
+        Article article = givenActionArticle();
 
         articlePublicationWorkflowService.publish(10L, 7L, true, null);
 
@@ -291,11 +281,10 @@ class ArticlePublicationWorkflowServiceTest {
 
     @Test
     void publishWithNotifySubscribersSkipsWhenOnlyArchivedLists() {
-        Article article = draftArticle();
+        Article article = givenActionArticle();
         NewsletterList archived = newsletterList(1L);
         archived.setStatus(NewsletterListStatus.ARCHIVED);
         article.getNewsletterLists().add(archived);
-        when(articleService.requireArticle(10L, 7L)).thenReturn(article);
 
         articlePublicationWorkflowService.publish(10L, 7L, true, null);
 
@@ -305,8 +294,7 @@ class ArticlePublicationWorkflowServiceTest {
 
     @Test
     void unpublishRequiresPublishedState() {
-        Article article = draftArticle();
-        when(articleService.requireArticle(10L, 7L)).thenReturn(article);
+        Article article = givenActionArticle();
 
         assertThatThrownBy(() -> articlePublicationWorkflowService.unpublish(10L, 7L))
                 .isInstanceOf(InvalidPublicationTransitionException.class);
@@ -314,9 +302,8 @@ class ArticlePublicationWorkflowServiceTest {
 
     @Test
     void unpublishRefreshesRssFeed() {
-        Article article = draftArticle();
+        Article article = givenActionArticle();
         article.setStatus(ArticleStatus.PUBLISHED);
-        when(articleService.requireArticle(10L, 7L)).thenReturn(article);
 
         Article unpublished = articlePublicationWorkflowService.unpublish(10L, 7L);
 
@@ -326,9 +313,8 @@ class ArticlePublicationWorkflowServiceTest {
 
     @Test
     void archiveRefreshesRssFeed() {
-        Article article = draftArticle();
+        Article article = givenActionArticle();
         article.setStatus(ArticleStatus.PUBLISHED);
-        when(articleService.requireArticle(10L, 7L)).thenReturn(article);
 
         Article archived = articlePublicationWorkflowService.archive(10L, 7L);
 
@@ -338,7 +324,7 @@ class ArticlePublicationWorkflowServiceTest {
 
     @Test
     void publishScheduledArticleSkipsWhenNoLongerScheduled() {
-        Article article = draftArticle();
+        Article article = givenActionArticle();
         article.setStatus(ArticleStatus.DRAFT);
         when(articleRepository.findByIdAndTenantIdForUpdate(7L, 10L)).thenReturn(java.util.Optional.of(article));
 
@@ -350,7 +336,7 @@ class ArticlePublicationWorkflowServiceTest {
 
     @Test
     void publishScheduledArticleSkipsWhenPublishIsDeniedForCreator() {
-        Article article = draftArticle();
+        Article article = givenActionArticle();
         article.setStatus(ArticleStatus.SCHEDULED);
         article.setScheduledAt(Instant.now().minusSeconds(60));
         article.setCreatedBy(5L);
@@ -366,11 +352,10 @@ class ArticlePublicationWorkflowServiceTest {
 
     @Test
     void unarchiveRestoresDraftAndClearsPublishedAt() {
-        Article article = draftArticle();
+        Article article = givenActionArticle();
         article.setStatus(ArticleStatus.ARCHIVED);
         article.setPublishedAt(Instant.parse("2026-01-01T00:00:00Z"));
         article.setScheduledAt(Instant.parse("2026-01-02T00:00:00Z"));
-        when(articleService.requireArticle(10L, 7L)).thenReturn(article);
 
         Article restored = articlePublicationWorkflowService.unarchive(10L, 7L);
 
@@ -381,8 +366,7 @@ class ArticlePublicationWorkflowServiceTest {
 
     @Test
     void unarchiveRequiresArchivedState() {
-        Article article = draftArticle();
-        when(articleService.requireArticle(10L, 7L)).thenReturn(article);
+        Article article = givenActionArticle();
 
         assertThatThrownBy(() -> articlePublicationWorkflowService.unarchive(10L, 7L))
                 .isInstanceOf(InvalidPublicationTransitionException.class);
@@ -393,6 +377,12 @@ class ArticlePublicationWorkflowServiceTest {
         list.setId(id);
         list.setStatus(NewsletterListStatus.ACTIVE);
         return list;
+    }
+
+    private Article givenActionArticle() {
+        Article article = draftArticle();
+        lenient().when(articleService.requireArticle(10L, 7L)).thenReturn(article);
+        return article;
     }
 
     private static Article draftArticle() {
@@ -412,9 +402,8 @@ class ArticlePublicationWorkflowServiceTest {
 
     @Test
     void publishDeniedForStrangerWithOwnOnlyRestriction() {
-        Article article = draftArticle();
+        Article article = givenActionArticle();
         article.setCreatedBy(99L);
-        when(articleService.requireArticle(10L, 7L)).thenReturn(article);
         when(overrideRepository.findByTenantIdAndUserId(10L, 5L)).thenReturn(List.of(
                 override(ContentEntityType.ARTICLE, ContentOperation.PUBLISH, RestrictionScope.OTHERS_ONLY)));
         authenticate(5L, Role.EDITOR);
@@ -428,9 +417,8 @@ class ArticlePublicationWorkflowServiceTest {
 
     @Test
     void publishAllowedForOwnerWithOwnOnlyRestriction() {
-        Article article = draftArticle();
+        Article article = givenActionArticle();
         article.setCreatedBy(5L);
-        when(articleService.requireArticle(10L, 7L)).thenReturn(article);
         when(overrideRepository.findByTenantIdAndUserId(10L, 5L)).thenReturn(List.of(
                 override(ContentEntityType.ARTICLE, ContentOperation.PUBLISH, RestrictionScope.OTHERS_ONLY)));
         authenticate(5L, Role.EDITOR);
@@ -487,13 +475,12 @@ class ArticlePublicationWorkflowServiceTest {
 
     @Test
     void overPublishAppliesWorkingDraftAndClearsIt() {
-        Article article = draftArticle();
+        Article article = givenActionArticle();
         article.setStatus(ArticleStatus.PUBLISHED);
         article.setPublishedAt(Instant.parse("2026-01-01T00:00:00Z"));
         article.setWorkingDraft(java.util.Map.of(
                 "title", "Draft title",
                 "body", "<p>Draft body</p>"));
-        when(articleService.requireArticle(10L, 7L)).thenReturn(article);
         org.mockito.Mockito.doAnswer(invocation -> {
             Article target = invocation.getArgument(1);
             target.setTitle("Draft title");
@@ -513,9 +500,8 @@ class ArticlePublicationWorkflowServiceTest {
 
     @Test
     void publishPublishedWithoutWorkingDraftFails() {
-        Article article = draftArticle();
+        Article article = givenActionArticle();
         article.setStatus(ArticleStatus.PUBLISHED);
-        when(articleService.requireArticle(10L, 7L)).thenReturn(article);
 
         assertThatThrownBy(() -> articlePublicationWorkflowService.publish(10L, 7L, false, null))
                 .isInstanceOf(InvalidPublicationTransitionException.class)
@@ -524,11 +510,10 @@ class ArticlePublicationWorkflowServiceTest {
 
     @Test
     void unpublishAppliesWorkingDraftBeforeReturningToDraft() {
-        Article article = draftArticle();
+        Article article = givenActionArticle();
         article.setStatus(ArticleStatus.PUBLISHED);
         article.setPublishedAt(Instant.parse("2026-01-01T00:00:00Z"));
         article.setWorkingDraft(java.util.Map.of("title", "Staged title"));
-        when(articleService.requireArticle(10L, 7L)).thenReturn(article);
         org.mockito.Mockito.doAnswer(invocation -> {
             Article target = invocation.getArgument(1);
             target.setTitle("Staged title");
@@ -546,10 +531,9 @@ class ArticlePublicationWorkflowServiceTest {
 
     @Test
     void archiveRejectsWhenWorkingDraftPresent() {
-        Article article = draftArticle();
+        Article article = givenActionArticle();
         article.setStatus(ArticleStatus.PUBLISHED);
         article.setWorkingDraft(java.util.Map.of("title", "Staged"));
-        when(articleService.requireArticle(10L, 7L)).thenReturn(article);
 
         assertThatThrownBy(() -> articlePublicationWorkflowService.archive(10L, 7L))
                 .isInstanceOf(InvalidPublicationTransitionException.class)
@@ -558,10 +542,9 @@ class ArticlePublicationWorkflowServiceTest {
 
     @Test
     void discardWorkingDraftClearsOverlay() {
-        Article article = draftArticle();
+        Article article = givenActionArticle();
         article.setStatus(ArticleStatus.PUBLISHED);
         article.setWorkingDraft(java.util.Map.of("title", "Staged"));
-        when(articleService.requireArticle(10L, 7L)).thenReturn(article);
 
         Article cleared = articlePublicationWorkflowService.discardWorkingDraft(10L, 7L);
 

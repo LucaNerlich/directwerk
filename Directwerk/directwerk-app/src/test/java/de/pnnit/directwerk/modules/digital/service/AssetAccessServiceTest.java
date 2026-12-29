@@ -92,6 +92,7 @@ class AssetAccessServiceTest {
                 digitalPublicationRepository
         );
         TenantContext.setTenantId(10L);
+        lenient().when(directwerkConfig.storage()).thenReturn(storageProps());
     }
 
     @AfterEach
@@ -150,12 +151,9 @@ class AssetAccessServiceTest {
                 standalonePrivateAsset(7L, "alpha-show-a", "alpha-show-a/private/bonus/free.pdf")
         );
         when(entitlementApi.hasDigitalAssetAccess(10L, 42L, 7L)).thenReturn(false);
-        when(digitalPublicationRepository.findByTenantIdAndStatusAndAssetIdIn(
-                10L, DigitalPublicationStatus.PUBLISHED, List.of(7L)))
-                .thenReturn(List.of(publication(asset, AccessPolicy.FREE, null)));
+        givenPublication(asset, AccessPolicy.FREE, null);
         when(entitlementApi.filterAccessiblePublicationAssets(eq(10L), eq(42L), any()))
                 .thenReturn(Set.of(7L));
-        when(directwerkConfig.storage()).thenReturn(storageProps());
         URL signed = URI.create("https://s3.example/signed-free-single").toURL();
         when(privateObjectUrlSigner.signPrivateObject(eq(asset.getS3Key()), any(Duration.class))).thenReturn(signed);
 
@@ -176,9 +174,7 @@ class AssetAccessServiceTest {
                 standalonePrivateAsset(7L, "alpha-show-a", "alpha-show-a/private/bonus/paid.pdf")
         );
         when(entitlementApi.hasDigitalAssetAccess(10L, 42L, 7L)).thenReturn(false);
-        when(digitalPublicationRepository.findByTenantIdAndStatusAndAssetIdIn(
-                10L, DigitalPublicationStatus.PUBLISHED, List.of(7L)))
-                .thenReturn(List.of(publication(asset, AccessPolicy.PAID, 2)));
+        givenPublication(asset, AccessPolicy.PAID, 2);
         when(entitlementApi.filterAccessiblePublicationAssets(eq(10L), eq(42L), any()))
                 .thenReturn(Set.of());
 
@@ -221,7 +217,6 @@ class AssetAccessServiceTest {
         MediaAsset asset = givenLoaded(
                 privateContentAsset(10L, "alpha-show-a", "alpha-show-a/private/audio/x.mp3", 55L)
         );
-        when(directwerkConfig.storage()).thenReturn(storageProps());
         when(privateObjectUrlSigner.signPrivateObject(any(String.class), any(Duration.class)))
                 .thenReturn(URI.create("https://s3.example/preview").toURL());
 
@@ -302,10 +297,7 @@ class AssetAccessServiceTest {
     void resolveDownloadUrlsGrantsFreePublicationAssetWithoutPackageRule() throws Exception {
         MediaAsset asset = standalonePrivateAsset(7L, "alpha-show-a", "alpha-show-a/private/bonus/free.pdf");
         when(mediaAssetRepository.findAllWithTenantByIdIn(List.of(7L))).thenReturn(List.of(asset));
-        when(digitalPublicationRepository.findByTenantIdAndStatusAndAssetIdIn(
-                10L, DigitalPublicationStatus.PUBLISHED, List.of(7L)))
-                .thenReturn(List.of(publication(asset, AccessPolicy.FREE, null)));
-        when(directwerkConfig.storage()).thenReturn(storageProps());
+        givenPublication(asset, AccessPolicy.FREE, null);
         when(privateObjectUrlSigner.signPrivateObject(any(String.class), any(Duration.class)))
                 .thenReturn(URI.create("https://s3.example/signed-free").toURL());
         when(entitlementApi.filterAccessiblePublicationAssets(eq(10L), eq(42L), any()))
@@ -323,10 +315,7 @@ class AssetAccessServiceTest {
     void resolveDownloadUrlsDerivesPaidLevelPolicyFromPublication() throws Exception {
         MediaAsset asset = standalonePrivateAsset(7L, "alpha-show-a", "alpha-show-a/private/bonus/paid.pdf");
         when(mediaAssetRepository.findAllWithTenantByIdIn(List.of(7L))).thenReturn(List.of(asset));
-        when(digitalPublicationRepository.findByTenantIdAndStatusAndAssetIdIn(
-                10L, DigitalPublicationStatus.PUBLISHED, List.of(7L)))
-                .thenReturn(List.of(publication(asset, AccessPolicy.PAID, 2)));
-        when(directwerkConfig.storage()).thenReturn(storageProps());
+        givenPublication(asset, AccessPolicy.PAID, 2);
         when(privateObjectUrlSigner.signPrivateObject(any(String.class), any(Duration.class)))
                 .thenReturn(URI.create("https://s3.example/signed-paid").toURL());
         when(entitlementApi.filterAccessiblePublicationAssets(eq(10L), eq(42L), any()))
@@ -349,9 +338,7 @@ class AssetAccessServiceTest {
     void resolveDownloadUrlsFailsClosedWhenPublicationPolicyDenies() throws Exception {
         MediaAsset asset = standalonePrivateAsset(7L, "alpha-show-a", "alpha-show-a/private/bonus/paid.pdf");
         when(mediaAssetRepository.findAllWithTenantByIdIn(List.of(7L))).thenReturn(List.of(asset));
-        when(digitalPublicationRepository.findByTenantIdAndStatusAndAssetIdIn(
-                10L, DigitalPublicationStatus.PUBLISHED, List.of(7L)))
-                .thenReturn(List.of(publication(asset, AccessPolicy.PAID, 2)));
+        givenPublication(asset, AccessPolicy.PAID, 2);
 
         List<AssetAccessService.ResolvedDownload> resolved =
                 service.resolveDownloadUrls(List.of(asset), subscriber(42L, 10L));
@@ -368,7 +355,6 @@ class AssetAccessServiceTest {
         when(digitalPublicationRepository.findByTenantIdAndStatusAndAssetIdIn(
                 10L, DigitalPublicationStatus.PUBLISHED, List.of(7L)))
                 .thenReturn(List.of());
-        when(directwerkConfig.storage()).thenReturn(storageProps());
         when(privateObjectUrlSigner.signPrivateObject(any(String.class), any(Duration.class)))
                 .thenReturn(URI.create("https://s3.example/signed-pack").toURL());
         when(entitlementApi.filterAccessibleDigitalAssets(10L, 42L, List.of(7L))).thenReturn(Set.of(7L));
@@ -378,6 +364,12 @@ class AssetAccessServiceTest {
 
         assertThat(resolved).hasSize(1);
         assertThat(resolved.getFirst().asset().getId()).isEqualTo(7L);
+    }
+
+    private void givenPublication(MediaAsset asset, AccessPolicy policy, Integer requiredLevelSortOrder) {
+        when(digitalPublicationRepository.findByTenantIdAndStatusAndAssetIdIn(
+                10L, DigitalPublicationStatus.PUBLISHED, List.of(asset.getId())))
+                .thenReturn(List.of(publication(asset, policy, requiredLevelSortOrder)));
     }
 
     private MediaAsset givenLoaded(MediaAsset asset) {

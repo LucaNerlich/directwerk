@@ -57,10 +57,7 @@ class StripeSubscriptionSyncServiceTest {
 
     @Test
     void stripeUpsertDoesNotOverwriteActiveManualGrant() {
-        User user = user();
-        when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
-        SubscriptionProduct product = product();
-        when(subscriptionProductService.requireProduct(TENANT_ID, PRODUCT_ID)).thenReturn(product);
+        givenUpsertContext();
         Subscription manual = subscription(SubscriptionSource.MANUAL, SubscriptionStatus.ACTIVE);
         when(subscriptionRepository.findByTenantIdAndExternalSubscriptionIdForUpdate(TENANT_ID, "sub_late"))
                 .thenReturn(Optional.empty());
@@ -92,10 +89,7 @@ class StripeSubscriptionSyncServiceTest {
 
     @Test
     void stripeUpsertDoesNotOverwriteActiveAccessCodeGrant() {
-        User user = user();
-        when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
-        SubscriptionProduct product = product();
-        when(subscriptionProductService.requireProduct(TENANT_ID, PRODUCT_ID)).thenReturn(product);
+        givenUpsertContext();
         Subscription accessCode = subscription(SubscriptionSource.ACCESS_CODE, SubscriptionStatus.ACTIVE);
         Instant endsAt = Instant.parse("2026-02-01T00:00:00Z");
         accessCode.setEndsAt(endsAt);
@@ -126,10 +120,7 @@ class StripeSubscriptionSyncServiceTest {
 
     @Test
     void stripeUpsertPreservesAccessCodeGrantFoundByExternalId() {
-        User user = user();
-        when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
-        SubscriptionProduct product = product();
-        when(subscriptionProductService.requireProduct(TENANT_ID, PRODUCT_ID)).thenReturn(product);
+        givenUpsertContext();
         Subscription accessCode = subscription(SubscriptionSource.ACCESS_CODE, SubscriptionStatus.ACTIVE);
         accessCode.setExternalSubscriptionId("sub_recorded");
         when(subscriptionRepository.findByTenantIdAndExternalSubscriptionIdForUpdate(TENANT_ID, "sub_recorded"))
@@ -154,10 +145,7 @@ class StripeSubscriptionSyncServiceTest {
 
     @Test
     void stripeUpsertAdoptsCanceledAccessCodeRow() {
-        User user = user();
-        when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
-        SubscriptionProduct product = product();
-        when(subscriptionProductService.requireProduct(TENANT_ID, PRODUCT_ID)).thenReturn(product);
+        givenUpsertContext();
         Subscription expired = subscription(SubscriptionSource.ACCESS_CODE, SubscriptionStatus.CANCELED);
         when(subscriptionRepository.findByTenantIdAndExternalSubscriptionIdForUpdate(TENANT_ID, "sub_new"))
                 .thenReturn(Optional.empty());
@@ -185,10 +173,7 @@ class StripeSubscriptionSyncServiceTest {
     void stripeUpsertRefusesToRebindAnExistingStripeSubscription() {
         // #534: the row is keyed by (tenant, user, product), so binding a second Stripe
         // subscription to it would orphan the first — still billed, nothing left to cancel.
-        User user = user();
-        when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
-        SubscriptionProduct product = product();
-        when(subscriptionProductService.requireProduct(TENANT_ID, PRODUCT_ID)).thenReturn(product);
+        givenUpsertContext();
 
         Subscription existing = subscription(SubscriptionSource.STRIPE, SubscriptionStatus.ACTIVE);
         existing.setExternalSubscriptionId("sub_old");
@@ -221,10 +206,7 @@ class StripeSubscriptionSyncServiceTest {
 
     @Test
     void rebindRefusalDoesNotCommitStatusOrPeriodEnd() {
-        User user = user();
-        when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
-        SubscriptionProduct product = product();
-        when(subscriptionProductService.requireProduct(TENANT_ID, PRODUCT_ID)).thenReturn(product);
+        givenUpsertContext();
 
         Subscription existing = subscription(SubscriptionSource.STRIPE, SubscriptionStatus.PAST_DUE);
         existing.setExternalSubscriptionId("sub_old");
@@ -253,10 +235,7 @@ class StripeSubscriptionSyncServiceTest {
 
     @Test
     void stripeUpsertKeepsManualGrantFoundByExternalId() {
-        User user = user();
-        when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
-        SubscriptionProduct product = product();
-        when(subscriptionProductService.requireProduct(TENANT_ID, PRODUCT_ID)).thenReturn(product);
+        givenUpsertContext();
 
         Subscription manual = subscription(SubscriptionSource.MANUAL, SubscriptionStatus.ACTIVE);
         manual.setExternalSubscriptionId("sub_recorded");
@@ -281,10 +260,7 @@ class StripeSubscriptionSyncServiceTest {
 
     @Test
     void canceledRowActivatesOnlyWithLiveConfirmation() {
-        User user = user();
-        when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
-        SubscriptionProduct product = product();
-        when(subscriptionProductService.requireProduct(TENANT_ID, PRODUCT_ID)).thenReturn(product);
+        givenUpsertContext();
 
         Subscription canceled = subscription(SubscriptionSource.STRIPE, SubscriptionStatus.CANCELED);
         canceled.setExternalSubscriptionId("sub_recorded");
@@ -305,15 +281,12 @@ class StripeSubscriptionSyncServiceTest {
 
     @Test
     void firstUpsertOfANewActiveSubscriptionPublishesActivationEvent() {
-        User user = user();
-        when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
-        when(subscriptionProductService.requireProduct(TENANT_ID, PRODUCT_ID)).thenReturn(product());
+        givenUpsertContext();
         when(subscriptionRepository.findByTenantIdAndExternalSubscriptionIdForUpdate(TENANT_ID, "sub_first"))
                 .thenReturn(Optional.empty());
         when(subscriptionRepository.findByTenantIdAndUserIdAndProductIdForUpdate(TENANT_ID, USER_ID, PRODUCT_ID))
                 .thenReturn(Optional.empty());
-        when(subscriptionRepository.save(any(Subscription.class)))
-                .thenAnswer(invocation -> invocation.getArgument(0));
+        stubSave();
 
         Subscription result = service.upsertStripeSubscription(
                 TENANT_ID, USER_ID, PRODUCT_ID, "sub_first", "cus_1",
@@ -326,10 +299,7 @@ class StripeSubscriptionSyncServiceTest {
 
     @Test
     void aOneTimeCheckoutWithoutSubscriptionIdReactivatesACanceledRow() {
-        User user = user();
-        when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
-        SubscriptionProduct product = product();
-        when(subscriptionProductService.requireProduct(TENANT_ID, PRODUCT_ID)).thenReturn(product);
+        givenUpsertContext();
 
         Subscription canceled = subscription(SubscriptionSource.STRIPE, SubscriptionStatus.CANCELED);
         when(subscriptionRepository.findByTenantIdAndUserIdAndProductIdForUpdate(TENANT_ID, USER_ID, PRODUCT_ID))
@@ -347,10 +317,7 @@ class StripeSubscriptionSyncServiceTest {
     void stripeUpsertRebindsACanceledStripeRowToANewSubscription() {
         // #705: a canceled row is terminal at Stripe, so a returning customer's new
         // subscription must take the row over instead of paying into a void.
-        User user = user();
-        when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
-        SubscriptionProduct product = product();
-        when(subscriptionProductService.requireProduct(TENANT_ID, PRODUCT_ID)).thenReturn(product);
+        givenUpsertContext();
 
         Subscription existing = subscription(SubscriptionSource.STRIPE, SubscriptionStatus.CANCELED);
         existing.setExternalSubscriptionId("sub_old");
@@ -358,8 +325,7 @@ class StripeSubscriptionSyncServiceTest {
                 .thenReturn(Optional.empty());
         when(subscriptionRepository.findByTenantIdAndUserIdAndProductIdForUpdate(TENANT_ID, USER_ID, PRODUCT_ID))
                 .thenReturn(Optional.of(existing));
-        when(subscriptionRepository.save(any(Subscription.class)))
-                .thenAnswer(invocation -> invocation.getArgument(0));
+        stubSave();
 
         Subscription result = service.upsertStripeSubscription(
                 TENANT_ID,
@@ -380,15 +346,12 @@ class StripeSubscriptionSyncServiceTest {
     void oneTimeCheckoutClearsAStaleSubscriptionIdOnAReusedRow() {
         // #1410: a CANCELED row reused for a one-time purchase kept sub_old, so the refund path
         // skipped it (it looked like a recurring subscription) and the buyer kept access.
-        User user = user();
-        when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
-        when(subscriptionProductService.requireProduct(TENANT_ID, PRODUCT_ID)).thenReturn(product());
+        givenUpsertContext();
         Subscription canceled = subscription(SubscriptionSource.STRIPE, SubscriptionStatus.CANCELED);
         canceled.setExternalSubscriptionId("sub_old");
         when(subscriptionRepository.findByTenantIdAndUserIdAndProductIdForUpdate(TENANT_ID, USER_ID, PRODUCT_ID))
                 .thenReturn(Optional.of(canceled));
-        when(subscriptionRepository.save(any(Subscription.class)))
-                .thenAnswer(invocation -> invocation.getArgument(0));
+        stubSave();
 
         Subscription result = service.upsertStripeSubscription(
                 TENANT_ID, USER_ID, PRODUCT_ID, null, "cus_1",
@@ -401,9 +364,7 @@ class StripeSubscriptionSyncServiceTest {
 
     @Test
     void aRecurringEventDoesNotRebindAOneTimeRow() {
-        User user = user();
-        when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
-        when(subscriptionProductService.requireProduct(TENANT_ID, PRODUCT_ID)).thenReturn(product());
+        givenUpsertContext();
         Subscription oneTime = subscription(SubscriptionSource.STRIPE, SubscriptionStatus.CANCELED);
         oneTime.setExternalSubscriptionId(null);
         oneTime.setExternalPaymentId("pi_old");
@@ -422,16 +383,13 @@ class StripeSubscriptionSyncServiceTest {
 
     @Test
     void aCheckoutCompletionMayRebindAOneTimeRowToANewSubscription() {
-        User user = user();
-        when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
-        when(subscriptionProductService.requireProduct(TENANT_ID, PRODUCT_ID)).thenReturn(product());
+        givenUpsertContext();
         Subscription oneTime = subscription(SubscriptionSource.STRIPE, SubscriptionStatus.CANCELED);
         oneTime.setExternalSubscriptionId(null);
         oneTime.setExternalPaymentId("pi_old");
         when(subscriptionRepository.findByTenantIdAndUserIdAndProductIdForUpdate(TENANT_ID, USER_ID, PRODUCT_ID))
                 .thenReturn(Optional.of(oneTime));
-        when(subscriptionRepository.save(any(Subscription.class)))
-                .thenAnswer(invocation -> invocation.getArgument(0));
+        stubSave();
 
         Subscription result = service.upsertStripeSubscription(
                 TENANT_ID, USER_ID, PRODUCT_ID, "sub_new", "cus_1",
@@ -488,8 +446,7 @@ class StripeSubscriptionSyncServiceTest {
                 .thenReturn(Optional.of(current));
         when(subscriptionRepository.findByTenantIdAndUserIdAndProductIdForUpdate(TENANT_ID, USER_ID, 8L))
                 .thenReturn(Optional.of(canceledTarget));
-        when(subscriptionRepository.save(any(Subscription.class)))
-                .thenAnswer(invocation -> invocation.getArgument(0));
+        stubSave();
 
         Subscription result = service.upsertStripeSubscription(
                 TENANT_ID, USER_ID, 8L, "sub_a", "cus_1", SubscriptionStatus.ACTIVE,
@@ -504,10 +461,7 @@ class StripeSubscriptionSyncServiceTest {
 
     @Test
     void stripeUpsertAdoptsCanceledManualRow() {
-        User user = user();
-        when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
-        SubscriptionProduct product = product();
-        when(subscriptionProductService.requireProduct(TENANT_ID, PRODUCT_ID)).thenReturn(product);
+        givenUpsertContext();
         Subscription revoked = subscription(SubscriptionSource.MANUAL, SubscriptionStatus.CANCELED);
         when(subscriptionRepository.findByTenantIdAndExternalSubscriptionIdForUpdate(TENANT_ID, "sub_new"))
                 .thenReturn(Optional.empty());
@@ -551,10 +505,7 @@ class StripeSubscriptionSyncServiceTest {
 
     @Test
     void stripeUpsertIgnoresIncompleteForCanceledRow() {
-        User user = user();
-        when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user));
-        SubscriptionProduct product = product();
-        when(subscriptionProductService.requireProduct(TENANT_ID, PRODUCT_ID)).thenReturn(product);
+        givenUpsertContext();
         Subscription canceled = subscription(SubscriptionSource.STRIPE, SubscriptionStatus.CANCELED);
         when(subscriptionRepository.findByTenantIdAndExternalSubscriptionIdForUpdate(TENANT_ID, "sub_x"))
                 .thenReturn(Optional.of(canceled));
@@ -658,6 +609,16 @@ class StripeSubscriptionSyncServiceTest {
         verify(subscriptionRepository, never()).save(accessCode);
     }
 
+    private void givenUpsertContext() {
+        when(userRepository.findById(USER_ID)).thenReturn(Optional.of(user()));
+        when(subscriptionProductService.requireProduct(TENANT_ID, PRODUCT_ID)).thenReturn(product());
+    }
+
+    private void stubSave() {
+        when(subscriptionRepository.save(any(Subscription.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+    }
+
     private static User user() {
         User user = new User();
         user.setId(USER_ID);
@@ -714,8 +675,7 @@ class StripeSubscriptionSyncServiceTest {
         moved.setExternalSubscriptionId("sub_a");
         when(subscriptionRepository.findByTenantIdAndUserIdAndProductIdForUpdate(
                 TENANT_ID, USER_ID, PRODUCT_ID)).thenReturn(Optional.of(moved));
-        when(subscriptionRepository.save(any(Subscription.class)))
-                .thenAnswer(invocation -> invocation.getArgument(0));
+        stubSave();
 
         service.applyStatusByProductIfExternalIdMatches(
                 TENANT_ID, USER_ID, PRODUCT_ID, "sub_a", SubscriptionStatus.CANCELED, null);

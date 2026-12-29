@@ -45,6 +45,15 @@ class TenantBrandingServiceTest {
                 .thenAnswer(invocation -> invocation.getArgument(0));
     }
 
+    private TenantBranding givenExistingBranding(long tenantId) {
+        Tenant tenant = new Tenant();
+        tenant.setId(tenantId);
+        TenantBranding existing = new TenantBranding();
+        existing.setTenant(tenant);
+        when(tenantBrandingRepository.findByTenantId(tenantId)).thenReturn(Optional.of(existing));
+        return existing;
+    }
+
     @Test
     void acceptsHttpsLogoUrl() {
         TenantBranding saved = service.updateBranding(
@@ -87,12 +96,8 @@ class TenantBrandingServiceTest {
 
     @Test
     void nullLogoUrlLeavesExistingValueUntouched() {
-        Tenant tenant = new Tenant();
-        tenant.setId(11L);
-        TenantBranding existing = new TenantBranding();
-        existing.setTenant(tenant);
+        TenantBranding existing = givenExistingBranding(11L);
         existing.setLogoUrl("https://cdn.example.com/old.png");
-        when(tenantBrandingRepository.findByTenantId(11L)).thenReturn(Optional.of(existing));
 
         TenantBranding saved = service.updateBranding(11L, null, null, null, null, null, null, null);
 
@@ -125,12 +130,8 @@ class TenantBrandingServiceTest {
 
     @Test
     void nullFaviconUrlLeavesExistingValueUntouched() {
-        Tenant tenant = new Tenant();
-        tenant.setId(13L);
-        TenantBranding existing = new TenantBranding();
-        existing.setTenant(tenant);
+        TenantBranding existing = givenExistingBranding(13L);
         existing.setFaviconUrl("https://cdn.example.com/old.ico");
-        when(tenantBrandingRepository.findByTenantId(13L)).thenReturn(Optional.of(existing));
 
         TenantBranding saved = service.updateBranding(13L, null, null, null, null, null, null, null);
 
@@ -207,13 +208,9 @@ class TenantBrandingServiceTest {
 
     @Test
     void nullHexColorLeavesExistingValueUntouched() {
-        Tenant tenant = new Tenant();
-        tenant.setId(12L);
-        TenantBranding existing = new TenantBranding();
-        existing.setTenant(tenant);
+        TenantBranding existing = givenExistingBranding(12L);
         existing.setPrimaryColor("#112233");
         existing.setSecondaryColor("#445566");
-        when(tenantBrandingRepository.findByTenantId(12L)).thenReturn(Optional.of(existing));
 
         TenantBranding saved = service.updateBranding(12L, null, null, null, null, null, null, null);
 
@@ -223,13 +220,9 @@ class TenantBrandingServiceTest {
 
     @Test
     void blankUmamiFieldsClearWhenBothCleared() {
-        Tenant tenant = new Tenant();
-        tenant.setId(10L);
-        TenantBranding existing = new TenantBranding();
-        existing.setTenant(tenant);
+        TenantBranding existing = givenExistingBranding(10L);
         existing.setUmamiWebsiteId("abcdefgh");
         existing.setUmamiHostUrl("https://umami.example.com");
-        when(tenantBrandingRepository.findByTenantId(10L)).thenReturn(Optional.of(existing));
 
         TenantBranding saved = service.updateBranding(
                 10L, null, null, null, null, null, "   ", "  ");
@@ -240,13 +233,9 @@ class TenantBrandingServiceTest {
 
     @Test
     void rejectsHostUrlWithoutWebsiteId() {
-        Tenant tenant = new Tenant();
-        tenant.setId(10L);
-        TenantBranding existing = new TenantBranding();
-        existing.setTenant(tenant);
+        TenantBranding existing = givenExistingBranding(10L);
         existing.setUmamiWebsiteId("abcdefgh");
         existing.setUmamiHostUrl("https://umami.example.com");
-        when(tenantBrandingRepository.findByTenantId(10L)).thenReturn(Optional.of(existing));
 
         assertThatThrownBy(() -> service.updateBranding(
                 10L, null, null, null, null, null, "   ", null))
@@ -256,13 +245,9 @@ class TenantBrandingServiceTest {
 
     @Test
     void allowsClearingHostUrlWhileKeepingWebsiteId() {
-        Tenant tenant = new Tenant();
-        tenant.setId(10L);
-        TenantBranding existing = new TenantBranding();
-        existing.setTenant(tenant);
+        TenantBranding existing = givenExistingBranding(10L);
         existing.setUmamiWebsiteId("abcdefgh");
         existing.setUmamiHostUrl("https://umami.example.com");
-        when(tenantBrandingRepository.findByTenantId(10L)).thenReturn(Optional.of(existing));
 
         TenantBranding saved = service.updateBranding(
                 10L, null, null, null, null, null, null, "  ");

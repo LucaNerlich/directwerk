@@ -34,6 +34,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @ExtendWith(MockitoExtension.class)
 class PodcastImportServiceTest {
 
+    private static final String FEED_URL = "https://example.com/feed.xml";
+
     @Mock
     private JdkRemoteContentClient remoteContentClient;
     @Mock
@@ -139,16 +141,10 @@ class PodcastImportServiceTest {
     }
 
     @Test
-    void defaultsMissingAccessPolicyToFreeButKeepsDraftAudioPrivate() {        String feedUrl = "https://example.com/feed.xml";
+    void defaultsMissingAccessPolicyToFreeButKeepsDraftAudioPrivate() {        String feedUrl = FEED_URL;
         String guid = "episode-1";
-        String identity = PodcastImportService.importIdentity(feedUrl, guid);
-        when(episodeRepository.findByTenantIdAndImportIdentity(10L, identity))
-                .thenReturn(Optional.empty());
-        when(episodeRepository.existsByTenantIdAndSlug(10L, "episode-1")).thenReturn(false);
-
-        MediaAsset audio = new MediaAsset();
-        audio.setId(11L);
-        when(remoteAssetIngestApi.ingestFromUrl(any())).thenReturn(ingestResult(audio, false));
+        String identity = givenNewEpisodeImport(guid, "episode-1");
+        MediaAsset audio = givenAudio();
         Episode created = new Episode();
         created.setId(22L);
         when(episodeService.createImportedDraft(
@@ -201,15 +197,10 @@ class PodcastImportServiceTest {
 
     @Test
     void derivesReadableFilenameFromTitleForGenericUrlStems() {
-        String feedUrl = "https://example.com/feed.xml";
+        String feedUrl = FEED_URL;
         String guid = "episode-9";
-        String identity = PodcastImportService.importIdentity(feedUrl, guid);
-        when(episodeRepository.findByTenantIdAndImportIdentity(10L, identity))
-                .thenReturn(Optional.empty());
-        when(episodeRepository.existsByTenantIdAndSlug(10L, "episode-9")).thenReturn(false);
-        MediaAsset audio = new MediaAsset();
-        audio.setId(11L);
-        when(remoteAssetIngestApi.ingestFromUrl(any())).thenReturn(ingestResult(audio, false));
+        String identity = givenNewEpisodeImport(guid, "episode-9");
+        givenAudio();
         Episode created = new Episode();
         created.setId(22L);
         when(episodeService.createImportedDraft(
@@ -245,15 +236,10 @@ class PodcastImportServiceTest {
 
     @Test
     void prefersTitleSlugOverMeaningfulUrlStems() {
-        String feedUrl = "https://example.com/feed.xml";
+        String feedUrl = FEED_URL;
         String guid = "episode-9";
-        String identity = PodcastImportService.importIdentity(feedUrl, guid);
-        when(episodeRepository.findByTenantIdAndImportIdentity(10L, identity))
-                .thenReturn(Optional.empty());
-        when(episodeRepository.existsByTenantIdAndSlug(10L, "requested-episode")).thenReturn(false);
-        MediaAsset audio = new MediaAsset();
-        audio.setId(11L);
-        when(remoteAssetIngestApi.ingestFromUrl(any())).thenReturn(ingestResult(audio, false));
+        String identity = givenNewEpisodeImport(guid, "requested-episode");
+        givenAudio();
         Episode created = new Episode();
         created.setId(22L);
         when(episodeService.createImportedDraft(
@@ -289,15 +275,10 @@ class PodcastImportServiceTest {
 
     @Test
     void discardsStreamedAudioWhenEpisodeCreationFails() {
-        String feedUrl = "https://example.com/feed.xml";
+        String feedUrl = FEED_URL;
         String guid = "episode-1";
-        String identity = PodcastImportService.importIdentity(feedUrl, guid);
-        when(episodeRepository.findByTenantIdAndImportIdentity(10L, identity))
-                .thenReturn(Optional.empty());
-        when(episodeRepository.existsByTenantIdAndSlug(10L, "episode-1")).thenReturn(false);
-        MediaAsset audio = new MediaAsset();
-        audio.setId(11L);
-        when(remoteAssetIngestApi.ingestFromUrl(any())).thenReturn(ingestResult(audio, false));
+        String identity = givenNewEpisodeImport(guid, "episode-1");
+        givenAudio();
         when(episodeService.createImportedDraft(
                 any(), any(), any(), any(), any(), any(), any(), any(), any(),
                 any(), any(), any(), any(), any(), any()
@@ -328,16 +309,11 @@ class PodcastImportServiceTest {
 
     @Test
     void doesNotDiscardReusedAudioWhenEpisodeCreationFails() {
-        String feedUrl = "https://example.com/feed.xml";
+        String feedUrl = FEED_URL;
         String guid = "episode-reused";
-        String identity = PodcastImportService.importIdentity(feedUrl, guid);
-        when(episodeRepository.findByTenantIdAndImportIdentity(10L, identity))
-                .thenReturn(Optional.empty());
-        when(episodeRepository.existsByTenantIdAndSlug(10L, "episode-reused")).thenReturn(false);
-        MediaAsset audio = new MediaAsset();
-        audio.setId(11L);
-        when(remoteAssetIngestApi.ingestFromUrl(any()))
-                .thenReturn(ingestResult(audio, true));
+        String identity = givenNewEpisodeImport(guid, "episode-reused");
+        MediaAsset audio = givenAudio();
+        when(remoteAssetIngestApi.ingestFromUrl(any())).thenReturn(ingestResult(audio, true));
         when(episodeService.createImportedDraft(
                 any(), any(), any(), any(), any(), any(), any(), any(), any(),
                 any(), any(), any(), any(), any(), any()
@@ -368,12 +344,9 @@ class PodcastImportServiceTest {
 
     @Test
     void sanitizesInvalidRequestedSlugBeforeAllocating() {
-        String feedUrl = "https://example.com/feed.xml";
+        String feedUrl = FEED_URL;
         String guid = "episode-9";
-        String identity = PodcastImportService.importIdentity(feedUrl, guid);
-        when(episodeRepository.findByTenantIdAndImportIdentity(10L, identity))
-                .thenReturn(Optional.empty());
-        when(episodeRepository.existsByTenantIdAndSlug(10L, "my-episode")).thenReturn(false);
+        String identity = givenNewEpisodeImport(guid, "my-episode");
         Episode created = new Episode();
         created.setId(23L);
         when(episodeService.createImportedDraft(
@@ -418,6 +391,21 @@ class PodcastImportServiceTest {
 
         assertThat(result.alreadyImported()).isFalse();
         assertThat(result.episode().getId()).isEqualTo(23L);
+    }
+
+    private String givenNewEpisodeImport(String guid, String slug) {
+        String identity = PodcastImportService.importIdentity(FEED_URL, guid);
+        when(episodeRepository.findByTenantIdAndImportIdentity(10L, identity))
+                .thenReturn(Optional.empty());
+        when(episodeRepository.existsByTenantIdAndSlug(10L, slug)).thenReturn(false);
+        return identity;
+    }
+
+    private MediaAsset givenAudio() {
+        MediaAsset audio = new MediaAsset();
+        audio.setId(11L);
+        when(remoteAssetIngestApi.ingestFromUrl(any())).thenReturn(ingestResult(audio, false));
+        return audio;
     }
 
     private static RemoteAssetIngestApi.IngestResult ingestResult(MediaAsset asset, boolean reused) {

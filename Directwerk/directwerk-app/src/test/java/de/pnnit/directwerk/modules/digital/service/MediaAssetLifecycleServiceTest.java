@@ -7,6 +7,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -93,6 +94,11 @@ class MediaAssetLifecycleServiceTest {
         tenant.setId(10L);
         tenant.setSlug("alpha-show-a");
         TenantContext.setTenantId(10L);
+        lenient().when(directwerkConfig.isStorageEnabled()).thenReturn(true);
+        lenient().when(directwerkConfig.storage()).thenReturn(storageProps());
+        lenient().when(tenantRepository.requireById(10L)).thenReturn(tenant);
+        lenient().when(mediaAssetRepository.saveAndFlush(any(MediaAsset.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
     }
 
     @AfterEach
@@ -103,11 +109,7 @@ class MediaAssetLifecycleServiceTest {
     @Test
     void platformOpsQueuesPublicAssetDeleteWithCdnUrl() {
         MediaAsset asset = publicReadyAsset(55L);
-        when(directwerkConfig.isStorageEnabled()).thenReturn(true);
-        when(directwerkConfig.storage()).thenReturn(storageProps());
-        when(tenantRepository.requireById(10L)).thenReturn(tenant);
         when(mediaAssetRepository.findByIdForUpdate(55L)).thenReturn(Optional.of(asset));
-        when(mediaAssetRepository.saveAndFlush(any(MediaAsset.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         MediaAsset result = lifecycleService.delete(new MediaAssetLifecycleApi.DeleteCommand(55L, null, true));
 
@@ -122,11 +124,7 @@ class MediaAssetLifecycleServiceTest {
     @Test
     void editorCanQueueContentAssetDeleteWithoutCdnUrl() {
         MediaAsset asset = privateContentAsset(70L);
-        when(directwerkConfig.isStorageEnabled()).thenReturn(true);
-        when(directwerkConfig.storage()).thenReturn(storageProps());
-        when(tenantRepository.requireById(10L)).thenReturn(tenant);
         when(mediaAssetRepository.findByIdForUpdate(70L)).thenReturn(Optional.of(asset));
-        when(mediaAssetRepository.saveAndFlush(any(MediaAsset.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         MediaAsset result = lifecycleService.delete(
                 new MediaAssetLifecycleApi.DeleteCommand(70L, editor(3L), false)
@@ -143,11 +141,7 @@ class MediaAssetLifecycleServiceTest {
     @Test
     void ownerCanQueueUserScopedAssetDelete() {
         MediaAsset asset = userScopedAsset(80L, 3L);
-        when(directwerkConfig.isStorageEnabled()).thenReturn(true);
-        when(directwerkConfig.storage()).thenReturn(storageProps());
-        when(tenantRepository.requireById(10L)).thenReturn(tenant);
         when(mediaAssetRepository.findByIdForUpdate(80L)).thenReturn(Optional.of(asset));
-        when(mediaAssetRepository.saveAndFlush(any(MediaAsset.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         MediaAsset result = lifecycleService.delete(
                 new MediaAssetLifecycleApi.DeleteCommand(80L, editor(3L), false)
@@ -160,9 +154,6 @@ class MediaAssetLifecycleServiceTest {
     @Test
     void editorDeniedDeletingForeignUserAsset() {
         MediaAsset asset = userScopedAsset(81L, 99L);
-        when(directwerkConfig.isStorageEnabled()).thenReturn(true);
-        when(directwerkConfig.storage()).thenReturn(storageProps());
-        when(tenantRepository.requireById(10L)).thenReturn(tenant);
         when(mediaAssetRepository.findByIdForUpdate(81L)).thenReturn(Optional.of(asset));
 
         assertThatThrownBy(() -> lifecycleService.delete(
@@ -175,11 +166,7 @@ class MediaAssetLifecycleServiceTest {
     @Test
     void tenantAdminCanOverrideUserScopedAsset() {
         MediaAsset asset = userScopedAsset(82L, 99L);
-        when(directwerkConfig.isStorageEnabled()).thenReturn(true);
-        when(directwerkConfig.storage()).thenReturn(storageProps());
-        when(tenantRepository.requireById(10L)).thenReturn(tenant);
         when(mediaAssetRepository.findByIdForUpdate(82L)).thenReturn(Optional.of(asset));
-        when(mediaAssetRepository.saveAndFlush(any(MediaAsset.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         MediaAsset result = lifecycleService.delete(
                 new MediaAssetLifecycleApi.DeleteCommand(82L, tenantAdmin(1L), false)
@@ -192,9 +179,6 @@ class MediaAssetLifecycleServiceTest {
     void alreadyArchivedReturnsNotFound() {
         MediaAsset asset = publicReadyAsset(90L);
         asset.setStatus(AssetStatus.ARCHIVED);
-        when(directwerkConfig.isStorageEnabled()).thenReturn(true);
-        when(directwerkConfig.storage()).thenReturn(storageProps());
-        when(tenantRepository.requireById(10L)).thenReturn(tenant);
         when(mediaAssetRepository.findByIdForUpdate(90L)).thenReturn(Optional.of(asset));
 
         assertThatThrownBy(() -> lifecycleService.delete(
@@ -207,9 +191,6 @@ class MediaAssetLifecycleServiceTest {
     @Test
     void refusesToDeleteAnAssetReferencedByPublishedContent() {
         MediaAsset asset = publicReadyAsset(92L);
-        when(directwerkConfig.isStorageEnabled()).thenReturn(true);
-        when(directwerkConfig.storage()).thenReturn(storageProps());
-        when(tenantRepository.requireById(10L)).thenReturn(tenant);
         when(mediaAssetRepository.findByIdForUpdate(92L)).thenReturn(Optional.of(asset));
         when(mediaAssetRepository.hasAttachedReferences(92L)).thenReturn(true);
 
@@ -225,9 +206,6 @@ class MediaAssetLifecycleServiceTest {
     void alreadyPendingDeleteIsIdempotent() {
         MediaAsset asset = publicReadyAsset(91L);
         asset.setStatus(AssetStatus.PENDING_DELETE);
-        when(directwerkConfig.isStorageEnabled()).thenReturn(true);
-        when(directwerkConfig.storage()).thenReturn(storageProps());
-        when(tenantRepository.requireById(10L)).thenReturn(tenant);
         when(mediaAssetRepository.findByIdForUpdate(91L)).thenReturn(Optional.of(asset));
 
         MediaAsset result = lifecycleService.delete(
@@ -296,9 +274,6 @@ class MediaAssetLifecycleServiceTest {
     void deleteDeniedForStrangerWithOwnOnlyRestriction() {
         MediaAsset asset = privateContentAsset(70L);
         asset.setCreatedBy(99L);
-        when(directwerkConfig.isStorageEnabled()).thenReturn(true);
-        when(directwerkConfig.storage()).thenReturn(storageProps());
-        when(tenantRepository.requireById(10L)).thenReturn(tenant);
         when(mediaAssetRepository.findByIdForUpdate(70L)).thenReturn(Optional.of(asset));
         when(overrideRepository.findByTenantIdAndUserId(10L, 3L)).thenReturn(List.of(
                 override(ContentEntityType.MEDIA_ASSET, ContentOperation.DELETE, RestrictionScope.OTHERS_ONLY)));

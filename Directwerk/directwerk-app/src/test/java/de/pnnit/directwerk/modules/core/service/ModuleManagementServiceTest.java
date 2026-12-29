@@ -52,9 +52,7 @@ class ModuleManagementServiceTest {
 
     @Test
     void deactivateModuleRejectsCoreModule() {
-        Tenant tenant = new Tenant();
-        tenant.setId(1L);
-        when(tenantRepository.requireById(1L)).thenReturn(tenant);
+        givenTenant();
 
         FeatureModule digitalContent = coreModule("DIGITAL_CONTENT");
         when(featureModuleRepository.findByModuleKey("DIGITAL_CONTENT")).thenReturn(Optional.of(digitalContent));
@@ -69,21 +67,13 @@ class ModuleManagementServiceTest {
 
     @Test
     void deactivateModuleAllowsNonCoreModule() {
-        Tenant tenant = new Tenant();
-        tenant.setId(1L);
-        when(tenantRepository.requireById(1L)).thenReturn(tenant);
+        givenTenant();
 
         FeatureModule podcast = module("PODCAST", List.of("DIGITAL_CONTENT"));
         when(featureModuleRepository.findByModuleKey("PODCAST")).thenReturn(Optional.of(podcast));
         when(featureModuleRepository.findAll()).thenReturn(List.of(podcast));
 
-        TenantModuleActivation activation = new TenantModuleActivation();
-        activation.setModuleKey("PODCAST");
-        activation.setActive(true);
-        when(tenantModuleActivationRepository.findByTenantIdAndModuleKey(1L, "PODCAST"))
-                .thenReturn(Optional.of(activation));
-        when(tenantModuleActivationRepository.findByTenantIdOrderByModuleKeyAsc(1L))
-                .thenReturn(List.of(activation));
+        TenantModuleActivation activation = givenActiveModule("PODCAST");
 
         ModuleManagementService.TenantModulesView result = service.deactivateModule(1L, "PODCAST");
 
@@ -96,9 +86,7 @@ class ModuleManagementServiceTest {
 
     @Test
     void activatePodcastRssRequestsSnapshotRefresh() {
-        Tenant tenant = new Tenant();
-        tenant.setId(1L);
-        when(tenantRepository.requireById(1L)).thenReturn(tenant);
+        givenTenant();
 
         FeatureModule rss = module("PODCAST_RSS", List.of("PODCAST"));
         when(featureModuleRepository.findByModuleKey("PODCAST_RSS")).thenReturn(Optional.of(rss));
@@ -110,8 +98,7 @@ class ModuleManagementServiceTest {
                 .thenReturn(Optional.of(podcast));
         when(tenantModuleActivationRepository.findByTenantIdAndModuleKey(1L, "PODCAST_RSS"))
                 .thenReturn(Optional.empty());
-        when(tenantModuleActivationRepository.save(any(TenantModuleActivation.class)))
-                .thenAnswer(invocation -> invocation.getArgument(0));
+        stubActivationSave();
         when(tenantModuleActivationRepository.findByTenantIdOrderByModuleKeyAsc(1L)).thenReturn(List.of());
 
         service.activateModule(1L, "PODCAST_RSS");
@@ -121,20 +108,12 @@ class ModuleManagementServiceTest {
 
     @Test
     void deactivatePodcastRssRequestsSnapshotWithdraw() {
-        Tenant tenant = new Tenant();
-        tenant.setId(1L);
-        when(tenantRepository.requireById(1L)).thenReturn(tenant);
+        givenTenant();
 
         FeatureModule rss = module("PODCAST_RSS", List.of("PODCAST"));
         when(featureModuleRepository.findByModuleKey("PODCAST_RSS")).thenReturn(Optional.of(rss));
         when(featureModuleRepository.findAll()).thenReturn(List.of(rss));
-        TenantModuleActivation activation = new TenantModuleActivation();
-        activation.setModuleKey("PODCAST_RSS");
-        activation.setActive(true);
-        when(tenantModuleActivationRepository.findByTenantIdAndModuleKey(1L, "PODCAST_RSS"))
-                .thenReturn(Optional.of(activation));
-        when(tenantModuleActivationRepository.findByTenantIdOrderByModuleKeyAsc(1L))
-                .thenReturn(List.of(activation));
+        TenantModuleActivation activation = givenActiveModule("PODCAST_RSS");
 
         service.deactivateModule(1L, "PODCAST_RSS");
 
@@ -144,9 +123,7 @@ class ModuleManagementServiceTest {
 
     @Test
     void activateFeedBuilderRequestsSnapshotRefresh() {
-        Tenant tenant = new Tenant();
-        tenant.setId(1L);
-        when(tenantRepository.requireById(1L)).thenReturn(tenant);
+        givenTenant();
 
         FeatureModule feedBuilder = module("FEED_BUILDER", List.of("PODCAST_RSS", "SUBSCRIPTION"));
         when(featureModuleRepository.findByModuleKey("FEED_BUILDER")).thenReturn(Optional.of(feedBuilder));
@@ -164,8 +141,7 @@ class ModuleManagementServiceTest {
                 .thenReturn(Optional.of(subscription));
         when(tenantModuleActivationRepository.findByTenantIdAndModuleKey(1L, "FEED_BUILDER"))
                 .thenReturn(Optional.empty());
-        when(tenantModuleActivationRepository.save(any(TenantModuleActivation.class)))
-                .thenAnswer(invocation -> invocation.getArgument(0));
+        stubActivationSave();
         when(tenantModuleActivationRepository.findByTenantIdOrderByModuleKeyAsc(1L)).thenReturn(List.of());
 
         service.activateModule(1L, "FEED_BUILDER");
@@ -175,20 +151,12 @@ class ModuleManagementServiceTest {
 
     @Test
     void deactivateFeedBuilderRequestsSnapshotWithdraw() {
-        Tenant tenant = new Tenant();
-        tenant.setId(1L);
-        when(tenantRepository.requireById(1L)).thenReturn(tenant);
+        givenTenant();
 
         FeatureModule feedBuilder = module("FEED_BUILDER", List.of("PODCAST_RSS", "SUBSCRIPTION"));
         when(featureModuleRepository.findByModuleKey("FEED_BUILDER")).thenReturn(Optional.of(feedBuilder));
         when(featureModuleRepository.findAll()).thenReturn(List.of(feedBuilder));
-        TenantModuleActivation activation = new TenantModuleActivation();
-        activation.setModuleKey("FEED_BUILDER");
-        activation.setActive(true);
-        when(tenantModuleActivationRepository.findByTenantIdAndModuleKey(1L, "FEED_BUILDER"))
-                .thenReturn(Optional.of(activation));
-        when(tenantModuleActivationRepository.findByTenantIdOrderByModuleKeyAsc(1L))
-                .thenReturn(List.of(activation));
+        TenantModuleActivation activation = givenActiveModule("FEED_BUILDER");
 
         service.deactivateModule(1L, "FEED_BUILDER");
 
@@ -198,9 +166,7 @@ class ModuleManagementServiceTest {
 
     @Test
     void activateArticleRssRequestsSnapshotRefresh() {
-        Tenant tenant = new Tenant();
-        tenant.setId(1L);
-        when(tenantRepository.requireById(1L)).thenReturn(tenant);
+        givenTenant();
 
         FeatureModule rss = module("ARTICLE_RSS", List.of("ARTICLES"));
         when(featureModuleRepository.findByModuleKey("ARTICLE_RSS")).thenReturn(Optional.of(rss));
@@ -212,8 +178,7 @@ class ModuleManagementServiceTest {
                 .thenReturn(Optional.of(articles));
         when(tenantModuleActivationRepository.findByTenantIdAndModuleKey(1L, "ARTICLE_RSS"))
                 .thenReturn(Optional.empty());
-        when(tenantModuleActivationRepository.save(any(TenantModuleActivation.class)))
-                .thenAnswer(invocation -> invocation.getArgument(0));
+        stubActivationSave();
         when(tenantModuleActivationRepository.findByTenantIdOrderByModuleKeyAsc(1L)).thenReturn(List.of());
 
         service.activateModule(1L, "ARTICLE_RSS");
@@ -223,20 +188,12 @@ class ModuleManagementServiceTest {
 
     @Test
     void deactivateArticleRssRequestsSnapshotWithdraw() {
-        Tenant tenant = new Tenant();
-        tenant.setId(1L);
-        when(tenantRepository.requireById(1L)).thenReturn(tenant);
+        givenTenant();
 
         FeatureModule rss = module("ARTICLE_RSS", List.of("ARTICLES"));
         when(featureModuleRepository.findByModuleKey("ARTICLE_RSS")).thenReturn(Optional.of(rss));
         when(featureModuleRepository.findAll()).thenReturn(List.of(rss));
-        TenantModuleActivation activation = new TenantModuleActivation();
-        activation.setModuleKey("ARTICLE_RSS");
-        activation.setActive(true);
-        when(tenantModuleActivationRepository.findByTenantIdAndModuleKey(1L, "ARTICLE_RSS"))
-                .thenReturn(Optional.of(activation));
-        when(tenantModuleActivationRepository.findByTenantIdOrderByModuleKeyAsc(1L))
-                .thenReturn(List.of(activation));
+        TenantModuleActivation activation = givenActiveModule("ARTICLE_RSS");
 
         service.deactivateModule(1L, "ARTICLE_RSS");
 
@@ -246,9 +203,7 @@ class ModuleManagementServiceTest {
 
     @Test
     void activateArticleFeedBuilderRequestsSnapshotRefresh() {
-        Tenant tenant = new Tenant();
-        tenant.setId(1L);
-        when(tenantRepository.requireById(1L)).thenReturn(tenant);
+        givenTenant();
 
         FeatureModule feedBuilder = module("ARTICLE_FEED_BUILDER", List.of("ARTICLE_RSS", "SUBSCRIPTION"));
         when(featureModuleRepository.findByModuleKey("ARTICLE_FEED_BUILDER")).thenReturn(Optional.of(feedBuilder));
@@ -266,8 +221,7 @@ class ModuleManagementServiceTest {
                 .thenReturn(Optional.of(subscription));
         when(tenantModuleActivationRepository.findByTenantIdAndModuleKey(1L, "ARTICLE_FEED_BUILDER"))
                 .thenReturn(Optional.empty());
-        when(tenantModuleActivationRepository.save(any(TenantModuleActivation.class)))
-                .thenAnswer(invocation -> invocation.getArgument(0));
+        stubActivationSave();
         when(tenantModuleActivationRepository.findByTenantIdOrderByModuleKeyAsc(1L)).thenReturn(List.of());
 
         service.activateModule(1L, "ARTICLE_FEED_BUILDER");
@@ -277,20 +231,12 @@ class ModuleManagementServiceTest {
 
     @Test
     void deactivateArticleFeedBuilderRequestsSnapshotWithdraw() {
-        Tenant tenant = new Tenant();
-        tenant.setId(1L);
-        when(tenantRepository.requireById(1L)).thenReturn(tenant);
+        givenTenant();
 
         FeatureModule feedBuilder = module("ARTICLE_FEED_BUILDER", List.of("ARTICLE_RSS", "SUBSCRIPTION"));
         when(featureModuleRepository.findByModuleKey("ARTICLE_FEED_BUILDER")).thenReturn(Optional.of(feedBuilder));
         when(featureModuleRepository.findAll()).thenReturn(List.of(feedBuilder));
-        TenantModuleActivation activation = new TenantModuleActivation();
-        activation.setModuleKey("ARTICLE_FEED_BUILDER");
-        activation.setActive(true);
-        when(tenantModuleActivationRepository.findByTenantIdAndModuleKey(1L, "ARTICLE_FEED_BUILDER"))
-                .thenReturn(Optional.of(activation));
-        when(tenantModuleActivationRepository.findByTenantIdOrderByModuleKeyAsc(1L))
-                .thenReturn(List.of(activation));
+        TenantModuleActivation activation = givenActiveModule("ARTICLE_FEED_BUILDER");
 
         service.deactivateModule(1L, "ARTICLE_FEED_BUILDER");
 
@@ -300,9 +246,7 @@ class ModuleManagementServiceTest {
 
     @Test
     void applyPresetActivatesWriterPresetIncludingArticles() {
-        Tenant tenant = new Tenant();
-        tenant.setId(1L);
-        when(tenantRepository.requireById(1L)).thenReturn(tenant);
+        givenTenant();
 
         // Flat (no depends-on) fixtures, same convention as
         // applyPresetSkipsCatalogedButNotPlatformActiveModuleWithoutError below: this test only
@@ -328,8 +272,7 @@ class ModuleManagementServiceTest {
                         .findFirst());
         when(tenantModuleActivationRepository.findByTenantIdAndModuleKey(eq(1L), anyString()))
                 .thenReturn(Optional.empty());
-        when(tenantModuleActivationRepository.save(any(TenantModuleActivation.class)))
-                .thenAnswer(invocation -> invocation.getArgument(0));
+        stubActivationSave();
         when(tenantModuleActivationRepository.findByTenantIdOrderByModuleKeyAsc(1L)).thenReturn(List.of());
 
         service.applyPreset(1L, "WRITER");
@@ -355,9 +298,7 @@ class ModuleManagementServiceTest {
 
     @Test
     void applyPresetSkipsCatalogedButNotPlatformActiveModuleWithoutError() {
-        Tenant tenant = new Tenant();
-        tenant.setId(1L);
-        when(tenantRepository.requireById(1L)).thenReturn(tenant);
+        givenTenant();
 
         // Flat (no depends-on) fixtures: this test is only about the platform-active gate, not
         // dependency-chain validation, which other tests already cover.
@@ -394,9 +335,7 @@ class ModuleManagementServiceTest {
 
     @Test
     void applyPresetActivatesDependenciesBeforeDependents() {
-        Tenant tenant = new Tenant();
-        tenant.setId(1L);
-        when(tenantRepository.requireById(1L)).thenReturn(tenant);
+        givenTenant();
 
         FeatureModule digitalContent = module("DIGITAL_CONTENT", List.of());
         FeatureModule podcast = module("PODCAST", List.of("DIGITAL_CONTENT"));
@@ -447,6 +386,28 @@ class ModuleManagementServiceTest {
         assertThat(activated).containsOnlyKeys(
                 "DIGITAL_CONTENT", "PODCAST", "PODCAST_RSS", "WHITELABEL", "SUBSCRIPTION", "BONUS_CONTENT",
                 "FEED_BUILDER", "ARTICLES", "ARTICLE_RSS", "ARTICLE_FEED_BUILDER", "STRIPE_BILLING");
+    }
+
+    private void givenTenant() {
+        Tenant tenant = new Tenant();
+        tenant.setId(1L);
+        when(tenantRepository.requireById(1L)).thenReturn(tenant);
+    }
+
+    private TenantModuleActivation givenActiveModule(String moduleKey) {
+        TenantModuleActivation activation = new TenantModuleActivation();
+        activation.setModuleKey(moduleKey);
+        activation.setActive(true);
+        when(tenantModuleActivationRepository.findByTenantIdAndModuleKey(1L, moduleKey))
+                .thenReturn(Optional.of(activation));
+        when(tenantModuleActivationRepository.findByTenantIdOrderByModuleKeyAsc(1L))
+                .thenReturn(List.of(activation));
+        return activation;
+    }
+
+    private void stubActivationSave() {
+        when(tenantModuleActivationRepository.save(any(TenantModuleActivation.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
     }
 
     private static FeatureModule coreModule(String moduleKey) {

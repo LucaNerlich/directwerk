@@ -66,12 +66,8 @@ class MembershipPermissionServiceTest {
 
     @Test
     void replaceForUserPersistsDistinctValidatedRows() {
-        Tenant tenant = new Tenant();
-        tenant.setId(10L);
-        TenantMembership membership = membership(7L, tenant, EnumSet.of(Role.EDITOR));
-        when(tenantRepository.requireById(10L)).thenReturn(tenant);
-        when(tenantMembershipRepository.findByTenantIdAndUserIdForUpdate(10L, 5L))
-                .thenReturn(Optional.of(membership));
+        Tenant tenant = givenTenant();
+        givenMembershipForUpdate(tenant, EnumSet.of(Role.EDITOR));
 
         List<MembershipPermissionOverride> saved = service.replaceForUser(10L, 5L, List.of(
                 new MembershipPermissionService.OverrideInput(
@@ -91,8 +87,7 @@ class MembershipPermissionServiceTest {
 
     @Test
     void isDeniedForOwnerRejectsACreatorDemotedToSubscriber() {
-        Tenant tenant = new Tenant();
-        tenant.setId(10L);
+        Tenant tenant = tenant();
         TenantMembership membership = membership(7L, tenant, EnumSet.of(Role.SUBSCRIBER));
         de.pnnit.directwerk.modules.core.entity.User user =
                 new de.pnnit.directwerk.modules.core.entity.User();
@@ -109,8 +104,7 @@ class MembershipPermissionServiceTest {
 
     @Test
     void isDeniedForOwnerAllowsAnActiveEditor() {
-        Tenant tenant = new Tenant();
-        tenant.setId(10L);
+        Tenant tenant = tenant();
         TenantMembership membership = membership(7L, tenant, EnumSet.of(Role.EDITOR));
         de.pnnit.directwerk.modules.core.entity.User user =
                 new de.pnnit.directwerk.modules.core.entity.User();
@@ -128,8 +122,7 @@ class MembershipPermissionServiceTest {
     @Test
     void principalForMemberRejectsADisabledMembership() {
         // #748: a queued import must not run as an identity whose membership was revoked.
-        Tenant tenant = new Tenant();
-        tenant.setId(10L);
+        Tenant tenant = tenant();
         TenantMembership disabled = membership(7L, tenant, EnumSet.of(Role.EDITOR));
         disabled.setStatus(MembershipStatus.DISABLED);
         when(tenantMembershipRepository.findByTenantIdAndUserId(10L, 5L))
@@ -150,12 +143,8 @@ class MembershipPermissionServiceTest {
 
     @Test
     void replaceForUserCollapsesMixedScopesWithDenyWinning() {
-        Tenant tenant = new Tenant();
-        tenant.setId(10L);
-        TenantMembership membership = membership(7L, tenant, EnumSet.of(Role.EDITOR));
-        when(tenantRepository.requireById(10L)).thenReturn(tenant);
-        when(tenantMembershipRepository.findByTenantIdAndUserIdForUpdate(10L, 5L))
-                .thenReturn(Optional.of(membership));
+        Tenant tenant = givenTenant();
+        givenMembershipForUpdate(tenant, EnumSet.of(Role.EDITOR));
 
         List<MembershipPermissionOverride> saved = service.replaceForUser(10L, 5L, List.of(
                 new MembershipPermissionService.OverrideInput(
@@ -169,11 +158,8 @@ class MembershipPermissionServiceTest {
 
     @Test
     void replaceForUserWithEmptyInputLiftsAllRestrictions() {
-        Tenant tenant = new Tenant();
-        tenant.setId(10L);
-        when(tenantRepository.requireById(10L)).thenReturn(tenant);
-        when(tenantMembershipRepository.findByTenantIdAndUserIdForUpdate(10L, 5L))
-                .thenReturn(Optional.of(membership(7L, tenant, EnumSet.of(Role.EDITOR))));
+        Tenant tenant = givenTenant();
+        givenMembershipForUpdate(tenant, EnumSet.of(Role.EDITOR));
 
         assertThat(service.replaceForUser(10L, 5L, List.of())).isEmpty();
         verify(overrideRepository).deleteByTenantIdAndMembershipId(10L, 7L);
@@ -184,11 +170,8 @@ class MembershipPermissionServiceTest {
         // #528: re-saving a restriction pair that already exists raised a unique-constraint
         // violation, because the derived delete stays queued while the IDENTITY-id insert runs
         // immediately (and InsertAction sorts before DeleteAction at flush time).
-        Tenant tenant = new Tenant();
-        tenant.setId(10L);
-        when(tenantRepository.requireById(10L)).thenReturn(tenant);
-        when(tenantMembershipRepository.findByTenantIdAndUserIdForUpdate(10L, 5L))
-                .thenReturn(Optional.of(membership(7L, tenant, EnumSet.of(Role.EDITOR))));
+        Tenant tenant = givenTenant();
+        givenMembershipForUpdate(tenant, EnumSet.of(Role.EDITOR));
 
         service.replaceForUser(10L, 5L, List.of(
                 new MembershipPermissionService.OverrideInput(
@@ -212,11 +195,8 @@ class MembershipPermissionServiceTest {
 
     @Test
     void replaceForUserRejectsTenantAdminTargets() {
-        Tenant tenant = new Tenant();
-        tenant.setId(10L);
-        when(tenantRepository.requireById(10L)).thenReturn(tenant);
-        when(tenantMembershipRepository.findByTenantIdAndUserIdForUpdate(10L, 5L))
-                .thenReturn(Optional.of(membership(7L, tenant, EnumSet.of(Role.TENANT_ADMIN))));
+        Tenant tenant = givenTenant();
+        givenMembershipForUpdate(tenant, EnumSet.of(Role.TENANT_ADMIN));
 
         assertThatThrownBy(() -> service.replaceForUser(10L, 5L, List.of(
                         new MembershipPermissionService.OverrideInput(
@@ -227,11 +207,8 @@ class MembershipPermissionServiceTest {
 
     @Test
     void replaceForUserRejectsUnreadableAndOwnOnlyMisuse() {
-        Tenant tenant = new Tenant();
-        tenant.setId(10L);
-        when(tenantRepository.requireById(10L)).thenReturn(tenant);
-        when(tenantMembershipRepository.findByTenantIdAndUserIdForUpdate(10L, 5L))
-                .thenReturn(Optional.of(membership(7L, tenant, EnumSet.of(Role.EDITOR))));
+        Tenant tenant = givenTenant();
+        givenMembershipForUpdate(tenant, EnumSet.of(Role.EDITOR));
 
         assertThatThrownBy(() -> service.replaceForUser(10L, 5L, List.of(
                         new MembershipPermissionService.OverrideInput(
@@ -261,9 +238,7 @@ class MembershipPermissionServiceTest {
 
     @Test
     void effectiveRightsForMembersResolvesTheBatchAndOmitsNonMembers() {
-        Tenant tenant = new Tenant();
-        tenant.setId(10L);
-        when(tenantRepository.requireById(10L)).thenReturn(tenant);
+        Tenant tenant = givenTenant();
 
         User editor = new User();
         editor.setId(5L);
@@ -298,6 +273,25 @@ class MembershipPermissionServiceTest {
 
         assertThat(lock).isNotNull();
         assertThat(lock.value()).isEqualTo(LockModeType.PESSIMISTIC_WRITE);
+    }
+
+    private static Tenant tenant() {
+        Tenant tenant = new Tenant();
+        tenant.setId(10L);
+        return tenant;
+    }
+
+    private Tenant givenTenant() {
+        Tenant tenant = tenant();
+        when(tenantRepository.requireById(10L)).thenReturn(tenant);
+        return tenant;
+    }
+
+    private TenantMembership givenMembershipForUpdate(Tenant tenant, EnumSet<Role> roles) {
+        TenantMembership membership = membership(7L, tenant, roles);
+        when(tenantMembershipRepository.findByTenantIdAndUserIdForUpdate(10L, 5L))
+                .thenReturn(Optional.of(membership));
+        return membership;
     }
 
     private static TenantMembership membership(Long id, Tenant tenant, EnumSet<Role> roles) {

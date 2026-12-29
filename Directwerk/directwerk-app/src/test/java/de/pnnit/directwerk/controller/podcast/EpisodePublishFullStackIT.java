@@ -75,39 +75,12 @@ import org.testcontainers.junit.jupiter.Testcontainers;
  * Bulk publish returned the same broken instances, and over-unpublishing a working
  * draft attaches audio the same way.</p>
  */
-@SpringBootTest
-@AutoConfigureMockMvc
-@Testcontainers(disabledWithoutDocker = true)
-@ActiveProfiles("flyway-validate")
-class EpisodePublishFullStackIT {
+class EpisodePublishFullStackIT
+        extends de.pnnit.directwerk.testsupport.FullStackApiTestSupport {
 
     @Container
     @ServiceConnection
     static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:19beta2-alpine");
-
-    @Autowired
-    private MockMvc mockMvc;
-
-    @Autowired
-    private JwtEncoder jwtEncoder;
-
-    @Autowired
-    private TenantRepository tenantRepository;
-
-    @Autowired
-    private TenantDomainRepository tenantDomainRepository;
-
-    @Autowired
-    private TenantModuleActivationRepository tenantModuleActivationRepository;
-
-    @Autowired
-    private TenantMembershipRepository tenantMembershipRepository;
-
-    @Autowired
-    private UserRepository userRepository;
-
-    @Autowired
-    private MediaAssetRepository mediaAssetRepository;
 
     @Autowired
     private PodcastSeriesRepository seriesRepository;
@@ -117,20 +90,6 @@ class EpisodePublishFullStackIT {
 
     @Autowired
     private EpisodeRepository episodeRepository;
-
-    @Autowired
-    private TransactionTemplate transactionTemplate;
-
-    @DynamicPropertySource
-    static void registerSecrets(DynamicPropertyRegistry registry) {
-        registry.add("directwerk.queue.enabled", () -> "false");
-        registry.add("spring.quartz.auto-startup", () -> "false");
-    }
-
-    @AfterEach
-    void clearContext() {
-        TenantContext.clear();
-    }
 
     @Test
     void publishMapsTheSeriesCoverOfTheStoredEpisode() throws Exception {
@@ -263,11 +222,7 @@ class EpisodePublishFullStackIT {
 
             TenantContext.setTenantId(tenant.getId());
             try {
-                TenantModuleActivation activation = new TenantModuleActivation();
-                activation.setTenant(tenant);
-                activation.setModuleKey(FeatureModuleKeys.PODCAST);
-                activation.setActive(true);
-                tenantModuleActivationRepository.saveAndFlush(activation);
+                activateModule(tenant, FeatureModuleKeys.PODCAST);
 
                 MediaAsset cover = asset(tenant, AssetType.IMAGE, AssetVisibility.PUBLIC,
                         slug + "/public/images/show-cover.jpg");
@@ -305,7 +260,7 @@ class EpisodePublishFullStackIT {
             }
         });
 
-        String token = mintTenantAdminToken(ids[0], ids[3]);
+        String token = mintTenantToken(ids[0], ids[3], "TENANT_ADMIN");
         return new Fixture(ids[0], ids[3], slug + ".test", slug, ids[1], ids[2], token);
     }
 
@@ -331,45 +286,6 @@ class EpisodePublishFullStackIT {
                 TenantContext.clear();
             }
         });
-    }
-
-    private MediaAsset asset(Tenant tenant, AssetType type, AssetVisibility visibility, String s3Key) {
-        MediaAsset asset = new MediaAsset();
-        asset.setTenant(tenant);
-        asset.setAssetType(type);
-        asset.setVisibility(visibility);
-        asset.setScope(visibility == AssetVisibility.PUBLIC ? AssetScope.TENANT_PUBLIC : AssetScope.CONTENT);
-        asset.setStatus(AssetStatus.READY);
-        asset.setS3Key(s3Key);
-        asset.setMimeType(type == AssetType.AUDIO ? "audio/mpeg" : "image/jpeg");
-        asset.setOriginalFilename(s3Key.substring(s3Key.lastIndexOf('/') + 1));
-        asset.setSizeBytes(1024L);
-        return mediaAssetRepository.saveAndFlush(asset);
-    }
-
-    private String mintTenantAdminToken(long tenantId, long userId) {
-        Instant now = Instant.now();
-        JwtClaimsSet claims = JwtClaimsSet.builder()
-                .issuer("http://localhost:8080")
-                .audience(List.of("directwerk-api"))
-                .subject(String.valueOf(userId))
-                .issuedAt(now)
-                .expiresAt(now.plusSeconds(300))
-                .claim("tenant_id", tenantId)
-                .claim("roles", List.of("TENANT_ADMIN"))
-                .claim("email", "tenant-admin-" + userId + "@example.test")
-                .build();
-        Jwt jwt = jwtEncoder.encode(
-                JwtEncoderParameters.from(JwsHeader.with(SignatureAlgorithm.RS256).build(), claims));
-        return jwt.getTokenValue();
-    }
-
-    private static RequestPostProcessor hostHeader(String host) {
-        return request -> {
-            request.setServerName(host);
-            request.addHeader("Host", host);
-            return request;
-        };
     }
 
     private record Fixture(long tenantId, long userId, String host, String slug, long seriesId, long formatId,

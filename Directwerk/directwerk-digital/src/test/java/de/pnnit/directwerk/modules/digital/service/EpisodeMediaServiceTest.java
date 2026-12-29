@@ -92,6 +92,11 @@ class EpisodeMediaServiceTest {
                 episodeLinkValidators,
                 mediaDeleteJobProducerProvider);
         when(transactionManager.getTransaction(any())).thenReturn(new SimpleTransactionStatus());
+        when(directwerkConfig.isStorageEnabled()).thenReturn(true);
+        when(directwerkConfig.storage()).thenReturn(storageProps());
+        when(s3ClientProvider.getIfAvailable()).thenReturn(s3Client);
+        when(mediaDeleteJobProducerProvider.getIfAvailable()).thenReturn(mediaDeleteJobProducer);
+        when(mediaAssetRepository.save(any(MediaAsset.class))).thenAnswer(inv -> inv.getArgument(0));
         tenant = new Tenant();
         tenant.setId(10L);
         tenant.setSlug("alpha-show-a");
@@ -123,7 +128,6 @@ class EpisodeMediaServiceTest {
         MediaAsset asset = readyAudio(77L);
         asset.setEpisodeId(5L);
         when(mediaAssetRepository.findByIdForUpdate(77L)).thenReturn(Optional.of(asset));
-        when(mediaAssetRepository.save(any(MediaAsset.class))).thenAnswer(inv -> inv.getArgument(0));
         EpisodeLinkValidator validator = new EpisodeLinkValidator() {
             @Override
             public boolean episodeExists(Long tenantId, Long episodeId) {
@@ -146,7 +150,6 @@ class EpisodeMediaServiceTest {
     void attachEpisodeClearsThePreviousAssetOfTheEpisode() {
         MediaAsset asset = readyAudio(77L);
         when(mediaAssetRepository.findByIdForUpdate(77L)).thenReturn(Optional.of(asset));
-        when(mediaAssetRepository.save(any(MediaAsset.class))).thenAnswer(inv -> inv.getArgument(0));
         when(episodeLinkValidators.getIfAvailable()).thenReturn((tenantId, episodeId) -> true);
 
         service.attachEpisode(77L, 6L);
@@ -166,17 +169,12 @@ class EpisodeMediaServiceTest {
 
     @Test
     void demoteToPrivateEnqueuesCleanupOfTheStalePublicObject() {
-        when(directwerkConfig.isStorageEnabled()).thenReturn(true);
-        when(directwerkConfig.storage()).thenReturn(storageProps());
-        when(s3ClientProvider.getIfAvailable()).thenReturn(s3Client);
-        when(mediaDeleteJobProducerProvider.getIfAvailable()).thenReturn(mediaDeleteJobProducer);
 
         MediaAsset asset = readyAudio(77L);
         asset.setS3Key("alpha-show-a/public/audio/asset-77_ep.mp3");
         asset.setVisibility(AssetVisibility.PUBLIC);
         asset.setScope(AssetScope.TENANT_PUBLIC);
         when(mediaAssetRepository.findByIdForUpdate(77L)).thenReturn(Optional.of(asset));
-        when(mediaAssetRepository.save(any(MediaAsset.class))).thenAnswer(inv -> inv.getArgument(0));
 
         service.demoteToPrivate(77L);
 
@@ -191,10 +189,6 @@ class EpisodeMediaServiceTest {
 
     @Test
     void promoteToPublicEnqueuesTheStalePrivateObject() {
-        when(directwerkConfig.isStorageEnabled()).thenReturn(true);
-        when(directwerkConfig.storage()).thenReturn(storageProps());
-        when(s3ClientProvider.getIfAvailable()).thenReturn(s3Client);
-        when(mediaDeleteJobProducerProvider.getIfAvailable()).thenReturn(mediaDeleteJobProducer);
 
         MediaAsset asset = new MediaAsset();
         asset.setId(77L);
@@ -205,7 +199,6 @@ class EpisodeMediaServiceTest {
         asset.setAssetType(AssetType.AUDIO);
         asset.setStatus(AssetStatus.READY);
         when(mediaAssetRepository.findByIdForUpdate(77L)).thenReturn(Optional.of(asset));
-        when(mediaAssetRepository.save(any(MediaAsset.class))).thenAnswer(inv -> inv.getArgument(0));
 
         MediaAsset result = service.promoteToPublic(77L);
 
@@ -226,10 +219,6 @@ class EpisodeMediaServiceTest {
 
     @Test
     void promoteToPublicDeletesCopiedPublicObjectWhenOuterTransactionRollsBack() {
-        when(directwerkConfig.isStorageEnabled()).thenReturn(true);
-        when(directwerkConfig.storage()).thenReturn(storageProps());
-        when(s3ClientProvider.getIfAvailable()).thenReturn(s3Client);
-        when(mediaDeleteJobProducerProvider.getIfAvailable()).thenReturn(mediaDeleteJobProducer);
 
         MediaAsset asset = readyAudio(77L);
         asset.setS3Key("alpha-show-a/private/audio/asset-77_ep.mp3");
@@ -242,7 +231,6 @@ class EpisodeMediaServiceTest {
         when(mediaAssetRepository.findByIdForUpdate(77L))
                 .thenReturn(Optional.of(asset))
                 .thenReturn(Optional.of(reverted));
-        when(mediaAssetRepository.save(any(MediaAsset.class))).thenAnswer(inv -> inv.getArgument(0));
 
         TransactionSynchronizationManager.initSynchronization();
         service.promoteToPublic(77L);
@@ -258,10 +246,6 @@ class EpisodeMediaServiceTest {
 
     @Test
     void demoteToPrivateDeletesCopiedPrivateObjectWhenOuterTransactionRollsBack() {
-        when(directwerkConfig.isStorageEnabled()).thenReturn(true);
-        when(directwerkConfig.storage()).thenReturn(storageProps());
-        when(s3ClientProvider.getIfAvailable()).thenReturn(s3Client);
-        when(mediaDeleteJobProducerProvider.getIfAvailable()).thenReturn(mediaDeleteJobProducer);
 
         MediaAsset asset = readyAudio(77L);
         asset.setS3Key("alpha-show-a/public/audio/asset-77_ep.mp3");
@@ -274,7 +258,6 @@ class EpisodeMediaServiceTest {
         when(mediaAssetRepository.findByIdForUpdate(77L))
                 .thenReturn(Optional.of(asset))
                 .thenReturn(Optional.of(reverted));
-        when(mediaAssetRepository.save(any(MediaAsset.class))).thenAnswer(inv -> inv.getArgument(0));
 
         TransactionSynchronizationManager.initSynchronization();
         service.demoteToPrivate(77L);
@@ -290,9 +273,6 @@ class EpisodeMediaServiceTest {
 
     @Test
     void demoteToPrivateDeletesCopiedPrivateObjectWhenMetadataUpdateFails() {
-        when(directwerkConfig.isStorageEnabled()).thenReturn(true);
-        when(directwerkConfig.storage()).thenReturn(storageProps());
-        when(s3ClientProvider.getIfAvailable()).thenReturn(s3Client);
 
         MediaAsset asset = readyAudio(77L);
         asset.setS3Key("alpha-show-a/public/audio/asset-77_ep.mp3");
@@ -317,17 +297,12 @@ class EpisodeMediaServiceTest {
 
     @Test
     void promoteRollbackKeepsPublicObjectWhenAnotherTransactionCommittedIt() {
-        when(directwerkConfig.isStorageEnabled()).thenReturn(true);
-        when(directwerkConfig.storage()).thenReturn(storageProps());
-        when(s3ClientProvider.getIfAvailable()).thenReturn(s3Client);
-        when(mediaDeleteJobProducerProvider.getIfAvailable()).thenReturn(mediaDeleteJobProducer);
 
         MediaAsset asset = readyAudio(77L);
         asset.setS3Key("alpha-show-a/private/audio/asset-77_ep.mp3");
         asset.setVisibility(AssetVisibility.PRIVATE);
         asset.setScope(AssetScope.CONTENT);
         when(mediaAssetRepository.findByIdForUpdate(77L)).thenReturn(Optional.of(asset));
-        when(mediaAssetRepository.save(any(MediaAsset.class))).thenAnswer(inv -> inv.getArgument(0));
 
         TransactionSynchronizationManager.initSynchronization();
         service.promoteToPublic(77L);
@@ -343,17 +318,12 @@ class EpisodeMediaServiceTest {
 
     @Test
     void demoteRollbackKeepsPrivateObjectWhenAnotherTransactionCommittedIt() {
-        when(directwerkConfig.isStorageEnabled()).thenReturn(true);
-        when(directwerkConfig.storage()).thenReturn(storageProps());
-        when(s3ClientProvider.getIfAvailable()).thenReturn(s3Client);
-        when(mediaDeleteJobProducerProvider.getIfAvailable()).thenReturn(mediaDeleteJobProducer);
 
         MediaAsset asset = readyAudio(77L);
         asset.setS3Key("alpha-show-a/public/audio/asset-77_ep.mp3");
         asset.setVisibility(AssetVisibility.PUBLIC);
         asset.setScope(AssetScope.TENANT_PUBLIC);
         when(mediaAssetRepository.findByIdForUpdate(77L)).thenReturn(Optional.of(asset));
-        when(mediaAssetRepository.save(any(MediaAsset.class))).thenAnswer(inv -> inv.getArgument(0));
 
         TransactionSynchronizationManager.initSynchronization();
         service.demoteToPrivate(77L);
