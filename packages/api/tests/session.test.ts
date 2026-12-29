@@ -1,7 +1,7 @@
 import {describe, expect, it, vi} from 'vitest'
 
 import {AUTH_REQUIRED, AUTH_TRANSIENT} from '../src/constants'
-import {parseTokenResponse} from '../src/validation'
+import {parseTokenResponse} from '../src/validation/token'
 import {createAuthSession} from '../src/auth/session'
 import {createSessionTokenStore} from '../src/auth/tokenStore'
 

@@ -18,9 +18,7 @@ import type {
     TenantListPage,
     TenantUser,
 } from '@directwerk/api/types'
-import {
-    parseEffectiveRightsListEnvelope,
-} from '@directwerk/api/validation'
+import {parseEffectiveRightsListEnvelope} from '@directwerk/api/validation/catalog'
 import {isQueueJob} from '@directwerk/api/validation/admin'
 import {isRecord} from '@directwerk/api/validation/primitives'
 

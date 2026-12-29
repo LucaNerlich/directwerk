@@ -12,7 +12,7 @@ import {
     parsePublicNewsletterListListEnvelope,
     parsePublicProductListEnvelope,
 } from '@directwerk/api/validation/public'
-import {parseLevelListEnvelope} from '@directwerk/api/validation'
+import {parseLevelListEnvelope} from '@directwerk/api/validation/catalog'
 import type {
     LevelSummary,
     PublicArticle,

@@ -59,8 +59,6 @@ export function createDirectwerkNextConfig() {
                 '@tiptap/react',
                 '@tiptap/starter-kit',
                 '@tiptap/extension-link',
-                '@directwerk/api/validation',
-                '@directwerk/api/client',
             ],
         },
         async headers() {

@@ -2,6 +2,10 @@ import {describe, expect, it} from 'vitest'
 
 import {
     createPublicContentParsers,
+    parsePublicSiteConfigEnvelope,
+    parseSubscriberDownloadPageEnvelope,
+} from '../src/validation/public'
+import {
     parseBulkImportQueuedEnvelope,
     parseBulkDeleteEnvelope,
     parseDigitalPublicationEnvelope,
@@ -24,17 +28,15 @@ import {
     parseRssImportPreviewEnvelope,
     parseStudioOverviewEnvelope,
     parseStudioSiteConfigEnvelope,
-    parsePublicSiteConfigEnvelope,
-    parseSubscriberDownloadPageEnvelope,
     parseSubscriberFeedAdminEnvelope,
     parseSubscriptionGrantPage,
     parseAccessCodePage,
     parseTenantUserListEnvelope,
     parseTenantUserDirectoryPage,
     parseSubscriberDirectoryPage,
-    parseTokenResponse,
-    isQueueJob,
-} from '../src/validation'
+} from '../src/validation/catalog'
+import {parseTokenResponse} from '../src/validation/token'
+import {isQueueJob} from '../src/validation/admin'
 
 const rssEpisodePreview = {
     guid: 'episode-guid-1',
