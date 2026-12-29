@@ -7,6 +7,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -122,6 +123,8 @@ class EpisodeServiceTest {
                         platformAuditService),
                 org.mockito.Mockito.mock(SearchIndex.class)
         );
+        lenient().when(episodeRepository.save(any(Episode.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
         authenticate(5L, Role.EDITOR);
     }
 
@@ -287,7 +290,6 @@ class EpisodeServiceTest {
         draft.setCoverAsset(new MediaAsset());
         when(episodeRepository.findByIdAndTenantIdForUpdate(EPISODE_ID, TENANT_ID)).thenReturn(Optional.of(draft));
         when(episodeRepository.findByIdAndTenantId(EPISODE_ID, TENANT_ID)).thenReturn(Optional.of(draft));
-        when(episodeRepository.save(draft)).thenReturn(draft);
 
         Episode updated = episodeService.updateDraft(
                 TENANT_ID,
@@ -314,7 +316,6 @@ class EpisodeServiceTest {
         draft.setEpisodeNumber(7);
         when(episodeRepository.findByIdAndTenantIdForUpdate(EPISODE_ID, TENANT_ID)).thenReturn(Optional.of(draft));
         when(episodeRepository.findByIdAndTenantId(EPISODE_ID, TENANT_ID)).thenReturn(Optional.of(draft));
-        when(episodeRepository.save(draft)).thenReturn(draft);
 
         Episode updated = episodeService.updateDraft(
                 TENANT_ID,
@@ -403,7 +404,6 @@ class EpisodeServiceTest {
         Episode draft = episode(EpisodeStatus.DRAFT);
         when(episodeRepository.findByIdAndTenantIdForUpdate(EPISODE_ID, TENANT_ID)).thenReturn(Optional.of(draft));
         when(episodeRepository.findByIdAndTenantId(EPISODE_ID, TENANT_ID)).thenReturn(Optional.of(draft));
-        when(episodeRepository.save(draft)).thenReturn(draft);
 
         Episode updated = episodeService.replaceFormats(TENANT_ID, EPISODE_ID, Set.of());
 
@@ -434,7 +434,6 @@ class EpisodeServiceTest {
         draft.setCreatedBy(5L);
         when(episodeRepository.findByIdAndTenantIdForUpdate(EPISODE_ID, TENANT_ID)).thenReturn(Optional.of(draft));
         when(episodeRepository.findByIdAndTenantId(EPISODE_ID, TENANT_ID)).thenReturn(Optional.of(draft));
-        when(episodeRepository.save(draft)).thenReturn(draft);
         when(overrideRepository.findByTenantIdAndUserId(TENANT_ID, 5L)).thenReturn(List.of(
                 override(ContentEntityType.EPISODE, ContentOperation.UPDATE, RestrictionScope.OTHERS_ONLY)));
         authenticate(5L, Role.EDITOR);
@@ -519,7 +518,6 @@ class EpisodeServiceTest {
         when(episodeRepository.findByIdAndTenantId(EPISODE_ID, TENANT_ID)).thenReturn(Optional.of(published));
         when(episodeMediaApi.requireReadyAudio(77L)).thenReturn(publicAudio);
         when(episodeMediaApi.demoteToPrivate(77L)).thenReturn(privateAudio);
-        when(episodeRepository.save(published)).thenReturn(published);
         authenticate(5L, Role.TENANT_ADMIN);
 
         Episode updated = episodeService.demoteAudio(TENANT_ID, EPISODE_ID);

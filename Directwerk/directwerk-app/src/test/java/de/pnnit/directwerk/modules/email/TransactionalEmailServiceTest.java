@@ -63,6 +63,10 @@ class TransactionalEmailServiceTest {
                     invocation.<Runnable>getArgument(1).run();
                     return true;
                 });
+        lenient().when(directwerkConfig.isEmailEnabled()).thenReturn(true);
+        lenient().when(directwerkConfig.email()).thenReturn(sampleEmailConfig());
+        lenient().when(emailSender.isReady()).thenReturn(true);
+        lenient().when(emailDeliveryGuard.tryClaimDelivery(JOB_ID)).thenReturn(Optional.of(CLAIM));
         templateRenderer = new EmailTemplateRenderer(new ClasspathEmailTemplateSource());
         transactionalEmailService = new TransactionalEmailService(
                 directwerkConfig,
@@ -91,7 +95,6 @@ class TransactionalEmailServiceTest {
 
     @Test
     void sendFromPayloadFailsWhenSenderNotReady() {
-        when(directwerkConfig.isEmailEnabled()).thenReturn(true);
         when(emailSender.isReady()).thenReturn(false);
         when(emailSender.providerId()).thenReturn("smtp");
 
@@ -108,8 +111,6 @@ class TransactionalEmailServiceTest {
 
     @Test
     void sendFromPayloadSkipsDuplicateDelivery() {
-        when(directwerkConfig.isEmailEnabled()).thenReturn(true);
-        when(emailSender.isReady()).thenReturn(true);
         when(emailDeliveryGuard.tryClaimDelivery(JOB_ID)).thenReturn(Optional.empty());
 
         transactionalEmailService.sendFromPayload(
@@ -125,10 +126,6 @@ class TransactionalEmailServiceTest {
 
     @Test
     void sendFromPayloadDelegatesRenderedMessageToSender() {
-        when(directwerkConfig.isEmailEnabled()).thenReturn(true);
-        when(emailSender.isReady()).thenReturn(true);
-        when(emailDeliveryGuard.tryClaimDelivery(JOB_ID)).thenReturn(Optional.of(CLAIM));
-        when(directwerkConfig.email()).thenReturn(sampleEmailConfig());
         when(emailSender.providerId()).thenReturn("smtp");
 
         transactionalEmailService.sendFromPayload(
@@ -160,10 +157,6 @@ class TransactionalEmailServiceTest {
 
     @Test
     void sendFromPayloadReleasesClaimWhenDeliveryFails() {
-        when(directwerkConfig.isEmailEnabled()).thenReturn(true);
-        when(emailSender.isReady()).thenReturn(true);
-        when(emailDeliveryGuard.tryClaimDelivery(JOB_ID)).thenReturn(Optional.of(CLAIM));
-        when(directwerkConfig.email()).thenReturn(sampleEmailConfig());
         doThrow(new EmailDeliveryException("Email delivery failed", null))
                 .when(emailSender)
                 .send(any());
@@ -181,10 +174,6 @@ class TransactionalEmailServiceTest {
 
     @Test
     void sendFromPayloadReleasesClaimOnAnyRuntimeException() {
-        when(directwerkConfig.isEmailEnabled()).thenReturn(true);
-        when(emailSender.isReady()).thenReturn(true);
-        when(emailDeliveryGuard.tryClaimDelivery(JOB_ID)).thenReturn(Optional.of(CLAIM));
-        when(directwerkConfig.email()).thenReturn(sampleEmailConfig());
         doThrow(new IllegalStateException("render failed"))
                 .when(emailSender)
                 .send(any());
@@ -203,10 +192,6 @@ class TransactionalEmailServiceTest {
     @Test
     void sendFromPayloadDoesNotReleaseClaimWhenOutboundSucceededButFinalizeThrows() {
         // #948: post-send finalize failure must not releaseClaim (that causes duplicate sends).
-        when(directwerkConfig.isEmailEnabled()).thenReturn(true);
-        when(emailSender.isReady()).thenReturn(true);
-        when(emailDeliveryGuard.tryClaimDelivery(JOB_ID)).thenReturn(Optional.of(CLAIM));
-        when(directwerkConfig.email()).thenReturn(sampleEmailConfig());
         when(emailSender.providerId()).thenReturn("smtp");
         when(emailDeliveryGuard.finalizeClaim(eq(CLAIM), any(Runnable.class))).thenAnswer(invocation -> {
             invocation.<Runnable>getArgument(1).run();
@@ -227,14 +212,10 @@ class TransactionalEmailServiceTest {
 
     @Test
     void sendAddsListUnsubscribeForNotificationTemplates() {
-        when(directwerkConfig.isEmailEnabled()).thenReturn(true);
-        when(emailSender.isReady()).thenReturn(true);
-        when(emailDeliveryGuard.tryClaimDelivery(JOB_ID)).thenReturn(Optional.of(CLAIM));
         when(emailDeliveryGuard.finalizeClaim(eq(CLAIM), any(Runnable.class))).thenAnswer(inv -> {
             inv.getArgument(1, Runnable.class).run();
             return true;
         });
-        when(directwerkConfig.email()).thenReturn(sampleEmailConfig());
 
         transactionalEmailService.sendFromPayload(
                 JOB_ID,
@@ -259,7 +240,6 @@ class TransactionalEmailServiceTest {
 
     @Test
     void sendFromPayloadRefusesMailgunConnectionTestWithoutTenantMailgun() {
-        when(directwerkConfig.isEmailEnabled()).thenReturn(true);
         when(tenantEspConnectionService.resolveActiveMailgun(5L)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> transactionalEmailService.sendFromPayload(
@@ -277,8 +257,6 @@ class TransactionalEmailServiceTest {
 
     @Test
     void sendFromPayloadUsesTenantMailgunCredentialsAndProvider() {
-        when(directwerkConfig.isEmailEnabled()).thenReturn(true);
-        when(emailDeliveryGuard.tryClaimDelivery(JOB_ID)).thenReturn(Optional.of(CLAIM));
         TenantEspConnectionService.ResolvedEspCredentials credentials =
                 new TenantEspConnectionService.ResolvedEspCredentials(
                         EspProvider.MAILGUN,
@@ -311,9 +289,6 @@ class TransactionalEmailServiceTest {
 
     @Test
     void sendFromPayloadReleasesClaimWhenTenantMailgunFails() {
-        when(directwerkConfig.isEmailEnabled()).thenReturn(true);
-        when(directwerkConfig.email()).thenReturn(sampleEmailConfig());
-        when(emailDeliveryGuard.tryClaimDelivery(JOB_ID)).thenReturn(Optional.of(CLAIM));
         TenantEspConnectionService.ResolvedEspCredentials credentials =
                 new TenantEspConnectionService.ResolvedEspCredentials(
                         EspProvider.MAILGUN,
@@ -344,10 +319,6 @@ class TransactionalEmailServiceTest {
     void contactFormOmitsAnInvalidReplyToInsteadOfFailingTheMessage() {
         // #1426: a visitor address the transport rejects must not block delivery; the body still
         // shows it and Reply-To is only a convenience header.
-        when(directwerkConfig.isEmailEnabled()).thenReturn(true);
-        when(emailSender.isReady()).thenReturn(true);
-        when(emailDeliveryGuard.tryClaimDelivery(JOB_ID)).thenReturn(Optional.of(CLAIM));
-        when(directwerkConfig.email()).thenReturn(sampleEmailConfig());
         when(emailSender.providerId()).thenReturn("smtp");
 
         transactionalEmailService.sendFromPayload(
@@ -369,10 +340,6 @@ class TransactionalEmailServiceTest {
 
     @Test
     void contactFormSetsReplyToForAQuotedVisitorAddress() {
-        when(directwerkConfig.isEmailEnabled()).thenReturn(true);
-        when(emailSender.isReady()).thenReturn(true);
-        when(emailDeliveryGuard.tryClaimDelivery(JOB_ID)).thenReturn(Optional.of(CLAIM));
-        when(directwerkConfig.email()).thenReturn(sampleEmailConfig());
         when(emailSender.providerId()).thenReturn("smtp");
 
         transactionalEmailService.sendFromPayload(

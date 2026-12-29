@@ -68,16 +68,12 @@ class TenantInvitationServiceTest {
     @Test
     void inviteCreatesPendingMembershipAndReturnsInviteToken() {
         Tenant tenant = tenant(1L);
-        User user = new User();
-        user.setId(10L);
-        user.setEmail("editor@example.com");
-        user.setName("Editor");
-        user.setStatus(UserStatus.PENDING_VERIFICATION);
+        User user = pendingEditor();
 
         when(tenantRepository.findById(1L)).thenReturn(Optional.of(tenant));
         when(userProvisioningService.findOrCreatePendingUser("editor@example.com", "Editor")).thenReturn(user);
         when(tenantMembershipRepository.findByUserIdAndTenantId(10L, 1L)).thenReturn(Optional.empty());
-        when(tenantMembershipRepository.save(any(TenantMembership.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        stubMembershipSave();
         when(invitationTokenService.issue(any(User.class), any(TenantMembership.class), any()))
                 .thenReturn("raw-invite-token");
 
@@ -116,16 +112,12 @@ class TenantInvitationServiceTest {
     @Test
     void inviteAcquiresTenantAdvisoryLockBeforeReadingMembership() {
         Tenant tenant = tenant(1L);
-        User user = new User();
-        user.setId(10L);
-        user.setEmail("editor@example.com");
-        user.setName("Editor");
-        user.setStatus(UserStatus.PENDING_VERIFICATION);
+        User user = pendingEditor();
 
         when(tenantRepository.findById(1L)).thenReturn(Optional.of(tenant));
         when(userProvisioningService.findOrCreatePendingUser("editor@example.com", "Editor")).thenReturn(user);
         when(tenantMembershipRepository.findByUserIdAndTenantId(10L, 1L)).thenReturn(Optional.empty());
-        when(tenantMembershipRepository.save(any(TenantMembership.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        stubMembershipSave();
         when(invitationTokenService.issue(any(User.class), any(TenantMembership.class), any()))
                 .thenReturn("token");
 
@@ -139,11 +131,7 @@ class TenantInvitationServiceTest {
     @Test
     void reinvitingWithANewRoleClearsStaleRestrictions() {
         Tenant tenant = tenant(1L);
-        User user = new User();
-        user.setId(10L);
-        user.setEmail("editor@example.com");
-        user.setName("Editor");
-        user.setStatus(UserStatus.PENDING_VERIFICATION);
+        User user = pendingEditor();
 
         TenantMembership existing = new TenantMembership();
         existing.setId(50L);
@@ -155,7 +143,7 @@ class TenantInvitationServiceTest {
         when(tenantRepository.findById(1L)).thenReturn(Optional.of(tenant));
         when(userProvisioningService.findOrCreatePendingUser("editor@example.com", "Editor")).thenReturn(user);
         when(tenantMembershipRepository.findByUserIdAndTenantId(10L, 1L)).thenReturn(Optional.of(existing));
-        when(tenantMembershipRepository.save(any(TenantMembership.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        stubMembershipSave();
         when(invitationTokenService.issue(any(User.class), any(TenantMembership.class), any()))
                 .thenReturn("token");
 
@@ -167,11 +155,7 @@ class TenantInvitationServiceTest {
     @Test
     void reinvitingWithTheSameRoleClearsExistingRestrictions() {
         Tenant tenant = tenant(1L);
-        User user = new User();
-        user.setId(10L);
-        user.setEmail("editor@example.com");
-        user.setName("Editor");
-        user.setStatus(UserStatus.PENDING_VERIFICATION);
+        User user = pendingEditor();
 
         TenantMembership existing = new TenantMembership();
         existing.setId(50L);
@@ -183,7 +167,7 @@ class TenantInvitationServiceTest {
         when(tenantRepository.findById(1L)).thenReturn(Optional.of(tenant));
         when(userProvisioningService.findOrCreatePendingUser("editor@example.com", "Editor")).thenReturn(user);
         when(tenantMembershipRepository.findByUserIdAndTenantId(10L, 1L)).thenReturn(Optional.of(existing));
-        when(tenantMembershipRepository.save(any(TenantMembership.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        stubMembershipSave();
         when(invitationTokenService.issue(any(User.class), any(TenantMembership.class), any()))
                 .thenReturn("token");
 
@@ -204,7 +188,7 @@ class TenantInvitationServiceTest {
         when(tenantRepository.findById(1L)).thenReturn(Optional.of(tenant));
         when(userProvisioningService.findOrCreatePendingUser("active@example.com", "Active")).thenReturn(user);
         when(tenantMembershipRepository.findByUserIdAndTenantId(10L, 1L)).thenReturn(Optional.empty());
-        when(tenantMembershipRepository.save(any(TenantMembership.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        stubMembershipSave();
         when(invitationTokenService.issue(any(User.class), any(TenantMembership.class), eq(InvitationType.TENANT_JOIN)))
                 .thenReturn("join-token");
 
@@ -262,6 +246,20 @@ class TenantInvitationServiceTest {
                 .extracting("code")
                 .isEqualTo(ConflictCodes.INVALID_MEMBERSHIP_STATE);
         assertThat(membership.getStatus()).isEqualTo(MembershipStatus.DISABLED);
+    }
+
+    private static User pendingEditor() {
+        User user = new User();
+        user.setId(10L);
+        user.setEmail("editor@example.com");
+        user.setName("Editor");
+        user.setStatus(UserStatus.PENDING_VERIFICATION);
+        return user;
+    }
+
+    private void stubMembershipSave() {
+        when(tenantMembershipRepository.save(any(TenantMembership.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
     }
 
     private static Tenant tenant(Long id) {

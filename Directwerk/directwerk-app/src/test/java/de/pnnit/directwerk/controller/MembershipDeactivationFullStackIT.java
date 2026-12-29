@@ -59,50 +59,15 @@ import org.testcontainers.junit.jupiter.Testcontainers;
  * already-issued, still-unexpired access token: {@code TenantMembershipGuardFilter} re-checks the
  * DB on every request rather than trusting the JWT's role claims for the token's whole lifetime.
  */
-@SpringBootTest
-@AutoConfigureMockMvc
-@Testcontainers(disabledWithoutDocker = true)
-@ActiveProfiles("flyway-validate")
-class MembershipDeactivationFullStackIT {
+class MembershipDeactivationFullStackIT
+        extends de.pnnit.directwerk.testsupport.FullStackApiTestSupport {
 
     @Container
     @ServiceConnection
     static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:19beta2-alpine");
 
     @Autowired
-    private MockMvc mockMvc;
-
-    @Autowired
-    private JwtEncoder jwtEncoder;
-
-    @Autowired
-    private TenantRepository tenantRepository;
-
-    @Autowired
-    private TenantDomainRepository tenantDomainRepository;
-
-    @Autowired
-    private TenantMembershipRepository tenantMembershipRepository;
-
-    @Autowired
-    private UserRepository userRepository;
-
-    @Autowired
     private PlatformAdminRepository platformAdminRepository;
-
-    @Autowired
-    private TransactionTemplate transactionTemplate;
-
-    @DynamicPropertySource
-    static void registerSecrets(DynamicPropertyRegistry registry) {
-        registry.add("directwerk.queue.enabled", () -> "false");
-        registry.add("spring.quartz.auto-startup", () -> "false");
-    }
-
-    @AfterEach
-    void clearContext() {
-        TenantContext.clear();
-    }
 
     @Test
     void platformAdminDeactivatesAndReactivatesTenantUser() throws Exception {
@@ -348,58 +313,6 @@ class MembershipDeactivationFullStackIT {
             platformAdminRepository.saveAndFlush(admin);
         });
         return userIdHolder[0];
-    }
-
-    private String mintTenantToken(long tenantId, long userId, String role) {
-        Instant now = Instant.now();
-        JwtClaimsSet claims = JwtClaimsSet.builder()
-                .issuer("http://localhost:8080")
-                .audience(List.of("directwerk-api"))
-                .subject(String.valueOf(userId))
-                .issuedAt(now)
-                .expiresAt(now.plusSeconds(300))
-                .claim("tenant_id", tenantId)
-                .claim("roles", List.of(role))
-                .claim("email", "user-" + userId + "@example.test")
-                .build();
-        return encode(claims);
-    }
-
-    private String mintPlatformAdminToken(long userId) {
-        Instant now = Instant.now();
-        JwtClaimsSet claims = JwtClaimsSet.builder()
-                .issuer("http://localhost:8080")
-                .audience(List.of("directwerk-api"))
-                .subject(String.valueOf(userId))
-                .issuedAt(now)
-                .expiresAt(now.plusSeconds(300))
-                .claim("roles", List.of("PLATFORM_ADMIN"))
-                .claim("email", "platform-admin-" + userId + "@example.test")
-                .build();
-        return encode(claims);
-    }
-
-    private String encode(JwtClaimsSet claims) {
-        Jwt jwt = jwtEncoder.encode(
-                JwtEncoderParameters.from(JwsHeader.with(SignatureAlgorithm.RS256).build(), claims));
-        return jwt.getTokenValue();
-    }
-
-    /**
-     * Sets the request's server name directly (rather than relying on MockMvc's URL/Host-header
-     * parsing) so {@code TenantContextFilter}'s {@code request.getServerName()} lookup resolves
-     * to the seeded tenant's domain deterministically.
-     */
-    private static RequestPostProcessor hostHeader(String host) {
-        return request -> {
-            request.setServerName(host);
-            request.addHeader("Host", host);
-            return request;
-        };
-    }
-
-    private static String suffix() {
-        return UUID.randomUUID().toString().substring(0, 8);
     }
 
     private record TenantFixture(String host, Long tenantId) {

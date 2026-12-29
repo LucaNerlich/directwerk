@@ -41,8 +41,7 @@ class EntitlementServiceTest {
         subscription.setStatus(SubscriptionStatus.ACTIVE);
         subscription.setEndsAt(null);
 
-        when(subscriptionRepository.findActiveWithProducts(10L, 20L, SubscriptionStatus.ACTIVE))
-                .thenReturn(List.of(subscription));
+        givenActiveSubscriptions(subscription);
 
         EntitlementService.AccessSummary summary = entitlementService.resolveAccess(10L, 20L);
 
@@ -58,8 +57,7 @@ class EntitlementServiceTest {
         subscription.setProduct(supporter);
         subscription.setStatus(SubscriptionStatus.ACTIVE);
 
-        when(subscriptionRepository.findActiveWithProducts(10L, 20L, SubscriptionStatus.ACTIVE))
-                .thenReturn(List.of(subscription));
+        givenActiveSubscriptions(subscription);
 
         assertThat(entitlementService.hasLevelAtLeast(10L, 20L, 1)).isTrue();
         assertThat(entitlementService.hasLevelAtLeast(10L, 20L, 2)).isFalse();
@@ -83,8 +81,7 @@ class EntitlementServiceTest {
     void hasEpisodeAccessUsesLevelAndFormatRequirement() {
         SubscriptionProduct producer = product(2L, "producer", 3);
         Subscription subscription = activeSubscription(producer);
-        when(subscriptionRepository.findActiveWithProducts(10L, 20L, SubscriptionStatus.ACTIVE))
-                .thenReturn(List.of(subscription));
+        givenActiveSubscriptions(subscription);
 
         EntitlementService.EpisodeAccessSubject allowed = new EntitlementService.EpisodeAccessSubject(
                 false,
@@ -109,13 +106,11 @@ class EntitlementServiceTest {
 
     @Test
     void hasEpisodeAccessUsesPackageFormatGrant() {
-        SubscriptionProduct packageProduct = product(9L, "format-package", 0);
-        packageProduct.setOfferingType(OfferingType.PACKAGE);
+        SubscriptionProduct packageProduct = packageProduct(9L, "format-package", 0);
         Subscription subscription = activeSubscription(packageProduct);
         ProductAccessRule rule = rule(packageProduct, ProductAccessScopeType.FORMAT, 40L);
 
-        when(subscriptionRepository.findActiveWithProducts(10L, 20L, SubscriptionStatus.ACTIVE))
-                .thenReturn(List.of(subscription));
+        givenActiveSubscriptions(subscription);
         when(productAccessRuleRepository.findByTenantIdAndProductIdInOrderByProductIdAscIdAsc(10L, List.of(9L)))
                 .thenReturn(List.of(rule));
 
@@ -146,8 +141,7 @@ class EntitlementServiceTest {
     void hasArticleAccessUsesLevelSortOrder() {
         SubscriptionProduct supporter = product(1L, "supporter", 1);
         Subscription subscription = activeSubscription(supporter);
-        when(subscriptionRepository.findActiveWithProducts(10L, 20L, SubscriptionStatus.ACTIVE))
-                .thenReturn(List.of(subscription));
+        givenActiveSubscriptions(subscription);
 
         EntitlementService.ArticleAccessSubject allowed = new EntitlementService.ArticleAccessSubject(
                 false,
@@ -166,13 +160,11 @@ class EntitlementServiceTest {
 
     @Test
     void hasArticleAccessUsesPackageCategoryGrant() {
-        SubscriptionProduct packageProduct = product(9L, "category-package", 0);
-        packageProduct.setOfferingType(OfferingType.PACKAGE);
+        SubscriptionProduct packageProduct = packageProduct(9L, "category-package", 0);
         Subscription subscription = activeSubscription(packageProduct);
         ProductAccessRule rule = rule(packageProduct, ProductAccessScopeType.CATEGORY, 50L);
 
-        when(subscriptionRepository.findActiveWithProducts(10L, 20L, SubscriptionStatus.ACTIVE))
-                .thenReturn(List.of(subscription));
+        givenActiveSubscriptions(subscription);
         when(productAccessRuleRepository.findByTenantIdAndProductIdInOrderByProductIdAscIdAsc(10L, List.of(9L)))
                 .thenReturn(List.of(rule));
 
@@ -187,20 +179,29 @@ class EntitlementServiceTest {
 
     @Test
     void listEntitledDigitalAssetIdsReturnsDistinctPackageScopes() {
-        SubscriptionProduct packageProduct = product(9L, "bonus-pack", 0);
-        packageProduct.setOfferingType(OfferingType.PACKAGE);
+        SubscriptionProduct packageProduct = packageProduct(9L, "bonus-pack", 0);
         Subscription subscription = activeSubscription(packageProduct);
         ProductAccessRule first = rule(packageProduct, ProductAccessScopeType.DIGITAL_ASSET, 71L);
         ProductAccessRule duplicate = rule(packageProduct, ProductAccessScopeType.DIGITAL_ASSET, 71L);
         ProductAccessRule second = rule(packageProduct, ProductAccessScopeType.DIGITAL_ASSET, 72L);
         ProductAccessRule ignored = rule(packageProduct, ProductAccessScopeType.FORMAT, 40L);
 
-        when(subscriptionRepository.findActiveWithProducts(10L, 20L, SubscriptionStatus.ACTIVE))
-                .thenReturn(List.of(subscription));
+        givenActiveSubscriptions(subscription);
         when(productAccessRuleRepository.findByTenantIdAndProductIdInOrderByProductIdAscIdAsc(10L, List.of(9L)))
                 .thenReturn(List.of(first, duplicate, second, ignored));
 
         assertThat(entitlementService.listEntitledDigitalAssetIds(10L, 20L)).containsExactly(71L, 72L);
+    }
+
+    private void givenActiveSubscriptions(Subscription... subscriptions) {
+        when(subscriptionRepository.findActiveWithProducts(10L, 20L, SubscriptionStatus.ACTIVE))
+                .thenReturn(List.of(subscriptions));
+    }
+
+    private static SubscriptionProduct packageProduct(Long id, String slug, int sortOrder) {
+        SubscriptionProduct product = product(id, slug, sortOrder);
+        product.setOfferingType(OfferingType.PACKAGE);
+        return product;
     }
 
     private static SubscriptionProduct product(Long id, String slug, int sortOrder) {
@@ -280,8 +281,7 @@ class EntitlementServiceTest {
 
     @Test
     void filterAccessibleDigitalAssetsReturnsOnlyGrantedCandidateIds() {
-        SubscriptionProduct bundle = product(7L, "bundle", 1);
-        bundle.setOfferingType(OfferingType.PACKAGE);
+        SubscriptionProduct bundle = packageProduct(7L, "bundle", 1);
         Subscription active = subscription(bundle, null);
         when(subscriptionRepository.findActiveWithProducts(10L, 20L, SubscriptionStatus.ACTIVE))
                 .thenReturn(List.of(active));
@@ -324,8 +324,7 @@ class EntitlementServiceTest {
     @Test
     void unifiedSingleMatchesBatchForEveryKind() {
         SubscriptionProduct producer = product(2L, "producer", 3);
-        SubscriptionProduct bundle = product(9L, "bundle", 0);
-        bundle.setOfferingType(OfferingType.PACKAGE);
+        SubscriptionProduct bundle = packageProduct(9L, "bundle", 0);
         when(subscriptionRepository.findActiveWithProducts(10L, 20L, SubscriptionStatus.ACTIVE))
                 .thenReturn(List.of(activeSubscription(producer), activeSubscription(bundle)));
         when(productAccessRuleRepository.findByTenantIdAndProductIdInOrderByProductIdAscIdAsc(10L, List.of(9L)))
@@ -401,8 +400,7 @@ class EntitlementServiceTest {
 
     @Test
     void filterAccessiblePublicationAssetsHonorsPackageDigitalAssetRule() {
-        SubscriptionProduct bundle = product(9L, "bonus-pack", 0);
-        bundle.setOfferingType(OfferingType.PACKAGE);
+        SubscriptionProduct bundle = packageProduct(9L, "bonus-pack", 0);
         Subscription active = activeSubscription(bundle);
         ProductAccessRule digitalRule = rule(bundle, ProductAccessScopeType.DIGITAL_ASSET, 501L);
         when(subscriptionRepository.findActiveWithProducts(10L, 20L, SubscriptionStatus.ACTIVE))
@@ -421,8 +419,7 @@ class EntitlementServiceTest {
 
     @Test
     void unifiedPackageCategoryGrantAppliesToArticlesAndEpisodes() {
-        SubscriptionProduct bundle = product(9L, "bundle", 0);
-        bundle.setOfferingType(OfferingType.PACKAGE);
+        SubscriptionProduct bundle = packageProduct(9L, "bundle", 0);
         when(subscriptionRepository.findActiveWithProducts(10L, 20L, SubscriptionStatus.ACTIVE))
                 .thenReturn(List.of(activeSubscription(bundle)));
         when(productAccessRuleRepository.findByTenantIdAndProductIdInOrderByProductIdAscIdAsc(10L, List.of(9L)))
@@ -475,8 +472,7 @@ class EntitlementServiceTest {
 
     @Test
     void explainAccessReportsPackageRuleAndMatchedProduct() {
-        SubscriptionProduct bundle = product(9L, "format-package", 0);
-        bundle.setOfferingType(OfferingType.PACKAGE);
+        SubscriptionProduct bundle = packageProduct(9L, "format-package", 0);
         bundle.setTitle("Format Package");
         ProductAccessRule matching = rule(bundle, ProductAccessScopeType.FORMAT, 40L);
         matching.setId(77L);

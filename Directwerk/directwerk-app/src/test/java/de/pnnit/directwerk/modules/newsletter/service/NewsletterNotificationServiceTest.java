@@ -80,13 +80,11 @@ class NewsletterNotificationServiceTest {
 
     @Test
     void queriesSubscriptionsOnlyForActiveAttachedLists() {
-        Article article = new Article();
-        article.setStatus(ArticleStatus.PUBLISHED);
+        Article article = givenArticle(ArticleStatus.PUBLISHED);
         article.getNewsletterLists().addAll(List.of(
                 newsletterList(1L, NewsletterListStatus.ACTIVE),
                 newsletterList(2L, NewsletterListStatus.ARCHIVED)
         ));
-        when(articleRepository.findByIdAndTenantId(ARTICLE_ID, TENANT_ID)).thenReturn(Optional.of(article));
         when(subscriptionRepository.findActiveByTenantIdAndListIdIn(TENANT_ID, Set.of(1L))).thenReturn(List.of());
 
         service.notifyArticlePublished(event());
@@ -97,10 +95,8 @@ class NewsletterNotificationServiceTest {
 
     @Test
     void clearsEmailNotificationClaimWhenNoActiveRecipients() {
-        Article article = new Article();
-        article.setStatus(ArticleStatus.PUBLISHED);
+        Article article = givenArticle(ArticleStatus.PUBLISHED);
         article.getNewsletterLists().add(newsletterList(1L, NewsletterListStatus.ACTIVE));
-        when(articleRepository.findByIdAndTenantId(ARTICLE_ID, TENANT_ID)).thenReturn(Optional.of(article));
         when(subscriptionRepository.findActiveByTenantIdAndListIdIn(TENANT_ID, Set.of(1L))).thenReturn(List.of());
 
         service.notifyArticlePublished(event());
@@ -112,10 +108,8 @@ class NewsletterNotificationServiceTest {
 
     @Test
     void doesNotFanOutForAWithdrawnArticle() {
-        Article article = new Article();
-        article.setStatus(ArticleStatus.ARCHIVED);
+        Article article = givenArticle(ArticleStatus.ARCHIVED);
         article.getNewsletterLists().add(newsletterList(1L, NewsletterListStatus.ACTIVE));
-        when(articleRepository.findByIdAndTenantId(ARTICLE_ID, TENANT_ID)).thenReturn(Optional.of(article));
 
         service.notifyArticlePublished(event());
 
@@ -126,10 +120,8 @@ class NewsletterNotificationServiceTest {
 
     @Test
     void draftPreviewStillCountsItsAudience() {
-        Article article = new Article();
-        article.setStatus(ArticleStatus.DRAFT);
+        Article article = givenArticle(ArticleStatus.DRAFT);
         article.getNewsletterLists().add(newsletterList(1L, NewsletterListStatus.ACTIVE));
-        when(articleRepository.findByIdAndTenantId(ARTICLE_ID, TENANT_ID)).thenReturn(Optional.of(article));
         when(subscriptionRepository.findActiveByTenantIdAndListIdIn(TENANT_ID, Set.of(1L)))
                 .thenReturn(List.of(subscription("ada@example.com", "enc-ada")));
 
@@ -139,13 +131,11 @@ class NewsletterNotificationServiceTest {
 
     @Test
     void enqueuesOneEmailPerUniqueAddressWithUnsubscribeUrl() {
-        Article article = new Article();
-        article.setStatus(ArticleStatus.PUBLISHED);
+        Article article = givenArticle(ArticleStatus.PUBLISHED);
         article.getNewsletterLists().addAll(List.of(
                 newsletterList(1L, NewsletterListStatus.ACTIVE),
                 newsletterList(2L, NewsletterListStatus.ACTIVE)
         ));
-        when(articleRepository.findByIdAndTenantId(ARTICLE_ID, TENANT_ID)).thenReturn(Optional.of(article));
         when(subscriptionRepository.findActiveByTenantIdAndListIdIn(TENANT_ID, Set.of(1L, 2L))).thenReturn(List.of(
                 subscription("ada@example.com", "enc-ada"),
                 subscription("ada@example.com", "enc-ada-list2"),
@@ -156,10 +146,7 @@ class NewsletterNotificationServiceTest {
                 .thenReturn(true);
         when(emailJobProducer.enqueueTokenizedContentNotification(any(), any(), any(), any(), any(), any()))
                 .thenReturn(org.mockito.Mockito.mock(de.pnnit.directwerk.modules.queue.QueueJob.class));
-        when(tenantContentBrandingResolver.resolve(TENANT_ID))
-                .thenReturn(new TenantContentBrandingResolver.BrandingContext("Acme", "Acme Magazine", "#123456"));
-        when(publicContentUrlResolver.contentPageUrl(TENANT_ID, ContentType.ARTICLE, "hello-world"))
-                .thenReturn("https://tenant.example/de/articles/hello-world");
+        stubBrandingAndContentUrl();
         service.notifyArticlePublished(event());
 
         ArgumentCaptor<Map<String, String>> variablesCaptor = ArgumentCaptor.forClass(Map.class);
@@ -190,19 +177,14 @@ class NewsletterNotificationServiceTest {
 
     @Test
     void aRetriedFanOutSkipsRecipientsAlreadyClaimed() {
-        Article article = new Article();
-        article.setStatus(ArticleStatus.PUBLISHED);
+        Article article = givenArticle(ArticleStatus.PUBLISHED);
         article.getNewsletterLists().add(newsletterList(1L, NewsletterListStatus.ACTIVE));
-        when(articleRepository.findByIdAndTenantId(ARTICLE_ID, TENANT_ID)).thenReturn(Optional.of(article));
         when(subscriptionRepository.findActiveByTenantIdAndListIdIn(TENANT_ID, Set.of(1L))).thenReturn(List.of(
                 subscription("ada@example.com", "enc-ada"),
                 subscription("grace@example.com", "enc-grace")
         ));
         when(feedTokenProtector.reveal(anyString())).thenAnswer(invocation -> "raw-" + invocation.getArgument(0));
-        when(tenantContentBrandingResolver.resolve(TENANT_ID))
-                .thenReturn(new TenantContentBrandingResolver.BrandingContext("Acme", "Acme Magazine", "#123456"));
-        when(publicContentUrlResolver.contentPageUrl(TENANT_ID, ContentType.ARTICLE, "hello-world"))
-                .thenReturn("https://tenant.example/de/articles/hello-world");
+        stubBrandingAndContentUrl();
         // The first run already claimed Ada; the retry must skip her and still reach Grace.
         when(contentNotificationMarkerRepository.claimNewsletterRecipient(TENANT_ID, ARTICLE_ID, "ada@example.com"))
                 .thenReturn(false);
@@ -225,18 +207,13 @@ class NewsletterNotificationServiceTest {
 
     @Test
     void nullEnqueueThrowsAfterClaiming() {
-        Article article = new Article();
-        article.setStatus(ArticleStatus.PUBLISHED);
+        Article article = givenArticle(ArticleStatus.PUBLISHED);
         article.getNewsletterLists().add(newsletterList(1L, NewsletterListStatus.ACTIVE));
-        when(articleRepository.findByIdAndTenantId(ARTICLE_ID, TENANT_ID)).thenReturn(Optional.of(article));
         when(subscriptionRepository.findActiveByTenantIdAndListIdIn(TENANT_ID, Set.of(1L))).thenReturn(List.of(
                 subscription("ada@example.com", "enc-ada")
         ));
         when(feedTokenProtector.reveal(anyString())).thenReturn("raw-enc-ada");
-        when(tenantContentBrandingResolver.resolve(TENANT_ID))
-                .thenReturn(new TenantContentBrandingResolver.BrandingContext("Acme", "Acme Magazine", "#123456"));
-        when(publicContentUrlResolver.contentPageUrl(TENANT_ID, ContentType.ARTICLE, "hello-world"))
-                .thenReturn("https://tenant.example/de/articles/hello-world");
+        stubBrandingAndContentUrl();
         when(contentNotificationMarkerRepository.claimNewsletterRecipient(TENANT_ID, ARTICLE_ID, "ada@example.com"))
                 .thenReturn(true);
         when(emailJobProducer.enqueueTokenizedContentNotification(any(), any(), any(), any(), any(), any()))
@@ -253,9 +230,7 @@ class NewsletterNotificationServiceTest {
 
     @Test
     void noActiveListsMeansNoEnqueue() {
-        Article article = new Article();
-        article.setStatus(ArticleStatus.PUBLISHED);
-        when(articleRepository.findByIdAndTenantId(ARTICLE_ID, TENANT_ID)).thenReturn(Optional.of(article));
+        Article article = givenArticle(ArticleStatus.PUBLISHED);
 
         service.notifyArticlePublished(event());
 
@@ -264,13 +239,11 @@ class NewsletterNotificationServiceTest {
 
     @Test
     void draftOverlayClearingListsYieldsEmptyAudienceDespiteLiveJoins() {
-        Article article = new Article();
-        article.setStatus(ArticleStatus.PUBLISHED);
+        Article article = givenArticle(ArticleStatus.PUBLISHED);
         article.getNewsletterLists().add(newsletterList(1L, NewsletterListStatus.ACTIVE));
         Map<String, Object> draft = new HashMap<>();
         WorkingDraftMaps.putLongList(draft, WorkingDraftMaps.NEWSLETTER_LIST_IDS, List.of());
         article.setWorkingDraft(draft);
-        when(articleRepository.findByIdAndTenantId(ARTICLE_ID, TENANT_ID)).thenReturn(Optional.of(article));
 
         assertThat(service.countArticleRecipients(TENANT_ID, ARTICLE_ID)).isZero();
         assertThat(service.hasActiveArticleAudience(TENANT_ID, ARTICLE_ID)).isFalse();
@@ -283,13 +256,11 @@ class NewsletterNotificationServiceTest {
 
     @Test
     void draftOverlayAttachedListsAreUsedWithoutRepublish() {
-        Article article = new Article();
-        article.setStatus(ArticleStatus.PUBLISHED);
+        Article article = givenArticle(ArticleStatus.PUBLISHED);
         // Live joins empty; draft attaches list 9.
         Map<String, Object> draft = new HashMap<>();
         WorkingDraftMaps.putLongList(draft, WorkingDraftMaps.NEWSLETTER_LIST_IDS, List.of(9L));
         article.setWorkingDraft(draft);
-        when(articleRepository.findByIdAndTenantId(ARTICLE_ID, TENANT_ID)).thenReturn(Optional.of(article));
         when(newsletterListService.findList(TENANT_ID, 9L))
                 .thenReturn(Optional.of(newsletterList(9L, NewsletterListStatus.ACTIVE)));
         when(subscriptionRepository.findActiveByTenantIdAndListIdIn(TENANT_ID, Set.of(9L))).thenReturn(List.of(
@@ -298,10 +269,7 @@ class NewsletterNotificationServiceTest {
         when(feedTokenProtector.reveal(anyString())).thenReturn("raw-enc-draft");
         when(contentNotificationMarkerRepository.claimNewsletterRecipient(TENANT_ID, ARTICLE_ID, "draft@example.com"))
                 .thenReturn(true);
-        when(tenantContentBrandingResolver.resolve(TENANT_ID))
-                .thenReturn(new TenantContentBrandingResolver.BrandingContext("Acme", "Acme Magazine", "#123456"));
-        when(publicContentUrlResolver.contentPageUrl(TENANT_ID, ContentType.ARTICLE, "hello-world"))
-                .thenReturn("https://tenant.example/de/articles/hello-world");
+        stubBrandingAndContentUrl();
         when(emailJobProducer.enqueueTokenizedContentNotification(any(), any(), any(), any(), any(), any()))
                 .thenReturn(org.mockito.Mockito.mock(de.pnnit.directwerk.modules.queue.QueueJob.class));
 
@@ -312,6 +280,20 @@ class NewsletterNotificationServiceTest {
         verify(emailJobProducer).enqueueTokenizedContentNotification(
                 eq(TENANT_ID), eq("draft@example.com"), eq(EmailTemplate.NEWSLETTER_ARTICLE_PUBLISHED),
                 any(), any(), any());
+    }
+
+    private Article givenArticle(ArticleStatus status) {
+        Article article = new Article();
+        article.setStatus(status);
+        when(articleRepository.findByIdAndTenantId(ARTICLE_ID, TENANT_ID)).thenReturn(Optional.of(article));
+        return article;
+    }
+
+    private void stubBrandingAndContentUrl() {
+        when(tenantContentBrandingResolver.resolve(TENANT_ID))
+                .thenReturn(new TenantContentBrandingResolver.BrandingContext("Acme", "Acme Magazine", "#123456"));
+        when(publicContentUrlResolver.contentPageUrl(TENANT_ID, ContentType.ARTICLE, "hello-world"))
+                .thenReturn("https://tenant.example/de/articles/hello-world");
     }
 
     private static ContentPublishedEvent event() {

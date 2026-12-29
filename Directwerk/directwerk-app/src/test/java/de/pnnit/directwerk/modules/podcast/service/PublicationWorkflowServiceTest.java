@@ -155,14 +155,12 @@ class PublicationWorkflowServiceTest {
 
     @Test
     void publishWithNotifySubscribersEnqueuesContentPublishedEvent() {
-        Episode episode = draftEpisode();
+        Episode episode = givenDraftEpisode();
         episode.getFormats().add(activeFormat());
-        MediaAsset privateAudio = audio(99L, AssetVisibility.PRIVATE, AssetScope.CONTENT, "alpha/private/audio/ep.mp3");
+        MediaAsset privateAudio = givenReadyAudio();
         MediaAsset publicAudio = audio(99L, AssetVisibility.PUBLIC, AssetScope.TENANT_PUBLIC, "alpha/public/audio/ep.mp3");
 
-        when(episodeService.requireEpisode(10L, 55L)).thenReturn(episode);
         when(formatService.hasActiveFormats(10L)).thenReturn(true);
-        when(episodeMediaApi.requireReadyAudio(99L)).thenReturn(privateAudio);
         when(episodeMediaApi.promoteToPublic(99L)).thenReturn(publicAudio);
         when(episodeRepository.claimEmailNotification(eq(10L), eq(55L), any())).thenReturn(1);
 
@@ -181,14 +179,12 @@ class PublicationWorkflowServiceTest {
 
     @Test
     void publishFreeEpisodePromotesReadyAudioToPublic() {
-        Episode episode = draftEpisode();
+        Episode episode = givenDraftEpisode();
         episode.getFormats().add(activeFormat());
-        MediaAsset privateAudio = audio(99L, AssetVisibility.PRIVATE, AssetScope.CONTENT, "alpha/private/audio/ep.mp3");
+        MediaAsset privateAudio = givenReadyAudio();
         MediaAsset publicAudio = audio(99L, AssetVisibility.PUBLIC, AssetScope.TENANT_PUBLIC, "alpha/public/audio/ep.mp3");
 
-        when(episodeService.requireEpisode(10L, 55L)).thenReturn(episode);
         when(formatService.hasActiveFormats(10L)).thenReturn(true);
-        when(episodeMediaApi.requireReadyAudio(99L)).thenReturn(privateAudio);
         when(episodeMediaApi.promoteToPublic(99L)).thenReturn(publicAudio);
 
         Episode published = publicationWorkflowService.publish(10L, 55L, false, null);
@@ -206,15 +202,13 @@ class PublicationWorkflowServiceTest {
     @Test
     void publishPreservesImportedPublishedAt() {
         Instant importedAt = Instant.parse("2020-01-15T10:00:00Z");
-        Episode episode = draftEpisode();
+        Episode episode = givenDraftEpisode();
         episode.setPublishedAt(importedAt);
         episode.getFormats().add(activeFormat());
-        MediaAsset privateAudio = audio(99L, AssetVisibility.PRIVATE, AssetScope.CONTENT, "alpha/private/audio/ep.mp3");
+        MediaAsset privateAudio = givenReadyAudio();
         MediaAsset publicAudio = audio(99L, AssetVisibility.PUBLIC, AssetScope.TENANT_PUBLIC, "alpha/public/audio/ep.mp3");
 
-        when(episodeService.requireEpisode(10L, 55L)).thenReturn(episode);
         when(formatService.hasActiveFormats(10L)).thenReturn(true);
-        when(episodeMediaApi.requireReadyAudio(99L)).thenReturn(privateAudio);
         when(episodeMediaApi.promoteToPublic(99L)).thenReturn(publicAudio);
 
         Episode published = publicationWorkflowService.publish(10L, 55L, false, null);
@@ -225,15 +219,13 @@ class PublicationWorkflowServiceTest {
     @Test
     void publishWithExplicitBackdatedPublishedAt() {
         Instant backdated = Instant.parse("2019-03-20T08:30:00Z");
-        Episode episode = draftEpisode();
+        Episode episode = givenDraftEpisode();
         episode.setPublishedAt(Instant.parse("2020-01-15T10:00:00Z"));
         episode.getFormats().add(activeFormat());
-        MediaAsset privateAudio = audio(99L, AssetVisibility.PRIVATE, AssetScope.CONTENT, "alpha/private/audio/ep.mp3");
+        MediaAsset privateAudio = givenReadyAudio();
         MediaAsset publicAudio = audio(99L, AssetVisibility.PUBLIC, AssetScope.TENANT_PUBLIC, "alpha/public/audio/ep.mp3");
 
-        when(episodeService.requireEpisode(10L, 55L)).thenReturn(episode);
         when(formatService.hasActiveFormats(10L)).thenReturn(true);
-        when(episodeMediaApi.requireReadyAudio(99L)).thenReturn(privateAudio);
         when(episodeMediaApi.promoteToPublic(99L)).thenReturn(publicAudio);
 
         Episode published = publicationWorkflowService.publish(10L, 55L, false, backdated);
@@ -243,13 +235,11 @@ class PublicationWorkflowServiceTest {
 
     @Test
     void publishRejectsFuturePublishedAt() {
-        Episode episode = draftEpisode();
+        Episode episode = givenDraftEpisode();
         episode.getFormats().add(activeFormat());
-        MediaAsset privateAudio = audio(99L, AssetVisibility.PRIVATE, AssetScope.CONTENT, "alpha/private/audio/ep.mp3");
+        MediaAsset privateAudio = givenReadyAudio();
 
-        when(episodeService.requireEpisode(10L, 55L)).thenReturn(episode);
         when(formatService.hasActiveFormats(10L)).thenReturn(true);
-        when(episodeMediaApi.requireReadyAudio(99L)).thenReturn(privateAudio);
 
         assertThatThrownBy(() -> publicationWorkflowService.publish(
                 10L,
@@ -263,13 +253,11 @@ class PublicationWorkflowServiceTest {
 
     @Test
     void publishPaidEpisodeKeepsAudioPrivate() {
-        Episode episode = draftEpisode();
+        Episode episode = givenDraftEpisode();
         episode.setAccessPolicy(AccessPolicy.PAID);
-        MediaAsset privateAudio = audio(99L, AssetVisibility.PRIVATE, AssetScope.CONTENT, "alpha/private/audio/ep.mp3");
+        MediaAsset privateAudio = givenReadyAudio();
 
-        when(episodeService.requireEpisode(10L, 55L)).thenReturn(episode);
         when(formatService.hasActiveFormats(10L)).thenReturn(false);
-        when(episodeMediaApi.requireReadyAudio(99L)).thenReturn(privateAudio);
 
         Episode published = publicationWorkflowService.publish(10L, 55L, false, null);
 
@@ -281,16 +269,15 @@ class PublicationWorkflowServiceTest {
 
     @Test
     void overPublishFreeToPaidDemotesPublicAudio() {
-        Episode episode = draftEpisode();
+        Episode episode = givenDraftEpisode();
         episode.setStatus(EpisodeStatus.PUBLISHED);
         episode.setPublishedAt(Instant.parse("2026-01-01T00:00:00Z"));
         episode.setAccessPolicy(AccessPolicy.PAID);
         episode.setWorkingDraft(java.util.Map.of("accessPolicy", "PAID"));
         MediaAsset publicAudio = audio(99L, AssetVisibility.PUBLIC, AssetScope.TENANT_PUBLIC, "alpha/public/audio/ep.mp3");
-        MediaAsset privateAudio = audio(99L, AssetVisibility.PRIVATE, AssetScope.CONTENT, "alpha/private/audio/ep.mp3");
+        MediaAsset privateAudio = givenReadyAudio();
         episode.setAudioAsset(publicAudio);
 
-        when(episodeService.requireEpisode(10L, 55L)).thenReturn(episode);
         when(formatService.hasActiveFormats(10L)).thenReturn(false);
         when(episodeMediaApi.requireReadyAudio(99L)).thenReturn(publicAudio);
         when(episodeMediaApi.demoteToPrivate(99L)).thenReturn(privateAudio);
@@ -312,11 +299,9 @@ class PublicationWorkflowServiceTest {
 
     @Test
     void publishRequiresFormatWhenTenantHasActiveFormats() {
-        Episode episode = draftEpisode();
-        MediaAsset privateAudio = audio(99L, AssetVisibility.PRIVATE, AssetScope.CONTENT, "alpha/private/audio/ep.mp3");
+        Episode episode = givenDraftEpisode();
+        MediaAsset privateAudio = givenReadyAudio();
 
-        when(episodeService.requireEpisode(10L, 55L)).thenReturn(episode);
-        when(episodeMediaApi.requireReadyAudio(99L)).thenReturn(privateAudio);
         when(formatService.hasActiveFormats(10L)).thenReturn(true);
 
         assertThatThrownBy(() -> publicationWorkflowService.publish(10L, 55L, false, null))
@@ -326,14 +311,12 @@ class PublicationWorkflowServiceTest {
 
     @Test
     void publishRejectsInactiveAssignedFormat() {
-        Episode episode = draftEpisode();
+        Episode episode = givenDraftEpisode();
         Format inactiveFormat = activeFormat();
         inactiveFormat.setActive(false);
         episode.getFormats().add(inactiveFormat);
-        MediaAsset privateAudio = audio(99L, AssetVisibility.PRIVATE, AssetScope.CONTENT, "alpha/private/audio/ep.mp3");
+        MediaAsset privateAudio = givenReadyAudio();
 
-        when(episodeService.requireEpisode(10L, 55L)).thenReturn(episode);
-        when(episodeMediaApi.requireReadyAudio(99L)).thenReturn(privateAudio);
         when(formatService.hasActiveFormats(10L)).thenReturn(false);
 
         assertThatThrownBy(() -> publicationWorkflowService.publish(10L, 55L, false, null))
@@ -343,13 +326,11 @@ class PublicationWorkflowServiceTest {
 
     @Test
     void publishAllowsBlankDescription() {
-        Episode episode = draftEpisode();
+        Episode episode = givenDraftEpisode();
         episode.setDescription(null);
 
-        when(episodeService.requireEpisode(10L, 55L)).thenReturn(episode);
         when(formatService.hasActiveFormats(10L)).thenReturn(false);
-        MediaAsset privateAudio = audio(99L, AssetVisibility.PRIVATE, AssetScope.CONTENT, "alpha/private/audio/ep.mp3");
-        when(episodeMediaApi.requireReadyAudio(99L)).thenReturn(privateAudio);
+        MediaAsset privateAudio = givenReadyAudio();
 
         Episode published = publicationWorkflowService.publish(10L, 55L, false, null);
 
@@ -359,11 +340,10 @@ class PublicationWorkflowServiceTest {
 
     @Test
     void scheduleAndCancelScheduleMoveBetweenDraftAndScheduled() {
-        Episode episode = draftEpisode();
+        Episode episode = givenDraftEpisode();
         Instant future = Instant.now().plusSeconds(3600);
 
         when(episodeRepository.findByIdAndTenantIdForUpdate(55L, 10L)).thenReturn(java.util.Optional.of(episode));
-        when(episodeService.requireEpisode(10L, 55L)).thenReturn(episode);
 
         Episode scheduled = publicationWorkflowService.schedule(10L, 55L, future, false);
 
@@ -378,11 +358,10 @@ class PublicationWorkflowServiceTest {
 
     @Test
     void unpublishAppliesWorkingDraftForUnpublishBeforeReturningToDraft() {
-        Episode episode = draftEpisode();
+        Episode episode = givenDraftEpisode();
         episode.setStatus(EpisodeStatus.PUBLISHED);
         episode.setPublishedAt(Instant.parse("2026-01-01T00:00:00Z"));
         episode.setWorkingDraft(java.util.Map.of("title", "Staged title"));
-        when(episodeService.requireEpisode(10L, 55L)).thenReturn(episode);
         org.mockito.Mockito.doAnswer(invocation -> {
             Episode target = invocation.getArgument(1);
             target.setTitle("Staged title");
@@ -400,11 +379,10 @@ class PublicationWorkflowServiceTest {
 
     @Test
     void scheduleLocksEpisodeSeriesAndFormatsBeforeValidating() {
-        Episode episode = draftEpisode();
+        Episode episode = givenDraftEpisode();
         Instant future = Instant.now().plusSeconds(3600);
         when(episodeRepository.findByIdAndTenantIdForUpdate(55L, 10L))
                 .thenReturn(java.util.Optional.of(episode));
-        when(episodeService.requireEpisode(10L, 55L)).thenReturn(episode);
         when(episodeRepository.findSeriesIdByIdAndTenantId(55L, 10L))
                 .thenReturn(java.util.Optional.of(20L));
         when(episodeRepository.findFormatIdsByIdAndTenantId(55L, 10L)).thenReturn(List.of(2L, 1L));
@@ -427,12 +405,11 @@ class PublicationWorkflowServiceTest {
 
     @Test
     void unpublishDemotesPublicAudioBackToPrivate() {
-        Episode episode = draftEpisode();
+        Episode episode = givenDraftEpisode();
         episode.setStatus(EpisodeStatus.PUBLISHED);
         episode.setAudioAsset(audio(99L, AssetVisibility.PUBLIC, AssetScope.TENANT_PUBLIC, "alpha/public/audio/ep.mp3"));
-        MediaAsset privateAudio = audio(99L, AssetVisibility.PRIVATE, AssetScope.CONTENT, "alpha/private/audio/ep.mp3");
+        MediaAsset privateAudio = givenReadyAudio();
 
-        when(episodeService.requireEpisode(10L, 55L)).thenReturn(episode);
         when(episodeMediaApi.demoteToPrivate(99L)).thenReturn(privateAudio);
 
         Episode unpublished = publicationWorkflowService.unpublish(10L, 55L);
@@ -445,11 +422,10 @@ class PublicationWorkflowServiceTest {
 
     @Test
     void unpublishLeavesAlreadyPrivateAudioAlone() {
-        Episode episode = draftEpisode();
+        Episode episode = givenDraftEpisode();
         episode.setStatus(EpisodeStatus.PUBLISHED);
         episode.setAccessPolicy(AccessPolicy.PAID);
 
-        when(episodeService.requireEpisode(10L, 55L)).thenReturn(episode);
 
         Episode unpublished = publicationWorkflowService.unpublish(10L, 55L);
 
@@ -459,12 +435,11 @@ class PublicationWorkflowServiceTest {
 
     @Test
     void archiveDemotesPublicAudioBackToPrivate() {
-        Episode episode = draftEpisode();
+        Episode episode = givenDraftEpisode();
         episode.setStatus(EpisodeStatus.PUBLISHED);
         episode.setAudioAsset(audio(99L, AssetVisibility.PUBLIC, AssetScope.TENANT_PUBLIC, "alpha/public/audio/ep.mp3"));
-        MediaAsset privateAudio = audio(99L, AssetVisibility.PRIVATE, AssetScope.CONTENT, "alpha/private/audio/ep.mp3");
+        MediaAsset privateAudio = givenReadyAudio();
 
-        when(episodeService.requireEpisode(10L, 55L)).thenReturn(episode);
         when(episodeMediaApi.demoteToPrivate(99L)).thenReturn(privateAudio);
 
         Episode archived = publicationWorkflowService.archive(10L, 55L);
@@ -508,7 +483,7 @@ class PublicationWorkflowServiceTest {
     void publishScheduledEpisodeRechecksThatTheItemIsStillDue() {
         // #1444 review: call the publisher directly so a swallowed failure cannot make the
         // future-scheduled item look like a real skip.
-        Episode episode = draftEpisode();
+        Episode episode = givenDraftEpisode();
         episode.setStatus(EpisodeStatus.SCHEDULED);
         // Rescheduled after the worker read its due list.
         episode.setScheduledAt(Instant.now().plusSeconds(3600));
@@ -533,7 +508,7 @@ class PublicationWorkflowServiceTest {
     @Test
     void publishScheduledEpisodeSkipsASuspendedTenant() {
         // Direct call so a swallowed validation failure cannot make the skip look real.
-        Episode episode = draftEpisode();
+        Episode episode = givenDraftEpisode();
         episode.setStatus(EpisodeStatus.SCHEDULED);
         episode.setScheduledAt(Instant.now().minusSeconds(60));
         episode.setNotifySubscribersOnPublish(true);
@@ -558,11 +533,10 @@ class PublicationWorkflowServiceTest {
 
     @Test
     void scheduleRejectsNonDraftEpisode() {
-        Episode episode = draftEpisode();
+        Episode episode = givenDraftEpisode();
         episode.setStatus(EpisodeStatus.PUBLISHED);
 
         when(episodeRepository.findByIdAndTenantIdForUpdate(55L, 10L)).thenReturn(java.util.Optional.of(episode));
-        when(episodeService.requireEpisode(10L, 55L)).thenReturn(episode);
 
         assertThatThrownBy(() -> publicationWorkflowService.schedule(10L, 55L, Instant.now().plusSeconds(3600), false))
                 .isInstanceOf(InvalidPublicationTransitionException.class);
@@ -570,10 +544,9 @@ class PublicationWorkflowServiceTest {
 
     @Test
     void publishRejectsEpisodeOfDraftSeries() {
-        Episode episode = draftEpisode();
+        Episode episode = givenDraftEpisode();
         episode.getSeries().setStatus(SeriesStatus.DRAFT);
 
-        when(episodeService.requireEpisode(10L, 55L)).thenReturn(episode);
 
         assertThatThrownBy(() -> publicationWorkflowService.publish(10L, 55L, false, null))
                 .isInstanceOf(EpisodeValidationException.class)
@@ -583,11 +556,10 @@ class PublicationWorkflowServiceTest {
 
     @Test
     void scheduleRejectsEpisodeOfDraftSeries() {
-        Episode episode = draftEpisode();
+        Episode episode = givenDraftEpisode();
         episode.getSeries().setStatus(SeriesStatus.DRAFT);
 
         when(episodeRepository.findByIdAndTenantIdForUpdate(55L, 10L)).thenReturn(java.util.Optional.of(episode));
-        when(episodeService.requireEpisode(10L, 55L)).thenReturn(episode);
 
         assertThatThrownBy(() -> publicationWorkflowService.schedule(10L, 55L, Instant.now().plusSeconds(3600), false))
                 .isInstanceOf(EpisodeValidationException.class)
@@ -597,7 +569,7 @@ class PublicationWorkflowServiceTest {
 
     @Test
     void publishScheduledEpisodeSkipsWhenNoLongerScheduled() {
-        Episode episode = draftEpisode();
+        Episode episode = givenDraftEpisode();
         episode.setStatus(EpisodeStatus.DRAFT);
 
         when(episodeRepository.findByIdAndTenantIdForUpdate(55L, 10L)).thenReturn(java.util.Optional.of(episode));
@@ -611,7 +583,7 @@ class PublicationWorkflowServiceTest {
 
     @Test
     void publishScheduledEpisodeSkipsWhenPublishIsDeniedForCreator() {
-        Episode episode = draftEpisode();
+        Episode episode = givenDraftEpisode();
         episode.setStatus(EpisodeStatus.SCHEDULED);
         episode.setScheduledAt(Instant.now().minusSeconds(60));
         episode.setCreatedBy(5L);
@@ -629,10 +601,9 @@ class PublicationWorkflowServiceTest {
 
     @Test
     void scheduleRejectsAnEpisodeWithoutAudioUpFront() {
-        Episode episode = draftEpisode();
+        Episode episode = givenDraftEpisode();
         episode.setAudioAsset(null);
         when(episodeRepository.findByIdAndTenantIdForUpdate(55L, 10L)).thenReturn(java.util.Optional.of(episode));
-        when(episodeService.requireEpisode(10L, 55L)).thenReturn(episode);
 
         assertThatThrownBy(() -> publicationWorkflowService.schedule(10L, 55L, Instant.now().plusSeconds(60), false))
                 .isInstanceOf(de.pnnit.directwerk.modules.podcast.exception.EpisodeValidationException.class)
@@ -641,10 +612,9 @@ class PublicationWorkflowServiceTest {
 
     @Test
     void publishDeniedForStrangerWithOwnOnlyRestriction() {
-        Episode episode = draftEpisode();
+        Episode episode = givenDraftEpisode();
         episode.setCreatedBy(99L);
         episode.getFormats().add(activeFormat());
-        when(episodeService.requireEpisode(10L, 55L)).thenReturn(episode);
         when(overrideRepository.findByTenantIdAndUserId(10L, 5L)).thenReturn(List.of(
                 override(ContentEntityType.EPISODE, ContentOperation.PUBLISH, RestrictionScope.OTHERS_ONLY)));
         authenticate(5L, Role.EDITOR);
@@ -658,17 +628,15 @@ class PublicationWorkflowServiceTest {
 
     @Test
     void publishAllowedForOwnerWithOwnOnlyRestriction() {
-        Episode episode = draftEpisode();
+        Episode episode = givenDraftEpisode();
         episode.setCreatedBy(5L);
         episode.getFormats().add(activeFormat());
-        MediaAsset privateAudio = audio(99L, AssetVisibility.PRIVATE, AssetScope.CONTENT, "alpha/private/audio/ep.mp3");
+        MediaAsset privateAudio = givenReadyAudio();
         MediaAsset publicAudio = audio(99L, AssetVisibility.PUBLIC, AssetScope.TENANT_PUBLIC, "alpha/public/audio/ep.mp3");
         episode.setAudioAsset(privateAudio);
-        when(episodeService.requireEpisode(10L, 55L)).thenReturn(episode);
         when(overrideRepository.findByTenantIdAndUserId(10L, 5L)).thenReturn(List.of(
                 override(ContentEntityType.EPISODE, ContentOperation.PUBLISH, RestrictionScope.OTHERS_ONLY)));
         when(formatService.hasActiveFormats(10L)).thenReturn(true);
-        when(episodeMediaApi.requireReadyAudio(99L)).thenReturn(privateAudio);
         when(episodeMediaApi.promoteToPublic(99L)).thenReturn(publicAudio);
         authenticate(5L, Role.EDITOR);
 
@@ -735,6 +703,19 @@ class PublicationWorkflowServiceTest {
                 new UsernamePasswordAuthenticationToken(principal, null, authorities));
     }
 
+
+    private Episode givenDraftEpisode() {
+        Episode episode = draftEpisode();
+        lenient().when(episodeService.requireEpisode(10L, 55L)).thenReturn(episode);
+        return episode;
+    }
+
+    private MediaAsset givenReadyAudio() {
+        MediaAsset privateAudio = audio(
+                99L, AssetVisibility.PRIVATE, AssetScope.CONTENT, "alpha/private/audio/ep.mp3");
+        lenient().when(episodeMediaApi.requireReadyAudio(99L)).thenReturn(privateAudio);
+        return privateAudio;
+    }
 
     private static Episode draftEpisode() {
         Tenant tenant = new Tenant();

@@ -49,9 +49,13 @@ class RssFeedServiceTest {
     private de.pnnit.directwerk.modules.core.service.FeedTokenProtector feedTokenProtector;
 
     private RssFeedService rssFeedService;
+    private Tenant tenant;
+    private PodcastSeries series;
 
     @BeforeEach
     void setUp() {
+        tenant = tenant();
+        series = series(tenant);
         rssFeedService = new RssFeedService(
                 publicPodcastQueryService,
                 subscriberFeedAccess,
@@ -72,8 +76,6 @@ class RssFeedServiceTest {
 
     @Test
     void publicFeedIncludesCoverArtWithEpisodeFormatSeriesFallback() {
-        Tenant tenant = tenant();
-        PodcastSeries series = series(tenant);
         MediaAsset seriesCover = publicImage(20L, "alpha/public/series.jpg");
         series.setCoverAsset(seriesCover);
 
@@ -96,8 +98,6 @@ class RssFeedServiceTest {
 
     @Test
     void feedIncludesAppleChannelMetadataAndEpisodeLinks() {
-        Tenant tenant = tenant();
-        PodcastSeries series = series(tenant);
         series.setItunesCategory("Comedy");
         series.setItunesExplicit(true);
         series.setCoverAsset(publicImage(20L, "alpha/public/series.jpg"));
@@ -116,9 +116,7 @@ class RssFeedServiceTest {
 
     @Test
     void publicFeedIncludesTenantContactEmailInOwnerTags() {
-        Tenant tenant = tenant();
         tenant.setContactEmail("podcast@alpha.example");
-        PodcastSeries series = series(tenant);
         Episode free = episode(tenant, series, 1L, "Free Episode", AccessPolicy.FREE, publicAudio(10L));
 
         when(publicPodcastQueryService.listPublishedEpisodes(10L, series.getId())).thenReturn(List.of(free));
@@ -134,10 +132,8 @@ class RssFeedServiceTest {
 
     @Test
     void privateFeedIncludesTenantContactEmailInOwnerTags() {
-        Tenant tenant = tenant();
         tenant.setContactEmail("private@alpha.example");
         SubscriberFeed feed = feed(tenant);
-        PodcastSeries series = series(tenant);
         Episode paid = episode(tenant, series, 2L, "Paid Episode", AccessPolicy.PAID, privateAudio(11L));
 
         when(subscriberFeedAccess.listEntitledEpisodes(10L, 99L, feed)).thenReturn(List.of(paid));
@@ -151,8 +147,6 @@ class RssFeedServiceTest {
 
     @Test
     void feedDefaultsToCleanExplicitAndOmitsMissingCategory() {
-        Tenant tenant = tenant();
-        PodcastSeries series = series(tenant);
         Episode free = episode(tenant, series, 1L, "Free Episode", AccessPolicy.FREE, publicAudio(10L));
 
         when(publicPodcastQueryService.listPublishedEpisodes(10L, null)).thenReturn(List.of(free));
@@ -166,8 +160,6 @@ class RssFeedServiceTest {
 
     @Test
     void publicFeedItemCoverFallsBackToFormatThenSeries() {
-        Tenant tenant = tenant();
-        PodcastSeries series = series(tenant);
         series.setCoverAsset(publicImage(20L, "alpha/public/series.jpg"));
 
         Format format = format(3L, true);
@@ -189,7 +181,6 @@ class RssFeedServiceTest {
 
     @Test
     void publicFeedChannelLinkUsesRequestOriginNotTenantSlug() {
-        Tenant tenant = tenant();
 
         String xml = rssFeedService.buildPublicFeed(tenant, null, "http", "localhost", 8080);
 
@@ -199,8 +190,6 @@ class RssFeedServiceTest {
 
     @Test
     void publicFeedUsesStableEnclosureProxyAndEscapesXml() {
-        Tenant tenant = tenant();
-        PodcastSeries series = series(tenant);
         Episode free = episode(tenant, series, 1L, "Free & <Episode>", AccessPolicy.FREE, publicAudio(10L));
         free.setDescription("<p>A & B</p><script>alert(1)</script>");
         Episode paid = episode(tenant, series, 2L, "Paid Episode", AccessPolicy.PAID, privateAudio(11L));
@@ -222,8 +211,6 @@ class RssFeedServiceTest {
 
     @Test
     void publicFeedOmitsEpisodesWithDisabledEnclosure() {
-        Tenant tenant = tenant();
-        PodcastSeries series = series(tenant);
         Episode free = episode(tenant, series, 1L, "Free Episode", AccessPolicy.FREE, publicAudio(10L));
         free.setEnclosureEnabled(false);
 
@@ -237,8 +224,6 @@ class RssFeedServiceTest {
 
     @Test
     void publicFeedOmitsReadyNonAudioAssets() {
-        Tenant tenant = tenant();
-        PodcastSeries series = series(tenant);
         MediaAsset image = publicAudio(10L);
         image.setAssetType(AssetType.IMAGE);
         image.setMimeType("image/jpeg");
@@ -255,8 +240,6 @@ class RssFeedServiceTest {
 
     @Test
     void publicFeedOmitsEpisodesWithoutPublicCdnEligibleAudio() {
-        Tenant tenant = tenant();
-        PodcastSeries series = series(tenant);
         Episode free = episode(tenant, series, 1L, "Free Episode", AccessPolicy.FREE, privateAudio(10L));
 
         when(publicPodcastQueryService.listPublishedEpisodes(10L, null)).thenReturn(List.of(free));
@@ -270,8 +253,6 @@ class RssFeedServiceTest {
 
     @Test
     void publicFeedCapAppliesAfterDroppingIneligibleEpisodes() {
-        Tenant tenant = tenant();
-        PodcastSeries series = series(tenant);
         MediaAsset pending = publicAudio(999L);
         pending.setStatus(AssetStatus.PENDING);
         Episode ineligible = episode(tenant, series, 999L, "Ineligible Episode", AccessPolicy.FREE, pending);
@@ -292,8 +273,6 @@ class RssFeedServiceTest {
 
     @Test
     void privateFeedCapAppliesAfterDroppingIneligibleEpisodes() {
-        Tenant tenant = tenant();
-        PodcastSeries series = series(tenant);
         MediaAsset pending = privateAudio(999L);
         pending.setStatus(AssetStatus.PENDING);
         Episode ineligible = episode(tenant, series, 999L, "Ineligible Episode", AccessPolicy.PAID, pending);
@@ -315,8 +294,6 @@ class RssFeedServiceTest {
 
     @Test
     void privateFeedUsesStableTokenizedEnclosureForPaid() {
-        Tenant tenant = tenant();
-        PodcastSeries series = series(tenant);
         series.setCoverAsset(publicImage(20L, "alpha/public/series.jpg"));
         Episode paid = episode(tenant, series, 2L, "Paid Episode", AccessPolicy.PAID, privateAudio(11L));
         SubscriberFeed feed = feed(tenant);
@@ -335,8 +312,6 @@ class RssFeedServiceTest {
 
     @Test
     void privateFeedUsesCustomChannelTitleAndFormatFilter() {
-        Tenant tenant = tenant();
-        PodcastSeries series = series(tenant);
         Format interview = format(3L, true);
         Format bonus = format(8L, true);
         Episode interviewEpisode = episode(tenant, series, 2L, "Interview Folge", AccessPolicy.PAID, privateAudio(11L));
@@ -361,7 +336,6 @@ class RssFeedServiceTest {
 
     @Test
     void privateFeedRejectsDisabledSubscriberFeed() {
-        Tenant tenant = tenant();
         SubscriberFeed feed = feed(tenant);
         feed.setEnabled(false);
 

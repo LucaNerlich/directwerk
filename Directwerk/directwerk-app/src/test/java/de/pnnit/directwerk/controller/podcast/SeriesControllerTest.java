@@ -50,6 +50,24 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @ActiveProfiles("test")
 class SeriesControllerTest {
 
+    private static final String FULL_SERIES_BODY = """
+            {
+              "slug": "main-show",
+              "title": "Main Show",
+              "description": "<p>About</p>",
+              "language": "de",
+              "itunesCategory": "News"
+            }
+            """;
+    private static final String RENAMED_SERIES_BODY = """
+            {
+              "title": "Renamed Show"
+            }
+            """;
+    private static final String CONFIRM_PURGE_BODY = """
+            {"confirmSlug":"main-show"}
+            """;
+
     @Autowired
     private MockMvc mockMvc;
 
@@ -202,15 +220,7 @@ class SeriesControllerTest {
 
         mockMvc.perform(post("/api/v1/series")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {
-                                  "slug": "main-show",
-                                  "title": "Main Show",
-                                  "description": "<p>About</p>",
-                                  "language": "de",
-                                  "itunesCategory": "News"
-                                }
-                                """))
+                        .content(FULL_SERIES_BODY))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.data.rssUrl").value("http://localhost/feeds/alpha/main-show.xml"));
     }
@@ -226,15 +236,7 @@ class SeriesControllerTest {
 
         mockMvc.perform(post("/api/v1/series")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {
-                                  "slug": "main-show",
-                                  "title": "Main Show",
-                                  "description": "<p>About</p>",
-                                  "language": "de",
-                                  "itunesCategory": "News"
-                                }
-                                """))
+                        .content(FULL_SERIES_BODY))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.data.rssUrl").doesNotExist());
 
@@ -272,11 +274,7 @@ class SeriesControllerTest {
 
         mockMvc.perform(put("/api/v1/series/{seriesId}", 9L)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {
-                                  "title": "Renamed Show"
-                                }
-                                """))
+                        .content(RENAMED_SERIES_BODY))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.rssUrl").value("http://localhost/feeds/alpha/main-show.xml"));
     }
@@ -292,11 +290,7 @@ class SeriesControllerTest {
 
         mockMvc.perform(put("/api/v1/series/{seriesId}", 9L)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {
-                                  "title": "Renamed Show"
-                                }
-                                """))
+                        .content(RENAMED_SERIES_BODY))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.rssUrl").doesNotExist());
     }
@@ -364,9 +358,7 @@ class SeriesControllerTest {
         try {
             mockMvc.perform(post("/api/v1/series/{seriesId}/purge", 9L)
                             .contentType(MediaType.APPLICATION_JSON)
-                            .content("""
-                                    {"confirmSlug":"main-show"}
-                                    """))
+                            .content(CONFIRM_PURGE_BODY))
                     .andExpect(status().isAccepted())
                     .andExpect(jsonPath("$.data.jobId").value(jobId.toString()))
                     .andExpect(jsonPath("$.data.seriesId").value(9));
@@ -400,9 +392,7 @@ class SeriesControllerTest {
     void purgeSeriesRejectsSubscriberRole() throws Exception {
         mockMvc.perform(post("/api/v1/series/{seriesId}/purge", 9L)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
-                                {"confirmSlug":"main-show"}
-                                """))
+                        .content(CONFIRM_PURGE_BODY))
                 .andExpect(status().isForbidden());
     }
 

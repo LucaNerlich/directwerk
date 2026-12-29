@@ -79,6 +79,8 @@ class StripeCheckoutServiceTest {
     @BeforeEach
     void setUp() {
         lenient().when(transactionManager.getTransaction(any())).thenReturn(new SimpleTransactionStatus());
+        lenient().when(stripeOperations.isConfigured()).thenReturn(true);
+        lenient().when(stripeConnectService.requireChargeableAccount(TENANT_ID)).thenReturn(stripeAccount());
         service = new StripeCheckoutService(
                 stripeOperations,
                 stripeConnectService,
@@ -108,7 +110,6 @@ class StripeCheckoutServiceTest {
 
     @Test
     void createCheckoutSessionRejectsInactiveOrUnpricedProducts() {
-        when(stripeOperations.isConfigured()).thenReturn(true);
         SubscriptionProduct inactive = pricedProduct(false, 500, "price_123");
         when(subscriptionProductService.requireProductBySlug(TENANT_ID, "premium")).thenReturn(inactive);
 
@@ -128,15 +129,12 @@ class StripeCheckoutServiceTest {
     void createCheckoutSessionRejectsASecondSubscriptionForTheSameProduct() {
         // #534: the single (tenant, user, product) row cannot represent two Stripe
         // subscriptions, so a second checkout must not start.
-        when(stripeOperations.isConfigured()).thenReturn(true);
-        SubscriptionProduct product = pricedProduct(true, 500, "price_123");
-        when(subscriptionProductService.requireProductBySlug(TENANT_ID, "premium")).thenReturn(product);
+        SubscriptionProduct product = givenPricedProduct();
 
         Subscription active = new Subscription();
         active.setStatus(SubscriptionStatus.ACTIVE);
         when(subscriptionRepository.findByTenantIdAndUserIdAndProductIdForUpdate(
                 TENANT_ID, USER_ID, product.getId())).thenReturn(java.util.Optional.of(active));
-        when(stripeConnectService.requireChargeableAccount(TENANT_ID)).thenReturn(stripeAccount());
 
         assertThatThrownBy(() -> service.createCheckoutSession(TENANT_ID, USER_ID, "premium", null, null, null))
                 .isInstanceOf(IllegalArgumentException.class)
@@ -149,12 +147,8 @@ class StripeCheckoutServiceTest {
     void createCheckoutSessionAllowsANewPurchaseAfterAnExpiredActiveRow() {
         // #1425: the entitlement gate treats an ACTIVE row past endsAt as inactive, so checkout
         // must not block the customer forever on the same stale row.
-        when(stripeOperations.isConfigured()).thenReturn(true);
-        SubscriptionProduct product = pricedProduct(true, 500, "price_123");
-        when(subscriptionProductService.requireProductBySlug(TENANT_ID, "premium")).thenReturn(product);
-        Subscription expired = new Subscription();
-        expired.setStatus(SubscriptionStatus.ACTIVE);
-        expired.setEndsAt(java.time.Instant.now().minusSeconds(60));
+        SubscriptionProduct product = givenPricedProduct();
+        Subscription expired = expiredSubscription();
         when(subscriptionRepository.findByTenantIdAndUserIdAndProductId(
                 TENANT_ID, USER_ID, product.getId())).thenReturn(java.util.Optional.of(expired));
         when(subscriptionRepository.findByTenantIdAndUserIdAndProductIdForUpdate(
@@ -167,12 +161,8 @@ class StripeCheckoutServiceTest {
         when(existingCustomer.getStripeCustomerId()).thenReturn("cus_existing");
         when(stripeCustomerRepository.findByTenantIdAndUserId(TENANT_ID, USER_ID))
                 .thenReturn(java.util.Optional.of(existingCustomer));
-        when(redirectUrlValidator.defaultPublicUrl(TENANT_ID, "/checkout/success"))
-                .thenReturn("https://podcast.example.com/checkout/success");
-        when(redirectUrlValidator.defaultPublicUrl(TENANT_ID, "/checkout/cancel"))
-                .thenReturn("https://podcast.example.com/checkout/cancel");
-        when(stripeOperations.createCheckoutSession(any())).thenReturn(
-                "https://checkout.stripe.test/cs_123");
+        stubDefaultRedirectUrls();
+        stubCheckoutUrl();
 
         String url = service.createCheckoutSession(TENANT_ID, USER_ID, "premium", null, null, null);
 
@@ -182,14 +172,10 @@ class StripeCheckoutServiceTest {
 
     @Test
     void closesAnExpiredStripeRowBeforeAllowingCheckout() {
-        when(stripeOperations.isConfigured()).thenReturn(true);
-        SubscriptionProduct product = pricedProduct(true, 500, "price_123");
-        when(subscriptionProductService.requireProductBySlug(TENANT_ID, "premium")).thenReturn(product);
-        Subscription expired = new Subscription();
-        expired.setStatus(SubscriptionStatus.ACTIVE);
+        SubscriptionProduct product = givenPricedProduct();
+        Subscription expired = expiredSubscription();
         expired.setSource(de.pnnit.directwerk.modules.subscription.entity.SubscriptionSource.STRIPE);
         expired.setExternalSubscriptionId("sub_old");
-        expired.setEndsAt(java.time.Instant.now().minusSeconds(60));
         when(subscriptionRepository.findByTenantIdAndUserIdAndProductId(TENANT_ID, USER_ID, product.getId()))
                 .thenReturn(java.util.Optional.of(expired));
         when(subscriptionRepository.findByTenantIdAndUserIdAndProductIdForUpdate(
@@ -202,12 +188,8 @@ class StripeCheckoutServiceTest {
         when(existingCustomer.getStripeCustomerId()).thenReturn("cus_existing");
         when(stripeCustomerRepository.findByTenantIdAndUserId(TENANT_ID, USER_ID))
                 .thenReturn(java.util.Optional.of(existingCustomer));
-        when(redirectUrlValidator.defaultPublicUrl(TENANT_ID, "/checkout/success"))
-                .thenReturn("https://podcast.example.com/checkout/success");
-        when(redirectUrlValidator.defaultPublicUrl(TENANT_ID, "/checkout/cancel"))
-                .thenReturn("https://podcast.example.com/checkout/cancel");
-        when(stripeOperations.createCheckoutSession(any())).thenReturn(
-                "https://checkout.stripe.test/cs_123");
+        stubDefaultRedirectUrls();
+        stubCheckoutUrl();
 
         assertThat(service.createCheckoutSession(TENANT_ID, USER_ID, "premium", null, null, null))
                 .isEqualTo("https://checkout.stripe.test/cs_123");
@@ -218,9 +200,7 @@ class StripeCheckoutServiceTest {
     void refusesWhenARowExpiresBetweenTheSnapshotAndTheLock() {
         // #1425 review: the unlocked read sees a still-active row, so the expired path is not
         // taken; the locked read must not then return silently with an expired ACTIVE row open.
-        when(stripeOperations.isConfigured()).thenReturn(true);
-        SubscriptionProduct product = pricedProduct(true, 500, "price_123");
-        when(subscriptionProductService.requireProductBySlug(TENANT_ID, "premium")).thenReturn(product);
+        SubscriptionProduct product = givenPricedProduct();
         Subscription snapshot = new Subscription();
         snapshot.setStatus(SubscriptionStatus.ACTIVE);
         snapshot.setExternalSubscriptionId("sub_old");
@@ -233,7 +213,6 @@ class StripeCheckoutServiceTest {
                 TENANT_ID, USER_ID, product.getId())).thenReturn(java.util.Optional.of(snapshot));
         when(subscriptionRepository.findByTenantIdAndUserIdAndProductIdForUpdate(
                 TENANT_ID, USER_ID, product.getId())).thenReturn(java.util.Optional.of(locked));
-        when(stripeConnectService.requireChargeableAccount(TENANT_ID)).thenReturn(stripeAccount());
 
         assertThatThrownBy(() -> service.createCheckoutSession(TENANT_ID, USER_ID, "premium", null, null, null))
                 .isInstanceOf(IllegalArgumentException.class)
@@ -245,30 +224,21 @@ class StripeCheckoutServiceTest {
     @Test
     void treatsAMissingStripeSubscriptionAsDead() {
         // #1425 review: an orphaned id that Stripe no longer knows must not lock checkout forever.
-        when(stripeOperations.isConfigured()).thenReturn(true);
-        SubscriptionProduct product = pricedProduct(true, 500, "price_123");
-        when(subscriptionProductService.requireProductBySlug(TENANT_ID, "premium")).thenReturn(product);
-        Subscription expired = new Subscription();
-        expired.setStatus(SubscriptionStatus.ACTIVE);
+        SubscriptionProduct product = givenPricedProduct();
+        Subscription expired = expiredSubscription();
         expired.setExternalSubscriptionId("sub_gone");
-        expired.setEndsAt(java.time.Instant.now().minusSeconds(60));
         when(subscriptionRepository.findByTenantIdAndUserIdAndProductId(
                 TENANT_ID, USER_ID, product.getId())).thenReturn(java.util.Optional.of(expired));
         when(subscriptionRepository.findByTenantIdAndUserIdAndProductIdForUpdate(
                 TENANT_ID, USER_ID, product.getId())).thenReturn(java.util.Optional.of(expired));
-        when(stripeConnectService.requireChargeableAccount(TENANT_ID)).thenReturn(stripeAccount());
         when(stripeOperations.retrieveSubscriptionStatus("acct_123", "sub_gone"))
                 .thenThrow(new RuntimeException("resource_missing: No such subscription"));
         StripeCustomer existingCustomer = new StripeCustomer();
         existingCustomer.setStripeCustomerId("cus_existing");
         when(stripeCustomerRepository.findByTenantIdAndUserId(TENANT_ID, USER_ID))
                 .thenReturn(java.util.Optional.of(existingCustomer));
-        when(redirectUrlValidator.defaultPublicUrl(TENANT_ID, "/checkout/success"))
-                .thenReturn("https://podcast.example.com/checkout/success");
-        when(redirectUrlValidator.defaultPublicUrl(TENANT_ID, "/checkout/cancel"))
-                .thenReturn("https://podcast.example.com/checkout/cancel");
-        when(stripeOperations.createCheckoutSession(any())).thenReturn(
-                "https://checkout.stripe.test/cs_123");
+        stubDefaultRedirectUrls();
+        stubCheckoutUrl();
 
         assertThat(service.createCheckoutSession(TENANT_ID, USER_ID, "premium", null, null, null))
                 .isEqualTo("https://checkout.stripe.test/cs_123");
@@ -277,14 +247,10 @@ class StripeCheckoutServiceTest {
 
     @Test
     void keepsBlockingCheckoutWhenTheExpiredStripeSubscriptionIsStillLive() {
-        when(stripeOperations.isConfigured()).thenReturn(true);
-        SubscriptionProduct product = pricedProduct(true, 500, "price_123");
-        when(subscriptionProductService.requireProductBySlug(TENANT_ID, "premium")).thenReturn(product);
-        Subscription expired = new Subscription();
-        expired.setStatus(SubscriptionStatus.ACTIVE);
+        SubscriptionProduct product = givenPricedProduct();
+        Subscription expired = expiredSubscription();
         expired.setSource(de.pnnit.directwerk.modules.subscription.entity.SubscriptionSource.STRIPE);
         expired.setExternalSubscriptionId("sub_old");
-        expired.setEndsAt(java.time.Instant.now().minusSeconds(60));
         when(subscriptionRepository.findByTenantIdAndUserIdAndProductId(TENANT_ID, USER_ID, product.getId()))
                 .thenReturn(java.util.Optional.of(expired));
         when(subscriptionRepository.findByTenantIdAndUserIdAndProductIdForUpdate(
@@ -305,9 +271,7 @@ class StripeCheckoutServiceTest {
     void createCheckoutSessionRejectsAnOpenNonActiveStripeSubscription() {
         // #705 review: a PAST_DUE / INCOMPLETE row keeps its Stripe id, so the inbound webhook
         // refuses the rebind — checkout must refuse first instead of charging into a void.
-        when(stripeOperations.isConfigured()).thenReturn(true);
-        SubscriptionProduct product = pricedProduct(true, 500, "price_123");
-        when(subscriptionProductService.requireProductBySlug(TENANT_ID, "premium")).thenReturn(product);
+        SubscriptionProduct product = givenPricedProduct();
 
         Subscription pastDue = new Subscription();
         pastDue.setStatus(SubscriptionStatus.PAST_DUE);
@@ -315,7 +279,6 @@ class StripeCheckoutServiceTest {
         pastDue.setExternalSubscriptionId("sub_old");
         when(subscriptionRepository.findByTenantIdAndUserIdAndProductIdForUpdate(
                 TENANT_ID, USER_ID, product.getId())).thenReturn(java.util.Optional.of(pastDue));
-        when(stripeConnectService.requireChargeableAccount(TENANT_ID)).thenReturn(stripeAccount());
 
         assertThatThrownBy(() -> service.createCheckoutSession(TENANT_ID, USER_ID, "premium", null, null, null))
                 .isInstanceOf(IllegalArgumentException.class)
@@ -331,15 +294,11 @@ class StripeCheckoutServiceTest {
         StripeCustomer existingCustomer = new StripeCustomer();
         existingCustomer.setStripeCustomerId("cus_existing");
 
-        when(stripeOperations.isConfigured()).thenReturn(true);
         when(subscriptionProductService.requireProductBySlug(TENANT_ID, "premium")).thenReturn(product);
         when(stripeConnectService.requireChargeableAccount(TENANT_ID)).thenReturn(account);
         when(stripeCustomerRepository.findByTenantIdAndUserId(TENANT_ID, USER_ID))
                 .thenReturn(Optional.of(existingCustomer));
-        when(redirectUrlValidator.defaultPublicUrl(TENANT_ID, "/checkout/success"))
-                .thenReturn("https://podcast.example.com/checkout/success");
-        when(redirectUrlValidator.defaultPublicUrl(TENANT_ID, "/checkout/cancel"))
-                .thenReturn("https://podcast.example.com/checkout/cancel");
+        stubDefaultRedirectUrls();
         when(redirectUrlValidator.requireAllowedUrl(
                 eq(TENANT_ID),
                 eq("https://podcast.example.com/checkout/success"),
@@ -376,20 +335,13 @@ class StripeCheckoutServiceTest {
 
     @Test
     void checkoutIdempotencyKeyFollowsTheIntentNotTheClock() {
-        when(stripeOperations.isConfigured()).thenReturn(true);
-        SubscriptionProduct product = pricedProduct(true, 500, "price_123");
-        when(subscriptionProductService.requireProductBySlug(TENANT_ID, "premium")).thenReturn(product);
-        when(stripeConnectService.requireChargeableAccount(TENANT_ID)).thenReturn(stripeAccount());
+        SubscriptionProduct product = givenPricedProduct();
         StripeCustomer customer = org.mockito.Mockito.mock(StripeCustomer.class);
         when(customer.getStripeCustomerId()).thenReturn("cus_existing");
         when(stripeCustomerRepository.findByTenantIdAndUserId(TENANT_ID, USER_ID))
                 .thenReturn(java.util.Optional.of(customer));
-        when(redirectUrlValidator.defaultPublicUrl(TENANT_ID, "/checkout/success"))
-                .thenReturn("https://podcast.example.com/checkout/success");
-        when(redirectUrlValidator.defaultPublicUrl(TENANT_ID, "/checkout/cancel"))
-                .thenReturn("https://podcast.example.com/checkout/cancel");
-        when(stripeOperations.createCheckoutSession(any())).thenReturn(
-                "https://checkout.stripe.test/cs_123");
+        stubDefaultRedirectUrls();
+        stubCheckoutUrl();
 
         service.createCheckoutSession(TENANT_ID, USER_ID, "premium", null, null, "intent-a");
         service.createCheckoutSession(TENANT_ID, USER_ID, "premium", null, null, "intent-a");
@@ -419,7 +371,6 @@ class StripeCheckoutServiceTest {
         Tenant tenant = new Tenant();
         tenant.setId(TENANT_ID);
 
-        when(stripeOperations.isConfigured()).thenReturn(true);
         when(subscriptionProductService.requireProductBySlug(TENANT_ID, "premium")).thenReturn(product);
         when(stripeConnectService.requireChargeableAccount(TENANT_ID)).thenReturn(account);
         when(stripeCatalogSyncService.syncProduct(TENANT_ID, 20L)).thenReturn(synced);
@@ -458,6 +409,31 @@ class StripeCheckoutServiceTest {
                 "https://podcast.example.com/success",
                 "redirectUrl"
         );
+    }
+
+    private SubscriptionProduct givenPricedProduct() {
+        SubscriptionProduct product = pricedProduct(true, 500, "price_123");
+        when(subscriptionProductService.requireProductBySlug(TENANT_ID, "premium")).thenReturn(product);
+        return product;
+    }
+
+    private static Subscription expiredSubscription() {
+        Subscription expired = new Subscription();
+        expired.setStatus(SubscriptionStatus.ACTIVE);
+        expired.setEndsAt(java.time.Instant.now().minusSeconds(60));
+        return expired;
+    }
+
+    private void stubDefaultRedirectUrls() {
+        when(redirectUrlValidator.defaultPublicUrl(TENANT_ID, "/checkout/success"))
+                .thenReturn("https://podcast.example.com/checkout/success");
+        when(redirectUrlValidator.defaultPublicUrl(TENANT_ID, "/checkout/cancel"))
+                .thenReturn("https://podcast.example.com/checkout/cancel");
+    }
+
+    private void stubCheckoutUrl() {
+        when(stripeOperations.createCheckoutSession(any())).thenReturn(
+                "https://checkout.stripe.test/cs_123");
     }
 
     private static SubscriptionProduct pricedProduct(boolean active, int priceCents, String stripePriceId) {

@@ -229,10 +229,7 @@ class SubscriberFeedServiceTest {
 
     @Test
     void updateCustomFeedTranslatesCustomTitleConstraintRaceToDuplicateError() {
-        SubscriberFeed custom = feed(10L, 12L);
-        custom.setDefaultFeed(false);
-        when(subscriberFeedRepository.findByIdAndTenantIdAndUserId(12L, 10L, 99L))
-                .thenReturn(Optional.of(custom));
+        SubscriberFeed custom = givenCustomFeed();
         when(subscriberFeedRepository.existsByTenantIdAndUserIdAndDefaultFeedFalseAndIdNotAndTitleIgnoreCase(
                 10L, 99L, 12L, "Nur Bonus"
         )).thenReturn(false);
@@ -256,10 +253,7 @@ class SubscriberFeedServiceTest {
 
     @Test
     void updateCustomFeedPersistsTitleAndRequestsRefresh() {
-        SubscriberFeed custom = feed(10L, 12L);
-        custom.setDefaultFeed(false);
-        when(subscriberFeedRepository.findByIdAndTenantIdAndUserId(12L, 10L, 99L))
-                .thenReturn(Optional.of(custom));
+        SubscriberFeed custom = givenCustomFeed();
         when(subscriberFeedRepository.existsByTenantIdAndUserIdAndDefaultFeedFalseAndIdNotAndTitleIgnoreCase(
                 10L, 99L, 12L, "Nur Bonus"
         )).thenReturn(false);
@@ -286,10 +280,7 @@ class SubscriberFeedServiceTest {
 
     @Test
     void deleteCustomFeedDefersSnapshotWithdrawalUntilAfterCommit() {
-        SubscriberFeed custom = feed(10L, 12L);
-        custom.setDefaultFeed(false);
-        when(subscriberFeedRepository.findByIdAndTenantIdAndUserId(12L, 10L, 99L))
-                .thenReturn(Optional.of(custom));
+        SubscriberFeed custom = givenCustomFeed();
 
         TransactionSynchronizationManager.initSynchronization();
         try {
@@ -309,10 +300,7 @@ class SubscriberFeedServiceTest {
 
     @Test
     void deleteCustomFeedLeavesSnapshotUntouchedOnRollback() {
-        SubscriberFeed custom = feed(10L, 12L);
-        custom.setDefaultFeed(false);
-        when(subscriberFeedRepository.findByIdAndTenantIdAndUserId(12L, 10L, 99L))
-                .thenReturn(Optional.of(custom));
+        SubscriberFeed custom = givenCustomFeed();
 
         TransactionSynchronizationManager.initSynchronization();
         try {
@@ -328,10 +316,7 @@ class SubscriberFeedServiceTest {
 
     @Test
     void deleteCustomFeedWithdrawalFailureDoesNotPropagateOrSkipLaterAfterCommitCallbacks() {
-        SubscriberFeed custom = feed(10L, 12L);
-        custom.setDefaultFeed(false);
-        when(subscriberFeedRepository.findByIdAndTenantIdAndUserId(12L, 10L, 99L))
-                .thenReturn(Optional.of(custom));
+        SubscriberFeed custom = givenCustomFeed();
         doThrow(new RuntimeException("transient S3 failure"))
                 .when(rssFeedSnapshotService).withdrawPrivateFeed(any(), any());
         boolean[] refreshCallbackRan = {false};
@@ -360,10 +345,7 @@ class SubscriberFeedServiceTest {
 
     @Test
     void deleteCustomFeedAfterCommitWithdrawalRunsInNewTransaction() {
-        SubscriberFeed custom = feed(10L, 12L);
-        custom.setDefaultFeed(false);
-        when(subscriberFeedRepository.findByIdAndTenantIdAndUserId(12L, 10L, 99L))
-                .thenReturn(Optional.of(custom));
+        SubscriberFeed custom = givenCustomFeed();
 
         TransactionSynchronizationManager.initSynchronization();
         try {
@@ -382,10 +364,7 @@ class SubscriberFeedServiceTest {
 
     @Test
     void rotatingAFeedTokenInvalidatesItsSnapshotAndRequestsARefresh() {
-        SubscriberFeed custom = feed(10L, 12L);
-        custom.setDefaultFeed(false);
-        when(subscriberFeedRepository.findByIdAndTenantIdAndUserId(12L, 10L, 99L))
-                .thenReturn(Optional.of(custom));
+        SubscriberFeed custom = givenCustomFeed();
         when(subscriberFeedRepository.save(custom)).thenReturn(custom);
 
         subscriberFeedService.rotateOwnedFeedToken(10L, 99L, 12L);
@@ -396,10 +375,7 @@ class SubscriberFeedServiceTest {
 
     @Test
     void aFailedRotationLeavesNoRefreshQueued() {
-        SubscriberFeed custom = feed(10L, 12L);
-        custom.setDefaultFeed(false);
-        when(subscriberFeedRepository.findByIdAndTenantIdAndUserId(12L, 10L, 99L))
-                .thenReturn(Optional.of(custom));
+        SubscriberFeed custom = givenCustomFeed();
         org.mockito.Mockito.doThrow(new IllegalStateException("token generation failed"))
                 .when(feedTokenGenerator).generate();
 
@@ -407,6 +383,14 @@ class SubscriberFeedServiceTest {
                 .isInstanceOf(IllegalStateException.class);
 
         verify(rssFeedRefreshScheduler, never()).requestRefreshAfterCommit(any());
+    }
+
+    private SubscriberFeed givenCustomFeed() {
+        SubscriberFeed custom = feed(10L, 12L);
+        custom.setDefaultFeed(false);
+        when(subscriberFeedRepository.findByIdAndTenantIdAndUserId(12L, 10L, 99L))
+                .thenReturn(Optional.of(custom));
+        return custom;
     }
 
     private static Format format(Long id, boolean active) {

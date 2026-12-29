@@ -85,6 +85,9 @@ class StagingCleanupServiceTest {
         tenant = new Tenant();
         tenant.setId(10L);
         tenant.setSlug("alpha-show-a");
+        lenient().when(directwerkConfig.isStorageEnabled()).thenReturn(true);
+        lenient().when(directwerkConfig.storage()).thenReturn(storageProps());
+        lenient().when(tenantRepository.findAll()).thenReturn(List.of(tenant));
     }
 
     @AfterEach
@@ -137,9 +140,6 @@ class StagingCleanupServiceTest {
 
     @Test
     void cleanupExpiredStagingDeletesExpiredObjectsAndArchivesPendingAssets() {
-        when(directwerkConfig.isStorageEnabled()).thenReturn(true);
-        when(directwerkConfig.storage()).thenReturn(storageProps());
-        when(tenantRepository.findAll()).thenReturn(List.of(tenant));
 
         Instant old = Instant.now().minus(48, ChronoUnit.HOURS);
         Instant fresh = Instant.now().minus(1, ChronoUnit.HOURS);
@@ -171,9 +171,6 @@ class StagingCleanupServiceTest {
 
     @Test
     void cleanupExpiredStagingPaginatesTruncatedListings() {
-        when(directwerkConfig.isStorageEnabled()).thenReturn(true);
-        when(directwerkConfig.storage()).thenReturn(storageProps());
-        when(tenantRepository.findAll()).thenReturn(List.of(tenant));
 
         Instant old = Instant.now().minus(48, ChronoUnit.HOURS);
         when(s3Client.listObjectsV2(any(ListObjectsV2Request.class))).thenReturn(
@@ -200,9 +197,6 @@ class StagingCleanupServiceTest {
 
     @Test
     void cleanupExpiredStagingArchivesEachPageBeforeTheNextListCall() {
-        when(directwerkConfig.isStorageEnabled()).thenReturn(true);
-        when(directwerkConfig.storage()).thenReturn(storageProps());
-        when(tenantRepository.findAll()).thenReturn(List.of(tenant));
 
         Instant old = Instant.now().minus(48, ChronoUnit.HOURS);
         when(s3Client.listObjectsV2(any(ListObjectsV2Request.class)))
@@ -223,9 +217,6 @@ class StagingCleanupServiceTest {
 
     @Test
     void cleanupExpiredStagingArchivesSuccessfulKeysOnPartialBulkDelete() {
-        when(directwerkConfig.isStorageEnabled()).thenReturn(true);
-        when(directwerkConfig.storage()).thenReturn(storageProps());
-        when(tenantRepository.findAll()).thenReturn(List.of(tenant));
 
         Instant old = Instant.now().minus(48, ChronoUnit.HOURS);
         when(s3Client.listObjectsV2(any(ListObjectsV2Request.class))).thenReturn(
@@ -252,8 +243,6 @@ class StagingCleanupServiceTest {
 
     @Test
     void cleanupExpiredStagingContinuesAfterTenantFailure() {
-        when(directwerkConfig.isStorageEnabled()).thenReturn(true);
-        when(directwerkConfig.storage()).thenReturn(storageProps());
 
         Tenant broken = new Tenant();
         broken.setId(1L);
@@ -274,9 +263,6 @@ class StagingCleanupServiceTest {
 
     @Test
     void cleanupExpiredStagingArchivesPendingAssetsWithoutStagingObjects() {
-        when(directwerkConfig.isStorageEnabled()).thenReturn(true);
-        when(directwerkConfig.storage()).thenReturn(storageProps());
-        when(tenantRepository.findAll()).thenReturn(List.of(tenant));
         when(s3Client.listObjectsV2(any(ListObjectsV2Request.class))).thenReturn(
                 ListObjectsV2Response.builder()
                         .isTruncated(false)

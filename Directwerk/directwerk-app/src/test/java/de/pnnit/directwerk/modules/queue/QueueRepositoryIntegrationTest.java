@@ -338,74 +338,42 @@ class QueueRepositoryIntegrationTest {
 
     @Test
     void enqueueWithSameCorrelationIdDoesNotCreateASecondQueuedJob() {
-        ObjectNode payload = objectMapper.createObjectNode().put("tenantId", 10);
-        QueueJob first = queueRepository.enqueue(
-                "mail", payload, 0, Instant.now().minusSeconds(5), 3, 10L, "podcast-rss-feed-refresh-10", null
-        );
-        QueueJob second = queueRepository.enqueue(
-                "mail", payload, 0, Instant.now().minusSeconds(5), 3, 10L, "podcast-rss-feed-refresh-10", null
-        );
+        QueueJob first = enqueueCorrelated("mail", "podcast-rss-feed-refresh-10", 10L);
+        QueueJob second = enqueueCorrelated("mail", "podcast-rss-feed-refresh-10", 10L);
 
         assertThat(second.id()).isEqualTo(first.id());
-        assertThat(jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM jobs WHERE correlation_id = ?",
-                Integer.class,
-                "podcast-rss-feed-refresh-10"
-        )).isEqualTo(1);
+        assertThat(countByCorrelation("podcast-rss-feed-refresh-10")).isEqualTo(1);
     }
 
     @Test
     void enqueueWithSameCorrelationIdDifferentTenantsCreatesSeparateJobs() {
-        ObjectNode payload = objectMapper.createObjectNode().put("tenantId", 10);
-        QueueJob first = queueRepository.enqueue(
-                "mail", payload, 0, Instant.now().minusSeconds(5), 3, 10L, "podcast-rss-feed-refresh", null
-        );
-        QueueJob second = queueRepository.enqueue(
-                "mail", payload, 0, Instant.now().minusSeconds(5), 3, 20L, "podcast-rss-feed-refresh", null
-        );
+        QueueJob first = enqueueCorrelated("mail", "podcast-rss-feed-refresh", 10L);
+        QueueJob second = enqueueCorrelated("mail", "podcast-rss-feed-refresh", 20L);
 
         assertThat(second.id()).isNotEqualTo(first.id());
-        assertThat(jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM jobs WHERE correlation_id = ?",
-                Integer.class,
-                "podcast-rss-feed-refresh"
-        )).isEqualTo(2);
+        assertThat(countByCorrelation("podcast-rss-feed-refresh")).isEqualTo(2);
     }
 
     @Test
     void enqueueAllowsAFollowUpWhileAMatchingJobIsProcessing() {
-        ObjectNode payload = objectMapper.createObjectNode().put("tenantId", 10);
-        QueueJob first = queueRepository.enqueue(
-                "mail", payload, 0, Instant.now().minusSeconds(5), 3, 10L, "podcast-rss-feed-refresh-10", null
-        );
+        QueueJob first = enqueueCorrelated("mail", "podcast-rss-feed-refresh-10", 10L);
         List<QueueJob> claimed = queueRepository.claim("mail", "worker-1", 1, Duration.ofSeconds(60));
         assertThat(claimed).extracting(QueueJob::id).containsExactly(first.id());
 
-        QueueJob followUp = queueRepository.enqueue(
-                "mail", payload, 0, Instant.now().minusSeconds(5), 3, 10L, "podcast-rss-feed-refresh-10", null
-        );
+        QueueJob followUp = enqueueCorrelated("mail", "podcast-rss-feed-refresh-10", 10L);
 
         assertThat(followUp.id()).isNotEqualTo(first.id());
         assertThat(followUp.status()).isEqualTo(JobStatus.QUEUED);
-        assertThat(jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM jobs WHERE correlation_id = ?",
-                Integer.class,
-                "podcast-rss-feed-refresh-10"
-        )).isEqualTo(2);
+        assertThat(countByCorrelation("podcast-rss-feed-refresh-10")).isEqualTo(2);
     }
 
     @Test
     void failAfterAFollowUpWasCoalescedRecordsTheFailureInsteadOfColliding() {
-        ObjectNode payload = objectMapper.createObjectNode().put("tenantId", 10);
-        QueueJob first = queueRepository.enqueue(
-                "mail", payload, 0, Instant.now().minusSeconds(5), 3, 10L, "requeue-collision-10", null
-        );
+        QueueJob first = enqueueCorrelated("mail", "requeue-collision-10", 10L);
         List<QueueJob> claimed = queueRepository.claim("mail", "worker-1", 1, Duration.ofSeconds(60));
         assertThat(claimed).extracting(QueueJob::id).containsExactly(first.id());
 
-        QueueJob followUp = queueRepository.enqueue(
-                "mail", payload, 0, Instant.now().minusSeconds(5), 3, 10L, "requeue-collision-10", null
-        );
+        QueueJob followUp = enqueueCorrelated("mail", "requeue-collision-10", 10L);
 
         QueueJob failed = queueRepository.fail(first.id(), "worker-1", "boom", Duration.ofSeconds(30))
                 .orElseThrow();
@@ -421,11 +389,8 @@ class QueueRepositoryIntegrationTest {
         // #1568: an uncommitted sibling blocks the first UPDATE on jobs_queued_correlation_uidx;
         // once it commits the first statement aborts with 23505. REQUIRES_NEW lets the retry run
         // in a clean transaction that sees the committed sibling and fails the job instead.
-        ObjectNode payload = objectMapper.createObjectNode().put("tenantId", 10);
         String correlation = "fail-race-10";
-        QueueJob first = queueRepository.enqueue(
-                "email", payload, 0, Instant.now().minusSeconds(5), 3, 10L, correlation, null
-        );
+        QueueJob first = enqueueCorrelated("email", correlation, 10L);
         assertThat(queueRepository.claim("email", "worker-1", 1, Duration.ofSeconds(60)))
                 .extracting(QueueJob::id)
                 .containsExactly(first.id());
@@ -484,7 +449,6 @@ class QueueRepositoryIntegrationTest {
 
     @Test
     void concurrentEnqueuesWithSameCorrelationIdCoalesceToOneJob() throws Exception {
-        ObjectNode payload = objectMapper.createObjectNode().put("tenantId", 10);
         int workers = 8;
         ExecutorService executor = Executors.newFixedThreadPool(workers);
         try {
@@ -493,9 +457,7 @@ class QueueRepositoryIntegrationTest {
             for (int i = 0; i < workers; i++) {
                 futures.add(executor.submit(() -> {
                     start.await(5, TimeUnit.SECONDS);
-                    return queueRepository.enqueue(
-                            "mail", payload, 0, Instant.now().minusSeconds(5), 3, 10L, "podcast-rss-feed-refresh-10", null
-                    );
+                    return enqueueCorrelated("mail", "podcast-rss-feed-refresh-10", 10L);
                 }));
             }
             start.countDown();
@@ -521,6 +483,17 @@ class QueueRepositoryIntegrationTest {
                 OffsetDateTime.ofInstant(updatedAt, ZoneOffset.UTC),
                 id
         );
+    }
+
+    private QueueJob enqueueCorrelated(String queue, String correlationId, long tenantId) {
+        return queueRepository.enqueue(queue,
+                objectMapper.createObjectNode().put("tenantId", 10), 0,
+                Instant.now().minusSeconds(5), 3, tenantId, correlationId, null);
+    }
+
+    private int countByCorrelation(String correlationId) {
+        return jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM jobs WHERE correlation_id = ?", Integer.class, correlationId);
     }
 
     private QueueJob enqueue(String queue, int priority, Instant availableAt) {

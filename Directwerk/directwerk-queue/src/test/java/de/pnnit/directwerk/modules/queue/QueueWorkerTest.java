@@ -20,15 +20,25 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 class QueueWorkerTest {
 
+    private QueueService queueService;
+    private JobHandlerRegistry registry;
+    private DirectwerkConfig config;
+
+    @BeforeEach
+    void setUp() {
+        queueService = mock(QueueService.class);
+        registry = mock(JobHandlerRegistry.class);
+        config = configWithQueueEnabled(true);
+    }
+
     @Test
     void pollDoesNothingWhenQueueDisabled() {
-        QueueService queueService = mock(QueueService.class);
-        JobHandlerRegistry registry = mock(JobHandlerRegistry.class);
-        DirectwerkConfig config = configWithQueueEnabled(false);
+        config = configWithQueueEnabled(false);
 
         new QueueWorker(queueService, config, registry).poll("email");
 
@@ -37,9 +47,6 @@ class QueueWorkerTest {
 
     @Test
     void pollDoesNothingWhenNoHandlerRegisteredForQueue() {
-        QueueService queueService = mock(QueueService.class);
-        JobHandlerRegistry registry = mock(JobHandlerRegistry.class);
-        DirectwerkConfig config = configWithQueueEnabled(true);
         when(registry.handlerFor("unknown")).thenReturn(null);
 
         new QueueWorker(queueService, config, registry).poll("unknown");
@@ -49,9 +56,6 @@ class QueueWorkerTest {
 
     @Test
     void pollAllPollsEveryRegisteredQueue() {
-        QueueService queueService = mock(QueueService.class);
-        JobHandlerRegistry registry = mock(JobHandlerRegistry.class);
-        DirectwerkConfig config = configWithQueueEnabled(true);
         when(registry.registeredQueues()).thenReturn(Set.of("email", "content-notify"));
         when(registry.handlerFor("email")).thenReturn(null);
         when(registry.handlerFor("content-notify")).thenReturn(null);
@@ -65,9 +69,6 @@ class QueueWorkerTest {
 
     @Test
     void pollAllKeepsPollingAfterOneQueueThrows() {
-        QueueService queueService = mock(QueueService.class);
-        JobHandlerRegistry registry = mock(JobHandlerRegistry.class);
-        DirectwerkConfig config = configWithQueueEnabled(true);
         when(registry.registeredQueues()).thenReturn(Set.of("broken", "email"));
         when(registry.handlerFor("broken")).thenReturn(mock(JobHandler.class));
         when(registry.handlerFor("email")).thenReturn(null);
@@ -82,9 +83,7 @@ class QueueWorkerTest {
 
     @Test
     void pollAllDoesNothingWhenQueueDisabled() {
-        QueueService queueService = mock(QueueService.class);
-        JobHandlerRegistry registry = mock(JobHandlerRegistry.class);
-        DirectwerkConfig config = configWithQueueEnabled(false);
+        config = configWithQueueEnabled(false);
 
         new QueueWorker(queueService, config, registry).pollAll();
 
@@ -94,9 +93,6 @@ class QueueWorkerTest {
 
     @Test
     void pollSkipsJobWhoseLeaseWasLostBeforeExecution() {
-        QueueService queueService = mock(QueueService.class);
-        JobHandlerRegistry registry = mock(JobHandlerRegistry.class);
-        DirectwerkConfig config = configWithQueueEnabled(true);
         JobHandler handler = mock(JobHandler.class);
         when(registry.handlerFor("email")).thenReturn(handler);
         UUID jobId = UUID.randomUUID();
@@ -116,9 +112,6 @@ class QueueWorkerTest {
 
     @Test
     void pollDrainsBatchesUntilTheQueueIsEmpty() {
-        QueueService queueService = mock(QueueService.class);
-        JobHandlerRegistry registry = mock(JobHandlerRegistry.class);
-        DirectwerkConfig config = configWithQueueEnabled(true);
         JobHandler handler = mock(JobHandler.class);
         when(registry.handlerFor("email")).thenReturn(handler);
         Instant now = Instant.now();
@@ -144,8 +137,6 @@ class QueueWorkerTest {
     void heartbeatReportsLeaseLossWhenRenewReturnsEmpty() {
         // Issue #583: renew signals a lost lease with Optional.empty() (never an exception), so
         // the heartbeat must check the result instead of relying on an unreachable catch.
-        QueueService queueService = mock(QueueService.class);
-        DirectwerkConfig config = configWithQueueEnabled(true);
         QueueJob job = new QueueJob(
                 UUID.randomUUID(), "email", null, 0, JobStatus.PROCESSING, Instant.now(), 1, 5,
                 "worker-1", Instant.now().plusSeconds(60), null, 1L, null, null,
@@ -158,8 +149,6 @@ class QueueWorkerTest {
 
     @Test
     void heartbeatKeepsGoingWhenRenewSucceedsOrTheDatabaseBlips() {
-        QueueService queueService = mock(QueueService.class);
-        DirectwerkConfig config = configWithQueueEnabled(true);
         QueueJob job = new QueueJob(
                 UUID.randomUUID(), "email", null, 0, JobStatus.PROCESSING, Instant.now(), 1, 5,
                 "worker-1", Instant.now().plusSeconds(60), null, 1L, null, null,
@@ -174,8 +163,6 @@ class QueueWorkerTest {
 
     @Test
     void heartbeatTickThrowsAndStopsTheHeartbeatWhenTheLeaseIsLost() {
-        QueueService queueService = mock(QueueService.class);
-        DirectwerkConfig config = configWithQueueEnabled(true);
         QueueJob job = new QueueJob(
                 UUID.randomUUID(), "email", null, 0, JobStatus.PROCESSING, Instant.now(), 1, 5,
                 "worker-1", Instant.now().plusSeconds(60), null, 1L, null, null,
@@ -196,9 +183,6 @@ class QueueWorkerTest {
 
     @Test
     void abandonsJobWithoutCompleteOrFailWhenLeaseLostMidHandle() {
-        QueueService queueService = mock(QueueService.class);
-        JobHandlerRegistry registry = mock(JobHandlerRegistry.class);
-        DirectwerkConfig config = configWithQueueEnabled(true);
         UUID jobId = UUID.randomUUID();
         Instant now = Instant.now();
         QueueJob job = new QueueJob(
@@ -235,9 +219,6 @@ class QueueWorkerTest {
 
     @Test
     void pollContinuesWithRemainingJobsWhenRecordingAFailureThrows() {
-        QueueService queueService = mock(QueueService.class);
-        JobHandlerRegistry registry = mock(JobHandlerRegistry.class);
-        DirectwerkConfig config = configWithQueueEnabled(true);
         JobHandler handler = new JobHandler() {
             @Override
             public String queueName() {

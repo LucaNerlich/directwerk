@@ -168,7 +168,7 @@ class MediaFolderServiceTest {
     @Test
     void renameFolderTrimsAndSaves() {
         MediaFolder folder = folderWithId(1L);
-        when(mediaFolderRepository.findByIdAndTenantId(1L, 10L)).thenReturn(Optional.of(folder));
+        givenFolder(folder);
 
         MediaFolder renamed = service.renameFolder(10L, 1L, "  New name  ");
 
@@ -178,7 +178,7 @@ class MediaFolderServiceTest {
     @Test
     void renameFolderRejectsDuplicateSiblingName() {
         MediaFolder folder = folderWithId(1L);
-        when(mediaFolderRepository.findByIdAndTenantId(1L, 10L)).thenReturn(Optional.of(folder));
+        givenFolder(folder);
         when(mediaFolderRepository.existsByTenantIdAndParentIdIsNullAndNameAndIdNot(10L, "Taken", 1L))
                 .thenReturn(true);
 
@@ -189,7 +189,7 @@ class MediaFolderServiceTest {
     @Test
     void renameFolderAcquiresDeletionLockBeforeLoadingFolder() {
         MediaFolder folder = folderWithId(1L);
-        when(mediaFolderRepository.findByIdAndTenantId(1L, 10L)).thenReturn(Optional.of(folder));
+        givenFolder(folder);
 
         service.renameFolder(10L, 1L, "New name");
 
@@ -201,7 +201,7 @@ class MediaFolderServiceTest {
     @Test
     void moveFolderAcquiresDeletionLockBeforeLoadingFolder() {
         MediaFolder folder = folderWithId(1L);
-        when(mediaFolderRepository.findByIdAndTenantId(1L, 10L)).thenReturn(Optional.of(folder));
+        givenFolder(folder);
         when(mediaFolderRepository.findByTenantIdOrderByNameAscIdAsc(10L)).thenReturn(List.of());
 
         service.moveFolder(10L, 1L, null);
@@ -231,7 +231,6 @@ class MediaFolderServiceTest {
 
         when(mediaFolderRepository.findByIdAndTenantId(1L, 10L)).thenReturn(Optional.of(root));
         when(mediaFolderRepository.findByIdAndTenantId(3L, 10L)).thenReturn(Optional.of(grandchild));
-        stubAdvisoryLock();
 
         assertThatThrownBy(() -> service.moveFolder(10L, 1L, 3L))
                 .isInstanceOf(IllegalArgumentException.class)
@@ -242,11 +241,10 @@ class MediaFolderServiceTest {
     void moveFolderRejectsDepthBeyondCap() {
         MediaFolder folder = folderWithId(1L);
         MediaFolder deepest = chainOfDepth(8);
-        when(mediaFolderRepository.findByIdAndTenantId(1L, 10L)).thenReturn(Optional.of(folder));
+        givenFolder(folder);
         when(mediaFolderRepository.findByIdAndTenantId(80L, 10L)).thenReturn(Optional.of(deepest));
         // Subtree height lookup sees an empty tenant tree besides the chain.
         when(mediaFolderRepository.findByTenantIdOrderByNameAscIdAsc(10L)).thenReturn(List.of());
-        stubAdvisoryLock();
 
         assertThatThrownBy(() -> service.moveFolder(10L, 1L, 80L))
                 .isInstanceOf(IllegalArgumentException.class)
@@ -258,9 +256,8 @@ class MediaFolderServiceTest {
         MediaFolder parent = folderWithId(2L);
         MediaFolder folder = folderWithId(1L);
         folder.setParent(parent);
-        when(mediaFolderRepository.findByIdAndTenantId(1L, 10L)).thenReturn(Optional.of(folder));
+        givenFolder(folder);
         when(mediaFolderRepository.findByTenantIdOrderByNameAscIdAsc(10L)).thenReturn(List.of());
-        stubAdvisoryLock();
 
         MediaFolder moved = service.moveFolder(10L, 1L, null);
 
@@ -277,10 +274,9 @@ class MediaFolderServiceTest {
         MediaAsset asset = assetWithId(7L, 10L);
         asset.setFolderId(1L);
 
-        when(mediaFolderRepository.findByIdAndTenantId(1L, 10L)).thenReturn(Optional.of(folder));
+        givenFolder(folder);
         when(mediaFolderRepository.findByTenantIdAndParent(10L, folder)).thenReturn(List.of(child));
         when(mediaAssetRepository.findByTenantIdAndFolderId(10L, 1L)).thenReturn(List.of(asset));
-        stubAdvisoryLock();
 
         service.deleteFolder(10L, 1L, FolderDeleteMode.MOVE_TO_PARENT, null);
 
@@ -298,10 +294,9 @@ class MediaFolderServiceTest {
         MediaAsset asset = assetWithId(7L, 10L);
         asset.setFolderId(1L);
 
-        when(mediaFolderRepository.findByIdAndTenantId(1L, 10L)).thenReturn(Optional.of(folder));
+        givenFolder(folder);
         when(mediaFolderRepository.findByTenantIdAndParent(10L, folder)).thenReturn(List.of(child));
         when(mediaAssetRepository.findByTenantIdAndFolderId(10L, 1L)).thenReturn(List.of(asset));
-        stubAdvisoryLock();
 
         service.deleteFolder(10L, 1L, FolderDeleteMode.MOVE_TO_PARENT, null);
 
@@ -321,7 +316,7 @@ class MediaFolderServiceTest {
         sibling.setName("Taken");
         sibling.setParent(parent);
 
-        when(mediaFolderRepository.findByIdAndTenantId(1L, 10L)).thenReturn(Optional.of(folder));
+        givenFolder(folder);
         when(mediaFolderRepository.findByTenantIdAndParent(10L, folder)).thenReturn(List.of(child));
         when(mediaFolderRepository.findByTenantIdAndParent(10L, parent))
                 .thenReturn(List.of(folder, sibling));
@@ -344,11 +339,10 @@ class MediaFolderServiceTest {
         inUse.setFolderId(1L);
         inUse.setOriginalFilename("episode-1.mp3");
 
-        when(mediaFolderRepository.findByIdAndTenantId(1L, 10L)).thenReturn(Optional.of(folder));
+        givenFolder(folder);
         when(mediaFolderRepository.findByTenantIdOrderByNameAscIdAsc(10L)).thenReturn(List.of(folder));
         when(mediaAssetRepository.findByTenantIdAndFolderId(10L, 1L)).thenReturn(List.of(inUse));
         when(mediaAssetRepository.hasAttachedReferences(7L)).thenReturn(true);
-        stubAdvisoryLock();
 
         assertThatThrownBy(() -> service.deleteFolder(10L, 1L, FolderDeleteMode.DELETE_CONTENTS, null))
                 .isInstanceOf(ConflictException.class)
@@ -368,12 +362,11 @@ class MediaFolderServiceTest {
         MediaAsset childAsset = assetWithId(8L, 10L);
         childAsset.setFolderId(2L);
 
-        when(mediaFolderRepository.findByIdAndTenantId(1L, 10L)).thenReturn(Optional.of(folder));
+        givenFolder(folder);
         when(mediaFolderRepository.findByTenantIdOrderByNameAscIdAsc(10L))
                 .thenReturn(List.of(folder, child));
         when(mediaAssetRepository.findByTenantIdAndFolderId(10L, 1L)).thenReturn(List.of(rootAsset));
         when(mediaAssetRepository.findByTenantIdAndFolderId(10L, 2L)).thenReturn(List.of(childAsset));
-        stubAdvisoryLock();
 
         service.deleteFolder(10L, 1L, FolderDeleteMode.DELETE_CONTENTS, null);
 
@@ -398,11 +391,10 @@ class MediaFolderServiceTest {
         MediaAsset ready = assetWithId(9L, 10L);
         ready.setFolderId(1L);
 
-        when(mediaFolderRepository.findByIdAndTenantId(1L, 10L)).thenReturn(Optional.of(folder));
+        givenFolder(folder);
         when(mediaFolderRepository.findByTenantIdOrderByNameAscIdAsc(10L)).thenReturn(List.of(folder));
         when(mediaAssetRepository.findByTenantIdAndFolderId(10L, 1L))
                 .thenReturn(List.of(archived, pending, ready));
-        stubAdvisoryLock();
 
         service.deleteFolder(10L, 1L, FolderDeleteMode.DELETE_CONTENTS, null);
 
@@ -419,7 +411,7 @@ class MediaFolderServiceTest {
     void moveAssetAssignsFolder() {
         MediaAsset asset = assetWithId(7L, 10L);
         MediaFolder folder = folderWithId(3L);
-        when(mediaAssetRepository.findByIdForUpdate(7L)).thenReturn(Optional.of(asset));
+        givenAssetForUpdate(asset);
         when(mediaFolderRepository.findByIdAndTenantId(3L, 10L)).thenReturn(Optional.of(folder));
 
         MediaAsset moved = service.moveAsset(10L, 7L, 3L);
@@ -443,7 +435,7 @@ class MediaFolderServiceTest {
     @Test
     void assetMovementAcquiresDeletionLockBeforeLoadingAsset() {
         MediaAsset asset = assetWithId(7L, 10L);
-        when(mediaAssetRepository.findByIdForUpdate(7L)).thenReturn(Optional.of(asset));
+        givenAssetForUpdate(asset);
 
         service.moveAsset(10L, 7L, null);
 
@@ -470,7 +462,7 @@ class MediaFolderServiceTest {
     void moveAssetToRootClearsFolder() {
         MediaAsset asset = assetWithId(7L, 10L);
         asset.setFolderId(3L);
-        when(mediaAssetRepository.findByIdForUpdate(7L)).thenReturn(Optional.of(asset));
+        givenAssetForUpdate(asset);
 
         MediaAsset moved = service.moveAsset(10L, 7L, null);
 
@@ -480,7 +472,7 @@ class MediaFolderServiceTest {
     @Test
     void moveAssetRejectsForeignTenantAsset() {
         MediaAsset asset = assetWithId(7L, 99L);
-        when(mediaAssetRepository.findByIdForUpdate(7L)).thenReturn(Optional.of(asset));
+        givenAssetForUpdate(asset);
 
         assertThatThrownBy(() -> service.moveAsset(10L, 7L, null))
                 .isInstanceOf(MediaAssetNotFoundException.class);
@@ -490,7 +482,7 @@ class MediaFolderServiceTest {
     void moveAssetRejectsTombstonedAsset() {
         MediaAsset asset = assetWithId(7L, 10L);
         asset.setStatus(AssetStatus.ARCHIVED);
-        when(mediaAssetRepository.findByIdForUpdate(7L)).thenReturn(Optional.of(asset));
+        givenAssetForUpdate(asset);
 
         assertThatThrownBy(() -> service.moveAsset(10L, 7L, null))
                 .isInstanceOf(MediaAssetNotFoundException.class);
@@ -499,7 +491,7 @@ class MediaFolderServiceTest {
     @Test
     void moveAssetRejectsUnknownFolder() {
         MediaAsset asset = assetWithId(7L, 10L);
-        when(mediaAssetRepository.findByIdForUpdate(7L)).thenReturn(Optional.of(asset));
+        givenAssetForUpdate(asset);
         when(mediaFolderRepository.findByIdAndTenantId(99L, 10L)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.moveAsset(10L, 7L, 99L))
@@ -509,7 +501,7 @@ class MediaFolderServiceTest {
     @Test
     void renameAssetTrimsAndSanitizes() {
         MediaAsset asset = assetWithId(7L, 10L);
-        when(mediaAssetRepository.findByIdForUpdate(7L)).thenReturn(Optional.of(asset));
+        givenAssetForUpdate(asset);
 
         MediaAsset renamed = service.renameAsset(10L, 7L, "  my episode.mp3  ");
 
@@ -519,7 +511,7 @@ class MediaFolderServiceTest {
     @Test
     void renameAssetRejectsBlankName() {
         MediaAsset asset = assetWithId(7L, 10L);
-        when(mediaAssetRepository.findByIdForUpdate(7L)).thenReturn(Optional.of(asset));
+        givenAssetForUpdate(asset);
 
         assertThatThrownBy(() -> service.renameAsset(10L, 7L, "   "))
                 .isInstanceOf(de.pnnit.directwerk.modules.digital.exception.UploadValidationException.class);
@@ -529,7 +521,7 @@ class MediaFolderServiceTest {
     @Test
     void renameAssetRejectsForeignTenantAsset() {
         MediaAsset asset = assetWithId(7L, 99L);
-        when(mediaAssetRepository.findByIdForUpdate(7L)).thenReturn(Optional.of(asset));
+        givenAssetForUpdate(asset);
 
         assertThatThrownBy(() -> service.renameAsset(10L, 7L, "new.mp3"))
                 .isInstanceOf(MediaAssetNotFoundException.class);
@@ -539,10 +531,20 @@ class MediaFolderServiceTest {
     void renameAssetRejectsTombstonedAsset() {
         MediaAsset asset = assetWithId(7L, 10L);
         asset.setStatus(AssetStatus.PENDING_DELETE);
-        when(mediaAssetRepository.findByIdForUpdate(7L)).thenReturn(Optional.of(asset));
+        givenAssetForUpdate(asset);
 
         assertThatThrownBy(() -> service.renameAsset(10L, 7L, "new.mp3"))
                 .isInstanceOf(MediaAssetNotFoundException.class);
+    }
+
+    private MediaFolder givenFolder(MediaFolder folder) {
+        when(mediaFolderRepository.findByIdAndTenantId(folder.getId(), 10L)).thenReturn(Optional.of(folder));
+        return folder;
+    }
+
+    private MediaAsset givenAssetForUpdate(MediaAsset asset) {
+        when(mediaAssetRepository.findByIdForUpdate(asset.getId())).thenReturn(Optional.of(asset));
+        return asset;
     }
 
     private void stubAdvisoryLock() {
@@ -588,7 +590,7 @@ class MediaFolderServiceTest {
     @Test
     void moveFolderDeniedForStrangerWithOwnOnlyRestriction() {        MediaFolder folder = folderWithId(1L);
         folder.setCreatedBy(99L);
-        when(mediaFolderRepository.findByIdAndTenantId(1L, 10L)).thenReturn(Optional.of(folder));
+        givenFolder(folder);
         when(overrideRepository.findByTenantIdAndUserId(10L, 5L)).thenReturn(List.of(
                 override(ContentEntityType.MEDIA_FOLDER, ContentOperation.MOVE, RestrictionScope.OTHERS_ONLY)));
         authenticate(10L, 5L, Role.EDITOR);

@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -53,6 +54,7 @@ class ArticleImportServiceTest {
     @BeforeEach
     void setUp() {
         TenantContext.setTenantId(10L);
+        lenient().when(articleRepository.existsByTenantIdAndSlug(10L, "title")).thenReturn(false);
         service = new ArticleImportService(
                 remoteContentClient,
                 remoteAssetIngestApi,
@@ -173,12 +175,7 @@ class ArticleImportServiceTest {
         when(remoteAssetIngestApi.ingestFromUrl(any())).thenReturn(ingestResult(asset, false));
         when(publicCdnUrlResolver.resolve(asset)).thenReturn(Optional.of(URI.create("https://cdn.example.com/a.jpg").toURL()));
 
-        Article created = new Article();
-        created.setId(1L);
-        when(articleService.createImportedDraft(
-                any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any()
-        )).thenReturn(created);
-        when(articleRepository.existsByTenantIdAndSlug(10L, "title")).thenReturn(false);
+        Article created = givenCreatedArticle(1L);
 
         String source = "https://origin.example.com/pic.jpg";
         String body = "<p><a href=\"" + source + "\">cap</a><img src=\"" + source + "\"/></p>";
@@ -216,12 +213,7 @@ class ArticleImportServiceTest {
         String feedUrl = "https://example.com/feed.xml";
         String identity = ArticleImportService.importIdentity(feedUrl, "guid-huge");
         when(articleRepository.findByTenantIdAndImportIdentity(10L, identity)).thenReturn(Optional.empty());
-        when(articleRepository.existsByTenantIdAndSlug(10L, "title")).thenReturn(false);
-        Article created = new Article();
-        created.setId(2L);
-        when(articleService.createImportedDraft(
-                any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any()
-        )).thenReturn(created);
+        Article created = givenCreatedArticle(2L);
 
         String oversizedBody = "b".repeat(ImportedTextLimits.BODY_MAX + 5_000);
         String oversizedExcerpt = "e".repeat(ImportedTextLimits.EXCERPT_MAX + 500);
@@ -251,12 +243,7 @@ class ArticleImportServiceTest {
         when(remoteAssetIngestApi.ingestFromUrl(any())).thenReturn(ingestResult(asset, false));
         when(publicCdnUrlResolver.resolve(asset)).thenReturn(Optional.empty());
 
-        Article created = new Article();
-        created.setId(2L);
-        when(articleService.createImportedDraft(
-                any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any()
-        )).thenReturn(created);
-        when(articleRepository.existsByTenantIdAndSlug(10L, "title")).thenReturn(false);
+        Article created = givenCreatedArticle(2L);
 
         service.importArticle(new ArticleImportService.ImportArticleCommand(
                 feedUrl,
@@ -295,12 +282,7 @@ class ArticleImportServiceTest {
                 .thenReturn(ingestResult(asset, true));
         when(publicCdnUrlResolver.resolve(asset)).thenReturn(Optional.empty());
 
-        Article created = new Article();
-        created.setId(3L);
-        when(articleService.createImportedDraft(
-                any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any()
-        )).thenReturn(created);
-        when(articleRepository.existsByTenantIdAndSlug(10L, "title")).thenReturn(false);
+        Article created = givenCreatedArticle(3L);
 
         service.importArticle(new ArticleImportService.ImportArticleCommand(
                 feedUrl,
@@ -359,7 +341,6 @@ class ArticleImportServiceTest {
         String feedUrl = "https://example.com/feed.xml";
         String identity = ArticleImportService.importIdentity(feedUrl, "guid-retry-fail");
         when(articleRepository.findByTenantIdAndImportIdentity(10L, identity)).thenReturn(Optional.empty());
-        when(articleRepository.existsByTenantIdAndSlug(10L, "title")).thenReturn(false);
 
         MediaAsset asset = new MediaAsset();
         asset.setId(66L);
@@ -400,7 +381,6 @@ class ArticleImportServiceTest {
         when(articleRepository.findByTenantIdAndImportIdentity(10L, identity))
                 .thenReturn(Optional.empty())
                 .thenThrow(new IllegalStateException("lookup down"));
-        when(articleRepository.existsByTenantIdAndSlug(10L, "title")).thenReturn(false);
 
         MediaAsset asset = new MediaAsset();
         asset.setId(67L);
@@ -437,13 +417,8 @@ class ArticleImportServiceTest {
         String feedUrl = "https://example.com/feed.xml";
         String identity = ArticleImportService.importIdentity(feedUrl, "guid-many-failures");
         when(articleRepository.findByTenantIdAndImportIdentity(10L, identity)).thenReturn(Optional.empty());
-        when(articleRepository.existsByTenantIdAndSlug(10L, "title")).thenReturn(false);
         when(remoteAssetIngestApi.ingestFromUrl(any())).thenThrow(new IllegalStateException("ingest down"));
-        Article created = new Article();
-        created.setId(4L);
-        when(articleService.createImportedDraft(
-                any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any()
-        )).thenReturn(created);
+        Article created = givenCreatedArticle(4L);
 
         StringBuilder body = new StringBuilder();
         for (int i = 0; i < 50; i++) {
@@ -462,13 +437,8 @@ class ArticleImportServiceTest {
         String feedUrl = "https://example.com/feed.xml";
         String identity = ArticleImportService.importIdentity(feedUrl, "guid-skipped-sources");
         when(articleRepository.findByTenantIdAndImportIdentity(10L, identity)).thenReturn(Optional.empty());
-        when(articleRepository.existsByTenantIdAndSlug(10L, "title")).thenReturn(false);
         when(remoteAssetIngestApi.ingestFromUrl(any())).thenThrow(new IllegalStateException("ingest down"));
-        Article created = new Article();
-        created.setId(4L);
-        when(articleService.createImportedDraft(
-                any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any()
-        )).thenReturn(created);
+        Article created = givenCreatedArticle(4L);
 
         StringBuilder body = new StringBuilder();
         for (int i = 0; i < 30; i++) {
@@ -483,6 +453,15 @@ class ArticleImportServiceTest {
 
         verify(remoteAssetIngestApi).ingestFromUrl(org.mockito.ArgumentMatchers.argThat(
                 command -> "https://origin.example.com/real.jpg".equals(command.sourceUrl())));
+    }
+
+    private Article givenCreatedArticle(long id) {
+        Article created = new Article();
+        created.setId(id);
+        when(articleService.createImportedDraft(
+                any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any()
+        )).thenReturn(created);
+        return created;
     }
 
     private static RemoteAssetIngestApi.IngestResult ingestResult(MediaAsset asset, boolean reused) {

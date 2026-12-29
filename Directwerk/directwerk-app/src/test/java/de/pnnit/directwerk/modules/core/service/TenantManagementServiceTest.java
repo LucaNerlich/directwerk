@@ -157,13 +157,7 @@ class TenantManagementServiceTest {
 
     @Test
     void suspendTenantDelegatesLookupAndEvictsPublicCaches() {
-        Tenant tenant = new Tenant();
-        tenant.setId(7L);
-        tenant.setSlug("acme");
-        tenant.setName("Acme");
-        tenant.setStatus(TenantStatus.ACTIVE);
-        when(tenantRepository.requireById(7L)).thenReturn(tenant);
-        when(tenantRepository.save(tenant)).thenReturn(tenant);
+        Tenant tenant = givenSavedTenant("acme", "Acme", TenantStatus.ACTIVE);
 
         TenantManagementService.TenantDetailView result = service.suspendTenant(7L);
 
@@ -174,13 +168,7 @@ class TenantManagementServiceTest {
 
     @Test
     void reactivateTenantDelegatesLookupAndEvictsPublicCaches() {
-        Tenant tenant = new Tenant();
-        tenant.setId(7L);
-        tenant.setSlug("acme");
-        tenant.setName("Acme");
-        tenant.setStatus(TenantStatus.SUSPENDED);
-        when(tenantRepository.requireById(7L)).thenReturn(tenant);
-        when(tenantRepository.save(tenant)).thenReturn(tenant);
+        Tenant tenant = givenSavedTenant("acme", "Acme", TenantStatus.SUSPENDED);
 
         TenantManagementService.TenantDetailView result = service.reactivateTenant(7L);
 
@@ -192,14 +180,8 @@ class TenantManagementServiceTest {
 
     @Test
     void updateTenantChangesNameAndSlug() {
-        Tenant tenant = new Tenant();
-        tenant.setId(7L);
-        tenant.setSlug("original-slug");
-        tenant.setName("Original Name");
-        tenant.setStatus(TenantStatus.ACTIVE);
-        when(tenantRepository.requireById(7L)).thenReturn(tenant);
+        Tenant tenant = givenSavedTenant("original-slug", "Original Name", TenantStatus.ACTIVE);
         when(tenantRepository.findBySlug("new-slug")).thenReturn(Optional.empty());
-        when(tenantRepository.save(tenant)).thenReturn(tenant);
 
         TenantManagementService.TenantDetailView updated = service.updateTenant(7L, "New Name", "new-slug", null, false);
 
@@ -211,12 +193,7 @@ class TenantManagementServiceTest {
 
     @Test
     void updateTenantRejectsDuplicateSlug() {
-        Tenant tenant = new Tenant();
-        tenant.setId(7L);
-        tenant.setSlug("second-slug");
-        tenant.setName("Second");
-        tenant.setStatus(TenantStatus.ACTIVE);
-        when(tenantRepository.requireById(7L)).thenReturn(tenant);
+        givenTenant("second-slug", "Second", TenantStatus.ACTIVE);
         when(tenantRepository.findBySlug("first-slug")).thenReturn(Optional.of(new Tenant()));
 
         assertThatThrownBy(() -> service.updateTenant(7L, null, "first-slug", null, false))
@@ -225,13 +202,7 @@ class TenantManagementServiceTest {
 
     @Test
     void updateTenantAllowsRenamingWithOwnCurrentSlug() {
-        Tenant tenant = new Tenant();
-        tenant.setId(7L);
-        tenant.setSlug("acme");
-        tenant.setName("Acme Original");
-        tenant.setStatus(TenantStatus.ACTIVE);
-        when(tenantRepository.requireById(7L)).thenReturn(tenant);
-        when(tenantRepository.save(tenant)).thenReturn(tenant);
+        Tenant tenant = givenSavedTenant("acme", "Acme Original", TenantStatus.ACTIVE);
 
         TenantManagementService.TenantDetailView updated = service.updateTenant(7L, "Acme Renamed", "acme", null, false);
 
@@ -243,13 +214,7 @@ class TenantManagementServiceTest {
 
     @Test
     void updateTenantLeavesFieldUnchangedWhenBlank() {
-        Tenant tenant = new Tenant();
-        tenant.setId(7L);
-        tenant.setSlug("keep-slug");
-        tenant.setName("Keep Slug");
-        tenant.setStatus(TenantStatus.ACTIVE);
-        when(tenantRepository.requireById(7L)).thenReturn(tenant);
-        when(tenantRepository.save(tenant)).thenReturn(tenant);
+        Tenant tenant = givenSavedTenant("keep-slug", "Keep Slug", TenantStatus.ACTIVE);
 
         TenantManagementService.TenantDetailView updated = service.updateTenant(7L, "Renamed Only", null, null, false);
 
@@ -259,13 +224,7 @@ class TenantManagementServiceTest {
 
     @Test
     void updateContactEmailMarksRssSnapshotsStale() {
-        Tenant tenant = new Tenant();
-        tenant.setId(7L);
-        tenant.setSlug("acme");
-        tenant.setName("Acme");
-        tenant.setStatus(TenantStatus.ACTIVE);
-        when(tenantRepository.requireById(7L)).thenReturn(tenant);
-        when(tenantRepository.save(tenant)).thenReturn(tenant);
+        Tenant tenant = givenSavedTenant("acme", "Acme", TenantStatus.ACTIVE);
 
         TenantManagementService.TenantDetailView updated =
                 service.updateContactEmail(7L, " Podcast@Acme.example ");
@@ -354,6 +313,22 @@ class TenantManagementServiceTest {
         assertThat(pageable.getValue().getPageSize()).isEqualTo(100);
     }
 
+    private Tenant givenTenant(String slug, String name, TenantStatus status) {
+        Tenant tenant = new Tenant();
+        tenant.setId(7L);
+        tenant.setSlug(slug);
+        tenant.setName(name);
+        tenant.setStatus(status);
+        when(tenantRepository.requireById(7L)).thenReturn(tenant);
+        return tenant;
+    }
+
+    private Tenant givenSavedTenant(String slug, String name, TenantStatus status) {
+        Tenant tenant = givenTenant(slug, name, status);
+        when(tenantRepository.save(tenant)).thenReturn(tenant);
+        return tenant;
+    }
+
     private static Tenant tenant(Long id, String slug) {
         Tenant tenant = new Tenant();
         tenant.setId(id);
@@ -365,13 +340,8 @@ class TenantManagementServiceTest {
 
     @Test
     void tenantDetailViewExposesUploadLimits() {
-        Tenant tenant = new Tenant();
-        tenant.setId(7L);
-        tenant.setSlug("acme");
-        tenant.setName("Acme");
-        tenant.setStatus(TenantStatus.ACTIVE);
+        Tenant tenant = givenTenant("acme", "Acme", TenantStatus.ACTIVE);
         tenant.setMaxAudioBytes(100L * 1024 * 1024);
-        when(tenantRepository.requireById(7L)).thenReturn(tenant);
 
         TenantManagementService.TenantDetailView view = service.getTenant(7L);
 
