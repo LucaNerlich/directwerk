@@ -1,5 +1,5 @@
 import {listArticles} from '@/lib/api/writeApi'
-import {walkAllPages} from '@/lib/api/walkAllPages'
+import {walkAllPages} from '@directwerk/api/client/paging'
 import type {ArticleSummary} from '@directwerk/api/types'
 
 /** API default/max page size for publication lists. */

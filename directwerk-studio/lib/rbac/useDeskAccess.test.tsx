@@ -25,13 +25,10 @@ function Probe({
     )
 }
 
-function renderProbe(
-    ownerUserId?: number | null,
-    userId: number = 5,
-    roles: string[] = ['EDITOR'],
-) {
-    const me = {userId, email: 'e@x.de', name: 'E', roles, tenantId: 1}
-    render(
+const me = {userId: 5, email: 'e@x.de', name: 'E', roles: ['EDITOR'], tenantId: 1}
+
+function renderProbe(ownerUserId?: number | null) {
+    return render(
         <MeProvider me={me}>
             <Probe ownerUserId={ownerUserId} />
         </MeProvider>,
@@ -51,26 +48,14 @@ describe('useDeskAccess', () => {
             restrictions: [],
             effective: {EPISODE: {UPDATE: 'OWN_ONLY', PUBLISH: 'FULL', DELETE: 'FULL'}},
         })
-        const {unmount} = render(
-            <MeProvider
-                me={{userId: 5, email: 'e@x.de', name: 'E', roles: ['EDITOR'], tenantId: 1}}
-            >
-                <Probe ownerUserId={99} />
-            </MeProvider>,
-        )
+        const {unmount} = renderProbe(99)
         await waitFor(() =>
             expect(screen.getByTestId('access')).toHaveTextContent(/locked/),
         )
         expect(screen.getByTestId('access')).toHaveTextContent(/eigene Folgen/)
         unmount()
 
-        render(
-            <MeProvider
-                me={{userId: 5, email: 'e@x.de', name: 'E', roles: ['EDITOR'], tenantId: 1}}
-            >
-                <Probe ownerUserId={5} />
-            </MeProvider>,
-        )
+        renderProbe(5)
         await waitFor(() =>
             expect(screen.getAllByTestId('access').at(-1)).toHaveTextContent(
                 'edit|publish|delete|ok',
@@ -85,13 +70,7 @@ describe('useDeskAccess', () => {
             restrictions: [],
             effective: {EPISODE: {UPDATE: 'OWN_ONLY', PUBLISH: 'OWN_ONLY', DELETE: 'OWN_ONLY'}},
         })
-        render(
-            <MeProvider
-                me={{userId: 5, email: 'e@x.de', name: 'E', roles: ['EDITOR'], tenantId: 1}}
-            >
-                <Probe ownerUserId={undefined} />
-            </MeProvider>,
-        )
+        renderProbe(undefined)
         await waitFor(() =>
             expect(screen.getByTestId('access')).toHaveTextContent('edit|publish|delete|ok'),
         )
@@ -104,13 +83,7 @@ describe('useDeskAccess', () => {
             restrictions: [],
             effective: {EPISODE: {PUBLISH: 'DENIED'}},
         })
-        render(
-            <MeProvider
-                me={{userId: 5, email: 'e@x.de', name: 'E', roles: ['EDITOR'], tenantId: 1}}
-            >
-                <Probe ownerUserId={5} />
-            </MeProvider>,
-        )
+        renderProbe(5)
         await waitFor(() =>
             expect(screen.getByTestId('access')).toHaveTextContent(/blocked/),
         )

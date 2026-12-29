@@ -76,7 +76,7 @@ export function resetMediaPreviewFetchQueueForTests(): void {
     inflightByAssetId.clear()
 }
 
-export type MediaAudioPreviewProps = {
+type MediaAudioPreviewProps = {
     assetId: number
     cdnUrl: string | null
     cachedPreviewUrl?: string | null

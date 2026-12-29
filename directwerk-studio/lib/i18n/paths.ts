@@ -27,9 +27,6 @@ export function localizedPath(lang: Locale, path: string): string {
 /** Removes a leading `/de` or `/en` segment when present. */
 export const stripLangPrefix = sharedStripLocalePrefix
 
-/** Reads the locale segment from a pathname, if any. */
-export const localeFromPathname = sharedLocaleFromPathname
-
 /** Swaps `/de/...` ↔ `/en/...` keeping the rest of the path (and query/hash). */
 export function swapLangInPath(path: string, nextLang: Locale): string {
     const {pathname, suffix} = splitPathSuffix(path)

@@ -4,7 +4,7 @@ import {useCallback, useState, type Dispatch, type SetStateAction} from 'react'
 
 import type {PublicationStatus} from '@directwerk/api/types'
 
-export interface PublicationListActionLabels {
+interface PublicationListActionLabels {
     publishSuccess: (title: string) => string
     unpublishSuccess: (title: string) => string
     cancelScheduleSuccess: (title: string) => string
@@ -17,7 +17,7 @@ export interface PublicationListActionLabels {
     deleteError?: string
 }
 
-export interface PublicationListActionsState<T extends {id: number; title: string}> {
+interface PublicationListActionsState<T extends {id: number; title: string}> {
     busyItemId: number | null
     errorMessage: string | null
     statusMessage: string | null

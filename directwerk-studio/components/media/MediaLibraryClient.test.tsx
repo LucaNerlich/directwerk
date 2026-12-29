@@ -1,4 +1,4 @@
-import {cleanup, fireEvent, screen, waitFor, within} from '@testing-library/react'
+import {fireEvent, screen, waitFor, within} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import {renderWithLocale} from '@/lib/i18n/testUtils'
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
@@ -82,7 +82,6 @@ function testFolder(
 
 describe('MediaLibraryClient', () => {
     afterEach(() => {
-        cleanup()
         vi.restoreAllMocks()
     })
 

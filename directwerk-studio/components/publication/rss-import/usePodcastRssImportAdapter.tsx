@@ -1,7 +1,7 @@
 'use client'
 import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
-import {useEffect, useLayoutEffect, useRef, useState} from 'react'
+import {useState} from 'react'
 
 import {Button} from '@directwerk/ui/components/button'
 import {Input} from '@directwerk/ui/components/input'
@@ -21,7 +21,6 @@ import {parseOptionalInt} from '@/lib/publication/parsePositiveInt'
 import {useOptionalMe} from '@/lib/auth/MeProvider'
 import {HTML_SLUG_PATTERN} from '@directwerk/api/constants'
 import {formatDuration} from '@directwerk/api/format/duration'
-import {useAuthRequired} from '@directwerk/api/auth/useAuthRequired'
 import type {
     FormatSummary,
     RssImportEpisodePreview,
@@ -36,6 +35,11 @@ import {
     IdCheckboxList,
     OptionalCreateNameField,
 } from './RssImportSharedUi'
+import {
+    formatRssBulkDoneDescription,
+    formatRssManualDoneDescription,
+    useRssImportPrerequisites,
+} from './rssImportShared'
 import type {RssImportContentAdapter, RssImportSharedChrome} from './types'
 
 const STEPS = [
@@ -66,10 +70,6 @@ function podcastLabels(dict: Dictionary) {
         bulkImportStartedTitle: dict.write.bulkImportStarted,
         importFinishedTitle: dict.write.importFinished,
         serverSideTransfer: dict.write.serverSideTransfer,
-        accessFree: dict.common.access.free,
-        accessPaid: dict.common.access.paid,
-        allFree: dict.write.allFree,
-        allPaid: dict.write.allPaid,
         previewErrorFallback: 'Der Feed konnte nicht gelesen werden.',
         importErrorFallback: 'Folge konnte nicht importiert werden.',
     }
@@ -112,11 +112,6 @@ async function deleteOrphanedAssets(
 }
 
 export function usePodcastRssImportAdapter(): RssImportContentAdapter {
-    const authRedirect = useAuthRequired()
-    const authRedirectRef = useRef(authRedirect)
-    useLayoutEffect(() => {
-        authRedirectRef.current = authRedirect
-    }, [authRedirect])
     const me = useOptionalMe()
     const canCreateFormats = me !== null && isTenantAdminRole(me.roles)
 
@@ -143,44 +138,15 @@ export function usePodcastRssImportAdapter(): RssImportContentAdapter {
     const [episodeNumber, setEpisodeNumber] = useState('')
     const [importAudio, setImportAudio] = useState(true)
     const [importImage, setImportImage] = useState(true)
-    const [prerequisitesStatus, setPrerequisitesStatus] = useState<
-        'loading' | 'ready' | 'error'
-    >('loading')
-    const [prerequisitesError, setPrerequisitesError] = useState<string | null>(null)
-    const [prerequisitesReload, setPrerequisitesReload] = useState(0)
-
-    useEffect(() => {
-        let active = true
-        setPrerequisitesStatus('loading')
-        setPrerequisitesError(null)
-        Promise.all([listSeries(), listFormats()])
-            .then(([loadedSeries, loadedFormats]) => {
-                if (!active) {
-                    return
-                }
-                setSeries(loadedSeries)
-                setFormats(loadedFormats)
-                if (loadedSeries.length > 0) {
-                    setSeriesMode('existing')
-                    setSelectedSeriesId(loadedSeries[0].id)
-                }
-                setPrerequisitesStatus('ready')
-            })
-            .catch((error: unknown) => {
-                if (authRedirectRef.current(error)) {
-                    return
-                }
-                setPrerequisitesError(
-                    error instanceof Error
-                        ? error.message
-                        : 'Sendungen konnten nicht geladen werden.',
-                )
-                setPrerequisitesStatus('error')
-            })
-        return () => {
-            active = false
+    const prerequisites = useRssImportPrerequisites(async () => {
+        const [loadedSeries, loadedFormats] = await Promise.all([listSeries(), listFormats()])
+        setSeries(loadedSeries)
+        setFormats(loadedFormats)
+        if (loadedSeries.length > 0) {
+            setSeriesMode('existing')
+            setSelectedSeriesId(loadedSeries[0].id)
         }
-    }, [prerequisitesReload])
+    }, 'Sendungen konnten nicht geladen werden.')
 
     function applyEpisode(
         item: RssImportEpisodePreview,
@@ -227,9 +193,9 @@ export function usePodcastRssImportAdapter(): RssImportContentAdapter {
         urlInputMaxLength: 2048,
         showStepAnnouncement: true,
         labels: podcastLabels,
-        prerequisitesStatus,
-        prerequisitesError,
-        reloadPrerequisites: () => setPrerequisitesReload((value) => value + 1),
+        prerequisitesStatus: prerequisites.status,
+        prerequisitesError: prerequisites.error,
+        reloadPrerequisites: prerequisites.reload,
         previewFeed: async (feedUrl) => {
             try {
                 const loaded = await previewRssFeed(feedUrl)
@@ -274,9 +240,9 @@ export function usePodcastRssImportAdapter(): RssImportContentAdapter {
                       ? `Folge ${itemIndex + 1}`
                       : 'Fertig',
         formatManualDoneDescription: (imported, alreadyImported, skipped) =>
-            `${imported} Folgen importiert, ${alreadyImported} bereits vorhanden, ${skipped} übersprungen. Entwürfe kannst du jetzt prüfen und veröffentlichen.`,
+            formatRssManualDoneDescription('Folgen', imported, alreadyImported, skipped),
         formatBulkDoneDescription: (result) =>
-            `${result.queuedCount} Folgen sind in der Warteschlange (${result.alreadyImported} bereits vorhanden). Du erhältst eine E-Mail an ${result.notifyEmail}, sobald der Import fertig ist. Entwürfe kannst du danach prüfen und veröffentlichen.`,
+            formatRssBulkDoneDescription('Folgen', result),
         goToItem: (nextIndex) => {
             if (preview == null || nextIndex >= preview.episodes.length) {
                 return 'done'

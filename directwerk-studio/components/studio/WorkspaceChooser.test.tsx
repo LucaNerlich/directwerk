@@ -1,5 +1,5 @@
-import {cleanup, fireEvent, screen} from '@testing-library/react'
-import {afterEach, describe, expect, it, vi} from 'vitest'
+import {fireEvent, screen} from '@testing-library/react'
+import {describe, expect, it, vi} from 'vitest'
 
 import WorkspaceChooser from '@/components/studio/WorkspaceChooser'
 import type {StudioWorkspace} from '@directwerk/api/types'
@@ -52,10 +52,6 @@ function renderChooser(overrides?: {
     )
     return {onSelect, onBack}
 }
-
-afterEach(() => {
-    cleanup()
-})
 
 describe('WorkspaceChooser', () => {
     it('renders every workspace with name and host', () => {

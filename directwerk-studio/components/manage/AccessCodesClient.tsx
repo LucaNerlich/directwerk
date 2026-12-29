@@ -37,7 +37,7 @@ const PAGE_SIZE = 50
 const MAX_COUNT = 100
 const MAX_DURATION_DAYS = 3650
 
-export interface AccessCodeFormValues {
+interface AccessCodeFormValues {
     productId: string
     durationDays: string
     count: string

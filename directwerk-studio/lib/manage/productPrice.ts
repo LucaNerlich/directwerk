@@ -1,4 +1,4 @@
-export type PriceParseResult =
+type PriceParseResult =
     | {valid: true; priceCents: number | undefined}
     | {valid: false; message: string}
 

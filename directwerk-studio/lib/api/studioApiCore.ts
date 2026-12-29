@@ -2,7 +2,7 @@
 
 import {toQueryString} from '@directwerk/api/client/queryString'
 import type {PublicationSort, PublishOptions, ScheduleOptions} from '@directwerk/api/types'
-import {authenticatedRequest, INVALID_RESPONSE, jsonInit, proxyRequest} from './studioTransport'
+import {authenticatedRequest, INVALID_RESPONSE, jsonInit, proxyRequest} from './transport'
 import {invalidateStudioOverview} from './studioOverviewCache'
 
 
@@ -52,7 +52,7 @@ export async function studioDelete(path: string): Promise<void> {
     invalidateStudioOverview()
 }
 
-export interface PublicationWorkflowApi<T, TCreate, TUpdate> {
+interface PublicationWorkflowApi<T, TCreate, TUpdate> {
     list(page?: {limit?: number; offset?: number; sort?: PublicationSort; summary?: boolean}): Promise<T[]>
     get(id: number): Promise<T>
     create(input: TCreate): Promise<T>
@@ -169,4 +169,4 @@ export function createPublicationWorkflowApi<T, TCreate extends object, TUpdate 
     }
 }
 
-export {authenticatedRequest, jsonInit, postJson, request} from './studioTransport'
+export {authenticatedRequest, jsonInit, postJson, request} from './transport'

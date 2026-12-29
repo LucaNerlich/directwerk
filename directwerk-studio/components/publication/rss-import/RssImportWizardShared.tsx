@@ -20,18 +20,18 @@ import type {AccessPolicy} from '@directwerk/api/types'
 import {RssWizardStepPills} from './RssImportSharedUi'
 import type {
     RssImportBulkResultView,
-    RssImportWizardConfig,
+    RssImportContentAdapter,
     StreamProgressState,
 } from './types'
 
 /**
  * Parameterised RSS import wizard shell. Content-type specifics (steps, APIs,
- * field bindings, asset ingest) come from {@link RssImportWizardConfig}.
+ * field bindings, asset ingest) come from the supplied adapter hook.
  */
 export default function RssImportWizardShared({
-    config,
+    useAdapter,
 }: {
-    config: RssImportWizardConfig
+    useAdapter: () => RssImportContentAdapter
 }): React.JSX.Element {
     const dict = useDictionary()
     const authRedirect = useAuthRequired()
@@ -42,7 +42,7 @@ export default function RssImportWizardShared({
         authRedirectRef.current = authRedirect
     }, [authRedirect])
 
-    const adapter = config.useAdapter()
+    const adapter = useAdapter()
     const labels = adapter.labels(dict)
 
     const [step, setStep] = useState('url')

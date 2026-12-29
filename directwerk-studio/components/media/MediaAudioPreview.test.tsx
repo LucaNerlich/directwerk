@@ -1,4 +1,4 @@
-import {cleanup, fireEvent, render, screen, waitFor} from '@testing-library/react'
+import {fireEvent, render, screen, waitFor} from '@testing-library/react'
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 
 import MediaAudioPreview, {
@@ -15,7 +15,6 @@ vi.mock('@/lib/api/mediaApi', () => ({
 
 describe('MediaAudioPreview', () => {
     afterEach(() => {
-        cleanup()
         vi.restoreAllMocks()
     })
 

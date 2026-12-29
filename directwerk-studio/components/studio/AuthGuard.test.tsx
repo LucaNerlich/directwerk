@@ -1,4 +1,4 @@
-import {cleanup, render, screen, waitFor} from '@testing-library/react'
+import {render, screen, waitFor} from '@testing-library/react'
 import {afterEach, describe, expect, it, vi} from 'vitest'
 
 import {AUTH_REQUIRED} from '@directwerk/api/constants'
@@ -34,7 +34,6 @@ vi.mock('@/lib/studio/useStudioOverview', () => ({prefetchStudioOverview}))
 import AuthGuard from './AuthGuard'
 
 afterEach(() => {
-    cleanup()
     ensureAuthenticated.mockReset()
     fetchMe.mockReset()
     replace.mockReset()

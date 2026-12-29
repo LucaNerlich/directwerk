@@ -37,14 +37,14 @@ type RunBulkEdit<T extends PublicationListEntity> = (
     errorMessageText: string,
 ) => Promise<void>
 
-export type PublicationListClientContext<T extends PublicationListEntity> = {
+type PublicationListClientContext<T extends PublicationListEntity> = {
     items: T[]
     selectedIds: ReadonlySet<number>
     isBulkBusy: boolean
     reload: () => Promise<void>
 }
 
-export interface PublicationListClientProps<T extends PublicationListEntity> {
+interface PublicationListClientProps<T extends PublicationListEntity> {
     page: PublicationListPageConfig<T>
     loadingMessage: string
     header: {

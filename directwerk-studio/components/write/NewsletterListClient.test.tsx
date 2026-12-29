@@ -1,4 +1,4 @@
-import {cleanup, screen, waitFor} from '@testing-library/react'
+import {screen, waitFor} from '@testing-library/react'
 import {afterEach, describe, expect, it, vi} from 'vitest'
 
 import NewsletterListClient from '@/components/write/NewsletterListClient'
@@ -50,7 +50,6 @@ const list = {
 }
 
 afterEach(() => {
-    cleanup()
     vi.clearAllMocks()
 })
 

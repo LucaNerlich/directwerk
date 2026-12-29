@@ -3,7 +3,7 @@ import type {Dictionary} from '@/lib/i18n/dictionary'
 import type {SetupStep} from '@/lib/studio/setupStep'
 import type {IntegrationsStatus, SiteConfig, TenantDomain} from '@directwerk/api/types'
 
-export interface TenantSetupSignals {
+interface TenantSetupSignals {
     brandingReady: boolean
     domainVerified: boolean
     hasPublishedContent: boolean

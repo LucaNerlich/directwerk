@@ -14,7 +14,7 @@ import {
     STUDIO_OVERVIEW_NAMESPACE,
 } from '@/lib/api/studioOverviewCache'
 
-export interface StudioOverviewState {
+interface StudioOverviewState {
     data: StudioOverview | null
     error: string | null
     loading: boolean

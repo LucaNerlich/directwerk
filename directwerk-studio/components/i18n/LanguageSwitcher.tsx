@@ -7,7 +7,6 @@ import {Button} from '@directwerk/ui/components/button'
 import {writeLocaleCookie} from '@directwerk/ui/lib/i18n'
 
 import {LOCALE_COOKIE, locales, type Locale} from '@/lib/i18n/config'
-import {swapLangInPath} from '@/lib/i18n/paths'
 
 import {useDictionary, useLocale} from './LocaleProvider'
 import {useSwapLangPath} from './useLocalizedPath'
@@ -54,9 +53,4 @@ export default function LanguageSwitcher(): React.JSX.Element {
             })}
         </div>
     )
-}
-
-/** Server-safe helper for building the alternate path (tests / SSR). */
-export function alternatePath(pathname: string, nextLang: Locale): string {
-    return swapLangInPath(pathname, nextLang)
 }

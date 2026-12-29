@@ -1,4 +1,4 @@
-import {cleanup, screen, waitFor} from '@testing-library/react'
+import {screen, waitFor} from '@testing-library/react'
 import {afterEach, describe, expect, it, vi} from 'vitest'
 
 import OverviewQueue from '@/components/studio/OverviewQueue'
@@ -22,7 +22,6 @@ vi.mock('@/lib/studio/useStudioOverview', () => ({
 }))
 
 afterEach(() => {
-    cleanup()
     vi.clearAllMocks()
     overviewState.current = null
 })

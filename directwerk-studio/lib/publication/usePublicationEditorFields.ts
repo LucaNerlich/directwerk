@@ -9,7 +9,7 @@ import {
     toDatetimeLocalValue,
 } from '@directwerk/api/datetime/publicationSchedule'
 
-export interface PublicationEditorFieldsState {
+interface PublicationEditorFieldsState {
     accessPolicy: AccessPolicy
     setAccessPolicy: (value: AccessPolicy) => void
     requiredLevelSortOrder: number | null
@@ -25,7 +25,6 @@ export interface PublicationEditorFieldsState {
     publishedAt: string
     setPublishedAt: (value: string) => void
     applyPublicationPublishedAt: (publishedAtIso: string | null | undefined) => void
-    parsePublishedAt: () => string | null
     publishValidationError: string | null
     setPublishValidationError: (message: string | null) => void
     validatePublishedAt: () =>
@@ -119,7 +118,6 @@ export function usePublicationEditorFields(): PublicationEditorFieldsState {
         publishedAt,
         setPublishedAt,
         applyPublicationPublishedAt,
-        parsePublishedAt,
         publishValidationError,
         setPublishValidationError,
         validatePublishedAt,

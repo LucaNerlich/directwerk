@@ -1,6 +1,6 @@
-import {cleanup, fireEvent, screen, waitFor} from '@testing-library/react'
+import {fireEvent, screen, waitFor} from '@testing-library/react'
 import type {ComponentProps, ReactNode} from 'react'
-import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
+import {beforeEach, describe, expect, it, vi} from 'vitest'
 
 import DeskSwitcher from '@/components/studio/DeskSwitcher'
 import {renderWithLocale} from '@/lib/i18n/testUtils'
@@ -44,8 +44,6 @@ beforeEach(() => {
     window.localStorage.clear()
     window.sessionStorage.clear()
 })
-
-afterEach(cleanup)
 
 function config(overrides: Partial<SiteConfig> = {}): SiteConfig {
     return {

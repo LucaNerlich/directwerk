@@ -2,7 +2,7 @@ import type {Dictionary} from '@/lib/i18n/dictionary'
 import {stripLangPrefix} from '@/lib/i18n/paths'
 import type {StudioDesk} from '@directwerk/api/types'
 
-export interface MobileShellModel {
+interface MobileShellModel {
     title: string
     primaryHref: string | null
     primaryLabel: string | null

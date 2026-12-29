@@ -5,7 +5,7 @@ import {useCallback, useEffect, useLayoutEffect, useRef, useState} from 'react'
 import {useDraftAutosave} from '@/lib/editor/useDraftAutosave'
 import type {PublicationStatus} from '@directwerk/api/types'
 
-export interface PublicationEditorWorkflowState<T extends {status: PublicationStatus}> {
+interface PublicationEditorWorkflowState<T extends {status: PublicationStatus}> {
     isSaving: boolean
     errorMessage: string | null
     setErrorMessage: React.Dispatch<React.SetStateAction<string | null>>

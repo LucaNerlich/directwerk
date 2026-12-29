@@ -1,5 +1,5 @@
 import {listEpisodes} from '@/lib/api/podcastApi'
-import {walkAllPages} from '@/lib/api/walkAllPages'
+import {walkAllPages} from '@directwerk/api/client/paging'
 import type {EpisodeSummary} from '@directwerk/api/types'
 
 /** API default/max page size for publication lists. */

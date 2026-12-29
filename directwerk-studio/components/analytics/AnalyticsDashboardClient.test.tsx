@@ -1,4 +1,4 @@
-import {act, cleanup, screen, waitFor} from '@testing-library/react'
+import {act, screen, waitFor} from '@testing-library/react'
 import {afterEach, describe, expect, it, vi} from 'vitest'
 
 import AnalyticsDashboardClient from '@/components/analytics/AnalyticsDashboardClient'
@@ -61,7 +61,6 @@ function billingDashboard() {
 }
 
 afterEach(() => {
-    cleanup()
     vi.clearAllMocks()
     getUmamiStatsMock.mockRejectedValue(new Error('Umami unreachable'))
 })

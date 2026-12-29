@@ -1,4 +1,4 @@
-import {cleanup, screen, waitFor, within} from '@testing-library/react'
+import {screen, waitFor, within} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import {afterEach, describe, expect, it, vi} from 'vitest'
 
@@ -54,7 +54,6 @@ function offeredIds(listbox: HTMLElement): string[] {
 }
 
 afterEach(() => {
-    cleanup()
     listAllMediaMock.mockReset()
     listMediaFoldersMock.mockReset()
 })

@@ -1,12 +1,12 @@
 import type {StudioDesk} from '@directwerk/api/types'
 
 /** Tenant-scoped localStorage key for the last Write/Podcast desk. */
-export const LAST_DESK_KEY_PREFIX = 'dw.studio.lastDesk'
+const LAST_DESK_KEY_PREFIX = 'dw.studio.lastDesk'
 
 /** Pre-localStorage session key — still read once for same-tab continuity. */
 const LEGACY_SESSION_KEY = 'directwerk-studio:last-desk'
 
-export type DeskStorageScope = {
+type DeskStorageScope = {
     tenantId?: number | null
     tenantSlug?: string | null
 }

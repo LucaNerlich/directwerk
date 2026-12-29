@@ -22,7 +22,7 @@ const MAX_POLL_FAILURE_WINDOW_MS = 90_000
 const INGEST_FAILED_MESSAGE = 'Die Datei konnte nicht nach S3 gestreamt werden.'
 const INGEST_TIMEOUT_MESSAGE = 'Der Import dauert zu lange — bitte versuche es erneut.'
 
-export type RemoteIngestDesk = 'podcast' | 'articles'
+type RemoteIngestDesk = 'podcast' | 'articles'
 
 function sleep(ms: number): Promise<void> {
     return new Promise((resolve) => {

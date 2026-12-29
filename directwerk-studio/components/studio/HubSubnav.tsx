@@ -6,7 +6,7 @@ import {stripLangPrefix} from '@/lib/i18n/paths'
 import type {NavigationItem} from '@/lib/studio/navigation'
 import {usePathname} from 'next/navigation'
 
-const tabStyle = style({
+export const subnavTabStyle = style({
     display: 'inline-flex',
     minHeight: 36,
     alignItems: 'center',
@@ -56,7 +56,7 @@ export default function HubSubnav({
                         <li key={item.href}>
                             <LocaleLink
                                 aria-current={active ? 'page' : undefined}
-                                className={tabStyle({isActive: active})}
+                                className={subnavTabStyle({isActive: active})}
                                 href={item.href}
                             >
                                 {item.label}

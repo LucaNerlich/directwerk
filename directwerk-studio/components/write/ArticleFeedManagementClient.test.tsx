@@ -1,7 +1,6 @@
 import {screen, waitFor} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import {afterEach, describe, expect, it, vi} from 'vitest'
-import {cleanup} from '@testing-library/react'
 
 import ArticleFeedManagementClient from '@/components/write/ArticleFeedManagementClient'
 import {renderWithLocale} from '@/lib/i18n/testUtils'
@@ -91,7 +90,6 @@ function page<T>(content: T[]) {
 }
 
 afterEach(() => {
-    cleanup()
     vi.clearAllMocks()
 })
 

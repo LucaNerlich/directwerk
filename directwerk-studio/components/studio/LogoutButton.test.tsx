@@ -1,4 +1,4 @@
-import {cleanup, fireEvent, screen, waitFor} from '@testing-library/react'
+import {fireEvent, screen, waitFor} from '@testing-library/react'
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 
 import LogoutButton from '@/components/studio/LogoutButton'
@@ -28,7 +28,6 @@ describe('LogoutButton', () => {
     })
 
     afterEach(() => {
-        cleanup()
         vi.restoreAllMocks()
     })
 

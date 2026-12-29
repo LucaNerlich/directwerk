@@ -32,36 +32,39 @@ vi.mock('@/lib/api/tenantSettingsApi', () => ({
     getMyEffectiveRights: vi.fn(async (_host: string): Promise<EffectiveRights | null> => null),
 }))
 
-const getArticle = vi.fn().mockResolvedValue({
-    id: 1, slug: 'beitrag', title: 'Beitrag', status: 'DRAFT', accessPolicy: 'FREE', publishedAt: null,
-    body: null, excerpt: null, seoDescription: null, heroAssetId: null,
-        heroImageUrl: null,
-    requiredLevelSortOrder: null, scheduledAt: null, emailNotifiedAt: null, categories: [], newsletterLists: [],
-})
-const updateArticle = vi.fn().mockResolvedValue({
-    id: 1, slug: 'beitrag', title: 'Beitrag', status: 'DRAFT', accessPolicy: 'FREE', publishedAt: null,
-    body: null, excerpt: null, seoDescription: null, heroAssetId: null,
-        heroImageUrl: null,
-    requiredLevelSortOrder: null, scheduledAt: null, emailNotifiedAt: null, categories: [], newsletterLists: [],
-})
+const newsCategory = {id: 1, slug: 'news', name: 'News'}
+const baseArticle = {
+    id: 1,
+    slug: 'beitrag',
+    title: 'Beitrag',
+    status: 'DRAFT',
+    accessPolicy: 'FREE',
+    publishedAt: null,
+    body: null,
+    excerpt: null,
+    seoDescription: null,
+    heroAssetId: null,
+    heroImageUrl: null,
+    requiredLevelSortOrder: null,
+    scheduledAt: null,
+    emailNotifiedAt: null,
+    categories: [] as Array<typeof newsCategory>,
+    newsletterLists: [],
+}
+const getArticle = vi.fn().mockResolvedValue({...baseArticle})
+const updateArticle = vi.fn().mockResolvedValue({...baseArticle})
 const listPublicLevels = vi.fn().mockResolvedValue([
     {id: 1, slug: 'fan', title: 'Fan', sortOrder: 10},
     {id: 2, slug: 'supporter', title: 'Supporter', sortOrder: 20},
 ])
 
-const replaceArticleCategories = vi.fn().mockResolvedValue({
-    id: 1, slug: 'beitrag', title: 'Beitrag', status: 'DRAFT', accessPolicy: 'FREE', publishedAt: null,
-    body: null, excerpt: null, seoDescription: null, heroAssetId: null,
-        heroImageUrl: null,
-    requiredLevelSortOrder: null, scheduledAt: null, emailNotifiedAt: null, categories: [{id: 1, slug: 'news', name: 'News'}], newsletterLists: [],
-})
+const replaceArticleCategories = vi
+    .fn()
+    .mockResolvedValue({...baseArticle, categories: [newsCategory]})
 
-const createArticle = vi.fn().mockResolvedValue({
-    id: 2, slug: 'beitrag', title: 'Ohne Titel', status: 'DRAFT', accessPolicy: 'FREE', publishedAt: null,
-    body: null, excerpt: null, seoDescription: null, heroAssetId: null,
-    heroImageUrl: null,
-    requiredLevelSortOrder: null, scheduledAt: null, emailNotifiedAt: null, categories: [], newsletterLists: [],
-})
+const createArticle = vi
+    .fn()
+    .mockResolvedValue({...baseArticle, id: 2, title: 'Ohne Titel'})
 
 vi.mock('@/lib/api/writeApi', () => ({
     getArticle: (...args: unknown[]) => getArticle(...args),
@@ -78,11 +81,8 @@ vi.mock('@/lib/api/catalogApi', () => ({
     ]),
     replaceArticleCategories: (...args: unknown[]) => replaceArticleCategories(...args),
     replaceArticleNewsletterLists: vi.fn().mockImplementation(async () => ({
-        id: 1, slug: 'beitrag', title: 'Beitrag', status: 'DRAFT', accessPolicy: 'FREE', publishedAt: null,
-        body: null, excerpt: null, seoDescription: null, heroAssetId: null,
-        heroImageUrl: null,
-        requiredLevelSortOrder: null, scheduledAt: null, emailNotifiedAt: null, categories: [{id: 1, slug: 'news', name: 'News'}],
-        newsletterLists: [],
+        ...baseArticle,
+        categories: [newsCategory],
     })),
 }))
 vi.mock('@/lib/api/newsletterListsApi', () => ({
@@ -98,12 +98,7 @@ describe('ArticleEditor tagging', () => {
     it('sends an explicit signal when removing the hero asset', async () => {
         const user = userEvent.setup()
         updateArticle.mockClear()
-        getArticle.mockResolvedValueOnce({
-            id: 1, slug: 'beitrag', title: 'Beitrag', status: 'DRAFT', accessPolicy: 'FREE', publishedAt: null,
-            body: null, excerpt: null, seoDescription: null, heroAssetId: 12,
-        heroImageUrl: null,
-            requiredLevelSortOrder: null, scheduledAt: null, emailNotifiedAt: null, categories: [], newsletterLists: [],
-        })
+        getArticle.mockResolvedValueOnce({...baseArticle, heroAssetId: 12})
         renderWithLocale(<ArticleEditor articleId={1} />)
 
         await user.click(await screen.findByRole('button', {name: 'Titelbild entfernen'}))
@@ -138,10 +133,8 @@ describe('ArticleEditor tagging', () => {
 
     it('locks sidebar hero and classification controls when status excludes EDIT', async () => {
         getArticle.mockResolvedValueOnce({
-            id: 1, slug: 'beitrag', title: 'Beitrag', status: 'SCHEDULED', accessPolicy: 'FREE', publishedAt: null,
-            body: null, excerpt: null, seoDescription: null, heroAssetId: null,
-        heroImageUrl: null,
-            requiredLevelSortOrder: null, scheduledAt: null, emailNotifiedAt: null, categories: [], newsletterLists: [],
+            ...baseArticle,
+            status: 'SCHEDULED',
             availableActions: ['UNPUBLISH', 'DELETE'],
         })
         renderWithLocale(<ArticleEditor articleId={1} />)
@@ -208,12 +201,7 @@ describe('ArticleEditor tagging', () => {
     })
 
     it('offers the level catalog when the article is paid', async () => {
-        getArticle.mockResolvedValueOnce({
-            id: 1, slug: 'beitrag', title: 'Beitrag', status: 'DRAFT', accessPolicy: 'PAID', publishedAt: null,
-            body: null, excerpt: null, seoDescription: null, heroAssetId: null,
-        heroImageUrl: null,
-            requiredLevelSortOrder: null, scheduledAt: null, emailNotifiedAt: null, categories: [], newsletterLists: [],
-        })
+        getArticle.mockResolvedValueOnce({...baseArticle, accessPolicy: 'PAID'})
         renderWithLocale(<ArticleEditor articleId={1} />)
 
         expect(
@@ -258,12 +246,7 @@ describe('ArticleEditor RBAC', () => {
                 ARTICLE: {UPDATE: 'OWN_ONLY', PUBLISH: 'DENIED', DELETE: 'FULL'},
             },
         })
-        getArticle.mockResolvedValueOnce({
-            id: 1, slug: 'beitrag', title: 'Beitrag', status: 'DRAFT', accessPolicy: 'FREE', publishedAt: null,
-            body: null, excerpt: null, seoDescription: null, heroAssetId: null,
-        heroImageUrl: null,
-            requiredLevelSortOrder: null, scheduledAt: null, emailNotifiedAt: null, categories: [], newsletterLists: [], createdBy: 99,
-        })
+        getArticle.mockResolvedValueOnce({...baseArticle, createdBy: 99})
         renderWithLocale(<ArticleEditor articleId={1} />)
 
         await waitFor(() => expect(screen.getByPlaceholderText('Titel eingeben…')).toBeDisabled())

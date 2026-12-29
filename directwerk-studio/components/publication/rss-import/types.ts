@@ -10,14 +10,14 @@ export type StreamProgressState = {
     progress: number | null
 } | null
 
-export type PrerequisitesStatus = 'loading' | 'ready' | 'error'
+type PrerequisitesStatus = 'loading' | 'ready' | 'error'
 
 export type RssWizardStepDef = {
     id: string
     label: string
 }
 
-export type RssImportWizardLabels = {
+type RssImportWizardLabels = {
     eyebrow: string
     title: string
     description: string
@@ -36,10 +36,6 @@ export type RssImportWizardLabels = {
     bulkImportStartedTitle: string
     importFinishedTitle: string
     serverSideTransfer: string
-    accessFree: string
-    accessPaid: string
-    allFree: string
-    allPaid: string
     previewErrorFallback: string
     importErrorFallback: string
 }
@@ -130,8 +126,4 @@ export type RssImportContentAdapter = {
     formatBulkDoneDescription: (result: RssImportBulkResultView) => string
 
     resetTypeState: () => void
-}
-
-export type RssImportWizardConfig = {
-    useAdapter: () => RssImportContentAdapter
 }
