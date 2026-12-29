@@ -8,7 +8,7 @@ import {Input} from '@directwerk/ui/components/input'
 
 import type {CatalogTag} from '@/lib/catalog/catalogBrowse'
 
-export interface CatalogBrowseControlsProps {
+interface CatalogBrowseControlsProps {
     searchLabel: string
     searchPlaceholder: string
     clearSearchLabel: string

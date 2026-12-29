@@ -6,11 +6,6 @@ import {createWebPublicParsers} from '@/lib/publicContent/parsers'
 
 const {parsePublicEpisodeEnvelope} = createWebPublicParsers()
 
-/** True when a transport error carries an HTTP 404 status. */
-function isNotFoundError(error: unknown): boolean {
-    return apiErrorStatus(error) === 404
-}
-
 /**
  * Single public episode by slug (`GET /api/v1/public/episodes/{slug}`).
  * Returns `null` for unknown / unpublished slugs (HTTP 404); throws for
@@ -27,7 +22,7 @@ export async function fetchPublicEpisodeBySlug(
             'Der Server hat eine ungültige Episode-Antwort geliefert.',
         ).data
     } catch (error: unknown) {
-        if (isNotFoundError(error)) {
+        if (apiErrorStatus(error) === 404) {
             return null
         }
         throw error

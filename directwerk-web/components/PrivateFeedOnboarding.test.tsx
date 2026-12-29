@@ -1,11 +1,10 @@
 import {cleanup, render, screen, waitFor} from '@testing-library/react'
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 
-import type {PublicSiteConfig, SubscriberFeedView} from '@directwerk/api/types'
-
 import PrivateFeedOnboarding from '@/components/PrivateFeedOnboarding'
 import {TestLocale} from '@/lib/i18n/testWrapper'
 import {SiteConfigProvider} from '@/lib/site/SiteConfigProvider'
+import {makeSiteConfig, makeSubscriberFeed} from '@/lib/test/fixtures'
 
 const listMyFeedsMock = vi.fn()
 const listMyArticleFeedsMock = vi.fn()
@@ -33,32 +32,13 @@ vi.mock('@directwerk/api/auth/useAuthRequired', () => ({
     useAuthRequired: () => () => false,
 }))
 
-function feed(overrides: Partial<SubscriberFeedView> = {}): SubscriberFeedView {
-    return {
-        id: 1,
-        title: 'Mein Standard-Feed',
-        url: 'https://tenant.example/feeds/u/token123/podcast.xml',
-        enabled: true,
-        isDefault: true,
-        formatIds: [],
-        formats: [],
-        createdAt: '2026-01-01T00:00:00Z',
-        updatedAt: '2026-01-01T00:00:00Z',
-        ...overrides,
-    }
-}
-
-function siteConfigWithModules(modules: string[]): PublicSiteConfig {
-    return {enabledModules: modules} as unknown as PublicSiteConfig
-}
-
 function renderOnboarding(
     modules: string[],
     variant: 'full' | 'compact' = 'full',
-): void {
-    render(
+): ReturnType<typeof render> {
+    return render(
         <TestLocale>
-            <SiteConfigProvider config={siteConfigWithModules(modules)}>
+            <SiteConfigProvider config={makeSiteConfig({enabledModules: modules})}>
                 <PrivateFeedOnboarding enabled variant={variant} />
             </SiteConfigProvider>
         </TestLocale>,
@@ -78,24 +58,12 @@ afterEach(() => {
 
 describe('PrivateFeedOnboarding', () => {
     it('renders nothing when RSS modules are off', () => {
-        const {container} = render(
-            <TestLocale>
-                <SiteConfigProvider config={siteConfigWithModules([])}>
-                    <PrivateFeedOnboarding enabled />
-                </SiteConfigProvider>
-            </TestLocale>,
-        )
+        const {container} = renderOnboarding([])
         expect(container).toBeEmptyDOMElement()
     })
 
     it('renders nothing and fetches nothing when SUBSCRIPTION is off', () => {
-        const {container} = render(
-            <TestLocale>
-                <SiteConfigProvider config={siteConfigWithModules(['PODCAST_RSS', 'ARTICLE_RSS'])}>
-                    <PrivateFeedOnboarding enabled />
-                </SiteConfigProvider>
-            </TestLocale>,
-        )
+        const {container} = renderOnboarding(['PODCAST_RSS', 'ARTICLE_RSS'])
 
         expect(container).toBeEmptyDOMElement()
         expect(listMyFeedsMock).not.toHaveBeenCalled()
@@ -103,7 +71,7 @@ describe('PrivateFeedOnboarding', () => {
     })
 
     it('shows private podcast URL, app checklist, and howto when ready', async () => {
-        listMyFeedsMock.mockResolvedValue([feed()])
+        listMyFeedsMock.mockResolvedValue([makeSubscriberFeed()])
         renderOnboarding(['PODCAST_RSS', 'SUBSCRIPTION'])
 
         await waitFor(() => {
@@ -124,7 +92,7 @@ describe('PrivateFeedOnboarding', () => {
     })
 
     it('compact variant skips howto and app checklist', async () => {
-        listMyFeedsMock.mockResolvedValue([feed()])
+        listMyFeedsMock.mockResolvedValue([makeSubscriberFeed()])
         renderOnboarding(['PODCAST_RSS', 'SUBSCRIPTION'], 'compact')
 
         await waitFor(() => {

@@ -6,11 +6,6 @@ import {createWebPublicParsers} from '@/lib/publicContent/parsers'
 
 const {parsePublicArticleEnvelope} = createWebPublicParsers()
 
-/** True when a transport error carries an HTTP 404 status. */
-function isNotFoundError(error: unknown): boolean {
-    return apiErrorStatus(error) === 404
-}
-
 /**
  * Single public article by slug (`GET /api/v1/public/articles/{slug}`).
  * Returns `null` for unknown / paid slugs (HTTP 404); throws for transport or
@@ -26,7 +21,7 @@ export async function fetchPublicArticleBySlug(
             'Der Server hat eine ungültige Artikel-Antwort geliefert.',
         ).data
     } catch (error: unknown) {
-        if (isNotFoundError(error)) {
+        if (apiErrorStatus(error) === 404) {
             return null
         }
         throw error
@@ -49,7 +44,7 @@ export async function fetchEntitledArticleBySlug(
             'Der Server hat eine ungültige Artikel-Antwort geliefert.',
         ).data
     } catch (error: unknown) {
-        if (isNotFoundError(error)) {
+        if (apiErrorStatus(error) === 404) {
             return null
         }
         throw error

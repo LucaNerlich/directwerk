@@ -18,7 +18,7 @@ export const EPISODE_PLAY_EVENT = 'episode-play'
 /** Delivery channel for website `<audio>` plays (vs RSS/stream download sources). */
 export const EPISODE_PLAY_SOURCE = 'web-player'
 
-export interface EpisodePlayIdentity {
+interface EpisodePlayIdentity {
     /** Episode URL slug — required. */
     slug: string
     /** Numeric episode id when the catalog payload includes it. */

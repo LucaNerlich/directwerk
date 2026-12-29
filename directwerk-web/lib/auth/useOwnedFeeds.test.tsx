@@ -5,8 +5,7 @@ import type {ReactNode} from 'react'
 
 import {AUTH_REQUIRED} from '@directwerk/api/constants'
 
-import {LocaleProvider} from '@/lib/i18n/LocaleProvider'
-import {testDictionary} from '@/lib/i18n/testDictionary'
+import {TestHookProviders} from '@/lib/i18n/testWrapper'
 
 import {useOwnedFeeds} from './useOwnedFeeds'
 
@@ -19,11 +18,7 @@ vi.mock('next/navigation', () => ({
 }))
 
 function wrapper({children}: {children: ReactNode}): React.JSX.Element {
-    return (
-        <LocaleProvider lang="de" dictionary={testDictionary}>
-            {children}
-        </LocaleProvider>
-    )
+    return <TestHookProviders>{children}</TestHookProviders>
 }
 
 beforeEach(() => {

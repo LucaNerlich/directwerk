@@ -53,6 +53,33 @@ import {
     webPublicPodcastFeedUrl,
 } from '@/lib/feeds/webPublicFeedUrl'
 
+type FeedKind = 'podcast' | 'articles'
+
+interface FeedActionState {
+    togglePending: boolean
+    rotatePending: boolean
+    toggleError: string | null
+    rotateError: string | null
+    customError: string | null
+}
+
+const INITIAL_FEED_ACTIONS: Record<FeedKind, FeedActionState> = {
+    podcast: {
+        togglePending: false,
+        rotatePending: false,
+        toggleError: null,
+        rotateError: null,
+        customError: null,
+    },
+    articles: {
+        togglePending: false,
+        rotatePending: false,
+        toggleError: null,
+        rotateError: null,
+        customError: null,
+    },
+}
+
 function feedsPageCopy(
     feeds: Dictionary['feeds'],
     showPodcastFeeds: boolean,
@@ -112,7 +139,7 @@ function DefaultFeedActions({
     )
 }
 
-function PrivateFeedEmptyState({kind}: {kind: 'podcast' | 'articles'}): React.JSX.Element {
+function PrivateFeedEmptyState({kind}: {kind: FeedKind}): React.JSX.Element {
     const lang = useLocale()
     const {feeds, nav} = useDictionary()
     return (
@@ -136,7 +163,7 @@ function PrivateFeedEmptyState({kind}: {kind: 'podcast' | 'articles'}): React.JS
     )
 }
 
-function LoginHint({kind}: {kind: 'podcast' | 'articles'}): React.JSX.Element {
+function LoginHint({kind}: {kind: FeedKind}): React.JSX.Element {
     const lang = useLocale()
     const {feeds, nav} = useDictionary()
     return (
@@ -153,6 +180,38 @@ function LoginHint({kind}: {kind: 'podcast' | 'articles'}): React.JSX.Element {
                 <Link href={localizedPath(lang, '/pricing')}>{nav.viewPlans}</Link>
             </AlertDescription>
         </Alert>
+    )
+}
+
+function PublicFeedUrlRow({
+    title,
+    badge,
+    url,
+    missingMessage,
+}: {
+    title: string
+    badge: string
+    url: string | null
+    missingMessage: string
+}): React.JSX.Element {
+    return (
+        <ListPanelRow>
+            <div className={style({minWidth: 0, flexGrow: 1, flexBasis: 0})}>
+                <div className={style({display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8})}>
+                    <p className={style({fontWeight: 'medium'})}>{title}</p>
+                    <Badge variant="outline">{badge}</Badge>
+                </div>
+                {url !== null ? (
+                    <div className={style({marginTop: 12})}>
+                        <FeedUrlDisplay url={url} />
+                    </div>
+                ) : (
+                    <p className={style({marginTop: 8, font: 'body-sm', color: 'neutral-subdued'})}>
+                        {missingMessage}
+                    </p>
+                )}
+            </div>
+        </ListPanelRow>
     )
 }
 
@@ -208,17 +267,18 @@ export default function FeedsPage() {
     const seriesErrorMessage =
         seriesError == null ? null : userFacingFeedsError(seriesError, errors)
 
-    const [podcastTogglePending, setPodcastTogglePending] = useState(false)
-    const [podcastRotatePending, setPodcastRotatePending] = useState(false)
-    const [rotateKind, setRotateKind] = useState<'podcast' | 'articles' | null>(null)
-    const [podcastToggleError, setPodcastToggleError] = useState<string | null>(null)
-    const [podcastRotateError, setPodcastRotateError] = useState<string | null>(null)
-    const [podcastCustomError, setPodcastCustomError] = useState<string | null>(null)
-    const [articleTogglePending, setArticleTogglePending] = useState(false)
-    const [articleRotatePending, setArticleRotatePending] = useState(false)
-    const [articleToggleError, setArticleToggleError] = useState<string | null>(null)
-    const [articleRotateError, setArticleRotateError] = useState<string | null>(null)
-    const [articleCustomError, setArticleCustomError] = useState<string | null>(null)
+    const [actions, setActions] = useState(INITIAL_FEED_ACTIONS)
+    const [rotateKind, setRotateKind] = useState<FeedKind | null>(null)
+
+    function updateActions(
+        kind: FeedKind,
+        patch: Partial<FeedActionState>,
+    ): void {
+        setActions((current) => ({
+            ...current,
+            [kind]: {...current[kind], ...patch},
+        }))
+    }
 
     const podcastFeedUrl =
         siteConfig === undefined
@@ -273,63 +333,45 @@ export default function FeedsPage() {
         isAuthenticated &&
         (siteConfig?.enabledModules.includes('ARTICLE_FEED_BUILDER') ?? false)
 
-    async function performPodcastRotate(): Promise<void> {
-        setPodcastRotatePending(true)
-        setPodcastRotateError(null)
+    async function performRotate(kind: FeedKind): Promise<void> {
+        updateActions(kind, {rotatePending: true, rotateError: null})
         try {
-            const updated = await rotateDefaultFeedToken()
-            setPodcastPrivateFeeds((current) =>
-                current.map((feed) => (feed.isDefault ? updated : feed)),
-            )
+            if (kind === 'podcast') {
+                const updated = await rotateDefaultFeedToken()
+                setPodcastPrivateFeeds((current) =>
+                    current.map((feed) => (feed.isDefault ? updated : feed)),
+                )
+            } else {
+                const updated = await rotateDefaultArticleFeedToken()
+                setArticlePrivateFeeds((current) =>
+                    current.map((feed) => (feed.isDefault ? updated : feed)),
+                )
+            }
         } catch (error: unknown) {
-            setPodcastRotateError(userFacingFeedsError(error, errors))
+            updateActions(kind, {rotateError: userFacingFeedsError(error, errors)})
         } finally {
-            setPodcastRotatePending(false)
+            updateActions(kind, {rotatePending: false})
         }
     }
 
-    async function handlePodcastToggleDefault(enabled: boolean): Promise<void> {
-        setPodcastTogglePending(true)
-        setPodcastToggleError(null)
+    async function handleToggleDefault(kind: FeedKind, enabled: boolean): Promise<void> {
+        updateActions(kind, {togglePending: true, toggleError: null})
         try {
-            const updated = await setDefaultFeedEnabled( enabled)
-            setPodcastPrivateFeeds((current) =>
-                current.map((feed) => (feed.isDefault ? updated : feed)),
-            )
+            if (kind === 'podcast') {
+                const updated = await setDefaultFeedEnabled(enabled)
+                setPodcastPrivateFeeds((current) =>
+                    current.map((feed) => (feed.isDefault ? updated : feed)),
+                )
+            } else {
+                const updated = await setDefaultArticleFeedEnabled(enabled)
+                setArticlePrivateFeeds((current) =>
+                    current.map((feed) => (feed.isDefault ? updated : feed)),
+                )
+            }
         } catch (error: unknown) {
-            setPodcastToggleError(userFacingFeedsError(error, errors))
+            updateActions(kind, {toggleError: userFacingFeedsError(error, errors)})
         } finally {
-            setPodcastTogglePending(false)
-        }
-    }
-
-    async function performArticleRotate(): Promise<void> {
-        setArticleRotatePending(true)
-        setArticleRotateError(null)
-        try {
-            const updated = await rotateDefaultArticleFeedToken()
-            setArticlePrivateFeeds((current) =>
-                current.map((feed) => (feed.isDefault ? updated : feed)),
-            )
-        } catch (error: unknown) {
-            setArticleRotateError(userFacingFeedsError(error, errors))
-        } finally {
-            setArticleRotatePending(false)
-        }
-    }
-
-    async function handleArticleToggleDefault(enabled: boolean): Promise<void> {
-        setArticleTogglePending(true)
-        setArticleToggleError(null)
-        try {
-            const updated = await setDefaultArticleFeedEnabled( enabled)
-            setArticlePrivateFeeds((current) =>
-                current.map((feed) => (feed.isDefault ? updated : feed)),
-            )
-        } catch (error: unknown) {
-            setArticleToggleError(userFacingFeedsError(error, errors))
-        } finally {
-            setArticleTogglePending(false)
+            updateActions(kind, {togglePending: false})
         }
     }
 
@@ -388,60 +430,84 @@ export default function FeedsPage() {
         )
     }
 
-    function renderPodcastPrivateSection(): React.JSX.Element {
+    function renderPrivateSection(kind: FeedKind): React.JSX.Element {
+        const isPodcast = kind === 'podcast'
+        const section = isPodcast
+            ? {
+                  title: feeds.defaultPodcastTitle,
+                  description: feeds.defaultPodcastDesc,
+                  readerHint: feeds.readerHintPodcastApps,
+                  defaultFeed: defaultPodcastPrivate,
+                  error: podcastPrivateError,
+                  loading: isPodcastPrivateLoading,
+                  preparing: podcastEmptyPreparing,
+                  action: actions.podcast,
+              }
+            : {
+                  title: feeds.defaultArticlesTitle,
+                  description: feeds.defaultArticlesDesc,
+                  readerHint: feeds.readerHintFeedReaders,
+                  defaultFeed: defaultArticlePrivate,
+                  error: articlePrivateError,
+                  loading: isArticlePrivateLoading,
+                  preparing: articleEmptyPreparing,
+                  action: actions.articles,
+              }
+        const defaultFeed = section.defaultFeed
         return (
             <section className={style({display: 'flex', flexDirection: 'column', gap: 16})}>
                 <SectionHeader
                     action={<Badge>{common.privateForYou}</Badge>}
-                    description={feeds.defaultPodcastDesc}
-                    title={feeds.defaultPodcastTitle}
+                    description={section.description}
+                    title={section.title}
                 />
                 {!isAuthenticated ? (
-                    <LoginHint kind="podcast" />
+                    <LoginHint kind={kind} />
                 ) : (
                     <>
-                        {isPodcastPrivateLoading && <ListPanelSkeleton rows={1} />}
-                        {podcastPrivateError !== null && (
+                        {section.loading && <ListPanelSkeleton rows={1} />}
+                        {section.error !== null && (
                             <Alert variant="destructive">
-                                <AlertDescription>{podcastPrivateError}</AlertDescription>
+                                <AlertDescription>{section.error}</AlertDescription>
                             </Alert>
                         )}
-                        {podcastToggleError !== null && (
+                        {section.action.toggleError !== null && (
                             <Alert variant="destructive">
                                 <AlertDescription>
-                                    {errors.toggleFailedPrefix} {podcastToggleError}
+                                    {errors.toggleFailedPrefix} {section.action.toggleError}
                                 </AlertDescription>
                             </Alert>
                         )}
-                        {podcastRotateError !== null && (
+                        {section.action.rotateError !== null && (
                             <Alert variant="destructive">
                                 <AlertDescription>
-                                    {errors.rotateFailedPrefix} {podcastRotateError}
+                                    {errors.rotateFailedPrefix} {section.action.rotateError}
                                 </AlertDescription>
                             </Alert>
                         )}
-                        {!isPodcastPrivateLoading &&
-                            podcastPrivateError === null &&
-                            (defaultPodcastPrivate === null ? (
-                                podcastEmptyPreparing ? (
+                        {!section.loading &&
+                            section.error === null &&
+                            (defaultFeed === null ? (
+                                section.preparing ? (
                                     <p className={style({font: 'body-sm', color: 'neutral-subdued'})} role="status">
                                         {feeds.onboardingPreparing}
                                     </p>
                                 ) : (
-                                    <PrivateFeedEmptyState kind="podcast" />
+                                    <PrivateFeedEmptyState kind={kind} />
                                 )
                             ) : (
                                 <ListPanel>
                                     {renderDefaultFeedRow({
-                                        feed: defaultPodcastPrivate,
-                                        onRotate: () => setRotateKind('podcast'),
+                                        feed: defaultFeed,
+                                        onRotate: () => setRotateKind(kind),
                                         onToggle: () =>
-                                            void handlePodcastToggleDefault(
-                                                !defaultPodcastPrivate.enabled,
+                                            void handleToggleDefault(
+                                                kind,
+                                                !defaultFeed.enabled,
                                             ),
-                                        readerHint: feeds.readerHintPodcastApps,
-                                        rotatePending: podcastRotatePending,
-                                        togglePending: podcastTogglePending,
+                                        readerHint: section.readerHint,
+                                        rotatePending: section.action.rotatePending,
+                                        togglePending: section.action.togglePending,
                                     })}
                                 </ListPanel>
                             ))}
@@ -451,265 +517,157 @@ export default function FeedsPage() {
         )
     }
 
-    function renderPodcastCustomSection(): React.JSX.Element | null {
-        if (!showPodcastFeedBuilder) {
-            if (
-                isAuthenticated &&
-                showPodcastFeeds &&
-                defaultPodcastPrivate !== null
-            ) {
+    function renderCustomSection(kind: FeedKind): React.JSX.Element | null {
+        const isPodcast = kind === 'podcast'
+        const showBuilder = isPodcast ? showPodcastFeedBuilder : showArticleFeedBuilder
+        const feedsEnabled = isPodcast ? showPodcastFeeds : showArticleFeeds
+        const defaultFeed = isPodcast ? defaultPodcastPrivate : defaultArticlePrivate
+        if (!showBuilder) {
+            if (isAuthenticated && feedsEnabled && defaultFeed !== null) {
                 return (
                     <p className={style({font: 'body-sm', color: 'neutral-subdued'})}>
-                        {feeds.customDisabledPodcast}
+                        {isPodcast ? feeds.customDisabledPodcast : feeds.customDisabledArticles}
                     </p>
                 )
             }
             return null
         }
+        const customError = actions[kind].customError
+        const panel = isPodcast ? (
+            <CustomFeedsPanel
+                canBuild={canBuildPodcastFeeds}
+                config={podcastCustomFeedsConfig}
+                feeds={podcastPrivateFeeds}
+                onAuthRequired={() =>
+                    updateActions('podcast', {customError: errors.feedsReauth})
+                }
+                onError={(message) =>
+                    updateActions('podcast', {customError: message})
+                }
+                onFeedsChange={setPodcastPrivateFeeds}
+            />
+        ) : (
+            <CustomFeedsPanel
+                canBuild={canBuildArticleFeeds}
+                config={articleCustomFeedsConfig}
+                feeds={articlePrivateFeeds}
+                onAuthRequired={() =>
+                    updateActions('articles', {customError: errors.feedsReauth})
+                }
+                onError={(message) =>
+                    updateActions('articles', {customError: message})
+                }
+                onFeedsChange={setArticlePrivateFeeds}
+            />
+        )
         return (
             <>
-                {podcastCustomError !== null && (
+                {customError !== null && (
                     <Alert variant="destructive">
-                        <AlertDescription>{podcastCustomError}</AlertDescription>
+                        <AlertDescription>{customError}</AlertDescription>
                     </Alert>
                 )}
-                <CustomFeedsPanel
-                    canBuild={canBuildPodcastFeeds}
-                    config={podcastCustomFeedsConfig}
-                    feeds={podcastPrivateFeeds}
-                    onAuthRequired={() =>
-                        setPodcastCustomError(errors.feedsReauth)
-                    }
-                    onError={setPodcastCustomError}
-                    onFeedsChange={setPodcastPrivateFeeds}
-                />
+                {panel}
             </>
         )
     }
 
-    function renderPodcastPublicSection(): React.JSX.Element | null {
-        if (!showPodcastFeeds) {
-            return null
-        }
-        return (
-            <>
-                {isSeriesLoading ? <ListPanelSkeleton rows={3} /> : null}
-                {seriesErrorMessage !== null && (
-                    <Alert variant="destructive">
-                        <AlertDescription>{seriesErrorMessage}</AlertDescription>
-                    </Alert>
-                )}
+    function renderPublicSection(kind: FeedKind): React.JSX.Element | null {
+        if (kind === 'podcast') {
+            if (!showPodcastFeeds) {
+                return null
+            }
+            return (
+                <>
+                    {isSeriesLoading ? <ListPanelSkeleton rows={3} /> : null}
+                    {seriesErrorMessage !== null && (
+                        <Alert variant="destructive">
+                            <AlertDescription>{seriesErrorMessage}</AlertDescription>
+                        </Alert>
+                    )}
 
-                {!isSeriesLoading && seriesErrorMessage === null && (
-                    <section className={style({display: 'flex', flexDirection: 'column', gap: 16})}>
-                        <SectionHeader
-                            action={
-                                <Badge variant="outline">
-                                    {common.publicForAll}
-                                </Badge>
-                            }
-                            description={feeds.publicPodcastDesc}
-                            title={feeds.publicPodcastTitle}
-                        />
-                        <ListPanel>
-                            <ListPanelRow>
-                                <div className={style({minWidth: 0, flexGrow: 1, flexBasis: 0})}>
-                                    <div className={style({display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8})}>
-                                        <p className={style({fontWeight: 'medium'})}>
-                                            {feeds.allFreeEpisodes}
+                    {!isSeriesLoading && seriesErrorMessage === null && (
+                        <section className={style({display: 'flex', flexDirection: 'column', gap: 16})}>
+                            <SectionHeader
+                                action={
+                                    <Badge variant="outline">
+                                        {common.publicForAll}
+                                    </Badge>
+                                }
+                                description={feeds.publicPodcastDesc}
+                                title={feeds.publicPodcastTitle}
+                            />
+                            <ListPanel>
+                                <PublicFeedUrlRow
+                                    badge={common.publicStandard}
+                                    missingMessage={feeds.noPublicPodcastFeed}
+                                    title={feeds.allFreeEpisodes}
+                                    url={podcastFeedUrl}
+                                />
+                                {series.length === 0 ? (
+                                    <ListPanelRow>
+                                        <p className={style({font: 'body-sm', color: 'neutral-subdued'})}>
+                                            {feeds.noSeriesPublished}
                                         </p>
-                                        <Badge variant="outline">
-                                            {common.publicStandard}
-                                        </Badge>
-                                    </div>
-                                    {podcastFeedUrl !== null ? (
-                                        <div className={style({marginTop: 12})}>
-                                            <FeedUrlDisplay url={podcastFeedUrl} />
-                                        </div>
-                                    ) : (
-                                        <p className={style({marginTop: 8, font: 'body-sm', color: 'neutral-subdued'})}>
-                                            {feeds.noPublicPodcastFeed}
-                                        </p>
-                                    )}
-                                </div>
-                            </ListPanelRow>
-                            {series.length === 0 ? (
-                                <ListPanelRow>
-                                    <p className={style({font: 'body-sm', color: 'neutral-subdued'})}>
-                                        {feeds.noSeriesPublished}
-                                    </p>
-                                </ListPanelRow>
-                            ) : (
-                                series.map((item) => {
-                                    const feedUrl = item.rssUrl
-                                    return (
-                                        <ListPanelRow key={item.id}>
-                                            <div className={style({minWidth: 0, flexGrow: 1, flexBasis: 0})}>
-                                                <div className={style({display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8})}>
-                                                    <p className={style({fontWeight: 'medium'})}>
-                                                        {item.title}
-                                                    </p>
-                                                    <Badge variant="outline">
-                                                        {common.public}
-                                                    </Badge>
-                                                </div>
-                                                {feedUrl !== null ? (
-                                                    <div className={style({marginTop: 12})}>
-                                                        <FeedUrlDisplay url={feedUrl} />
-                                                    </div>
-                                                ) : (
-                                                    <p className={style({marginTop: 8, font: 'body-sm', color: 'neutral-subdued'})}>
-                                                        {feeds.noSeriesFeed}
-                                                    </p>
-                                                )}
-                                            </div>
-                                        </ListPanelRow>
-                                    )
-                                })
-                            )}
-                        </ListPanel>
-                    </section>
-                )}
-            </>
-        )
-    }
-
-    function renderArticlePrivateSection(): React.JSX.Element {
-        return (
-            <section className={style({display: 'flex', flexDirection: 'column', gap: 16})}>
-                <SectionHeader
-                    action={<Badge>{common.privateForYou}</Badge>}
-                    description={feeds.defaultArticlesDesc}
-                    title={feeds.defaultArticlesTitle}
-                />
-                {!isAuthenticated ? (
-                    <LoginHint kind="articles" />
-                ) : (
-                    <>
-                        {isArticlePrivateLoading && <ListPanelSkeleton rows={1} />}
-                        {articlePrivateError !== null && (
-                            <Alert variant="destructive">
-                                <AlertDescription>{articlePrivateError}</AlertDescription>
-                            </Alert>
-                        )}
-                        {articleToggleError !== null && (
-                            <Alert variant="destructive">
-                                <AlertDescription>
-                                    {errors.toggleFailedPrefix} {articleToggleError}
-                                </AlertDescription>
-                            </Alert>
-                        )}
-                        {articleRotateError !== null && (
-                            <Alert variant="destructive">
-                                <AlertDescription>
-                                    {errors.rotateFailedPrefix} {articleRotateError}
-                                </AlertDescription>
-                            </Alert>
-                        )}
-                        {!isArticlePrivateLoading &&
-                            articlePrivateError === null &&
-                            (defaultArticlePrivate === null ? (
-                                articleEmptyPreparing ? (
-                                    <p className={style({font: 'body-sm', color: 'neutral-subdued'})} role="status">
-                                        {feeds.onboardingPreparing}
-                                    </p>
+                                    </ListPanelRow>
                                 ) : (
-                                    <PrivateFeedEmptyState kind="articles" />
-                                )
-                            ) : (
-                                <ListPanel>
-                                    {renderDefaultFeedRow({
-                                        feed: defaultArticlePrivate,
-                                        onRotate: () => setRotateKind('articles'),
-                                        onToggle: () =>
-                                            void handleArticleToggleDefault(
-                                                !defaultArticlePrivate.enabled,
-                                            ),
-                                        readerHint: feeds.readerHintFeedReaders,
-                                        rotatePending: articleRotatePending,
-                                        togglePending: articleTogglePending,
-                                    })}
-                                </ListPanel>
-                            ))}
-                    </>
-                )}
-            </section>
-        )
-    }
-
-    function renderArticleCustomSection(): React.JSX.Element | null {
-        if (!showArticleFeedBuilder) {
-            if (
-                isAuthenticated &&
-                showArticleFeeds &&
-                defaultArticlePrivate !== null
-            ) {
-                return (
-                    <p className={style({font: 'body-sm', color: 'neutral-subdued'})}>
-                        {feeds.customDisabledArticles}
-                    </p>
-                )
-            }
-            return null
+                                    series.map((item) => (
+                                        <PublicFeedUrlRow
+                                            badge={common.public}
+                                            key={item.id}
+                                            missingMessage={feeds.noSeriesFeed}
+                                            title={item.title}
+                                            url={item.rssUrl}
+                                        />
+                                    ))
+                                )}
+                            </ListPanel>
+                        </section>
+                    )}
+                </>
+            )
         }
-        return (
-            <>
-                {articleCustomError !== null && (
-                    <Alert variant="destructive">
-                        <AlertDescription>{articleCustomError}</AlertDescription>
-                    </Alert>
-                )}
-                <CustomFeedsPanel
-                    canBuild={canBuildArticleFeeds}
-                    config={articleCustomFeedsConfig}
-                    feeds={articlePrivateFeeds}
-                    onAuthRequired={() =>
-                        setArticleCustomError(errors.feedsReauth)
-                    }
-                    onError={setArticleCustomError}
-                    onFeedsChange={setArticlePrivateFeeds}
-                />
-            </>
-        )
-    }
-
-    function renderArticlePublicSection(): React.JSX.Element | null {
         if (!showArticleFeeds) {
             return null
         }
         return (
             <section className={style({display: 'flex', flexDirection: 'column', gap: 16})}>
                 <SectionHeader
-                    action={
-                        <Badge variant="outline">{common.publicForAll}</Badge>
-                    }
+                    action={<Badge variant="outline">{common.publicForAll}</Badge>}
                     description={feeds.publicArticlesDesc}
                     title={feeds.publicArticlesTitle}
                 />
                 <ListPanel>
-                    <ListPanelRow>
-                        <div className={style({minWidth: 0, flexGrow: 1, flexBasis: 0})}>
-                            <div className={style({display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8})}>
-                                <p className={style({fontWeight: 'medium'})}>
-                                    {feeds.allFreeArticles}
-                                </p>
-                                <Badge variant="outline">
-                                    {common.publicStandard}
-                                </Badge>
-                            </div>
-                            {articleFeedUrl !== null ? (
-                                <div className={style({marginTop: 12})}>
-                                    <FeedUrlDisplay url={articleFeedUrl} />
-                                </div>
-                            ) : (
-                                <p className={style({marginTop: 8, font: 'body-sm', color: 'neutral-subdued'})}>
-                                    {feeds.noPublicArticleFeed}
-                                </p>
-                            )}
-                        </div>
-                    </ListPanelRow>
+                    <PublicFeedUrlRow
+                        badge={common.publicStandard}
+                        missingMessage={feeds.noPublicArticleFeed}
+                        title={feeds.allFreeArticles}
+                        url={articleFeedUrl}
+                    />
                 </ListPanel>
             </section>
+        )
+    }
+
+    function renderFeedSections(kind: FeedKind): React.JSX.Element | null {
+        const enabled = kind === 'podcast' ? showPodcastFeeds : showArticleFeeds
+        if (!enabled) {
+            return null
+        }
+        if (isAuthenticated) {
+            return (
+                <>
+                    {showPrivateFeeds ? renderPrivateSection(kind) : null}
+                    {showPrivateFeeds ? renderCustomSection(kind) : null}
+                    {renderPublicSection(kind)}
+                </>
+            )
+        }
+        return (
+            <>
+                {renderPublicSection(kind)}
+                {showPrivateFeeds ? renderPrivateSection(kind) : null}
+            </>
         )
     }
 
@@ -731,35 +689,8 @@ export default function FeedsPage() {
                 />
             ) : null}
 
-            {showPodcastFeeds ? (
-                isAuthenticated ? (
-                    <>
-                        {showPrivateFeeds ? renderPodcastPrivateSection() : null}
-                        {showPrivateFeeds ? renderPodcastCustomSection() : null}
-                        {renderPodcastPublicSection()}
-                    </>
-                ) : (
-                    <>
-                        {renderPodcastPublicSection()}
-                        {showPrivateFeeds ? renderPodcastPrivateSection() : null}
-                    </>
-                )
-            ) : null}
-
-            {showArticleFeeds ? (
-                isAuthenticated ? (
-                    <>
-                        {showPrivateFeeds ? renderArticlePrivateSection() : null}
-                        {showPrivateFeeds ? renderArticleCustomSection() : null}
-                        {renderArticlePublicSection()}
-                    </>
-                ) : (
-                    <>
-                        {renderArticlePublicSection()}
-                        {showPrivateFeeds ? renderArticlePrivateSection() : null}
-                    </>
-                )
-            ) : null}
+            {renderFeedSections('podcast')}
+            {renderFeedSections('articles')}
 
             <ConfirmDialog
                 cancelLabel={common.cancel}
@@ -772,10 +703,8 @@ export default function FeedsPage() {
                 }
                 destructive
                 onConfirm={() => {
-                    if (rotateKind === 'articles') {
-                        void performArticleRotate().finally(() => setRotateKind(null))
-                    } else if (rotateKind === 'podcast') {
-                        void performPodcastRotate().finally(() => setRotateKind(null))
+                    if (rotateKind !== null) {
+                        void performRotate(rotateKind).finally(() => setRotateKind(null))
                     }
                 }}
                 onOpenChange={(open) => {
@@ -786,8 +715,8 @@ export default function FeedsPage() {
                 open={rotateKind !== null}
                 pending={
                     rotateKind === 'articles'
-                        ? articleRotatePending
-                        : podcastRotatePending
+                        ? actions.articles.rotatePending
+                        : actions.podcast.rotatePending
                 }
                 pendingLabel={common.renewing}
                 title={feeds.rotateDefaultTitle}

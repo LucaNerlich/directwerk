@@ -36,25 +36,75 @@ const listArticleParsers = createWebCatalogParsers()
 /** The public list endpoints are paged; pages are fetched until a short one arrives. */
 const PUBLIC_LIST_PAGE_SIZE = 200
 
-async function loadPublicEpisodeList(host: string): Promise<PublicEpisode[]> {
-    const episodes: PublicEpisode[] = []
+type EnvelopeData<T> = {data: T}
+
+function publicFetch(
+    host: string,
+    path: string,
+    query?: string,
+): Promise<Response> {
+    return directwerkFetch({
+        path,
+        query,
+        tenantHost: host,
+        method: 'GET',
+    })
+}
+
+async function parseEnvelopeData<T>(
+    response: Response,
+    label: string,
+    host: string,
+    parse: (body: unknown) => EnvelopeData<T> | null,
+): Promise<T> {
+    if (!response.ok) {
+        throw new Error(
+            `public ${label} request failed (HTTP ${response.status}) for host ${host}`,
+        )
+    }
+    const parsed = parse(await response.json())
+    if (parsed === null) {
+        throw new Error(`public ${label} response invalid for host ${host}`)
+    }
+    return parsed.data
+}
+
+async function fetchCachedCollection<T>(
+    key: string,
+    host: string,
+    load: () => Promise<T[]>,
+): Promise<T[] | null> {
+    try {
+        return await cachePublicBffByHost(key, host, load)
+    } catch {
+        return null
+    }
+}
+
+async function loadPagedPublicList<TRow, TItem>(
+    host: string,
+    path: string,
+    label: string,
+    parse: (body: unknown) => EnvelopeData<TRow[]> | null,
+    map: (row: TRow) => TItem,
+): Promise<TItem[]> {
+    const items: TItem[] = []
     for (let offset = 0; ; offset += PUBLIC_LIST_PAGE_SIZE) {
-        const response = await directwerkFetch({
-            path: '/api/v1/public/episodes',
-            query: `?limit=${PUBLIC_LIST_PAGE_SIZE}&offset=${offset}`,
-            tenantHost: host,
-            method: 'GET',
-        })
+        const response = await publicFetch(
+            host,
+            path,
+            `?limit=${PUBLIC_LIST_PAGE_SIZE}&offset=${offset}`,
+        )
         if (!response.ok) {
-            throw new Error(`public episodes request failed (HTTP ${response.status})`)
+            throw new Error(`public ${label} request failed (HTTP ${response.status})`)
         }
-        const parsed = parsePublicEpisodeListEnvelope(await response.json())
+        const parsed = parse(await response.json())
         if (parsed === null) {
-            throw new Error(`public episodes response invalid for host ${host}`)
+            throw new Error(`public ${label} response invalid for host ${host}`)
         }
-        episodes.push(...parsed.data)
+        items.push(...parsed.data.map(map))
         if (parsed.data.length < PUBLIC_LIST_PAGE_SIZE) {
-            return episodes
+            return items
         }
     }
 }
@@ -68,38 +118,15 @@ async function loadPublicEpisodeList(host: string): Promise<PublicEpisode[]> {
 export async function fetchPublicEpisodesServer(
     host: string,
 ): Promise<PublicEpisode[] | null> {
-    try {
-        return await cachePublicBffByHost('episodes', host, () =>
-            loadPublicEpisodeList(host),
-        )
-    } catch {
-        return null
-    }
-}
-
-async function loadPublicArticleList(host: string): Promise<PublicArticleListItem[]> {
-    const articles: PublicArticleListItem[] = []
-    for (let offset = 0; ; offset += PUBLIC_LIST_PAGE_SIZE) {
-        const response = await directwerkFetch({
-            path: '/api/v1/public/articles',
-            query: `?limit=${PUBLIC_LIST_PAGE_SIZE}&offset=${offset}`,
-            tenantHost: host,
-            method: 'GET',
-        })
-        if (!response.ok) {
-            throw new Error(`public articles request failed (HTTP ${response.status})`)
-        }
-        // Identity sanitizer: list rows drop the body below, so sanitizing it first is wasted
-        // work on every page (#1415 review).
-        const parsed = listArticleParsers.parsePublicArticleListEnvelope(await response.json())
-        if (parsed === null) {
-            throw new Error(`public articles response invalid for host ${host}`)
-        }
-        articles.push(...parsed.data.map(projectArticleListRow))
-        if (parsed.data.length < PUBLIC_LIST_PAGE_SIZE) {
-            return articles
-        }
-    }
+    return fetchCachedCollection('episodes', host, () =>
+        loadPagedPublicList(
+            host,
+            '/api/v1/public/episodes',
+            'episodes',
+            parsePublicEpisodeListEnvelope,
+            (episode) => episode,
+        ),
+    )
 }
 
 /**
@@ -109,13 +136,17 @@ async function loadPublicArticleList(host: string): Promise<PublicArticleListIte
 export async function fetchPublicArticlesServer(
     host: string,
 ): Promise<PublicArticleListItem[] | null> {
-    try {
-        return await cachePublicBffByHost('articles', host, () =>
-            loadPublicArticleList(host),
-        )
-    } catch {
-        return null
-    }
+    return fetchCachedCollection('articles', host, () =>
+        loadPagedPublicList(
+            host,
+            '/api/v1/public/articles',
+            'articles',
+            // Identity sanitizer: list rows drop the body below, so sanitizing it first is
+            // wasted work on every page (#1415 review).
+            listArticleParsers.parsePublicArticleListEnvelope,
+            projectArticleListRow,
+        ),
+    )
 }
 
 /**
@@ -125,27 +156,14 @@ export async function fetchPublicArticlesServer(
 export async function fetchPublicProductsServer(
     host: string,
 ): Promise<PublicProduct[] | null> {
-    try {
-        return await cachePublicBffByHost('products', host, async () => {
-            const response = await directwerkFetch({
-                path: '/api/v1/public/products',
-                tenantHost: host,
-                method: 'GET',
-            })
-            if (!response.ok) {
-                throw new Error(
-                    `public products request failed (HTTP ${response.status})`,
-                )
-            }
-            const parsed = parsePublicProductListEnvelope(await response.json())
-            if (parsed === null) {
-                throw new Error(`public products response invalid for host ${host}`)
-            }
-            return parsed.data
-        })
-    } catch {
-        return null
-    }
+    return fetchCachedCollection('products', host, async () =>
+        parseEnvelopeData(
+            await publicFetch(host, '/api/v1/public/products'),
+            'products',
+            host,
+            parsePublicProductListEnvelope,
+        ),
+    )
 }
 
 /**
@@ -155,27 +173,14 @@ export async function fetchPublicProductsServer(
 export async function fetchPublicLevelsServer(
     host: string,
 ): Promise<LevelSummary[] | null> {
-    try {
-        return await cachePublicBffByHost('levels', host, async () => {
-            const response = await directwerkFetch({
-                path: '/api/v1/public/levels',
-                tenantHost: host,
-                method: 'GET',
-            })
-            if (!response.ok) {
-                throw new Error(
-                    `public levels request failed (HTTP ${response.status})`,
-                )
-            }
-            const parsed = parseLevelListEnvelope(await response.json())
-            if (parsed === null) {
-                throw new Error(`public levels response invalid for host ${host}`)
-            }
-            return parsed.data
-        })
-    } catch {
-        return null
-    }
+    return fetchCachedCollection('levels', host, async () =>
+        parseEnvelopeData(
+            await publicFetch(host, '/api/v1/public/levels'),
+            'levels',
+            host,
+            parseLevelListEnvelope,
+        ),
+    )
 }
 
 /**
@@ -192,27 +197,15 @@ export const fetchPublicArticleServer = cache(async (
 ): Promise<PublicArticle | null> => {
     // Do not cross-request-cache by-slug article GETs: each upstream hit records
     // a public article-view analytics event (#863 review).
-    const response = await directwerkFetch({
-        path: `/api/v1/public/articles/${encodeURIComponent(slug)}`,
-        tenantHost: host,
-        method: 'GET',
-    })
+    const response = await publicFetch(
+        host,
+        `/api/v1/public/articles/${encodeURIComponent(slug)}`,
+    )
 
     if (response.status === 404) {
         return null
     }
-    if (!response.ok) {
-        throw new Error(
-            `public article request failed (HTTP ${response.status}) for host ${host}`,
-        )
-    }
-
-    const parsed = parsePublicArticleEnvelope(await response.json())
-    if (parsed === null) {
-        throw new Error(`public article response invalid for host ${host}`)
-    }
-
-    return parsed.data
+    return parseEnvelopeData(response, 'article', host, parsePublicArticleEnvelope)
 })
 
 /**
@@ -227,27 +220,15 @@ export const fetchPublicEpisodeServer = cache(async (
     slug: string,
 ): Promise<PublicEpisode | null> => {
     return cachePublicBffByHostSlug('episode', host, slug, async () => {
-        const response = await directwerkFetch({
-            path: `/api/v1/public/episodes/${encodeURIComponent(slug)}`,
-            tenantHost: host,
-            method: 'GET',
-        })
+        const response = await publicFetch(
+            host,
+            `/api/v1/public/episodes/${encodeURIComponent(slug)}`,
+        )
 
         if (response.status === 404) {
             return null
         }
-        if (!response.ok) {
-            throw new Error(
-                `public episode request failed (HTTP ${response.status}) for host ${host}`,
-            )
-        }
-
-        const parsed = parsePublicEpisodeEnvelope(await response.json())
-        if (parsed === null) {
-            throw new Error(`public episode response invalid for host ${host}`)
-        }
-
-        return parsed.data
+        return parseEnvelopeData(response, 'episode', host, parsePublicEpisodeEnvelope)
     })
 })
 
@@ -295,11 +276,10 @@ export const fetchPublicNewsletterListServer = cache(async (
     slug: string,
 ): Promise<PublicNewsletterList | null> => {
     return cachePublicBffByHostSlug('newsletter-list', host, slug, async () => {
-        const response = await directwerkFetch({
-            path: `/api/v1/public/newsletter-lists/${encodeURIComponent(slug)}`,
-            tenantHost: host,
-            method: 'GET',
-        })
+        const response = await publicFetch(
+            host,
+            `/api/v1/public/newsletter-lists/${encodeURIComponent(slug)}`,
+        )
 
         if (response.status === 404) {
             const body: unknown = await response.json().catch(() => null)
@@ -310,18 +290,12 @@ export const fetchPublicNewsletterListServer = cache(async (
                 `public newsletter list request failed (HTTP ${response.status}) for host ${host}`,
             )
         }
-        if (!response.ok) {
-            throw new Error(
-                `public newsletter list request failed (HTTP ${response.status}) for host ${host}`,
-            )
-        }
-
-        const parsed = parsePublicNewsletterListEnvelope(await response.json())
-        if (parsed === null) {
-            throw new Error(`public newsletter list response invalid for host ${host}`)
-        }
-
-        return parsed.data
+        return parseEnvelopeData(
+            response,
+            'newsletter list',
+            host,
+            parsePublicNewsletterListEnvelope,
+        )
     })
 })
 
@@ -332,23 +306,12 @@ export const fetchPublicNewsletterListServer = cache(async (
 export async function fetchPublicNewsletterListsServer(
     host: string,
 ): Promise<PublicNewsletterList[]> {
-    return cachePublicBffByHost('newsletter-lists', host, async () => {
-        const response = await directwerkFetch({
-            path: '/api/v1/public/newsletter-lists',
-            tenantHost: host,
-            method: 'GET',
-        })
-        if (!response.ok) {
-            throw new Error(
-                `public newsletter lists request failed (HTTP ${response.status}) for host ${host}`,
-            )
-        }
-
-        const parsed = parsePublicNewsletterListListEnvelope(await response.json())
-        if (parsed === null) {
-            throw new Error(`public newsletter lists response invalid for host ${host}`)
-        }
-
-        return parsed.data
-    })
+    return cachePublicBffByHost('newsletter-lists', host, async () =>
+        parseEnvelopeData(
+            await publicFetch(host, '/api/v1/public/newsletter-lists'),
+            'newsletter lists',
+            host,
+            parsePublicNewsletterListListEnvelope,
+        ),
+    )
 }

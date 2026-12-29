@@ -3,7 +3,6 @@ import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import Link from 'next/link'
 import {usePathname} from 'next/navigation'
-import {useSyncExternalStore} from 'react'
 
 import PageHeader from '@directwerk/ui/components/page-header'
 
@@ -11,12 +10,9 @@ import AccessPolicyBadge from '@/components/AccessPolicyBadge'
 import CatalogMediaThumb from '@/components/CatalogMediaThumb'
 import ContentMetaLine from '@/components/ContentMetaLine'
 import DetailShell, {DetailLockedPanel} from '@/components/DetailShell'
-import {renderContentHtml} from '@/lib/renderContentHtml'
+import {renderContentHtml} from '@directwerk/api/content/renderContentHtml'
 import {loginHref} from '@/lib/auth/loginHref'
-import {
-    getAccessToken,
-    subscribeToTokenStore,
-} from '@/lib/auth/tokenStore'
+import {useSubscriberAuth} from '@/lib/auth/useSubscriberAuth'
 import {
     fetchEntitledArticleBySlug,
     fetchPublicArticleBySlug,
@@ -27,14 +23,6 @@ import {formatPublishedAt} from '@/lib/format/dateTime'
 import {useDictionary, useLocale} from '@/lib/i18n/LocaleProvider'
 import {localizedPath} from '@/lib/i18n/paths'
 import {getWebClientTenantHost} from '@/lib/tenant/clientHost'
-
-function readTokenClient(): string | null {
-    return getAccessToken()
-}
-
-function readTokenServer(): string | null {
-    return null
-}
 
 export default function ArticleDetailClient({
     slug,
@@ -53,12 +41,7 @@ export default function ArticleDetailClient({
         authRequired: catalog.articleAuthRequired,
     }
     const tenantHost = getWebClientTenantHost()
-    const accessToken = useSyncExternalStore(
-        subscribeToTokenStore,
-        readTokenClient,
-        readTokenServer,
-    )
-    const isAuthenticated = accessToken !== null
+    const {isAuthenticated} = useSubscriberAuth()
     const {item: article, status, errorMessage, retry} = useEntitledDetail<PublicArticle>({
         slug,
         initial: initialPublicArticle,

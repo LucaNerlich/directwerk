@@ -11,23 +11,12 @@ vi.mock('@/lib/api/publicApi', () => ({
 import NewsletterIndexClient from '@/components/newsletter/NewsletterIndexClient'
 import {TestLocale} from '@/lib/i18n/testWrapper'
 import {SiteConfigProvider} from '@/lib/site/SiteConfigProvider'
+import {makeSiteConfig} from '@/lib/test/fixtures'
 
-const siteConfig = {
-    tenant: {slug: 'alpha', name: 'Alpha Show'},
+const siteConfig = makeSiteConfig({
     enabledModules: ['NEWSLETTER'],
-    branding: {
-        siteTitle: 'Alpha Show',
-        primaryColor: null,
-        secondaryColor: null,
-        logoUrl: null,
-        faviconUrl: null,
-    },
-    publicRssUrl: null,
-    publicArticleRssUrl: null,
-    publicSiteUrl: null,
-    analytics: null,
     emailNotifyAvailable: true,
-}
+})
 
 afterEach(() => {
     cleanup()

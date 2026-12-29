@@ -4,7 +4,7 @@ import {authenticatedRequest, jsonRequest} from '@/lib/api/transport'
 import type {Dictionary} from '@/lib/i18n/dictionary'
 import {getWebClientTenantHost} from '@/lib/tenant/clientHost'
 
-export const SEARCH_CACHE_TTL_MS = 60_000
+const SEARCH_CACHE_TTL_MS = 60_000
 
 export interface SearchDocument {
     kind: 'article' | 'episode' | 'newsletter_list' | 'product'

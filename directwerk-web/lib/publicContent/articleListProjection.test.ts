@@ -1,22 +1,16 @@
 import {describe, expect, it} from 'vitest'
 
-import {projectArticleListRow} from '@/lib/publicContent/articleListProjection'
 import type {PublicArticle} from '@directwerk/api/types'
+import {projectArticleListRow} from '@/lib/publicContent/articleListProjection'
+import {makePublicArticle} from '@/lib/test/fixtures'
 
-const base: PublicArticle = {
-    id: 1,
+const base: PublicArticle = makePublicArticle({
     slug: 'post',
     title: 'Post',
-    accessPolicy: 'FREE',
-    publishedAt: null,
     body: '<p>Full body</p>',
     excerpt: 'Teaser',
-    seoDescription: null,
-    heroAssetId: null,
-    heroImageUrl: null,
-    categories: [],
-    requiredLevelSortOrder: null,
-}
+    publishedAt: null,
+})
 
 describe('projectArticleListRow (#1415)', () => {
     it('drops the body and marks a free article as unlocked', () => {

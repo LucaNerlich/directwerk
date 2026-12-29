@@ -51,7 +51,7 @@ export function nameFieldError(
 }
 
 /** Options for {@link passwordFieldError}. */
-export interface PasswordFieldOptions {
+interface PasswordFieldOptions {
     /**
      * When `false`, only require a non-empty value within the max length instead of the
      * registration policy — used by the login form (#301).

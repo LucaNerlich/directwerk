@@ -4,23 +4,16 @@ import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import type {ReactNode} from 'react'
 
 import {useAccountDashboard} from '@/lib/account/useAccountDashboard'
-import {LocaleProvider} from '@/lib/i18n/LocaleProvider'
-import {testDictionary} from '@/lib/i18n/testDictionary'
-import {SiteConfigProvider} from '@/lib/site/SiteConfigProvider'
-
-import type {PublicSiteConfig} from '@directwerk/api/types'
+import {TestHookProviders} from '@/lib/i18n/testWrapper'
+import {makeSiteConfig} from '@/lib/test/fixtures'
 
 const router = {replace: vi.fn()}
 
 /** #434: the hook now reads the site config from context instead of re-fetching it. */
-let siteConfig: PublicSiteConfig
+let siteConfig = makeSiteConfig()
 
 function wrapper({children}: {children: ReactNode}): React.JSX.Element {
-    return (
-        <LocaleProvider lang="de" dictionary={testDictionary}>
-            <SiteConfigProvider config={siteConfig}>{children}</SiteConfigProvider>
-        </LocaleProvider>
-    )
+    return <TestHookProviders siteConfig={siteConfig}>{children}</TestHookProviders>
 }
 const getAccess = vi.fn()
 const getMe = vi.fn()
@@ -75,9 +68,7 @@ afterEach(() => {
 
 describe('useAccountDashboard', () => {
     it('loads account data when subscription module is enabled', async () => {
-        siteConfig = {
-            enabledModules: ['PODCAST_RSS', 'ARTICLE_RSS', 'SUBSCRIPTION'],
-        } as PublicSiteConfig
+        siteConfig = makeSiteConfig({enabledModules: ['PODCAST_RSS', 'ARTICLE_RSS', 'SUBSCRIPTION']})
 
         const {result} = renderHook(() => useAccountDashboard(), {wrapper})
 
@@ -90,7 +81,7 @@ describe('useAccountDashboard', () => {
     })
 
     it('skips subscriptions without failing when the module is disabled', async () => {
-        siteConfig = {enabledModules: ['PODCAST_RSS', 'ARTICLE_RSS']} as PublicSiteConfig
+        siteConfig = makeSiteConfig({enabledModules: ['PODCAST_RSS', 'ARTICLE_RSS']})
 
         const {result} = renderHook(() => useAccountDashboard(), {wrapper})
 
@@ -103,9 +94,7 @@ describe('useAccountDashboard', () => {
     })
 
     it('redeems an access code and refreshes access and subscriptions', async () => {
-        siteConfig = {
-            enabledModules: ['PODCAST_RSS', 'SUBSCRIPTION'],
-        } as PublicSiteConfig
+        siteConfig = makeSiteConfig({enabledModules: ['PODCAST_RSS', 'SUBSCRIPTION']})
         redeemAccessCode.mockResolvedValue({
             productId: 7,
             productTitle: 'Fan',
@@ -154,9 +143,7 @@ describe('useAccountDashboard', () => {
     })
 
     it('keeps redemption success when the follow-up refresh fails', async () => {
-        siteConfig = {
-            enabledModules: ['PODCAST_RSS', 'SUBSCRIPTION'],
-        } as PublicSiteConfig
+        siteConfig = makeSiteConfig({enabledModules: ['PODCAST_RSS', 'SUBSCRIPTION']})
         redeemAccessCode.mockResolvedValue({
             productId: 7,
             productTitle: 'Fan',
@@ -178,9 +165,7 @@ describe('useAccountDashboard', () => {
     })
 
     it('maps already-redeemed code errors to friendly copy', async () => {
-        siteConfig = {
-            enabledModules: ['PODCAST_RSS', 'SUBSCRIPTION'],
-        } as PublicSiteConfig
+        siteConfig = makeSiteConfig({enabledModules: ['PODCAST_RSS', 'SUBSCRIPTION']})
         redeemAccessCode.mockRejectedValue(
             Object.assign(new Error('BACKEND_MESSAGE'), {
                 code: 'ACCESS_CODE_ALREADY_REDEEMED',

@@ -4,20 +4,13 @@ import {afterEach, describe, expect, it, vi} from 'vitest'
 import type {ReactNode} from 'react'
 
 import {usePublicCatalog} from '@/lib/catalog/usePublicCatalog'
-import {LocaleProvider} from '@/lib/i18n/LocaleProvider'
-import {testDictionary} from '@/lib/i18n/testDictionary'
-import {SiteConfigProvider} from '@/lib/site/SiteConfigProvider'
+import {TestHookProviders} from '@/lib/i18n/testWrapper'
+import {makeSiteConfig} from '@/lib/test/fixtures'
 
-import type {PublicSiteConfig} from '@directwerk/api/types'
-
-const siteConfig = {enabledModules: ['PODCAST']} as PublicSiteConfig
+const siteConfig = makeSiteConfig({enabledModules: ['PODCAST']})
 
 function wrapper({children}: {children: ReactNode}): React.JSX.Element {
-    return (
-        <LocaleProvider lang="de" dictionary={testDictionary}>
-            <SiteConfigProvider config={siteConfig}>{children}</SiteConfigProvider>
-        </LocaleProvider>
-    )
+    return <TestHookProviders siteConfig={siteConfig}>{children}</TestHookProviders>
 }
 
 afterEach(() => {

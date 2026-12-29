@@ -3,7 +3,7 @@ import 'server-only'
 import {unstable_cache} from 'next/cache'
 
 /** Cross-request TTL for anonymous public BFF JSON (site-config, catalogs). */
-export const PUBLIC_BFF_REVALIDATE_SECONDS = 60
+const PUBLIC_BFF_REVALIDATE_SECONDS = 60
 
 /**
  * Cache a public (cookie-free) BFF read per tenant host.

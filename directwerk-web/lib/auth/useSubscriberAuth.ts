@@ -15,7 +15,7 @@ function readTokenServer(): string | null {
     return null
 }
 
-export interface SubscriberAuthState {
+interface SubscriberAuthState {
     accessToken: string | null
     isAuthenticated: boolean
 }

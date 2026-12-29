@@ -9,19 +9,19 @@ export interface CatalogTag {
     name: string
 }
 
-export interface CatalogGroup<T> {
+interface CatalogGroup<T> {
     key: string
     label: string
     items: T[]
 }
 
-export interface ArticleBrowseOptions {
+interface ArticleBrowseOptions {
     query: string
     /** Empty set = no category filter. */
     categoryIds: ReadonlySet<number>
 }
 
-export interface EpisodeBrowseOptions {
+interface EpisodeBrowseOptions {
     query: string
     categoryIds: ReadonlySet<number>
     formatIds: ReadonlySet<number>
@@ -114,7 +114,7 @@ export function browseEpisodes(
     })
 }
 
-export interface GroupByCategoryOptions {
+interface GroupByCategoryOptions {
     /**
      * When non-empty, only emit groups for these category ids (active chip
      * filter). Multi-tag items still appear under each *selected* category,

@@ -1,7 +1,7 @@
 'use client'
 import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
-import {formatPlaybackClock} from '@/lib/player/formatPlaybackClock'
+import {formatPlaybackClock} from '@directwerk/api/format/duration'
 
 /**
  * Seekable progress control shared by the episode detail player and the

@@ -20,6 +20,7 @@ import {fetchPublicEpisodeBySlug} from '@/lib/catalog/episodeDetail'
 import {AudioPlayerProvider} from '@/lib/player/AudioPlayerContext'
 import {mockHtmlMedia} from '@/lib/player/mockHtmlMedia'
 import {TestLocale} from '@/lib/i18n/testWrapper'
+import {makePublicEpisode} from '@/lib/test/fixtures'
 
 import EpisodeDetailClient from './episode-detail-client'
 
@@ -30,23 +31,17 @@ const MALICIOUS_DESCRIPTION =
     '<svg onload="alert(2)"><circle r="10" /></svg>'
 
 function buildEpisode(description: string): PublicEpisode {
-    return {
+    return makePublicEpisode({
         id: 7,
         seriesId: 3,
         seriesSlug: 'sichere-serie',
-        episodeNumber: 1,
         slug: 'sichere-folge',
         title: 'Sichere Folge',
         description,
         durationSeconds: null,
-        accessPolicy: 'FREE',
-        requiredLevelSortOrder: null,
         publishedAt: null,
         audioCdnUrl: null,
-        coverImageUrl: null,
-        formats: [],
-        categories: [],
-    }
+    })
 }
 
 function renderDetail(
