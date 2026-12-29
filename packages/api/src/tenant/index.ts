@@ -7,7 +7,6 @@ export {
 } from './resolveTenantHost'
 export {getClientTenantHost} from './getClientTenantHost'
 export {
-    clearTenantHostCookieInDocument,
     readTenantHostCookieFromDocument,
     serializeClearTenantHostCookie,
     serializeTenantHostCookie,

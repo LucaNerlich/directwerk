@@ -1,5 +1,6 @@
 'use client'
 
+import {toQueryString} from '@directwerk/api/client/queryString'
 import {createAuthedRequest} from '@directwerk/api/client/authedRequest'
 import {platformAdminPolicy} from '@directwerk/api/client/policies'
 import {createPlatformApiCore, parsePaginatedApiEnvelope} from '@directwerk/api/client/platformApiCore'
@@ -18,9 +19,7 @@ import type {
     TenantListPage,
     TenantUser,
 } from '@directwerk/api/types'
-import {
-    parseEffectiveRightsListEnvelope,
-} from '@directwerk/api/validation'
+import {parseEffectiveRightsListEnvelope} from '@directwerk/api/validation/catalog'
 import {isQueueJob} from '@directwerk/api/validation/admin'
 import {isRecord} from '@directwerk/api/validation/primitives'
 
@@ -198,30 +197,13 @@ function isPlatformAuditEvent(value: unknown): value is PlatformAuditEvent {
 }
 
 function buildAuditQueryString(query: PlatformAuditQuery): string {
-    const params = new URLSearchParams()
-
-    if (query.page !== undefined) {
-        params.set('page', String(query.page))
-    }
-
-    if (query.size !== undefined) {
-        params.set('size', String(query.size))
-    }
-
-    if (query.tenantId !== undefined) {
-        params.set('tenantId', String(query.tenantId))
-    }
-
-    if (query.action !== undefined && query.action.length > 0) {
-        params.set('action', query.action)
-    }
-
-    if (query.actorEmail !== undefined && query.actorEmail.length > 0) {
-        params.set('actorEmail', query.actorEmail)
-    }
-
-    const queryString = params.toString()
-    return queryString.length > 0 ? `?${queryString}` : ''
+    return toQueryString({
+        page: query.page,
+        size: query.size,
+        tenantId: query.tenantId,
+        action: query.action || undefined,
+        actorEmail: query.actorEmail || undefined,
+    })
 }
 
 export async function getPlatformAuditPage(
@@ -267,34 +249,14 @@ export async function getPlatformOverview(
 }
 
 function buildJobListQueryString(query: JobListQuery): string {
-    const params = new URLSearchParams()
-
-    if (query.queue !== undefined) {
-        params.set('queue', query.queue)
-    }
-
-    if (query.status !== undefined) {
-        params.set('status', query.status)
-    }
-
-    if (query.updatedAfter !== undefined) {
-        params.set('updatedAfter', query.updatedAfter)
-    }
-
-    if (query.updatedBefore !== undefined) {
-        params.set('updatedBefore', query.updatedBefore)
-    }
-
-    if (query.offset !== undefined) {
-        params.set('offset', String(query.offset))
-    }
-
-    if (query.limit !== undefined) {
-        params.set('limit', String(query.limit))
-    }
-
-    const queryString = params.toString()
-    return queryString.length > 0 ? `?${queryString}` : ''
+    return toQueryString({
+        queue: query.queue,
+        status: query.status,
+        updatedAfter: query.updatedAfter,
+        updatedBefore: query.updatedBefore,
+        offset: query.offset,
+        limit: query.limit,
+    })
 }
 
 export async function getPlatformJobList(

@@ -312,23 +312,8 @@ export function mediaFile(url, declaredMimeType, assetType) {
  * @param warn optional logger for the tolerated cases
  * @returns 'published' when the call succeeded, 'recovered' when it committed despite the error
  */
-export async function publishThenVerify(api, episodeId, body, warn = () => {}) {
-    try {
-        await api('POST', `/api/v1/episodes/${episodeId}/publish`, body)
-        return 'published'
-    } catch (error) {
-        const stored = (await api('GET', `/api/v1/episodes/${episodeId}`)).data
-        if (stored.status !== 'PUBLISHED') {
-            try {
-                await api('DELETE', `/api/v1/episodes/${episodeId}`, {})
-            } catch (cleanupError) {
-                warn(`could not remove draft ${episodeId}: ${cleanupError.message}`)
-            }
-            throw error
-        }
-        warn(`publish answered with an error, episode is PUBLISHED: ${error.message}`)
-        return 'recovered'
-    }
+export function publishThenVerify(api, episodeId, body, warn = () => {}) {
+    return transitionThenVerify(api, episodeId, 'publish', 'published', body, warn)
 }
 
 /**
@@ -339,13 +324,18 @@ export async function publishThenVerify(api, episodeId, body, warn = () => {}) {
  *
  * @returns 'scheduled' when the call succeeded, 'recovered' when it committed despite the error
  */
-export async function scheduleThenVerify(api, episodeId, body, warn = () => {}) {
+export function scheduleThenVerify(api, episodeId, body, warn = () => {}) {
+    return transitionThenVerify(api, episodeId, 'schedule', 'scheduled', body, warn)
+}
+
+async function transitionThenVerify(api, episodeId, action, outcome, body, warn) {
     try {
-        await api('POST', `/api/v1/episodes/${episodeId}/schedule`, body)
-        return 'scheduled'
+        await api('POST', `/api/v1/episodes/${episodeId}/${action}`, body)
+        return outcome
     } catch (error) {
+        const status = outcome.toUpperCase()
         const stored = (await api('GET', `/api/v1/episodes/${episodeId}`)).data
-        if (stored.status !== 'SCHEDULED') {
+        if (stored.status !== status) {
             try {
                 await api('DELETE', `/api/v1/episodes/${episodeId}`, {})
             } catch (cleanupError) {
@@ -353,7 +343,7 @@ export async function scheduleThenVerify(api, episodeId, body, warn = () => {}) 
             }
             throw error
         }
-        warn(`schedule answered with an error, episode is SCHEDULED: ${error.message}`)
+        warn(`${action} answered with an error, episode is ${status}: ${error.message}`)
         return 'recovered'
     }
 }

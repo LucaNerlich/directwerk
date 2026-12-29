@@ -1,5 +1,7 @@
 'use client'
 
+import {walkDirectoryPages} from '@directwerk/api/client/paging'
+import {toQueryString} from '@directwerk/api/client/queryString'
 import {parseBrandingEnvelope, parseContactEmailEnvelope, parseContentEmailTemplateEnvelope, parseDomainEnvelope, parseDomainListEnvelope, parseDomainVerificationEnvelope, parseEffectiveRightsEnvelope, parseInviteTenantUserEnvelope, parsePermissionRestrictionListEnvelope, parseSubscriberAccessEnvelope, parseSubscriberDirectoryPage, parseTenantUserDirectoryPage, parseTenantUserEnvelope} from '@directwerk/api/validation/catalog'
 
 import type {
@@ -28,23 +30,8 @@ import type {
 import {jsonInit, studioGet, studioMutate} from './studioApiCore'
 import {authenticatedRequest} from './studioTransport'
 
-function directoryQueryString(query?: TenantUserListQuery | TenantSubscriberListQuery): string {
-    if (query === undefined) {
-        return ''
-    }
-    const params = new URLSearchParams()
-    if (query.page !== undefined) {
-        params.set('page', String(query.page))
-    }
-    if (query.size !== undefined) {
-        params.set('size', String(query.size))
-    }
-    const trimmed = query.q?.trim() ?? ''
-    if (trimmed.length > 0) {
-        params.set('q', trimmed)
-    }
-    const encoded = params.toString()
-    return encoded.length > 0 ? `?${encoded}` : ''
+function directoryQueryString(query: TenantUserListQuery | TenantSubscriberListQuery = {}): string {
+    return toQueryString({page: query.page, size: query.size, q: query.q?.trim() || undefined})
 }
 
 const invalidBrandingMessage = 'Der Server hat ungültige Branding-Daten gesendet.'
@@ -242,17 +229,7 @@ export async function getSubscriberAccess(
     userId: number,
     query?: SubscriberAccessQuery,
 ): Promise<SubscriberAccess> {
-    const params = new URLSearchParams()
-    if (query?.episodeId !== undefined) {
-        params.set('episodeId', String(query.episodeId))
-    }
-    if (query?.articleId !== undefined) {
-        params.set('articleId', String(query.articleId))
-    }
-    // URLSearchParams.size is Safari 17+; this app supports 16.4, where it is undefined and
-    // the query was silently dropped (#1451).
-    const serialized = params.toString()
-    const suffix = serialized.length > 0 ? `?${serialized}` : ''
+    const suffix = toQueryString({episodeId: query?.episodeId, articleId: query?.articleId})
     return studioGet(
         `/api/proxy/tenant/subscribers/${userId}/access${suffix}`,
         parseSubscriberAccessEnvelope,
@@ -264,22 +241,11 @@ export async function getSubscriberAccess(
 export async function listAllSubscribers(
     query?: Pick<TenantSubscriberListQuery, 'q'>,
 ): Promise<TenantSubscriber[]> {
-    const collected: TenantSubscriber[] = []
-    let page = 0
-    const size = 100
-    for (;;) {
-        const result = await listSubscribers({
-            page,
-            size,
-            ...(query?.q !== undefined ? {q: query.q} : {}),
-        })
-        collected.push(...result.content)
-        if (collected.length >= result.totalElements || result.content.length === 0) {
-            break
-        }
-        page += 1
-    }
-    return collected
+    return walkDirectoryPages((page) => listSubscribers({
+        page,
+        size: 100,
+        ...(query?.q !== undefined ? {q: query.q} : {}),
+    }))
 }
 
 export async function getContentEmailTemplate(

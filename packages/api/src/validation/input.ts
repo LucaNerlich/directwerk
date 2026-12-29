@@ -1,10 +1,14 @@
+import {SLUG_PATTERN} from '../constants'
 import {isRecord, isValidEmail as matchesEmailPattern} from './primitives'
 
-const MIN_PASSWORD_LENGTH = 12
+export const PASSWORD_MIN_LENGTH = 12
 /** Write-time policy: the API hashes at most 72 UTF-8 bytes (#1022). */
-const MAX_PASSWORD_LENGTH = 72
-/** Login stays lenient: accounts created before the byte policy may be longer. */
-const MAX_LOGIN_PASSWORD_LENGTH = 128
+export const PASSWORD_MAX_LENGTH = 72
+/**
+ * Ceiling for signing in: an existing account may hold a password created before the
+ * 72-byte write cap, so the login surface accepts up to the wider 128-character input limit.
+ */
+export const PASSWORD_LOGIN_MAX_LENGTH = 128
 const MAX_EMAIL_LENGTH = 254
 
 export interface LoginInput {
@@ -33,15 +37,11 @@ function parseEmail(value: unknown, normalize: boolean): string | null {
     return email
 }
 
-function isWithinPasswordByteCap(value: string): boolean {
-    return new TextEncoder().encode(value).length <= MAX_PASSWORD_LENGTH
-}
-
 function parsePassword(value: unknown): string | null {
     if (
         typeof value !== 'string' ||
-        value.length < MIN_PASSWORD_LENGTH ||
-        new TextEncoder().encode(value).length > MAX_PASSWORD_LENGTH
+        value.length < PASSWORD_MIN_LENGTH ||
+        new TextEncoder().encode(value).length > PASSWORD_MAX_LENGTH
     ) {
         return null
     }
@@ -58,7 +58,7 @@ function parseLoginPassword(value: unknown): string | null {
     if (
         typeof value !== 'string' ||
         value.length === 0 ||
-        value.length > MAX_LOGIN_PASSWORD_LENGTH
+        value.length > PASSWORD_LOGIN_MAX_LENGTH
     ) {
         return null
     }
@@ -145,57 +145,25 @@ export interface ResetPasswordInput {
     newPassword: string
 }
 
-function parseCredentialsWithNormalizedName(value: unknown): LoginInput | null {
-    if (!isRecord(value)) {
+function parseToken(value: unknown): string | null {
+    if (typeof value !== 'string') {
         return null
     }
 
-    const email = parseEmail(value.email, true)
-    if (
-        typeof value.password !== 'string' ||
-        value.password.length < MIN_PASSWORD_LENGTH ||
-        !isWithinPasswordByteCap(value.password) ||
-        email === null
-    ) {
-        return null
-    }
-
-    return {email, password: value.password}
-}
-
-/** Validates a registration body. */
-export function parseRegisterInput(value: unknown): RegisterInput | null {
-    const credentials = parseCredentialsWithNormalizedName(value)
-    if (credentials === null || !isRecord(value)) {
-        return null
-    }
-
-    if (value.name === undefined) {
-        return credentials
-    }
-
-    if (typeof value.name !== 'string') {
-        return null
-    }
-
-    const name = value.name.trim()
-    if (name.length === 0 || name.length > MAX_NAME_LENGTH) {
-        return null
-    }
-
-    return {...credentials, name}
+    const token = value.trim()
+    return token.length === 0 || token.length > MAX_TOKEN_LENGTH_WEB ? null : token
 }
 
 function parseOptionalName(value: unknown): string | undefined | null {
-    if (!isRecord(value) || value.name === undefined) {
+    if (value === undefined) {
         return undefined
     }
 
-    if (typeof value.name !== 'string') {
+    if (typeof value !== 'string') {
         return null
     }
 
-    const name = value.name.trim()
+    const name = value.trim()
     if (name.length === 0 || name.length > MAX_NAME_LENGTH) {
         return null
     }
@@ -203,47 +171,42 @@ function parseOptionalName(value: unknown): string | undefined | null {
     return name
 }
 
+/** Validates a registration body. */
+export function parseRegisterInput(value: unknown): RegisterInput | null {
+    if (!isRecord(value)) {
+        return null
+    }
+
+    const email = parseEmail(value.email, true)
+    const password = parsePassword(value.password)
+    const name = parseOptionalName(value.name)
+    if (email === null || password === null || name === null) {
+        return null
+    }
+
+    return name === undefined ? {email, password} : {email, password, name}
+}
+
 /** Validates an invite-acceptance body. */
 export function parseAcceptInviteInput(value: unknown): AcceptInviteInput | null {
     if (!isRecord(value)) {
         return null
     }
-    if (typeof value.token !== 'string' || typeof value.password !== 'string') {
+
+    const token = parseToken(value.token)
+    const password = parsePassword(value.password)
+    const name = parseOptionalName(value.name)
+    if (token === null || password === null || name === null) {
         return null
     }
 
-    const token = value.token.trim()
-    if (
-        token.length === 0 ||
-        token.length > MAX_TOKEN_LENGTH_WEB ||
-        value.password.length < MIN_PASSWORD_LENGTH ||
-        !isWithinPasswordByteCap(value.password)
-    ) {
-        return null
-    }
-
-    const name = parseOptionalName(value)
-    if (name === null) {
-        return null
-    }
-
-    return name === undefined
-        ? {token, password: value.password}
-        : {token, password: value.password, name}
+    return name === undefined ? {token, password} : {token, password, name}
 }
 
 /** Validates a forgot-password body. */
 export function parseForgotPasswordInput(value: unknown): ForgotPasswordInput | null {
-    if (!isRecord(value) || typeof value.email !== 'string') {
-        return null
-    }
-
-    const email = value.email.trim().toLowerCase()
-    if (email.length === 0 || email.length > MAX_EMAIL_LENGTH || !matchesEmailPattern(email)) {
-        return null
-    }
-
-    return {email}
+    const email = isRecord(value) ? parseEmail(value.email, true) : null
+    return email === null ? null : {email}
 }
 
 /** Validates a reset-password body. */
@@ -251,21 +214,14 @@ export function parseResetPasswordInput(value: unknown): ResetPasswordInput | nu
     if (!isRecord(value)) {
         return null
     }
-    if (typeof value.token !== 'string' || typeof value.newPassword !== 'string') {
+
+    const token = parseToken(value.token)
+    const newPassword = parsePassword(value.newPassword)
+    if (token === null || newPassword === null) {
         return null
     }
 
-    const token = value.token.trim()
-    if (
-        token.length === 0 ||
-        token.length > MAX_TOKEN_LENGTH_WEB ||
-        value.newPassword.length < MIN_PASSWORD_LENGTH ||
-        !isWithinPasswordByteCap(value.newPassword)
-    ) {
-        return null
-    }
-
-    return {token, newPassword: value.newPassword}
+    return {token, newPassword}
 }
 
 export interface NewsletterSubscribeInput {
@@ -277,20 +233,15 @@ export interface NewsletterTokenInput {
     token: string
 }
 
-const LIST_SLUG_PATTERN = /^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,62}[a-zA-Z0-9])?$/
-
 /** Validates a newsletter subscribe body for the web BFF. */
 export function parseNewsletterSubscribeInput(
     value: unknown,
 ): NewsletterSubscribeInput | null {
-    if (!isRecord(value)) {
-        return null
-    }
-    if (typeof value.listSlug !== 'string' || typeof value.email !== 'string') {
+    if (!isRecord(value) || typeof value.listSlug !== 'string') {
         return null
     }
     const listSlug = value.listSlug.trim()
-    if (listSlug.length === 0 || !LIST_SLUG_PATTERN.test(listSlug)) {
+    if (!SLUG_PATTERN.test(listSlug)) {
         return null
     }
     const email = parseEmail(value.email, true)
@@ -302,14 +253,8 @@ export function parseNewsletterSubscribeInput(
 
 /** Validates confirm / unsubscribe token body for the web BFF. */
 export function parseNewsletterTokenInput(value: unknown): NewsletterTokenInput | null {
-    if (!isRecord(value) || typeof value.token !== 'string') {
-        return null
-    }
-    const token = value.token.trim()
-    if (token.length === 0 || token.length > MAX_TOKEN_LENGTH_WEB) {
-        return null
-    }
-    return {token}
+    const token = isRecord(value) ? parseToken(value.token) : null
+    return token === null ? null : {token}
 }
 
 // ---------------------------------------------------------------------------
@@ -319,14 +264,6 @@ export function parseNewsletterTokenInput(value: unknown): NewsletterTokenInput 
 // BFF boundary but useless for inline form validation. These predicates expose
 // the same rules per field so both frontends render matching messages.
 // ---------------------------------------------------------------------------
-
-export const PASSWORD_MIN_LENGTH = MIN_PASSWORD_LENGTH
-export const PASSWORD_MAX_LENGTH = MAX_PASSWORD_LENGTH
-/**
- * Ceiling for signing in: an existing account may hold a password created before the
- * 72-byte write cap, so the login surface accepts up to the wider 128-character input limit.
- */
-export const PASSWORD_LOGIN_MAX_LENGTH = MAX_LOGIN_PASSWORD_LENGTH
 
 /** True when `value` is a syntactically valid e-mail address (trimmed). */
 export function isValidEmail(value: unknown): boolean {

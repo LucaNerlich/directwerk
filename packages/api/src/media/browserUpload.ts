@@ -1,6 +1,7 @@
 import {AUTH_REQUIRED} from '../constants'
 import type {AssetType, MediaAsset} from '../types'
-import {isRecord, parseMediaAssetEnvelope} from '../validation'
+import {isRecord} from '../validation/primitives'
+import {parseMediaAssetEnvelope} from '../validation/catalog'
 import {
     isMediaUploadRetryResponse,
     MEDIA_UPLOAD_HEADERS,
@@ -8,11 +9,6 @@ import {
 
 // The `{assetId, retryConfirm:true}` recovery contract is defined once in
 // uploadProtocol and re-exported here for the browser upload client.
-export {
-    isMediaUploadRetryResponse,
-    type MediaUploadRetryResponse,
-} from './uploadProtocol'
-
 export function parseUploadedMediaAsset(body: unknown): MediaAsset {
     const asset = parseMediaAssetEnvelope(body)?.data
     if (asset === undefined) {

@@ -1,5 +1,6 @@
 'use client'
 
+import {toQueryString} from '@directwerk/api/client/queryString'
 import type {PublicationSort, PublishOptions, ScheduleOptions} from '@directwerk/api/types'
 import {authenticatedRequest, INVALID_RESPONSE, jsonInit, proxyRequest} from './studioTransport'
 import {invalidateStudioOverview} from './studioOverviewCache'
@@ -78,22 +79,14 @@ export function createPublicationWorkflowApi<T, TCreate extends object, TUpdate 
 
     return {
         list: (page?: {limit?: number; offset?: number; sort?: PublicationSort; summary?: boolean}): Promise<T[]> => {
-            const params = new URLSearchParams()
-            if (page?.limit !== undefined) {
-                params.set('limit', String(page.limit))
-            }
-            if (page?.offset !== undefined) {
-                params.set('offset', String(page.offset))
-            }
-            if (page?.sort !== undefined) {
-                params.set('sort', page.sort)
-            }
-            if (page?.summary === true) {
-                params.set('summary', 'true')
-            }
-            const query = params.toString()
+            const query = toQueryString({
+                limit: page?.limit,
+                offset: page?.offset,
+                sort: page?.sort,
+                summary: page?.summary === true,
+            })
             return studioGet(
-                query.length > 0 ? `${basePath}?${query}` : basePath,
+                `${basePath}${query}`,
                 parseListEnvelope,
                 messages.list,
             )

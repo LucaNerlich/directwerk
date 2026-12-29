@@ -1,5 +1,6 @@
 'use client'
 
+import {toQueryString} from '@directwerk/api/client/queryString'
 import {
     parseContentNotifyPreviewEnvelope,
     parseEpisodeEnvelope,
@@ -146,11 +147,7 @@ export async function attachEpisodeAudio(
 export async function listSeries(
     page?: {limit?: number; offset?: number},
 ): Promise<SeriesSummary[]> {
-    const params = new URLSearchParams()
-    if (page?.limit !== undefined) params.set('limit', String(page.limit))
-    if (page?.offset !== undefined) params.set('offset', String(page.offset))
-    const serialized = params.toString()
-    const query = serialized.length > 0 ? `?${serialized}` : ''
+    const query = toQueryString({limit: page?.limit, offset: page?.offset})
     return studioGet(
         `/api/proxy/series${query}`,
         

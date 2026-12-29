@@ -117,42 +117,20 @@ function parseFeed(xml) {
 
 /* ------------------------------------------------------------------ helpers */
 
-async function listTenantSlugs() {
-    const slugs = new Set()
+async function listAll(path) {
+    const items = []
+    const separator = path.includes('?') ? '&' : '?'
     for (let offset = 0; ; offset += 100) {
-        const page = await api('GET', `/api/v1/episodes?limit=100&offset=${offset}`)
-        for (const episode of page.data) {
-            slugs.add(episode.slug)
-        }
+        const page = await api('GET', `${path}${separator}limit=100&offset=${offset}`)
+        items.push(...page.data)
         if (page.data.length < 100) {
-            break
+            return items
         }
     }
-    return slugs
 }
 
-async function listAllEpisodes(seriesId) {
-    const episodes = []
-    for (let offset = 0; ; offset += 100) {
-        const page = await api('GET', `/api/v1/episodes?seriesId=${seriesId}&limit=100&offset=${offset}`)
-        episodes.push(...page.data)
-        if (page.data.length < 100) {
-            break
-        }
-    }
-    return episodes
-}
-
-async function listMedia(folderId) {
-    const media = []
-    for (let offset = 0; ; offset += 100) {
-        const page = await api('GET', `/api/v1/media?folderId=${folderId}&limit=100&offset=${offset}`)
-        media.push(...page.data)
-        if (page.data.length < 100) {
-            break
-        }
-    }
-    return media
+function listAllEpisodes(seriesId) {
+    return listAll(`/api/v1/episodes?seriesId=${seriesId}`)
 }
 
 async function upload(buffer, filename, mimeType, assetType, folderId, existing, visibility = 'PUBLIC') {
@@ -218,11 +196,10 @@ async function syncShow(show, options, tenantSlugs) {
             tenantSlugs.add(episode.slug)
         }
     }
-    const usedSlugs = tenantSlugs
     let nextNumber = Math.max(0, ...existingEpisodes.map(episode => episode.episodeNumber ?? 0)) + 1
 
     const knownMedia = new Map()
-    const audioExisting = await listMedia(show.audioFolderId)
+    const audioExisting = await listAll(`/api/v1/media?folderId=${show.audioFolderId}`)
     for (const asset of audioExisting) {
         knownMedia.set(asset.originalFilename, {id: asset.id, status: asset.status, visibility: asset.visibility})
     }
@@ -283,7 +260,7 @@ async function syncShow(show, options, tenantSlugs) {
     await mkdir(workDir, {recursive: true})
 
     for (const item of pending) {
-        const slug = allocateSlug(usedSlugs, item.title)
+        const slug = allocateSlug(tenantSlugs, item.title)
         const audio = mediaFile(item.url, item.mimeType, 'AUDIO')
         const audioFile = `${slug}.${audio.extension}`
         try {
@@ -369,10 +346,7 @@ async function main() {
     if (shows.length === 0) {
         throw new Error(`No shows matched${only ? ` --show ${only}` : ''}`)
     }
-    const tenantSlugs = new Set()
-    for (const slug of await listTenantSlugs()) {
-        tenantSlugs.add(slug)
-    }
+    const tenantSlugs = new Set((await listAll('/api/v1/episodes')).map(episode => episode.slug))
     let added = 0
     let failed = 0
     let demoted = 0

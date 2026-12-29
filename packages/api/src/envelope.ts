@@ -1,6 +1,8 @@
 import {API_CONTRACT_ERROR} from './constants'
+import type {PaginatedPage} from './types'
 
 export {envelopeResult} from './envelope/envelopeResult'
+export type {PaginatedPage}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -38,13 +40,6 @@ function parseMetadataNumber(metadata: unknown, key: string): number | null {
     return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0
         ? value
         : null
-}
-
-export interface PaginatedPage<T> {
-    items: T[]
-    total: number
-    offset: number
-    limit: number
 }
 
 /** Unwraps paginated `{data: [...], metadata: {total, offset, limit}}` envelopes. */

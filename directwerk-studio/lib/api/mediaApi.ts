@@ -1,5 +1,6 @@
 'use client'
 
+import {toQueryString} from '@directwerk/api/client/queryString'
 import {parseMediaAssetEnvelope, parseMediaAssetReferenceListEnvelope, parseMediaFolderEnvelope, parseMediaFolderListEnvelope, parseMediaListEnvelope, parseMediaStorageSummaryEnvelope, parseMediaUploadLimitsEnvelope, parsePreviewUrlEnvelope} from '@directwerk/api/validation/catalog'
 
 import type {MediaAsset, MediaAssetReference, MediaFolder, MediaStorageSummary, MediaUploadLimits, TenantMediaQuery} from '@directwerk/api/types'
@@ -9,37 +10,17 @@ import {jsonInit} from './studioTransport'
 const invalidMediaMessage = 'Der Server hat ein ungültiges Medium gesendet.'
 const invalidFolderMessage = 'Der Server hat einen ungültigen Ordner gesendet.'
 
-function mediaQueryString(query?: TenantMediaQuery): string {
-    if (query === undefined) {
-        return ''
-    }
-    const params = new URLSearchParams()
-    if (query.assetType !== undefined) {
-        params.set('assetType', query.assetType)
-    }
-    if (query.status !== undefined) {
-        params.set('status', query.status)
-    }
-    if (query.limit !== undefined) {
-        params.set('limit', String(query.limit))
-    }
-    if (query.offset !== undefined) {
-        params.set('offset', String(query.offset))
-    }
-    if (query.folderId !== undefined) {
-        params.set('folderId', String(query.folderId))
-    }
-    if (query.recursive === true) {
-        params.set('recursive', 'true')
-    }
-    if (query.unassignedOnly === true) {
-        params.set('unassignedOnly', 'true')
-    }
-    if (query.unreferencedOnly === true) {
-        params.set('unreferencedOnly', 'true')
-    }
-    const serialized = params.toString()
-    return serialized.length > 0 ? `?${serialized}` : ''
+function mediaQueryString(query: TenantMediaQuery = {}): string {
+    return toQueryString({
+        assetType: query.assetType,
+        status: query.status,
+        limit: query.limit,
+        offset: query.offset,
+        folderId: query.folderId,
+        recursive: query.recursive === true,
+        unassignedOnly: query.unassignedOnly === true,
+        unreferencedOnly: query.unreferencedOnly === true,
+    })
 }
 
 export async function confirmUpload(

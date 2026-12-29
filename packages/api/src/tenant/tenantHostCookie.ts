@@ -28,15 +28,6 @@ export function readTenantHostCookieFromDocument(): string | null {
     return null
 }
 
-/** Clears the tenant-host cookie in the browser. */
-export function clearTenantHostCookieInDocument(): void {
-    if (typeof document === 'undefined') {
-        return
-    }
-
-    document.cookie = `${TENANT_HOST_COOKIE}=; Max-Age=0; path=/; SameSite=Lax`
-}
-
 /** Serializes the tenant-host cookie for BFF Set-Cookie headers (readable by studio client JS). */
 export function serializeTenantHostCookie(host: string, secure: boolean): string {
     const secureFlag = secure ? '; Secure' : ''
