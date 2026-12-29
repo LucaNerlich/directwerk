@@ -3,9 +3,6 @@ import {createRequire} from 'node:module'
 import {fileURLToPath} from 'node:url'
 
 import {directwerkSecurityHeaders} from './security'
-import {extraOptimizePackageImports} from './optimizePackageImports'
-
-export {createDirectwerkContentSecurityPolicy, directwerkSecurityHeaders} from './security'
 
 const requireModule = createRequire(import.meta.url)
 
@@ -57,7 +54,14 @@ export function createDirectwerkNextConfig() {
         transpilePackages: [...directwerkTranspilePackages],
         outputFileTracingRoot: monorepoRoot,
         experimental: {
-            optimizePackageImports: [...extraOptimizePackageImports],
+            // Next.js 16+ already optimizes many popular packages by default.
+            optimizePackageImports: [
+                '@tiptap/react',
+                '@tiptap/starter-kit',
+                '@tiptap/extension-link',
+                '@directwerk/api/validation',
+                '@directwerk/api/client',
+            ],
         },
         async headers() {
             return [

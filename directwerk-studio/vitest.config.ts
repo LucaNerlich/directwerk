@@ -1,17 +1,3 @@
-import macros from 'unplugin-parcel-macros'
-import {defineConfig} from 'vitest/config'
-import path from 'node:path'
+import {createVitestConfig} from '../packages/next-config/createVitestConfig'
 
-export default defineConfig({
-    plugins: [macros.vite()],
-    test: {
-        server: {deps: {inline: [/@react-spectrum\/s2/, /react-aria-components/]}},
-        environment: 'jsdom',
-        setupFiles: ['./vitest.setup.ts'],
-    },
-    resolve: {
-        alias: {
-            '@': path.resolve(__dirname, '.'),
-        },
-    },
-})
+export default createVitestConfig(import.meta.url)
