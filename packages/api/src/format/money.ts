@@ -2,20 +2,22 @@ import type {BillingInterval} from '../types'
 
 export interface FormatMoneyOptions {
     nullLabel?: string
+    locale?: string
+    intervalSuffixes?: Partial<Record<BillingInterval, string>>
 }
 
-function formatCurrencyCents(priceCents: number, currency: string): string {
+function formatCurrencyCents(priceCents: number, currency: string | null | undefined, locale: string): string {
     const code =
         typeof currency === 'string' && /^[A-Za-z]{3}$/.test(currency)
             ? currency.toUpperCase()
             : 'EUR'
     try {
-        return new Intl.NumberFormat('de-DE', {
+        return new Intl.NumberFormat(locale, {
             style: 'currency',
             currency: code,
         }).format(priceCents / 100)
     } catch {
-        return new Intl.NumberFormat('de-DE', {
+        return new Intl.NumberFormat(locale, {
             style: 'currency',
             currency: 'EUR',
         }).format(priceCents / 100)
@@ -37,16 +39,16 @@ export function formatMoney(
     ) {
         return nullLabel
     }
-    const code = currency && currency.length === 3 ? currency : 'EUR'
-    const amount = formatCurrencyCents(priceCents, code)
+    const amount = formatCurrencyCents(priceCents, currency, options.locale ?? 'de-DE')
+    const suffixes = options.intervalSuffixes
     if (interval === 'MONTH') {
-        return `${amount} / Monat`
+        return `${amount}${suffixes?.MONTH ?? ' / Monat'}`
     }
     if (interval === 'YEAR') {
-        return `${amount} / Jahr`
+        return `${amount}${suffixes?.YEAR ?? ' / Jahr'}`
     }
     if (interval === 'ONE_TIME') {
-        return `${amount} einmalig`
+        return `${amount}${suffixes?.ONE_TIME ?? ' einmalig'}`
     }
     return amount
 }

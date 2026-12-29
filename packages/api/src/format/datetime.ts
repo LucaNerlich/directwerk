@@ -5,11 +5,25 @@
  * causing a hydration mismatch (and a visible date flash) on every SSR page.
  * The product is German-first, so dates display in the publisher's timezone.
  */
-const DATE_TIME_FORMAT = new Intl.DateTimeFormat('de-DE', {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-    timeZone: 'Europe/Berlin',
-})
+const DATE_TIME_FORMATS = new Map<string, Intl.DateTimeFormat>()
+
+function dateTimeFormat(locale: string): Intl.DateTimeFormat {
+    let format = DATE_TIME_FORMATS.get(locale)
+    if (format === undefined) {
+        format = new Intl.DateTimeFormat(locale, {
+            dateStyle: 'medium',
+            timeStyle: 'short',
+            timeZone: 'Europe/Berlin',
+        })
+        DATE_TIME_FORMATS.set(locale, format)
+    }
+    return format
+}
+
+export interface FormatPublishedAtOptions {
+    locale?: string
+    nullLabel?: string
+}
 
 /**
  * Formats a publication date for display.
@@ -17,15 +31,15 @@ const DATE_TIME_FORMAT = new Intl.DateTimeFormat('de-DE', {
  * @param value - The date string to format, or `null` when no date is available
  * @returns The localized date and time, `"Unbekanntes Datum"` for `null`, or the original string when it is invalid
  */
-export function formatPublishedAt(value: string | null): string {
+export function formatPublishedAt(value: string | null, options: FormatPublishedAtOptions = {}): string {
     if (value === null) {
-        return 'Unbekanntes Datum'
+        return options.nullLabel ?? 'Unbekanntes Datum'
     }
     const date = new Date(value)
     if (Number.isNaN(date.getTime())) {
         return value
     }
-    return DATE_TIME_FORMAT.format(date)
+    return dateTimeFormat(options.locale ?? 'de-DE').format(date)
 }
 
 /**
@@ -42,5 +56,5 @@ export function formatTimestamp(value: string | null | undefined): string {
     if (Number.isNaN(date.getTime())) {
         return value
     }
-    return DATE_TIME_FORMAT.format(date)
+    return dateTimeFormat('de-DE').format(date)
 }
