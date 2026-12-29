@@ -27,6 +27,18 @@ function config(overrides: Partial<BrowserMediaUploadConfig> = {}): BrowserMedia
     }
 }
 
+function stubXhr(responseText: string, status = 500): FakeXhr {
+    const xhr = new FakeXhr()
+    xhr.status = status
+    xhr.responseText = responseText
+    vi.stubGlobal('XMLHttpRequest', class {
+        constructor() {
+            return xhr
+        }
+    })
+    return xhr
+}
+
 const asset = {id: 7} as MediaAsset
 
 afterEach(() => {
@@ -35,13 +47,7 @@ afterEach(() => {
 
 describe('uploadMediaFileBrowser', () => {
     it('retries the confirm from a non-401 retry body without a second XHR', async () => {
-        const xhr = new FakeXhr()
-        xhr.responseText = JSON.stringify({error: 'boom', assetId: 7, retryConfirm: true})
-        vi.stubGlobal('XMLHttpRequest', class {
-            constructor() {
-                return xhr
-            }
-        })
+        const xhr = stubXhr(JSON.stringify({error: 'boom', assetId: 7, retryConfirm: true}))
         const confirmUpload = vi.fn().mockResolvedValue(asset)
 
         await expect(uploadMediaFileBrowser(config({confirmUpload}))).resolves.toBe(asset)
@@ -50,63 +56,28 @@ describe('uploadMediaFileBrowser', () => {
         expect(xhr.send).toHaveBeenCalledTimes(1)
     })
 
-    it('preserves the session when the token refresh fails transiently', async () => {
+    it.each([
+        ['preserves the session when the token refresh fails transiently', 'AUTH_TRANSIENT', 'Der Server ist derzeit nicht erreichbar.', 0],
+        ['preserves the session on unexpected token errors', 'storage unavailable', 'Der Server ist derzeit nicht erreichbar.', 0],
+        ['clears the session on a definitive auth failure', 'AUTH_REQUIRED', 'AUTH_REQUIRED', 1],
+    ])('%s', async (_name, tokenError, message, authRequiredCalls) => {
         const onAuthRequired = vi.fn()
         await expect(
             uploadMediaFileBrowser(
                 config({
                     getAccessToken: async () => {
-                        throw new Error('AUTH_TRANSIENT')
+                        throw new Error(tokenError)
                     },
                     onAuthRequired,
                 }),
             ),
-        ).rejects.toThrow('Der Server ist derzeit nicht erreichbar.')
+        ).rejects.toThrow(message)
 
-        expect(onAuthRequired).not.toHaveBeenCalled()
-    })
-
-    it('preserves the session on unexpected token errors', async () => {
-        const onAuthRequired = vi.fn()
-        await expect(
-            uploadMediaFileBrowser(
-                config({
-                    getAccessToken: async () => {
-                        throw new Error('storage unavailable')
-                    },
-                    onAuthRequired,
-                }),
-            ),
-        ).rejects.toThrow('Der Server ist derzeit nicht erreichbar.')
-
-        expect(onAuthRequired).not.toHaveBeenCalled()
-    })
-
-    it('clears the session on a definitive auth failure', async () => {
-        const onAuthRequired = vi.fn()
-        await expect(
-            uploadMediaFileBrowser(
-                config({
-                    getAccessToken: async () => {
-                        throw new Error('AUTH_REQUIRED')
-                    },
-                    onAuthRequired,
-                }),
-            ),
-        ).rejects.toThrow('AUTH_REQUIRED')
-
-        expect(onAuthRequired).toHaveBeenCalledOnce()
+        expect(onAuthRequired).toHaveBeenCalledTimes(authRequiredCalls)
     })
 
     it('rejects instead of hanging when a 2xx body fails media validation', async () => {
-        const xhr = new FakeXhr()
-        xhr.status = 200
-        xhr.responseText = '{}'
-        vi.stubGlobal('XMLHttpRequest', class {
-            constructor() {
-                return xhr
-            }
-        })
+        stubXhr('{}', 200)
 
         await expect(uploadMediaFileBrowser(config())).rejects.toThrow(
             'Der Server hat ein ungültiges Medium gesendet.',

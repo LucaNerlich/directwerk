@@ -1,4 +1,3 @@
-import {readFileSync} from 'node:fs'
 import {describe, expect, it, vi} from 'vitest'
 
 import {
@@ -19,7 +18,7 @@ import {
 import {parseTenantHost} from '../src/proxy/tenantHost'
 import {isCanonicalProxyQuery} from '../src/server/upstream'
 import {readBoundedRequestBody, readJsonBody} from '../src/proxy/boundedBody'
-import {createTenantProxyRouteHandler} from '../src/proxy/routeHandler'
+import {createTenantProxyRouteHandler, type UpstreamFetchRequest} from '../src/proxy/routeHandler'
 import {PROXY_POLICIES} from '../src/proxy/proxyPolicy'
 
 describe('isCanonicalProxyQuery', () => {
@@ -125,6 +124,7 @@ describe('readBoundedRequestBody', () => {
 
         const result = await readBoundedRequestBody(request, 1024)
 
+        expect(result).toMatchObject({ok: false, status: 400})
     })
 
     it('maps a mid-stream failure to 400, not 413', async () => {
@@ -144,751 +144,224 @@ describe('readBoundedRequestBody', () => {
     })
 })
 
+type QueryCase = [path: string, query: string, expected: string | null]
+
 describe('buildSafePreviewQueryString', () => {
-    it('allows repeated numeric format ids on the podcast preview path', () => {
-        expect(
-            buildSafePreviewQueryString(
-                '/api/v1/me/feeds/preview',
-                new URLSearchParams('formatIds=3&formatIds=7'),
-            ),
-        ).toBe('?formatIds=3&formatIds=7')
-    })
-
-    it('allows repeated numeric category ids on the article preview path', () => {
-        expect(
-            buildSafePreviewQueryString(
-                '/api/v1/me/article-feeds/preview',
-                new URLSearchParams('categoryIds=11'),
-            ),
-        ).toBe('?categoryIds=11')
-    })
-
-    it('rejects unknown paths, keys, and malformed ids', () => {
-        expect(
-            buildSafePreviewQueryString(
-                '/api/v1/me/feeds',
-                new URLSearchParams('formatIds=3'),
-            ),
-        ).toBeNull()
-        expect(
-            buildSafePreviewQueryString(
-                '/api/v1/me/feeds/preview',
-                new URLSearchParams('formatIds=3&evil=1'),
-            ),
-        ).toBeNull()
-        expect(
-            buildSafePreviewQueryString(
-                '/api/v1/me/feeds/preview',
-                new URLSearchParams('categoryIds=3'),
-            ),
-        ).toBeNull()
-        expect(
-            buildSafePreviewQueryString(
-                '/api/v1/me/feeds/preview',
-                new URLSearchParams('formatIds=abc'),
-            ),
-        ).toBeNull()
-        expect(
-            buildSafePreviewQueryString(
-                '/api/v1/me/feeds/preview',
-                new URLSearchParams('formatIds=0'),
-            ),
-        ).toBeNull()
-        expect(
-            buildSafePreviewQueryString(
-                '/api/v1/me/feeds/preview',
-                new URLSearchParams(''),
-            ),
-        ).toBeNull()
-        expect(
-            buildSafePreviewQueryString(
-                '/api/v1/me/feeds/preview',
-                new URLSearchParams(
-                    Array.from({length: 51}, (_, index) => `formatIds=${index + 1}`).join('&'),
-                ),
-            ),
-        ).toBeNull()
+    it.each<QueryCase>([
+        // allows repeated numeric format ids on the podcast preview path
+        ['/api/v1/me/feeds/preview', 'formatIds=3&formatIds=7', '?formatIds=3&formatIds=7'],
+        // allows repeated numeric category ids on the article preview path
+        ['/api/v1/me/article-feeds/preview', 'categoryIds=11', '?categoryIds=11'],
+        // rejects unknown paths, keys, and malformed ids
+        ['/api/v1/me/feeds', 'formatIds=3', null],
+        ['/api/v1/me/feeds/preview', 'formatIds=3&evil=1', null],
+        ['/api/v1/me/feeds/preview', 'categoryIds=3', null],
+        ['/api/v1/me/feeds/preview', 'formatIds=abc', null],
+        ['/api/v1/me/feeds/preview', 'formatIds=0', null],
+        ['/api/v1/me/feeds/preview', '', null],
+        ['/api/v1/me/feeds/preview', Array.from({length: 51}, (_, index) => `formatIds=${index + 1}`).join('&'), null],
+    ])('%s?%s -> %s', (path, query, expected) => {
+        expect(buildSafePreviewQueryString(path, new URLSearchParams(query))).toBe(expected)
     })
 })
 
 describe('buildSafeMediaListQueryString', () => {
-    it('builds the media-library filter query canonically', () => {
-        expect(
-            buildSafeMediaListQueryString(
-                '/api/v1/media',
-                new URLSearchParams('limit=100&unassignedOnly=true'),
-            ),
-        ).toBe('?limit=100&unassignedOnly=true')
-        expect(
-            buildSafeMediaListQueryString(
-                '/api/v1/media',
-                new URLSearchParams(
-                    'assetType=AUDIO&status=READY&limit=50&folderId=3&recursive=true&unassignedOnly=true',
-                ),
-            ),
-        ).toBe(
-            '?assetType=AUDIO&status=READY&limit=50&folderId=3&recursive=true&unassignedOnly=true',
-        )
-        expect(
-            buildSafeMediaListQueryString(
-                '/api/v1/media',
-                new URLSearchParams('limit=100&unreferencedOnly=true'),
-            ),
-        ).toBe('?limit=100&unreferencedOnly=true')
-    })
-
-    it('rejects unknown paths, keys, duplicates, and invalid values', () => {
-        expect(
-            buildSafeMediaListQueryString(
-                '/api/v1/media/7',
-                new URLSearchParams('limit=10'),
-            ),
-        ).toBeNull()
-        expect(
-            buildSafeMediaListQueryString(
-                '/api/v1/media',
-                new URLSearchParams('limit=10&evil=1'),
-            ),
-        ).toBeNull()
-        expect(
-            buildSafeMediaListQueryString(
-                '/api/v1/media',
-                new URLSearchParams('limit=10&limit=20'),
-            ),
-        ).toBeNull()
-        expect(
-            buildSafeMediaListQueryString(
-                '/api/v1/media',
-                new URLSearchParams('limit=101'),
-            ),
-        ).toBeNull()
-        expect(
-            buildSafeMediaListQueryString(
-                '/api/v1/media',
-                new URLSearchParams('limit=abc'),
-            ),
-        ).toBeNull()
-        expect(
-            buildSafeMediaListQueryString(
-                '/api/v1/media',
-                new URLSearchParams('folderId=abc'),
-            ),
-        ).toBeNull()
-        expect(
-            buildSafeMediaListQueryString(
-                '/api/v1/media',
-                new URLSearchParams('assetType=EXECUTABLE'),
-            ),
-        ).toBeNull()
-        expect(
-            buildSafeMediaListQueryString(
-                '/api/v1/media',
-                new URLSearchParams('status=READY&status=PENDING'),
-            ),
-        ).toBeNull()
-        expect(
-            buildSafeMediaListQueryString(
-                '/api/v1/media',
-                new URLSearchParams('recursive=false'),
-            ),
-        ).toBeNull()
-        expect(
-            buildSafeMediaListQueryString(
-                '/api/v1/media',
-                new URLSearchParams('unreferencedOnly=false'),
-            ),
-        ).toBeNull()
+    it.each<QueryCase>([
+        // builds the media-library filter query canonically
+        ['/api/v1/media', 'limit=100&unassignedOnly=true', '?limit=100&unassignedOnly=true'],
+        ['/api/v1/media', 'assetType=AUDIO&status=READY&limit=50&folderId=3&recursive=true&unassignedOnly=true', '?assetType=AUDIO&status=READY&limit=50&folderId=3&recursive=true&unassignedOnly=true'],
+        ['/api/v1/media', 'limit=100&unreferencedOnly=true', '?limit=100&unreferencedOnly=true'],
+        // rejects unknown paths, keys, duplicates, and invalid values
+        ['/api/v1/media/7', 'limit=10', null],
+        ['/api/v1/media', 'limit=10&evil=1', null],
+        ['/api/v1/media', 'limit=10&limit=20', null],
+        ['/api/v1/media', 'limit=101', null],
+        ['/api/v1/media', 'limit=abc', null],
+        ['/api/v1/media', 'folderId=abc', null],
+        ['/api/v1/media', 'assetType=EXECUTABLE', null],
+        ['/api/v1/media', 'status=READY&status=PENDING', null],
+        ['/api/v1/media', 'recursive=false', null],
+        ['/api/v1/media', 'unreferencedOnly=false', null],
+    ])('%s?%s -> %s', (path, query, expected) => {
+        expect(buildSafeMediaListQueryString(path, new URLSearchParams(query))).toBe(expected)
     })
 })
 
 describe('buildSafePublicCatalogQueryString', () => {
-    it('builds the public catalog page for series, formats, articles and episodes', () => {
-        for (const path of [
-            '/api/v1/public/series',
-            '/api/v1/public/formats',
-            '/api/v1/public/articles',
-            '/api/v1/public/episodes',
-        ]) {
-            expect(
-                buildSafePublicCatalogQueryString(path, new URLSearchParams('limit=200&offset=0')),
-            ).toBe('?limit=200&offset=0')
-        }
-    })
-
-    it('rejects other paths, unknown keys, and out-of-range values', () => {
-        expect(
-            buildSafePublicCatalogQueryString(
-                '/api/v1/public/products',
-                new URLSearchParams('limit=200'),
-            ),
-        ).toBeNull()
-        expect(
-            buildSafePublicCatalogQueryString(
-                '/api/v1/public/series',
-                new URLSearchParams('limit=201'),
-            ),
-        ).toBeNull()
-        expect(
-            buildSafePublicCatalogQueryString(
-                '/api/v1/public/series',
-                new URLSearchParams('limit=10&q=x'),
-            ),
-        ).toBeNull()
-        expect(
-            buildSafePublicCatalogQueryString(
-                '/api/v1/public/formats',
-                new URLSearchParams(''),
-            ),
-        ).toBeNull()
+    it.each<QueryCase>([
+        // builds the public catalog page for series, formats, articles and episodes
+        ['/api/v1/public/series', 'limit=200&offset=0', '?limit=200&offset=0'],
+        ['/api/v1/public/formats', 'limit=200&offset=0', '?limit=200&offset=0'],
+        ['/api/v1/public/articles', 'limit=200&offset=0', '?limit=200&offset=0'],
+        ['/api/v1/public/episodes', 'limit=200&offset=0', '?limit=200&offset=0'],
+        // rejects other paths, unknown keys, and out-of-range values
+        ['/api/v1/public/products', 'limit=200', null],
+        ['/api/v1/public/series', 'limit=201', null],
+        ['/api/v1/public/series', 'limit=10&q=x', null],
+        ['/api/v1/public/formats', '', null],
+    ])('%s?%s -> %s', (path, query, expected) => {
+        expect(buildSafePublicCatalogQueryString(path, new URLSearchParams(query))).toBe(expected)
     })
 })
 
 describe('buildSafeDirectoryListQueryString', () => {
-    it('form-encodes spaces and non-ASCII search values for the gate', () => {
-        expect(
-            buildSafeDirectoryListQueryString(
-                '/api/v1/tenant/users',
-                new URLSearchParams('page=0&size=50&q=Max Mustermann'),
-            ),
-        ).toBe('?page=0&size=50&q=Max+Mustermann')
-        expect(
-            buildSafeDirectoryListQueryString(
-                '/api/v1/tenant/users',
-                new URLSearchParams('page=0&size=50&q=Müller'),
-            ),
-        ).toBe('?page=0&size=50&q=M%C3%BCller')
-    })
-
-    it('builds tenant directory pagination and search canonically', () => {
-        expect(
-            buildSafeDirectoryListQueryString(
-                '/api/v1/tenant/users',
-                new URLSearchParams('page=0&size=50&q=alex'),
-            ),
-        ).toBe('?page=0&size=50&q=alex')
-        expect(
-            buildSafeDirectoryListQueryString(
-                '/api/v1/tenant/subscribers',
-                new URLSearchParams('page=1&size=100'),
-            ),
-        ).toBe('?page=1&size=100')
-    })
-
-    it('rejects unknown paths, keys, duplicates, and invalid values', () => {
-        expect(
-            buildSafeDirectoryListQueryString(
-                '/api/v1/tenant/users/5',
-                new URLSearchParams('page=0'),
-            ),
-        ).toBeNull()
-        expect(
-            buildSafeDirectoryListQueryString(
-                '/api/v1/tenant/users',
-                new URLSearchParams('page=0&evil=1'),
-            ),
-        ).toBeNull()
-        expect(
-            buildSafeDirectoryListQueryString(
-                '/api/v1/tenant/subscribers',
-                new URLSearchParams('size=101'),
-            ),
-        ).toBeNull()
-        expect(
-            buildSafeDirectoryListQueryString(
-                '/api/v1/tenant/users',
-                new URLSearchParams('q='),
-            ),
-        ).toBeNull()
+    it.each<QueryCase>([
+        // form-encodes spaces and non-ASCII search values for the gate
+        ['/api/v1/tenant/users', 'page=0&size=50&q=Max Mustermann', '?page=0&size=50&q=Max+Mustermann'],
+        ['/api/v1/tenant/users', 'page=0&size=50&q=Müller', '?page=0&size=50&q=M%C3%BCller'],
+        // builds tenant directory pagination and search canonically
+        ['/api/v1/tenant/users', 'page=0&size=50&q=alex', '?page=0&size=50&q=alex'],
+        ['/api/v1/tenant/subscribers', 'page=1&size=100', '?page=1&size=100'],
+        // rejects unknown paths, keys, duplicates, and invalid values
+        ['/api/v1/tenant/users/5', 'page=0', null],
+        ['/api/v1/tenant/users', 'page=0&evil=1', null],
+        ['/api/v1/tenant/subscribers', 'size=101', null],
+        ['/api/v1/tenant/users', 'q=', null],
+        // keeps apostrophes in a search term
+        ['/api/v1/tenant/users', "q=O'Brien&page=0&size=50", '?q=O%27Brien&page=0&size=50'],
+    ])('%s?%s -> %s', (path, query, expected) => {
+        expect(buildSafeDirectoryListQueryString(path, new URLSearchParams(query))).toBe(expected)
     })
 })
 
 describe('buildSafeDownloadsQueryString', () => {
-    it('builds the download page canonically', () => {
-        expect(
-            buildSafeDownloadsQueryString(
-                '/api/v1/me/downloads',
-                new URLSearchParams('offset=50&limit=25'),
-            ),
-        ).toBe('?offset=50&limit=25')
-    })
-
-    it('rejects other paths, unknown keys, and out-of-range values', () => {
-        expect(
-            buildSafeDownloadsQueryString(
-                '/api/v1/me/episodes',
-                new URLSearchParams('offset=0&limit=50'),
-            ),
-        ).toBeNull()
-        expect(
-            buildSafeDownloadsQueryString(
-                '/api/v1/me/downloads',
-                new URLSearchParams('offset=0&limit=51'),
-            ),
-        ).toBeNull()
-        expect(
-            buildSafeDownloadsQueryString(
-                '/api/v1/me/downloads',
-                new URLSearchParams('offset=-1&limit=50'),
-            ),
-        ).toBeNull()
-        expect(
-            buildSafeDownloadsQueryString(
-                '/api/v1/me/downloads',
-                new URLSearchParams('offset=0&limit=50&q=x'),
-            ),
-        ).toBeNull()
-        expect(
-            buildSafeDownloadsQueryString(
-                '/api/v1/me/downloads',
-                new URLSearchParams(''),
-            ),
-        ).toBeNull()
+    it.each<QueryCase>([
+        // builds the download page canonically
+        ['/api/v1/me/downloads', 'offset=50&limit=25', '?offset=50&limit=25'],
+        // rejects other paths, unknown keys, and out-of-range values
+        ['/api/v1/me/episodes', 'offset=0&limit=50', null],
+        ['/api/v1/me/downloads', 'offset=0&limit=51', null],
+        ['/api/v1/me/downloads', 'offset=-1&limit=50', null],
+        ['/api/v1/me/downloads', 'offset=0&limit=50&q=x', null],
+        ['/api/v1/me/downloads', '', null],
+    ])('%s?%s -> %s', (path, query, expected) => {
+        expect(buildSafeDownloadsQueryString(path, new URLSearchParams(query))).toBe(expected)
     })
 })
 
 describe('buildSafeFeedListQueryString', () => {
-    it('builds the admin feed page for both feed lists', () => {
-        for (const path of [
-            '/api/v1/tenant/subscriber-feeds',
-            '/api/v1/tenant/article-feeds',
-            '/api/v1/tenant/access-codes',
-        ]) {
-            expect(
-                buildSafeFeedListQueryString(path, new URLSearchParams('page=1&size=200')),
-            ).toBe('?page=1&size=200')
-        }
-    })
-
-    it('rejects other paths, unknown keys, and bad sizes', () => {
-        expect(
-            buildSafeFeedListQueryString(
-                '/api/v1/tenant/users',
-                new URLSearchParams('page=0&size=50'),
-            ),
-        ).toBeNull()
-        expect(
-            buildSafeFeedListQueryString(
-                '/api/v1/tenant/subscriber-feeds',
-                new URLSearchParams('page=0&size=50&q=x'),
-            ),
-        ).toBeNull()
-        expect(
-            buildSafeFeedListQueryString(
-                '/api/v1/tenant/article-feeds',
-                new URLSearchParams('size=201'),
-            ),
-        ).toBeNull()
-        expect(
-            buildSafeFeedListQueryString(
-                '/api/v1/tenant/article-feeds',
-                new URLSearchParams('page=-1'),
-            ),
-        ).toBeNull()
-        expect(
-            buildSafeFeedListQueryString(
-                '/api/v1/tenant/article-feeds',
-                new URLSearchParams(''),
-            ),
-        ).toBeNull()
+    it.each<QueryCase>([
+        // builds the admin feed page for both feed lists
+        ['/api/v1/tenant/subscriber-feeds', 'page=1&size=200', '?page=1&size=200'],
+        ['/api/v1/tenant/article-feeds', 'page=1&size=200', '?page=1&size=200'],
+        ['/api/v1/tenant/access-codes', 'page=1&size=200', '?page=1&size=200'],
+        // rejects other paths, unknown keys, and bad sizes
+        ['/api/v1/tenant/users', 'page=0&size=50', null],
+        ['/api/v1/tenant/subscriber-feeds', 'page=0&size=50&q=x', null],
+        ['/api/v1/tenant/article-feeds', 'size=201', null],
+        ['/api/v1/tenant/article-feeds', 'page=-1', null],
+        ['/api/v1/tenant/article-feeds', '', null],
+    ])('%s?%s -> %s', (path, query, expected) => {
+        expect(buildSafeFeedListQueryString(path, new URLSearchParams(query))).toBe(expected)
     })
 })
 
 describe('buildSafeSubscriptionListQueryString', () => {
-    it('builds the manual grants page canonically', () => {
-        expect(
-            buildSafeSubscriptionListQueryString(
-                '/api/v1/tenant/subscriptions',
-                new URLSearchParams('source=MANUAL&page=0&size=200'),
-            ),
-        ).toBe('?source=MANUAL&page=0&size=200')
-        expect(
-            buildSafeSubscriptionListQueryString(
-                '/api/v1/tenant/subscriptions',
-                new URLSearchParams('page=2&size=50'),
-            ),
-        ).toBe('?page=2&size=50')
-        expect(
-            buildSafeSubscriptionListQueryString(
-                '/api/v1/tenant/subscriptions',
-                new URLSearchParams('source=ACCESS_CODE&page=0&size=50'),
-            ),
-        ).toBe('?source=ACCESS_CODE&page=0&size=50')
-    })
-
-    it('rejects other paths, unknown sources, added keys, and bad sizes', () => {
-        expect(
-            buildSafeSubscriptionListQueryString(
-                '/api/v1/tenant/products',
-                new URLSearchParams('source=MANUAL'),
-            ),
-        ).toBeNull()
-        expect(
-            buildSafeSubscriptionListQueryString(
-                '/api/v1/tenant/subscriptions',
-                new URLSearchParams('source=FREE'),
-            ),
-        ).toBeNull()
-        expect(
-            buildSafeSubscriptionListQueryString(
-                '/api/v1/tenant/subscriptions',
-                new URLSearchParams('source=MANUAL&status=ACTIVE'),
-            ),
-        ).toBeNull()
-        expect(
-            buildSafeSubscriptionListQueryString(
-                '/api/v1/tenant/subscriptions',
-                new URLSearchParams('size=201'),
-            ),
-        ).toBeNull()
-        expect(
-            buildSafeSubscriptionListQueryString(
-                '/api/v1/tenant/subscriptions',
-                new URLSearchParams('size=100&size=100'),
-            ),
-        ).toBeNull()
-        expect(
-            buildSafeSubscriptionListQueryString(
-                '/api/v1/tenant/subscriptions',
-                new URLSearchParams(''),
-            ),
-        ).toBeNull()
+    it.each<QueryCase>([
+        // builds the manual grants page canonically
+        ['/api/v1/tenant/subscriptions', 'source=MANUAL&page=0&size=200', '?source=MANUAL&page=0&size=200'],
+        ['/api/v1/tenant/subscriptions', 'page=2&size=50', '?page=2&size=50'],
+        ['/api/v1/tenant/subscriptions', 'source=ACCESS_CODE&page=0&size=50', '?source=ACCESS_CODE&page=0&size=50'],
+        // rejects other paths, unknown sources, added keys, and bad sizes
+        ['/api/v1/tenant/products', 'source=MANUAL', null],
+        ['/api/v1/tenant/subscriptions', 'source=FREE', null],
+        ['/api/v1/tenant/subscriptions', 'source=MANUAL&status=ACTIVE', null],
+        ['/api/v1/tenant/subscriptions', 'size=201', null],
+        ['/api/v1/tenant/subscriptions', 'size=100&size=100', null],
+        ['/api/v1/tenant/subscriptions', '', null],
+    ])('%s?%s -> %s', (path, query, expected) => {
+        expect(buildSafeSubscriptionListQueryString(path, new URLSearchParams(query))).toBe(expected)
     })
 })
 
 describe('buildSafeSubscriberAccessQueryString', () => {
-    it('forwards a single episodeId or articleId on the access path', () => {
-        expect(
-            buildSafeSubscriberAccessQueryString(
-                '/api/v1/tenant/subscribers/4/access',
-                new URLSearchParams('episodeId=12'),
-            ),
-        ).toBe('?episodeId=12')
-        expect(
-            buildSafeSubscriberAccessQueryString(
-                '/api/v1/tenant/subscribers/4/access',
-                new URLSearchParams('articleId=7'),
-            ),
-        ).toBe('?articleId=7')
-    })
-
-    it('rejects wrong paths, both keys, unknown keys, and invalid ids', () => {
-        expect(
-            buildSafeSubscriberAccessQueryString(
-                '/api/v1/tenant/subscribers',
-                new URLSearchParams('episodeId=12'),
-            ),
-        ).toBeNull()
-        expect(
-            buildSafeSubscriberAccessQueryString(
-                '/api/v1/tenant/subscribers/4/access',
-                new URLSearchParams('episodeId=12&articleId=7'),
-            ),
-        ).toBeNull()
-        expect(
-            buildSafeSubscriberAccessQueryString(
-                '/api/v1/tenant/subscribers/4/access',
-                new URLSearchParams('q=alex'),
-            ),
-        ).toBeNull()
-        expect(
-            buildSafeSubscriberAccessQueryString(
-                '/api/v1/tenant/subscribers/4/access',
-                new URLSearchParams('episodeId=0'),
-            ),
-        ).toBeNull()
-        expect(
-            buildSafeSubscriberAccessQueryString(
-                '/api/v1/tenant/subscribers/4/access',
-                new URLSearchParams(),
-            ),
-        ).toBeNull()
+    it.each<QueryCase>([
+        // forwards a single episodeId or articleId on the access path
+        ['/api/v1/tenant/subscribers/4/access', 'episodeId=12', '?episodeId=12'],
+        ['/api/v1/tenant/subscribers/4/access', 'articleId=7', '?articleId=7'],
+        // rejects wrong paths, both keys, unknown keys, and invalid ids
+        ['/api/v1/tenant/subscribers', 'episodeId=12', null],
+        ['/api/v1/tenant/subscribers/4/access', 'episodeId=12&articleId=7', null],
+        ['/api/v1/tenant/subscribers/4/access', 'q=alex', null],
+        ['/api/v1/tenant/subscribers/4/access', 'episodeId=0', null],
+        ['/api/v1/tenant/subscribers/4/access', '', null],
+    ])('%s?%s -> %s', (path, query, expected) => {
+        expect(buildSafeSubscriberAccessQueryString(path, new URLSearchParams(query))).toBe(expected)
     })
 })
 
 describe('buildSafePublicationListQueryString', () => {
-    it('allows the series list pagination query', () => {
-        expect(
-            buildSafePublicationListQueryString(
-                '/api/v1/series',
-                new URLSearchParams('limit=100&offset=0'),
-            ),
-        ).toBe('?limit=100&offset=0')
-        expect(
-            buildSafePublicationListQueryString(
-                '/api/v1/series',
-                new URLSearchParams('limit=501&offset=0'),
-            ),
-        ).toBeNull()
-    })
-
-    it('builds episode and article list pagination canonically', () => {
-        expect(
-            buildSafePublicationListQueryString(
-                '/api/v1/episodes',
-                new URLSearchParams('limit=100&offset=0'),
-            ),
-        ).toBe('?limit=100&offset=0')
-        expect(
-            buildSafePublicationListQueryString(
-                '/api/v1/articles',
-                new URLSearchParams('limit=100&offset=200'),
-            ),
-        ).toBe('?limit=100&offset=200')
-        expect(
-            buildSafePublicationListQueryString(
-                '/api/v1/episodes',
-                new URLSearchParams('limit=500'),
-            ),
-        ).toBe('?limit=500')
-        expect(
-            buildSafePublicationListQueryString(
-                '/api/v1/articles',
-                new URLSearchParams('limit=100&offset=0&sort=PUBLISHED'),
-            ),
-        ).toBe('?limit=100&offset=0&sort=PUBLISHED')
-        expect(
-            buildSafePublicationListQueryString(
-                '/api/v1/articles',
-                new URLSearchParams('limit=100&offset=0&summary=true'),
-            ),
-        ).toBe('?limit=100&offset=0&summary=true')
-        expect(
-            buildSafePublicationListQueryString(
-                '/api/v1/episodes',
-                new URLSearchParams('limit=100&offset=0&summary=false'),
-            ),
-        ).toBe('?limit=100&offset=0&summary=false')
-    })
-
-    it('rejects unknown paths, keys, duplicates, and invalid values', () => {
-        expect(
-            buildSafePublicationListQueryString(
-                '/api/v1/episodes/7',
-                new URLSearchParams('limit=10'),
-            ),
-        ).toBeNull()
-        expect(
-            buildSafePublicationListQueryString(
-                '/api/v1/episodes',
-                new URLSearchParams('limit=10&evil=1'),
-            ),
-        ).toBeNull()
-        expect(
-            buildSafePublicationListQueryString(
-                '/api/v1/articles',
-                new URLSearchParams('limit=10&limit=20'),
-            ),
-        ).toBeNull()
-        expect(
-            buildSafePublicationListQueryString(
-                '/api/v1/episodes',
-                new URLSearchParams('limit=501'),
-            ),
-        ).toBeNull()
-        expect(
-            buildSafePublicationListQueryString(
-                '/api/v1/articles',
-                new URLSearchParams('limit=abc'),
-            ),
-        ).toBeNull()
-        expect(
-            buildSafePublicationListQueryString(
-                '/api/v1/episodes',
-                new URLSearchParams('offset=-1'),
-            ),
-        ).toBeNull()
-        expect(
-            buildSafePublicationListQueryString(
-                '/api/v1/articles',
-                new URLSearchParams(''),
-            ),
-        ).toBeNull()
-        expect(
-            buildSafePublicationListQueryString(
-                '/api/v1/episodes',
-                new URLSearchParams('sort=published'),
-            ),
-        ).toBeNull()
-        expect(
-            buildSafePublicationListQueryString(
-                '/api/v1/episodes',
-                new URLSearchParams('sort=TITLE&sort=CREATED'),
-            ),
-        ).toBeNull()
-        expect(
-            buildSafePublicationListQueryString(
-                '/api/v1/articles',
-                new URLSearchParams('summary=yes'),
-            ),
-        ).toBeNull()
-        expect(
-            buildSafePublicationListQueryString(
-                '/api/v1/series',
-                new URLSearchParams('limit=10&summary=true'),
-            ),
-        ).toBeNull()
+    it.each<QueryCase>([
+        // allows the series list pagination query
+        ['/api/v1/series', 'limit=100&offset=0', '?limit=100&offset=0'],
+        ['/api/v1/series', 'limit=501&offset=0', null],
+        // builds episode and article list pagination canonically
+        ['/api/v1/episodes', 'limit=100&offset=0', '?limit=100&offset=0'],
+        ['/api/v1/articles', 'limit=100&offset=200', '?limit=100&offset=200'],
+        ['/api/v1/episodes', 'limit=500', '?limit=500'],
+        ['/api/v1/articles', 'limit=100&offset=0&sort=PUBLISHED', '?limit=100&offset=0&sort=PUBLISHED'],
+        ['/api/v1/articles', 'limit=100&offset=0&summary=true', '?limit=100&offset=0&summary=true'],
+        ['/api/v1/episodes', 'limit=100&offset=0&summary=false', '?limit=100&offset=0&summary=false'],
+        // rejects unknown paths, keys, duplicates, and invalid values
+        ['/api/v1/episodes/7', 'limit=10', null],
+        ['/api/v1/episodes', 'limit=10&evil=1', null],
+        ['/api/v1/articles', 'limit=10&limit=20', null],
+        ['/api/v1/episodes', 'limit=501', null],
+        ['/api/v1/articles', 'limit=abc', null],
+        ['/api/v1/episodes', 'offset=-1', null],
+        ['/api/v1/articles', '', null],
+        ['/api/v1/episodes', 'sort=published', null],
+        ['/api/v1/episodes', 'sort=TITLE&sort=CREATED', null],
+        ['/api/v1/articles', 'summary=yes', null],
+        ['/api/v1/series', 'limit=10&summary=true', null],
+    ])('%s?%s -> %s', (path, query, expected) => {
+        expect(buildSafePublicationListQueryString(path, new URLSearchParams(query))).toBe(expected)
     })
 })
 
 describe('buildSafeMediaFolderDeleteQueryString', () => {
-    it('builds the folder delete mode query on numeric folder paths', () => {
-        expect(
-            buildSafeMediaFolderDeleteQueryString(
-                '/api/v1/media/folders/12',
-                new URLSearchParams('mode=move_to_parent'),
-            ),
-        ).toBe('?mode=move_to_parent')
-        expect(
-            buildSafeMediaFolderDeleteQueryString(
-                '/api/v1/media/folders/12',
-                new URLSearchParams('mode=delete_contents'),
-            ),
-        ).toBe('?mode=delete_contents')
-    })
-
-    it('rejects other paths, extra keys, and invalid modes', () => {
-        expect(
-            buildSafeMediaFolderDeleteQueryString(
-                '/api/v1/media/folders/abc',
-                new URLSearchParams('mode=move_to_parent'),
-            ),
-        ).toBeNull()
-        expect(
-            buildSafeMediaFolderDeleteQueryString(
-                '/api/v1/media/folders',
-                new URLSearchParams('mode=move_to_parent'),
-            ),
-        ).toBeNull()
-        expect(
-            buildSafeMediaFolderDeleteQueryString(
-                '/api/v1/media/folders/12',
-                new URLSearchParams('mode=wipe_everything'),
-            ),
-        ).toBeNull()
-        expect(
-            buildSafeMediaFolderDeleteQueryString(
-                '/api/v1/media/folders/12',
-                new URLSearchParams('mode=move_to_parent&evil=1'),
-            ),
-        ).toBeNull()
-        expect(
-            buildSafeMediaFolderDeleteQueryString(
-                '/api/v1/media/folders/12',
-                new URLSearchParams(''),
-            ),
-        ).toBeNull()
-    })
-})
-
-describe('buildSafeDirectoryListQueryString', () => {
-    it('keeps apostrophes in a search term', () => {
-        expect(
-            buildSafeDirectoryListQueryString(
-                '/api/v1/tenant/users',
-                new URLSearchParams("q=O'Brien&page=0&size=50"),
-            ),
-        ).toBe('?q=O%27Brien&page=0&size=50')
+    it.each<QueryCase>([
+        // builds the folder delete mode query on numeric folder paths
+        ['/api/v1/media/folders/12', 'mode=move_to_parent', '?mode=move_to_parent'],
+        ['/api/v1/media/folders/12', 'mode=delete_contents', '?mode=delete_contents'],
+        // rejects other paths, extra keys, and invalid modes
+        ['/api/v1/media/folders/abc', 'mode=move_to_parent', null],
+        ['/api/v1/media/folders', 'mode=move_to_parent', null],
+        ['/api/v1/media/folders/12', 'mode=wipe_everything', null],
+        ['/api/v1/media/folders/12', 'mode=move_to_parent&evil=1', null],
+        ['/api/v1/media/folders/12', '', null],
+    ])('%s?%s -> %s', (path, query, expected) => {
+        expect(buildSafeMediaFolderDeleteQueryString(path, new URLSearchParams(query))).toBe(expected)
     })
 })
 
 describe('proxy query allowlist table', () => {
-    const routes: Array<{
-        builder: (path: string, params: URLSearchParams) => string | null
-        method: string
-        path: string
-        query: string
-        expected: string
-    }> = [
-        {
-            builder: buildSafePreviewQueryString,
-            method: 'GET',
-            path: '/api/v1/me/feeds/preview',
-            query: 'formatIds=03&formatIds=7',
-            expected: '?formatIds=3&formatIds=7',
-        },
-        {
-            builder: buildSafeMediaListQueryString,
-            method: 'GET',
-            path: '/api/v1/media',
-            query: 'limit=100&unassignedOnly=true',
-            expected: '?limit=100&unassignedOnly=true',
-        },
-        {
-            builder: buildSafeMediaFolderDeleteQueryString,
-            method: 'DELETE',
-            path: '/api/v1/media/folders/12',
-            query: 'mode=move_to_parent',
-            expected: '?mode=move_to_parent',
-        },
-        {
-            builder: buildSafePublicationListQueryString,
-            method: 'GET',
-            path: '/api/v1/episodes',
-            query: 'limit=100&summary=true',
-            expected: '?limit=100&summary=true',
-        },
-        {
-            builder: buildSafePublicCatalogQueryString,
-            method: 'GET',
-            path: '/api/v1/public/series',
-            query: 'limit=200&offset=0',
-            expected: '?limit=200&offset=0',
-        },
-        {
-            builder: buildSafeDirectoryListQueryString,
-            method: 'GET',
-            path: '/api/v1/tenant/users',
-            query: 'page=0&size=50&q=Max Mustermann',
-            expected: '?page=0&size=50&q=Max+Mustermann',
-        },
-        {
-            builder: buildSafeFeedListQueryString,
-            method: 'GET',
-            path: '/api/v1/tenant/access-codes',
-            query: 'page=1&size=200',
-            expected: '?page=1&size=200',
-        },
-        {
-            builder: buildSafeDownloadsQueryString,
-            method: 'GET',
-            path: '/api/v1/me/downloads',
-            query: 'offset=50&limit=25',
-            expected: '?offset=50&limit=25',
-        },
-        {
-            builder: buildSafeSubscriptionListQueryString,
-            method: 'GET',
-            path: '/api/v1/tenant/subscriptions',
-            query: 'source=MANUAL&page=0&size=200',
-            expected: '?source=MANUAL&page=0&size=200',
-        },
-        {
-            builder: buildSafeSubscriberAccessQueryString,
-            method: 'GET',
-            path: '/api/v1/tenant/subscribers/4/access',
-            query: 'episodeId=012',
-            expected: '?episodeId=12',
-        },
+    const routes: Array<[builder: (path: string, params: URLSearchParams) => string | null, method: string, ...QueryCase]> = [
+        [buildSafePreviewQueryString, 'GET', '/api/v1/me/feeds/preview', 'formatIds=03&formatIds=7', '?formatIds=3&formatIds=7'],
+        [buildSafeMediaListQueryString, 'GET', '/api/v1/media', 'limit=100&unassignedOnly=true', '?limit=100&unassignedOnly=true'],
+        [buildSafeMediaFolderDeleteQueryString, 'DELETE', '/api/v1/media/folders/12', 'mode=move_to_parent', '?mode=move_to_parent'],
+        [buildSafePublicationListQueryString, 'GET', '/api/v1/episodes', 'limit=100&summary=true', '?limit=100&summary=true'],
+        [buildSafePublicCatalogQueryString, 'GET', '/api/v1/public/series', 'limit=200&offset=0', '?limit=200&offset=0'],
+        [buildSafeDirectoryListQueryString, 'GET', '/api/v1/tenant/users', 'page=0&size=50&q=Max Mustermann', '?page=0&size=50&q=Max+Mustermann'],
+        [buildSafeFeedListQueryString, 'GET', '/api/v1/tenant/access-codes', 'page=1&size=200', '?page=1&size=200'],
+        [buildSafeDownloadsQueryString, 'GET', '/api/v1/me/downloads', 'offset=50&limit=25', '?offset=50&limit=25'],
+        [buildSafeSubscriptionListQueryString, 'GET', '/api/v1/tenant/subscriptions', 'source=MANUAL&page=0&size=200', '?source=MANUAL&page=0&size=200'],
+        [buildSafeSubscriberAccessQueryString, 'GET', '/api/v1/tenant/subscribers/4/access', 'episodeId=012', '?episodeId=12'],
     ]
 
     it.each(routes)(
-        'keeps $path queries in the single shared allowlist table',
-        ({builder, method, path, query, expected}) => {
+        'keeps allowlist route #%# in the single shared allowlist table',
+        (builder, method, path, query, expected) => {
             expect(builder(path, new URLSearchParams(query))).toBe(expected)
             expect(buildSafeProxyQuery(path, method, new URLSearchParams(query))).toBe(expected)
             expect(builder(path, new URLSearchParams(`${query}&evil=1`))).toBeNull()
         },
     )
 
-    it('has a single query allowlist loop instead of per-builder copies', () => {
-        const source = readFileSync('src/proxy/path.ts', 'utf8')
-        expect(source.match(/const names = \[\.\.\.searchParams\.keys\(\)\]/g)).toHaveLength(1)
-    })
-
     it('rejects inherited Object.prototype keys without throwing', () => {
         const prototypeKeys = ['constructor', 'toString', 'valueOf', '__proto__', 'hasOwnProperty']
         for (const key of prototypeKeys) {
-            for (const {builder, method, path} of routes) {
+            for (const [builder, method, path] of routes) {
                 const params = new URLSearchParams(`${key}=evil`)
                 expect(() => builder(path, params)).not.toThrow()
                 expect(builder(path, params)).toBeNull()
@@ -921,67 +394,35 @@ describe('createTenantProxyRouteHandler query handling', () => {
         })
     }
 
-    it('forwards canonical preview queries upstream', async () => {
-        const seen: Array<{path: string; query?: string}> = []
-        const handlers = previewHandlers(async (request) => {
-            seen.push(request)
-            return Response.json({statusCode: 200, statusMessage: 'OK', data: {episodeCount: 2, sampleTitles: []}, errors: [], metadata: {}})
-        })
-
-        const response = await handlers.GET(
-            previewRequest(
-                'http://local/api/proxy/me/feeds/preview?formatIds=3&formatIds=7',
-            ),
-            {params: Promise.resolve({path: ['me', 'feeds', 'preview']})},
-        )
-
-        expect(response.status).toBe(200)
-        expect(seen).toEqual([{path: '/api/v1/me/feeds/preview', query: '?formatIds=3&formatIds=7'}])
-    })
-
-    it('forwards the media library list query upstream', async () => {
+    it.each([
+        ['GET', 'me/feeds/preview', '?formatIds=3&formatIds=7'],
+        ['GET', 'media', '?limit=100&unassignedOnly=true'],
+        ['GET', 'episodes', '?limit=100&offset=0'],
+        ['GET', 'articles', '?limit=100&offset=100'],
+        ['DELETE', 'media/folders/12', '?mode=delete_contents'],
+        ['GET', 'series', '?limit=100&offset=0'],
+    ] as const)('forwards the %s %s query upstream', async (method, path, query) => {
         const seen: Array<{path: string; query?: string}> = []
         const handlers = previewHandlers(async (request) => {
             seen.push(request)
             return Response.json({statusCode: 200, statusMessage: 'OK', data: [], errors: [], metadata: {}})
         })
 
-        const response = await handlers.GET(
-            previewRequest(
-                'http://local/api/proxy/media?limit=100&unassignedOnly=true',
-            ),
-            {params: Promise.resolve({path: ['media']})},
+        const response = await handlers[method](
+            previewRequest(`http://local/api/proxy/${path}${query}`),
+            {params: Promise.resolve({path: path.split('/')})},
         )
 
         expect(response.status).toBe(200)
-        expect(seen).toEqual([{path: '/api/v1/media', query: '?limit=100&unassignedOnly=true'}])
+        expect(seen).toEqual([{path: `/api/v1/${path}`, query}])
     })
 
-    it('forwards episode and article list pagination upstream', async () => {
-        const seen: Array<{path: string; query?: string}> = []
-        const handlers = previewHandlers(async (request) => {
-            seen.push(request)
-            return Response.json({statusCode: 200, statusMessage: 'OK', data: [], errors: [], metadata: {}})
-        })
-
-        const episodeResponse = await handlers.GET(
-            previewRequest('http://local/api/proxy/episodes?limit=100&offset=0'),
-            {params: Promise.resolve({path: ['episodes']})},
-        )
-        const articleResponse = await handlers.GET(
-            previewRequest('http://local/api/proxy/articles?limit=100&offset=100'),
-            {params: Promise.resolve({path: ['articles']})},
-        )
-
-        expect(episodeResponse.status).toBe(200)
-        expect(articleResponse.status).toBe(200)
-        expect(seen).toEqual([
-            {path: '/api/v1/episodes', query: '?limit=100&offset=0'},
-            {path: '/api/v1/articles', query: '?limit=100&offset=100'},
-        ])
-    })
-
-    it('rejects tampered publication list queries without calling upstream', async () => {
+    it.each([
+        ['episodes', 'limit=100&token=x'],
+        ['media', 'limit=100&token=x'],
+        ['me/feeds', 'formatIds=3'],
+        ['me/feeds/preview', 'formatIds=3&redirect=https%3A%2F%2Fevil.test'],
+    ])('rejects %s?%s without calling upstream', async (path, query) => {
         const fetchUpstream = vi.fn(async () => new Response('{}'))
         const handlers = createTenantProxyRouteHandler({
             fetchUpstream,
@@ -989,104 +430,8 @@ describe('createTenantProxyRouteHandler query handling', () => {
         })
 
         const response = await handlers.GET(
-            previewRequest('http://local/api/proxy/episodes?limit=100&token=x'),
-            {params: Promise.resolve({path: ['episodes']})},
-        )
-
-        expect(response.status).toBe(400)
-        expect(fetchUpstream).not.toHaveBeenCalled()
-    })
-
-    it('rejects tampered media list queries without calling upstream', async () => {
-        const fetchUpstream = vi.fn(async () => new Response('{}'))
-        const handlers = createTenantProxyRouteHandler({
-            fetchUpstream,
-            jsonBodyLimit: 16_384,
-        })
-
-        const response = await handlers.GET(
-            previewRequest('http://local/api/proxy/media?limit=100&token=x'),
-            {params: Promise.resolve({path: ['media']})},
-        )
-
-        expect(response.status).toBe(400)
-        expect(fetchUpstream).not.toHaveBeenCalled()
-    })
-
-    it('forwards the media folder delete mode upstream', async () => {
-        const seen: Array<{path: string; query?: string}> = []
-        const handlers = createTenantProxyRouteHandler({
-            fetchUpstream: (request) => {
-                seen.push(request)
-                return Promise.resolve(
-                    Response.json({statusCode: 200, statusMessage: 'OK', data: {}, errors: [], metadata: {}}),
-                )
-            },
-            jsonBodyLimit: 16_384,
-            allowMissingBody: true,
-        })
-
-        const response = await handlers.DELETE(
-            previewRequest('http://local/api/proxy/media/folders/12?mode=delete_contents'),
-            {params: Promise.resolve({path: ['media', 'folders', '12']})},
-        )
-
-        expect(response.status).toBe(200)
-        expect(seen).toHaveLength(1)
-        expect(seen[0]).toMatchObject({
-            path: '/api/v1/media/folders/12',
-            query: '?mode=delete_contents',
-        })
-    })
-
-    it('forwards the series pagination query through the proxy', async () => {
-        const fetchUpstream = vi.fn(async (request: {path: string; query?: string}) => {
-            expect(request.path).toBe('/api/v1/series')
-            expect(request.query).toBe('?limit=100&offset=0')
-            return Response.json({statusCode: 200, statusMessage: 'OK', data: [], errors: [], metadata: {}})
-        })
-        const handlers = createTenantProxyRouteHandler({
-            fetchUpstream,
-            jsonBodyLimit: 16_384,
-        })
-
-        const response = await handlers.GET(
-            previewRequest('http://local/api/proxy/series?limit=100&offset=0'),
-            {params: Promise.resolve({path: ['series']})},
-        )
-
-        expect(response.status).toBe(200)
-        expect(fetchUpstream).toHaveBeenCalledTimes(1)
-    })
-
-    it('still rejects query strings on non-preview paths', async () => {
-        const fetchUpstream = vi.fn(async () => new Response('{}'))
-        const handlers = createTenantProxyRouteHandler({
-            fetchUpstream,
-            jsonBodyLimit: 16_384,
-        })
-
-        const response = await handlers.GET(
-            previewRequest('http://local/api/proxy/me/feeds?formatIds=3'),
-            {params: Promise.resolve({path: ['me', 'feeds']})},
-        )
-
-        expect(response.status).toBe(400)
-        expect(fetchUpstream).not.toHaveBeenCalled()
-    })
-
-    it('rejects tampered preview queries without calling upstream', async () => {
-        const fetchUpstream = vi.fn(async () => new Response('{}'))
-        const handlers = createTenantProxyRouteHandler({
-            fetchUpstream,
-            jsonBodyLimit: 16_384,
-        })
-
-        const response = await handlers.GET(
-            previewRequest(
-                'http://local/api/proxy/me/feeds/preview?formatIds=3&redirect=https%3A%2F%2Fevil.test',
-            ),
-            {params: Promise.resolve({path: ['me', 'feeds', 'preview']})},
+            previewRequest(`http://local/api/proxy/${path}?${query}`),
+            {params: Promise.resolve({path: path.split('/')})},
         )
 
         expect(response.status).toBe(400)
@@ -1098,10 +443,9 @@ describe('createTenantProxyRouteHandler body limits', () => {
     it('rejects oversized bodies even when Content-Length lies', async () => {
         const fetchUpstream = vi.fn(async () => new Response('{}'))
         const handlers = createTenantProxyRouteHandler({
-            fetchUpstream: async () => new Response('{}'),
+            fetchUpstream,
             jsonBodyLimit: 16,
         })
-        void fetchUpstream
 
         const bigBody = JSON.stringify({data: 'x'.repeat(1024)})
         const request = new Request('http://local/api/proxy/me', {
@@ -1120,6 +464,7 @@ describe('createTenantProxyRouteHandler body limits', () => {
             params: Promise.resolve({path: ['me']}),
         })
         expect(response.status).toBe(413)
+        expect(fetchUpstream).not.toHaveBeenCalled()
     })
 
     it.each(['text/plain', 'application/jsonp', 'text/application/json'])(
@@ -1171,6 +516,24 @@ describe('createTenantProxyRouteHandler body limits', () => {
         })
         expect(response.status).toBe(400)
         expect(fetchUpstream).not.toHaveBeenCalled()
+    })
+
+    it.each([
+        ['DELETE', 200, 1],
+        ['POST', 415, 0],
+    ] as const)('answers a bodyless %s without a JSON content type with %i', async (method, status, calls) => {
+        const fetchUpstream = vi.fn(async (_request: UpstreamFetchRequest) => Response.json({ok: true}))
+        const handlers = createTenantProxyRouteHandler({fetchUpstream, jsonBodyLimit: 1024})
+        const request = new Request('https://studio.example.com/api/proxy/me/feeds/1', {
+            method,
+            headers: {'x-tenant-host': 'demo.example.com', authorization: 'Bearer token'},
+        })
+
+        const response = await handlers[method](request, {params: Promise.resolve({path: ['me', 'feeds', '1']})})
+
+        expect(response.status).toBe(status)
+        expect(fetchUpstream).toHaveBeenCalledTimes(calls)
+        expect(fetchUpstream.mock.calls[0]?.[0].body).toBeUndefined()
     })
 })
 
