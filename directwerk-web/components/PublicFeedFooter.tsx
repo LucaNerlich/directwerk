@@ -7,7 +7,7 @@ import CopyUrlButton from '@/components/CopyUrlButton'
 import {useDictionary, useLocale} from '@/lib/i18n/LocaleProvider'
 import {localizedPath} from '@/lib/i18n/paths'
 
-export type PublicFeedKind = 'podcast' | 'articles'
+type PublicFeedKind = 'podcast' | 'articles'
 
 /**
  * Compact catalog subscribe bar: public feed URL, copy action, and link to /feeds.

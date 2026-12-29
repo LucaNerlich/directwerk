@@ -8,28 +8,22 @@ import MiniPlayer from '@/components/MiniPlayer'
 import {AudioPlayerProvider} from '@/lib/player/AudioPlayerContext'
 import {mockHtmlMedia} from '@/lib/player/mockHtmlMedia'
 import {TestLocale} from '@/lib/i18n/testWrapper'
+import {makePublicEpisode} from '@/lib/test/fixtures'
 
 function buildEpisode(
     overrides: Partial<PublicEpisode> = {},
 ): PublicEpisode {
-    return {
+    return makePublicEpisode({
         id: 42,
         seriesId: 3,
         seriesSlug: 'main-show',
-        episodeNumber: 1,
         slug: 'folge-1',
         title: 'Folge 1',
-        description: null,
         durationSeconds: 120,
-        accessPolicy: 'FREE',
-        requiredLevelSortOrder: null,
         publishedAt: null,
         audioCdnUrl: 'https://cdn.example.com/folge-1.mp3',
-        coverImageUrl: null,
-        formats: [],
-        categories: [],
         ...overrides,
-    }
+    })
 }
 
 afterEach(cleanup)

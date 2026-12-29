@@ -34,7 +34,7 @@ const STRIPE_UNAVAILABLE_MESSAGES: RegExp[] = [
     /^No Stripe customer exists for this member$/i,
 ]
 
-export type UserFacingErrorContext =
+type UserFacingErrorContext =
     | 'checkout'
     | 'portal'
     | 'feeds'
@@ -129,7 +129,7 @@ export function userFacingGeneralError(_error: unknown, fallback: string): strin
 // Auth forms (login / register / forgot / reset / invite)
 // ---------------------------------------------------------------------------
 
-export type UserFacingAuthContext =
+type UserFacingAuthContext =
     | 'login'
     | 'register'
     | 'forgot'

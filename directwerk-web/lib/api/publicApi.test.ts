@@ -1,5 +1,7 @@
 import {beforeEach, describe, expect, it, vi} from 'vitest'
 
+import {makePublicArticle, makePublicEpisode} from '@/lib/test/fixtures'
+
 const {jsonRequest} = vi.hoisted(() => ({
     jsonRequest: vi.fn(),
 }))
@@ -20,36 +22,11 @@ const {listPublicArticles, listPublicEpisodes} = await import('@/lib/api/publicA
 const {projectArticleListRow} = await import('@/lib/publicContent/articleListProjection')
 
 function article(id: number) {
-    return {
-        id,
-        slug: `a-${id}`,
-        title: `Article ${id}`,
-        body: null,
-        excerpt: null,
-        seoDescription: null,
-        heroAssetId: null,
-        heroImageUrl: null,
-        accessPolicy: 'FREE',
-        requiredLevelSortOrder: null,
-        publishedAt: null,
-        categories: [],
-    }
+    return makePublicArticle({id, slug: `a-${id}`, title: `Article ${id}`})
 }
 
 function episode(id: number) {
-    return {
-        id,
-        seriesId: 1,
-        seriesSlug: 'show',
-        slug: `e-${id}`,
-        title: `Episode ${id}`,
-        description: null,
-        durationSeconds: null,
-        accessPolicy: 'FREE',
-        requiredLevelSortOrder: null,
-        publishedAt: null,
-        audioCdnUrl: null,
-    }
+    return makePublicEpisode({id, slug: `e-${id}`, title: `Episode ${id}`})
 }
 
 function page<T>(items: T[]) {

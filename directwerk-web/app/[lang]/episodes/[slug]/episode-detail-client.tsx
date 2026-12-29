@@ -3,7 +3,6 @@ import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import Link from 'next/link'
 import {usePathname} from 'next/navigation'
-import {useSyncExternalStore} from 'react'
 
 import PageHeader from '@directwerk/ui/components/page-header'
 import SectionHeader from '@directwerk/ui/components/section-header'
@@ -15,12 +14,9 @@ import DetailShell, {DetailLockedPanel} from '@/components/DetailShell'
 import EpisodeAudioPlayer from '@/components/EpisodeAudioPlayer'
 import {listMyEpisodes} from '@/lib/api/client'
 import {playerTrackFromEpisode} from '@/lib/player/playerTrack'
-import {renderContentHtml} from '@/lib/renderContentHtml'
+import {renderContentHtml} from '@directwerk/api/content/renderContentHtml'
 import {loginHref} from '@/lib/auth/loginHref'
-import {
-    getAccessToken,
-    subscribeToTokenStore,
-} from '@/lib/auth/tokenStore'
+import {useSubscriberAuth} from '@/lib/auth/useSubscriberAuth'
 import {fetchPublicEpisodeBySlug} from '@/lib/catalog/episodeDetail'
 import {useEntitledDetail} from '@/lib/catalog/useEntitledDetail'
 import type {PublicEpisode} from '@directwerk/api/types'
@@ -29,14 +25,6 @@ import {formatPublishedAt} from '@/lib/format/dateTime'
 import {useDictionary, useLocale} from '@/lib/i18n/LocaleProvider'
 import {localizedPath} from '@/lib/i18n/paths'
 import {getWebClientTenantHost} from '@/lib/tenant/clientHost'
-
-function readTokenClient(): string | null {
-    return getAccessToken()
-}
-
-function readTokenServer(): string | null {
-    return null
-}
 
 export default function EpisodeDetailClient({
     slug,
@@ -55,12 +43,7 @@ export default function EpisodeDetailClient({
         authRequired: catalog.episodeAuthRequired,
     }
     const tenantHost = getWebClientTenantHost()
-    const accessToken = useSyncExternalStore(
-        subscribeToTokenStore,
-        readTokenClient,
-        readTokenServer,
-    )
-    const isAuthenticated = accessToken !== null
+    const {isAuthenticated} = useSubscriberAuth()
     const {item: episode, status, errorMessage, retry} = useEntitledDetail<PublicEpisode>({
         slug,
         initial: initialPublicEpisode,

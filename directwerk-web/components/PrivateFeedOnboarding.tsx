@@ -20,9 +20,9 @@ import {useDictionary, useLocale} from '@/lib/i18n/LocaleProvider'
 import {localizedPath} from '@/lib/i18n/paths'
 import {useSiteConfig} from '@/lib/site/SiteConfigProvider'
 
-export type PrivateFeedOnboardingVariant = 'full' | 'compact'
+type PrivateFeedOnboardingVariant = 'full' | 'compact'
 
-export interface PrivateFeedOnboardingProps {
+interface PrivateFeedOnboardingProps {
     /**
      * `full` — checkout / setup: URL + how-to + app checklist.
      * `compact` — account: URL + link to feeds (no how-to card).

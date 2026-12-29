@@ -8,7 +8,7 @@ import {useEffect, useState} from 'react'
 import {AUTH_REQUIRED} from '@directwerk/api/constants'
 import type {PublicSiteConfig} from '@directwerk/api/types'
 
-export interface PublicCatalogOptions<T, S = never> {
+interface PublicCatalogOptions<T, S = never> {
     tenantHost: string
     isAuthenticated: boolean
     authRequiredMessage: string
@@ -28,7 +28,7 @@ export interface PublicCatalogOptions<T, S = never> {
     initialSeries?: S[] | null
 }
 
-export interface PublicCatalogState<T, S = never> {
+interface PublicCatalogState<T, S = never> {
     siteConfig: PublicSiteConfig
     items: T[]
     series: S[]

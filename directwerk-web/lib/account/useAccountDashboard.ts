@@ -25,7 +25,7 @@ import {interpolate} from '@/lib/i18n/interpolate'
 import {useDictionary, useLocale} from '@/lib/i18n/LocaleProvider'
 import {localizedPath} from '@/lib/i18n/paths'
 
-export interface AccountDashboardState {
+interface AccountDashboardState {
     me: Me | null
     access: Access | null
     subscriptions: SubscriptionSummary[]

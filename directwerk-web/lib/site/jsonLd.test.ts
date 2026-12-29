@@ -1,34 +1,13 @@
 import {describe, expect, it} from 'vitest'
 
-import {buildPodcastEpisodeJsonLd} from './jsonLd'
-import type {PublicEpisode} from '@directwerk/api/types'
-
-import type {PublicArticle} from '@directwerk/api/types'
-
-import {buildArticleJsonLd, serializeJsonLd} from './jsonLd'
-
-function articleWithTitle(title: string): PublicArticle {
-    return {
-        id: 1,
-        slug: 'test-article',
-        title,
-        body: null,
-        excerpt: null,
-        seoDescription: null,
-        heroAssetId: null,
-        heroImageUrl: null,
-        accessPolicy: 'FREE',
-        requiredLevelSortOrder: null,
-        publishedAt: null,
-        categories: [],
-    }
-}
+import {buildArticleJsonLd, buildPodcastEpisodeJsonLd, serializeJsonLd} from './jsonLd'
+import {makePublicArticle, makePublicEpisode} from '@/lib/test/fixtures'
 
 describe('serializeJsonLd', () => {
     it('escapes a closing-script payload in article data', () => {
         const title = '</script><script>alert("json-ld-xss")</script>'
         const jsonLd = buildArticleJsonLd({
-            article: articleWithTitle(title),
+            article: makePublicArticle({slug: 'test-article', title}),
             origin: 'https://tenant.example',
         })
 
@@ -48,23 +27,14 @@ describe('serializeJsonLd', () => {
 
 describe('buildPodcastEpisodeJsonLd', () => {
     it('links the series without a slug-shaped name', () => {
-        const episode = {
-            id: 1,
+        const episode = makePublicEpisode({
             seriesId: 2,
             seriesSlug: 'main-show',
-            episodeNumber: 1,
             slug: 'ep-1',
             title: 'Episode 1',
             description: 'Show notes',
             durationSeconds: 600,
-            accessPolicy: 'FREE',
-            requiredLevelSortOrder: null,
-            publishedAt: null,
-            audioCdnUrl: null,
-            coverImageUrl: null,
-            formats: [],
-            categories: [],
-        } as PublicEpisode
+        })
 
         const json = buildPodcastEpisodeJsonLd({
             episode,

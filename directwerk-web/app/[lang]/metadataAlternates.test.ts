@@ -1,7 +1,8 @@
 import type {ResolvedMetadata} from 'next'
 import {beforeEach, describe, expect, it, vi} from 'vitest'
 
-import type {PublicArticle, PublicEpisode, PublicNewsletterList} from '@directwerk/api/types'
+import type {PublicNewsletterList} from '@directwerk/api/types'
+import {makePublicArticle, makePublicEpisode} from '@/lib/test/fixtures'
 
 const getTenantHost = vi.fn()
 const fetchPublicEpisodeServer = vi.fn()
@@ -37,38 +38,8 @@ function layoutParent(): Promise<ResolvedMetadata> {
     return Promise.resolve({alternates: {types: feedTypes}} as unknown as ResolvedMetadata)
 }
 
-const episode: PublicEpisode = {
-    id: 1,
-    seriesId: 1,
-    seriesSlug: 'series',
-    episodeNumber: 1,
-    slug: 'episode-1',
-    title: 'Episode 1',
-    description: null,
-    durationSeconds: null,
-    accessPolicy: 'FREE',
-    requiredLevelSortOrder: null,
-    publishedAt: null,
-    audioCdnUrl: null,
-    coverImageUrl: null,
-    formats: [],
-    categories: [],
-}
-
-const article: PublicArticle = {
-    id: 1,
-    slug: 'article-1',
-    title: 'Article 1',
-    body: null,
-    excerpt: null,
-    seoDescription: null,
-    heroAssetId: null,
-    heroImageUrl: null,
-    accessPolicy: 'FREE',
-    requiredLevelSortOrder: null,
-    publishedAt: null,
-    categories: [],
-}
+const episode = makePublicEpisode()
+const article = makePublicArticle()
 
 const newsletter: PublicNewsletterList = {
     slug: 'weekly',

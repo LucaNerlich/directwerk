@@ -1,9 +1,9 @@
 import {cleanup, fireEvent, render, screen} from '@testing-library/react'
 import {afterEach, describe, expect, it, vi} from 'vitest'
 
-import {SiteConfigProvider} from '@/lib/site/SiteConfigProvider'
-
 import {TestLocale} from '@/lib/i18n/testWrapper'
+import {SiteConfigProvider} from '@/lib/site/SiteConfigProvider'
+import {makeSiteConfig} from '@/lib/test/fixtures'
 
 import {resetHeaderSearchState} from './HeaderSearch'
 import SiteHeader from './SiteHeader'
@@ -21,32 +21,33 @@ afterEach(() => {
     document.documentElement.classList.remove('light', 'dark')
 })
 
-describe('SiteHeader', () => {
-    it('renders the shared accessible shell and module-gated navigation', () => {
-        render(
-            <TestLocale><SiteConfigProvider
-                config={{
-                    tenant: {slug: 'journal', name: 'Journal'},
-                    enabledModules: ['DIGITAL_CONTENT'],
-                    branding: {
-                        siteTitle: 'The Journal',
-                        primaryColor: null,
-                        secondaryColor: null,
-                        logoUrl: null,
-                        faviconUrl: null,
-                    },
-                    publicSiteUrl: null,
-                    publicRssUrl: null,
-                    publicArticleRssUrl: null,
-                    analytics: null,
-                    emailNotifyAvailable: false,
-                }}
-            >
+const siteConfig = makeSiteConfig({
+    tenant: {slug: 'journal', name: 'Journal'},
+    enabledModules: ['DIGITAL_CONTENT'],
+    branding: {
+        siteTitle: 'The Journal',
+        primaryColor: null,
+        secondaryColor: null,
+        logoUrl: null,
+        faviconUrl: null,
+    },
+})
+
+function renderHeader(): void {
+    render(
+        <TestLocale>
+            <SiteConfigProvider config={siteConfig}>
                 <SiteHeader>
                     <p>Page content</p>
                 </SiteHeader>
-            </SiteConfigProvider></TestLocale>,
-        )
+            </SiteConfigProvider>
+        </TestLocale>,
+    )
+}
+
+describe('SiteHeader', () => {
+    it('renders the shared accessible shell and module-gated navigation', () => {
+        renderHeader()
 
         expect(screen.getByText('Zum Inhalt springen')).toHaveAttribute(
             'href',
@@ -80,32 +81,7 @@ describe('SiteHeader', () => {
     })
 
     it('closes the mobile sheet when opening search from the sheet', () => {
-        render(
-            <TestLocale>
-                <SiteConfigProvider
-                    config={{
-                        tenant: {slug: 'journal', name: 'Journal'},
-                        enabledModules: ['DIGITAL_CONTENT'],
-                        branding: {
-                            siteTitle: 'The Journal',
-                            primaryColor: null,
-                            secondaryColor: null,
-                            logoUrl: null,
-                            faviconUrl: null,
-                        },
-                        publicSiteUrl: null,
-                        publicRssUrl: null,
-                        publicArticleRssUrl: null,
-                        analytics: null,
-                        emailNotifyAvailable: false,
-                    }}
-                >
-                    <SiteHeader>
-                        <p>Page content</p>
-                    </SiteHeader>
-                </SiteConfigProvider>
-            </TestLocale>,
-        )
+        renderHeader()
 
         fireEvent.click(screen.getByRole('button', {name: 'Menü öffnen'}))
         const sheet = screen.getByRole('dialog')
@@ -115,32 +91,7 @@ describe('SiteHeader', () => {
     })
 
     it('closes the mobile sheet when a nav link is clicked', () => {
-        render(
-            <TestLocale>
-                <SiteConfigProvider
-                    config={{
-                        tenant: {slug: 'journal', name: 'Journal'},
-                        enabledModules: ['DIGITAL_CONTENT'],
-                        branding: {
-                            siteTitle: 'The Journal',
-                            primaryColor: null,
-                            secondaryColor: null,
-                            logoUrl: null,
-                            faviconUrl: null,
-                        },
-                        publicSiteUrl: null,
-                        publicRssUrl: null,
-                        publicArticleRssUrl: null,
-                        analytics: null,
-                        emailNotifyAvailable: false,
-                    }}
-                >
-                    <SiteHeader>
-                        <p>Page content</p>
-                    </SiteHeader>
-                </SiteConfigProvider>
-            </TestLocale>,
-        )
+        renderHeader()
 
         fireEvent.click(screen.getByRole('button', {name: 'Menü öffnen'}))
         expect(screen.getByRole('dialog')).toBeInTheDocument()
@@ -153,32 +104,7 @@ describe('SiteHeader', () => {
 
     it('toggles light/dark theme from the header control', () => {
         document.documentElement.classList.add('light')
-        render(
-            <TestLocale>
-                <SiteConfigProvider
-                    config={{
-                        tenant: {slug: 'journal', name: 'Journal'},
-                        enabledModules: ['DIGITAL_CONTENT'],
-                        branding: {
-                            siteTitle: 'The Journal',
-                            primaryColor: null,
-                            secondaryColor: null,
-                            logoUrl: null,
-                            faviconUrl: null,
-                        },
-                        publicSiteUrl: null,
-                        publicRssUrl: null,
-                        publicArticleRssUrl: null,
-                        analytics: null,
-                        emailNotifyAvailable: false,
-                    }}
-                >
-                    <SiteHeader>
-                        <p>Page content</p>
-                    </SiteHeader>
-                </SiteConfigProvider>
-            </TestLocale>,
-        )
+        renderHeader()
 
         // Actions render in desktop header + mobile sheet; either toggle is fine.
         fireEvent.click(screen.getAllByRole('button', {name: 'Zum dunklen Modus wechseln'})[0]!)

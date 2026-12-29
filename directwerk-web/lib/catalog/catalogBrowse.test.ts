@@ -1,6 +1,6 @@
 import {describe, expect, it} from 'vitest'
 
-import type {PublicArticle, PublicCategory, PublicEpisode, PublicFormat} from '@directwerk/api/types'
+import {makePublicArticle, makePublicCategory, makePublicEpisode, makePublicFormat} from '@/lib/test/fixtures'
 
 import {
     browseArticles,
@@ -12,80 +12,30 @@ import {
     toggleId,
 } from '@/lib/catalog/catalogBrowse'
 
-function category(partial: Partial<PublicCategory> & Pick<PublicCategory, 'id' | 'slug' | 'name'>): PublicCategory {
-    return {parentId: null, ...partial}
-}
-
-function format(partial: Partial<PublicFormat> & Pick<PublicFormat, 'id' | 'slug' | 'name'>): PublicFormat {
-    return {
-        description: null,
-        requiredLevelSortOrder: null,
-        sortOrder: 0,
-        ...partial,
-    }
-}
-
-function article(
-    partial: Partial<PublicArticle> & Pick<PublicArticle, 'id' | 'slug' | 'title'>,
-): PublicArticle {
-    return {
-        body: 'body',
-        excerpt: null,
-        seoDescription: null,
-        heroAssetId: null,
-        heroImageUrl: null,
-        accessPolicy: 'FREE',
-        requiredLevelSortOrder: null,
-        publishedAt: '2026-01-01T00:00:00Z',
-        categories: [],
-        ...partial,
-    }
-}
-
-function episode(
-    partial: Partial<PublicEpisode> & Pick<PublicEpisode, 'id' | 'slug' | 'title'>,
-): PublicEpisode {
-    return {
-        seriesId: 1,
-        seriesSlug: 'show',
-        episodeNumber: 1,
-        description: null,
-        durationSeconds: 60,
-        accessPolicy: 'FREE',
-        requiredLevelSortOrder: null,
-        publishedAt: '2026-01-01T00:00:00Z',
-        audioCdnUrl: 'https://cdn.example/a.mp3',
-        coverImageUrl: null,
-        formats: [],
-        categories: [],
-        ...partial,
-    }
-}
-
-const lore = category({id: 1, slug: 'lore', name: 'Lore'})
-const raids = category({id: 2, slug: 'raids', name: 'Raids'})
-const interview = format({id: 10, slug: 'interview', name: 'Interview'})
+const lore = makePublicCategory({id: 1, slug: 'lore', name: 'Lore'})
+const raids = makePublicCategory({id: 2, slug: 'raids', name: 'Raids'})
+const interview = makePublicFormat({id: 10, slug: 'interview', name: 'Interview'})
 
 describe('catalogBrowse', () => {
     it('collects unique category and format chips sorted by name', () => {
         const items = [
-            article({id: 1, slug: 'a', title: 'A', categories: [raids, lore]}),
-            article({id: 2, slug: 'b', title: 'B', categories: [lore]}),
+            makePublicArticle({id: 1, slug: 'a', title: 'A', categories: [raids, lore]}),
+            makePublicArticle({id: 2, slug: 'b', title: 'B', categories: [lore]}),
         ]
         expect(collectCategories(items).map((t) => t.slug)).toEqual(['lore', 'raids'])
 
         const eps = [
-            episode({id: 1, slug: 'e1', title: 'E1', formats: [interview]}),
-            episode({id: 2, slug: 'e2', title: 'E2', formats: [interview]}),
+            makePublicEpisode({id: 1, slug: 'e1', title: 'E1', formats: [interview]}),
+            makePublicEpisode({id: 2, slug: 'e2', title: 'E2', formats: [interview]}),
         ]
         expect(collectFormats(eps)).toHaveLength(1)
     })
 
     it('filters articles by category then fuzzy-matches title', () => {
         const items = [
-            article({id: 1, slug: 'hyjal', title: 'Mount Hyjal', categories: [raids]}),
-            article({id: 2, slug: 'lore-a', title: 'Ancient Lore', categories: [lore]}),
-            article({id: 3, slug: 'other', title: 'Hyjal notes', categories: [lore]}),
+            makePublicArticle({id: 1, slug: 'hyjal', title: 'Mount Hyjal', categories: [raids]}),
+            makePublicArticle({id: 2, slug: 'lore-a', title: 'Ancient Lore', categories: [lore]}),
+            makePublicArticle({id: 3, slug: 'other', title: 'Hyjal notes', categories: [lore]}),
         ]
         const filtered = browseArticles(items, {
             query: 'hyjal',
@@ -96,21 +46,21 @@ describe('catalogBrowse', () => {
 
     it('filters episodes by format and category', () => {
         const items = [
-            episode({
+            makePublicEpisode({
                 id: 1,
                 slug: 'a',
                 title: 'Raid talk',
                 categories: [raids],
                 formats: [interview],
             }),
-            episode({
+            makePublicEpisode({
                 id: 2,
                 slug: 'b',
                 title: 'Lore chat',
                 categories: [lore],
                 formats: [interview],
             }),
-            episode({
+            makePublicEpisode({
                 id: 3,
                 slug: 'c',
                 title: 'Raid solo',
@@ -128,8 +78,8 @@ describe('catalogBrowse', () => {
 
     it('groups by category with multi-appear and uncategorized bucket', () => {
         const items = [
-            article({id: 1, slug: 'both', title: 'Both', categories: [lore, raids]}),
-            article({id: 2, slug: 'none', title: 'None', categories: []}),
+            makePublicArticle({id: 1, slug: 'both', title: 'Both', categories: [lore, raids]}),
+            makePublicArticle({id: 2, slug: 'none', title: 'None', categories: []}),
         ]
         const groups = groupByCategory(items, 'Uncategorized')
         expect(groups.map((g) => g.key)).toEqual([
@@ -144,8 +94,8 @@ describe('catalogBrowse', () => {
 
     it('when category filter is active, only emits groups for selected ids', () => {
         const items = [
-            article({id: 1, slug: 'both', title: 'Both', categories: [lore, raids]}),
-            article({id: 2, slug: 'lore-only', title: 'Lore only', categories: [lore]}),
+            makePublicArticle({id: 1, slug: 'both', title: 'Both', categories: [lore, raids]}),
+            makePublicArticle({id: 2, slug: 'lore-only', title: 'Lore only', categories: [lore]}),
         ]
         const groups = groupByCategory(items, 'Uncategorized', {
             categoryIds: new Set([lore.id]),

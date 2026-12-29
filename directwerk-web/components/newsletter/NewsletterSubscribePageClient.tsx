@@ -4,7 +4,7 @@ import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 import Link from 'next/link'
 import {useEffect, useState} from 'react'
 
-import {Button, ButtonLink} from '@directwerk/ui/components/button'
+import {ButtonLink} from '@directwerk/ui/components/button'
 import PageHeader from '@directwerk/ui/components/page-header'
 import PageStack from '@directwerk/ui/components/page-stack'
 import {Skeleton} from '@directwerk/ui/components/skeleton'

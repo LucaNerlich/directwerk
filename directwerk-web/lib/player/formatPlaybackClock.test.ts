@@ -1,6 +1,6 @@
 import {describe, expect, it} from 'vitest'
 
-import {formatPlaybackClock} from './formatPlaybackClock'
+import {formatPlaybackClock} from '@directwerk/api/format/duration'
 
 describe('formatPlaybackClock', () => {
     it('shows zero as 0:00', () => {

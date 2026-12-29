@@ -7,7 +7,7 @@ import type {Dictionary} from '@/lib/i18n/dictionary'
  * actually consume the item right now (e.g. playable audio / readable body),
  * not just the `SUBSCRIBER` role — see asset-storage access-control docs.
  */
-export type EntitlementState = 'free' | 'included' | 'locked'
+type EntitlementState = 'free' | 'included' | 'locked'
 
 export function entitlementState(
     policy: AccessPolicy,

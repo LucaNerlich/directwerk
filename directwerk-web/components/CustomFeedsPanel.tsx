@@ -59,7 +59,7 @@ interface CustomFeedOption {
     name: string
 }
 
-export interface CustomFeedsPanelConfig<
+interface CustomFeedsPanelConfig<
     TFeed extends CustomFeedBase,
     TOption extends CustomFeedOption,
     TPreview,

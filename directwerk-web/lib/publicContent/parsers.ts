@@ -1,6 +1,6 @@
 import {createPublicContentParsers} from '@directwerk/api/validation/public'
 
-import {renderContentHtml} from '@/lib/renderContentHtml'
+import {renderContentHtml} from '@directwerk/api/content/renderContentHtml'
 
 export function createWebPublicParsers() {
     return createPublicContentParsers({

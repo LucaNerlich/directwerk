@@ -4,6 +4,7 @@ import {afterEach, describe, expect, it, vi} from 'vitest'
 import CustomFeedsPanel, {podcastCustomFeedsConfig} from '@/components/CustomFeedsPanel'
 import type {SubscriberFeedView} from '@directwerk/api/types'
 import {TestLocale} from '@/lib/i18n/testWrapper'
+import {makeSubscriberFeed} from '@/lib/test/fixtures'
 
 const listPublicFormatsMock = vi.fn()
 const previewCustomFeedMock = vi.fn()
@@ -33,45 +34,56 @@ afterEach(() => {
     vi.clearAllMocks()
 })
 
-function feed(overrides: Partial<SubscriberFeedView> = {}): SubscriberFeedView {
-    return {
-        id: 1,
-        title: 'Default',
-        isDefault: true,
-        enabled: true,
-        url: 'http://alpha-a.localhost:8080/feeds/alpha-show-a/u/tok.xml',
-        formatIds: [],
-        formats: [],
-        createdAt: '2026-07-22T12:00:00Z',
-        updatedAt: '2026-07-22T12:00:00Z',
+const interview = {
+    id: 3,
+    slug: 'interview',
+    name: 'Interview',
+    requiredLevelSortOrder: null,
+    sortOrder: 1,
+}
+
+const formatOption = {...interview, description: null}
+
+function renderPanel({
+    canBuild = true,
+    feeds,
+    onFeedsChange = () => undefined,
+}: {
+    canBuild?: boolean
+    feeds: SubscriberFeedView[]
+    onFeedsChange?: (feeds: SubscriberFeedView[]) => void
+}): void {
+    render(
+        <TestLocale>
+            <CustomFeedsPanel
+                canBuild={canBuild}
+                config={podcastCustomFeedsConfig}
+                feeds={feeds}
+                onAuthRequired={() => undefined}
+                onError={() => undefined}
+                onFeedsChange={onFeedsChange}
+            />
+        </TestLocale>,
+    )
+}
+
+function interviewFeed(
+    overrides: Partial<SubscriberFeedView> = {},
+): SubscriberFeedView {
+    return makeSubscriberFeed({
+        isDefault: false,
+        formatIds: [3],
+        formats: [interview],
         ...overrides,
-    }
+    })
 }
 
 describe('CustomFeedsPanel', () => {
     it('shows the create form when feed builder is enabled', async () => {
-        listPublicFormatsMock.mockResolvedValue([
-            {
-                id: 3,
-                slug: 'interview',
-                name: 'Interview',
-                description: null,
-                requiredLevelSortOrder: null,
-                sortOrder: 1,
-            },
-        ])
+        listPublicFormatsMock.mockResolvedValue([formatOption])
         previewCustomFeedMock.mockResolvedValue({episodeCount: 0, sampleTitles: []})
 
-        render(
-            <TestLocale><CustomFeedsPanel
-                canBuild
-                config={podcastCustomFeedsConfig}
-                feeds={[feed()]}
-                onAuthRequired={() => undefined}
-                onError={() => undefined}
-                onFeedsChange={() => undefined}
-            />,</TestLocale>
-        )
+        renderPanel({feeds: [makeSubscriberFeed()]})
 
         await waitFor(() =>
             expect(screen.getByText('Neuen Feed anlegen')).toBeInTheDocument(),
@@ -84,45 +96,15 @@ describe('CustomFeedsPanel', () => {
     })
 
     it('labels custom feeds as own feeds distinct from the standard feed', async () => {
-        listPublicFormatsMock.mockResolvedValue([
-            {
-                id: 3,
-                slug: 'interview',
-                name: 'Interview',
-                description: null,
-                requiredLevelSortOrder: null,
-                sortOrder: 1,
-            },
-        ])
+        listPublicFormatsMock.mockResolvedValue([formatOption])
         previewCustomFeedMock.mockResolvedValue({episodeCount: 0, sampleTitles: []})
 
-        render(
-            <TestLocale><CustomFeedsPanel
-                canBuild
-                config={podcastCustomFeedsConfig}
-                feeds={[
-                    feed(),
-                    feed({
-                        id: 9,
-                        title: 'Nur Interviews',
-                        isDefault: false,
-                        formatIds: [3],
-                        formats: [
-                            {
-                                id: 3,
-                                slug: 'interview',
-                                name: 'Interview',
-                                requiredLevelSortOrder: null,
-                                sortOrder: 1,
-                            },
-                        ],
-                    }),
-                ]}
-                onAuthRequired={() => undefined}
-                onError={() => undefined}
-                onFeedsChange={() => undefined}
-            />,</TestLocale>
-        )
+        renderPanel({
+            feeds: [
+                makeSubscriberFeed(),
+                interviewFeed({id: 9, title: 'Nur Interviews'}),
+            ],
+        })
 
         await waitFor(() =>
             expect(screen.getByText('Nur Interviews')).toBeInTheDocument(),
@@ -134,33 +116,13 @@ describe('CustomFeedsPanel', () => {
     it('lists leftover custom feeds without the create form when the module is off', async () => {
         listPublicFormatsMock.mockResolvedValue([])
 
-        render(
-            <TestLocale><CustomFeedsPanel
-                canBuild={false}
-                config={podcastCustomFeedsConfig}
-                feeds={[
-                    feed(),
-                    feed({
-                        id: 9,
-                        title: 'Nur Interviews',
-                        isDefault: false,
-                        formatIds: [3],
-                        formats: [
-                            {
-                                id: 3,
-                                slug: 'interview',
-                                name: 'Interview',
-                                requiredLevelSortOrder: null,
-                                sortOrder: 1,
-                            },
-                        ],
-                    }),
-                ]}
-                onAuthRequired={() => undefined}
-                onError={() => undefined}
-                onFeedsChange={() => undefined}
-            />,</TestLocale>
-        )
+        renderPanel({
+            canBuild: false,
+            feeds: [
+                makeSubscriberFeed(),
+                interviewFeed({id: 9, title: 'Nur Interviews'}),
+            ],
+        })
 
         await waitFor(() =>
             expect(screen.getByText('Nur Interviews')).toBeInTheDocument(),
@@ -171,46 +133,16 @@ describe('CustomFeedsPanel', () => {
     })
 
     it('disables saving and every row action while a row mutation is pending', async () => {
-        listPublicFormatsMock.mockResolvedValue([
-            {
-                id: 3,
-                slug: 'interview',
-                name: 'Interview',
-                description: null,
-                requiredLevelSortOrder: null,
-                sortOrder: 1,
-            },
-        ])
+        listPublicFormatsMock.mockResolvedValue([formatOption])
         previewCustomFeedMock.mockResolvedValue({episodeCount: 0, sampleTitles: []})
         setFeedEnabledMock.mockReturnValue(new Promise(() => undefined))
 
-        render(
-            <TestLocale><CustomFeedsPanel
-                canBuild
-                config={podcastCustomFeedsConfig}
-                feeds={[
-                    feed({
-                        id: 9,
-                        title: 'Feed A',
-                        isDefault: false,
-                        formatIds: [3],
-                        formats: [
-                            {
-                                id: 3,
-                                slug: 'interview',
-                                name: 'Interview',
-                                requiredLevelSortOrder: null,
-                                sortOrder: 1,
-                            },
-                        ],
-                    }),
-                    feed({id: 10, title: 'Feed B', isDefault: false}),
-                ]}
-                onAuthRequired={() => undefined}
-                onError={() => undefined}
-                onFeedsChange={() => undefined}
-            />,</TestLocale>
-        )
+        renderPanel({
+            feeds: [
+                interviewFeed({id: 9, title: 'Feed A'}),
+                interviewFeed({id: 10, title: 'Feed B', formatIds: [], formats: []}),
+            ],
+        })
 
         await waitFor(() =>
             expect(screen.getByText('Neuen Feed anlegen')).toBeInTheDocument(),
@@ -239,34 +171,16 @@ describe('CustomFeedsPanel', () => {
     })
 
     it('still offers the create form below the backend limit of 25 custom feeds', async () => {
-        listPublicFormatsMock.mockResolvedValue([
-            {
-                id: 3,
-                slug: 'interview',
-                name: 'Interview',
-                description: null,
-                requiredLevelSortOrder: null,
-                sortOrder: 1,
-            },
-        ])
+        listPublicFormatsMock.mockResolvedValue([formatOption])
         previewCustomFeedMock.mockResolvedValue({episodeCount: 0, sampleTitles: []})
         const feeds = [
-            feed(),
+            makeSubscriberFeed(),
             ...Array.from({length: 5}, (_, index) =>
-                feed({id: 100 + index, title: `Feed ${index}`, isDefault: false}),
+                makeSubscriberFeed({id: 100 + index, title: `Feed ${index}`, isDefault: false}),
             ),
         ]
 
-        render(
-            <TestLocale><CustomFeedsPanel
-                canBuild
-                config={podcastCustomFeedsConfig}
-                feeds={feeds}
-                onAuthRequired={() => undefined}
-                onError={() => undefined}
-                onFeedsChange={() => undefined}
-            />,</TestLocale>
-        )
+        renderPanel({feeds})
 
         await waitFor(() =>
             expect(screen.getByText('Neuen Feed anlegen')).toBeInTheDocument(),
@@ -277,33 +191,15 @@ describe('CustomFeedsPanel', () => {
     })
 
     it('hides the create form and names the backend limit once reached', async () => {
-        listPublicFormatsMock.mockResolvedValue([
-            {
-                id: 3,
-                slug: 'interview',
-                name: 'Interview',
-                description: null,
-                requiredLevelSortOrder: null,
-                sortOrder: 1,
-            },
-        ])
+        listPublicFormatsMock.mockResolvedValue([formatOption])
         const feeds = [
-            feed(),
+            makeSubscriberFeed(),
             ...Array.from({length: 25}, (_, index) =>
-                feed({id: 100 + index, title: `Feed ${index}`, isDefault: false}),
+                makeSubscriberFeed({id: 100 + index, title: `Feed ${index}`, isDefault: false}),
             ),
         ]
 
-        render(
-            <TestLocale><CustomFeedsPanel
-                canBuild
-                config={podcastCustomFeedsConfig}
-                feeds={feeds}
-                onAuthRequired={() => undefined}
-                onError={() => undefined}
-                onFeedsChange={() => undefined}
-            />,</TestLocale>
-        )
+        renderPanel({feeds})
 
         await waitFor(() =>
             expect(
@@ -318,19 +214,14 @@ describe('CustomFeedsPanel', () => {
         deleteCustomFeedMock.mockResolvedValue(undefined)
         const onFeedsChange = vi.fn()
 
-        render(
-            <TestLocale><CustomFeedsPanel
-                canBuild={false}
-                config={podcastCustomFeedsConfig}
-                feeds={[
-                    feed(),
-                    feed({id: 9, title: 'Nur Interviews', isDefault: false}),
-                ]}
-                onAuthRequired={() => undefined}
-                onError={() => undefined}
-                onFeedsChange={onFeedsChange}
-            />,</TestLocale>
-        )
+        renderPanel({
+            canBuild: false,
+            feeds: [
+                makeSubscriberFeed(),
+                makeSubscriberFeed({id: 9, title: 'Nur Interviews', isDefault: false}),
+            ],
+            onFeedsChange,
+        })
 
         await waitFor(() =>
             expect(screen.getByText('Nur Interviews')).toBeInTheDocument(),

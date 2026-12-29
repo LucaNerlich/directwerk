@@ -7,13 +7,13 @@ import {userFacingGeneralError} from '@/lib/billing/userFacingBillingError'
 
 type EntitledDetailStatus = 'loading' | 'ready' | 'not-found' | 'error'
 
-export interface EntitledDetailMessages {
+interface EntitledDetailMessages {
     emptySlug: string
     loadFailed: string
     authRequired: string
 }
 
-export interface EntitledDetailResult<T> {
+interface EntitledDetailResult<T> {
     item: T | null
     status: EntitledDetailStatus
     errorMessage: string | null

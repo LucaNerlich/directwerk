@@ -16,7 +16,7 @@ import {loginHref} from '@/lib/auth/loginHref'
 import {unlockHref} from '@/lib/catalog/unlock'
 import {useDictionary, useLocale} from '@/lib/i18n/LocaleProvider'
 
-export interface DetailNotFound {
+interface DetailNotFound {
     title: string
     description: string
 }
