@@ -1,6 +1,6 @@
 import {describe, expect, test} from 'vitest'
 
-import {createDirectwerkContentSecurityPolicy} from '../../packages/next-config/createDirectwerkNextConfig'
+import {createDirectwerkContentSecurityPolicy} from '../../packages/next-config/security'
 import nextConfig from '../next.config'
 
 describe('Next.js config', () => {

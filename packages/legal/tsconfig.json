@@ -1,18 +1,4 @@
 {
-    "compilerOptions": {
-        "target": "ES2017",
-        "lib": ["dom", "dom.iterable", "esnext"],
-        "strict": true,
-        "noEmit": true,
-        "esModuleInterop": true,
-        "module": "esnext",
-        "moduleResolution": "bundler",
-        "jsx": "react-jsx",
-        "skipLibCheck": true,
-        "isolatedModules": true,
-        "noUncheckedIndexedAccess": false,
-        "types": ["vitest/globals", "node"],
-        "baseUrl": "."
-    },
+    "extends": "../next-config/tsconfig.package.json",
     "include": ["src/**/*.ts", "tests/**/*.ts"]
 }

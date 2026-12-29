@@ -1,17 +1,8 @@
-import path from 'node:path'
-import {createRequire} from 'node:module'
-import {fileURLToPath} from 'node:url'
-
 import type { NextConfig } from 'next'
 
+import {createDirectwerkNextConfig} from '../packages/next-config/createDirectwerkNextConfig'
 import {directwerkSecurityHeaders} from '../packages/next-config/security'
-import {extraOptimizePackageImports} from '../packages/next-config/optimizePackageImports'
 import {resolveApiBaseUrl} from './lib/marketing/apiUrl'
-
-const requireModule = createRequire(import.meta.url)
-let macroPlugin: unknown
-
-const monorepoRoot = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
 
 // Contact form + ALTCHA talk to the API origin (localhost in dev). Production
 // builds must set NEXT_PUBLIC_API_URL or the build fails (see apiUrl.ts).
@@ -35,20 +26,13 @@ try {
     umamiOrigin = ''
 }
 
+const sharedConfig = createDirectwerkNextConfig()
+
 const nextConfig: NextConfig = {
-    reactCompiler: true,
-    webpack(config) {
-        if (!macroPlugin) {
-            const macros = requireModule('unplugin-parcel-macros') as {webpack(): unknown}
-            macroPlugin = macros.webpack()
-        }
-        config.plugins.push(macroPlugin)
-        return config
-    },
+    ...sharedConfig,
     transpilePackages: ['@directwerk/ui'],
-    outputFileTracingRoot: monorepoRoot,
     experimental: {
-        optimizePackageImports: [...extraOptimizePackageImports],
+        ...sharedConfig.experimental,
         // Keep Next's security-upgrade nudge from aborting production builds.
         agentUpgrade: 'security',
     },
