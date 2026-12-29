@@ -1,18 +1,16 @@
 package de.pnnit.directwerk.security;
 
 import de.pnnit.directwerk.config.DirectwerkConfig;
+import lombok.RequiredArgsConstructor;
 import org.springframework.security.oauth2.server.authorization.token.JwtEncodingContext;
 import org.springframework.security.oauth2.server.authorization.token.OAuth2TokenCustomizer;
 import org.springframework.stereotype.Component;
 
 @Component
+@RequiredArgsConstructor
 public class JwtTenantCustomizer implements OAuth2TokenCustomizer<JwtEncodingContext> {
 
     private final DirectwerkConfig directwerkConfig;
-
-    public JwtTenantCustomizer(DirectwerkConfig directwerkConfig) {
-        this.directwerkConfig = directwerkConfig;
-    }
 
     @Override
     public void customize(JwtEncodingContext context) {

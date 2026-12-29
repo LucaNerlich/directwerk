@@ -15,8 +15,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
@@ -30,9 +29,8 @@ import org.springframework.util.StringUtils;
  */
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class MailgunTestEmailService {
-
-    private static final Logger log = LoggerFactory.getLogger(MailgunTestEmailService.class);
 
     private final DirectwerkConfig directwerkConfig;
     private final TenantEspConnectionService tenantEspConnectionService;

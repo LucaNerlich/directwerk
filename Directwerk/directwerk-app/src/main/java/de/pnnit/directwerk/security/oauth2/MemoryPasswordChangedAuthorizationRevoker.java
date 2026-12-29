@@ -2,8 +2,8 @@ package de.pnnit.directwerk.security.oauth2;
 
 import de.pnnit.directwerk.modules.core.event.PasswordChangedEvent;
 import java.util.Objects;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionPhase;
@@ -17,18 +17,11 @@ import org.springframework.transaction.event.TransactionalEventListener;
  */
 @Component
 @ConditionalOnProperty(prefix = "directwerk.security", name = "authorization-store", havingValue = "memory")
+@RequiredArgsConstructor
+@Slf4j
 public class MemoryPasswordChangedAuthorizationRevoker {
 
-    private static final Logger log =
-            LoggerFactory.getLogger(MemoryPasswordChangedAuthorizationRevoker.class);
-
     private final PrincipalIndexedOAuth2AuthorizationService authorizationService;
-
-    public MemoryPasswordChangedAuthorizationRevoker(
-            PrincipalIndexedOAuth2AuthorizationService authorizationService
-    ) {
-        this.authorizationService = authorizationService;
-    }
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onPasswordChanged(PasswordChangedEvent event) {

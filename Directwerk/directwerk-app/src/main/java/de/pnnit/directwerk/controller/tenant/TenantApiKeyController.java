@@ -15,6 +15,7 @@ import java.time.Instant;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -31,13 +32,10 @@ import org.springframework.web.bind.annotation.RestController;
 @Validated
 @PreAuthorize("hasRole('TENANT_ADMIN')")
 @RequestMapping("/api/v1/tenant/api-keys")
+@RequiredArgsConstructor
 public class TenantApiKeyController {
 
     private final TenantApiKeyService tenantApiKeyService;
-
-    public TenantApiKeyController(TenantApiKeyService tenantApiKeyService) {
-        this.tenantApiKeyService = tenantApiKeyService;
-    }
 
     @GetMapping
     ResponseEntity<Response<List<ApiKeyView>>> listApiKeys() {

@@ -14,8 +14,7 @@ import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.stream.Collectors;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
@@ -27,9 +26,8 @@ import org.springframework.web.client.RestClientResponseException;
  * Sends one outbound email via Mailgun's HTTP Messages API using tenant credentials.
  */
 @Component
+@Slf4j
 public class MailgunHttpEmailSender {
-
-    private static final Logger log = LoggerFactory.getLogger(MailgunHttpEmailSender.class);
 
     /**
      * A stalled Mailgun endpoint must fail into the queue's retry instead of blocking

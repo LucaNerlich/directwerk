@@ -12,8 +12,8 @@ import de.pnnit.directwerk.modules.queue.QueueJob;
 import de.pnnit.directwerk.modules.queue.QueueNames;
 import de.pnnit.directwerk.security.DirectwerkUserPrincipal;
 import de.pnnit.directwerk.security.SecurityUtils;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.ObjectMapper;
 
@@ -26,9 +26,10 @@ import tools.jackson.databind.ObjectMapper;
  * to the requester when the run completes.</p>
  */
 @Component
+@RequiredArgsConstructor
+@Slf4j
 public class ArticleRssBulkImportJobHandler implements JobHandler {
 
-    private static final Logger log = LoggerFactory.getLogger(ArticleRssBulkImportJobHandler.class);
     private static final BulkImportRun.Labels LABELS = new BulkImportRun.Labels(
             "Bulk article RSS import failed for",
             "All new articles imported cleanly.",
@@ -39,18 +40,6 @@ public class ArticleRssBulkImportJobHandler implements JobHandler {
     private final ArticleImportService articleImportService;
     private final TransactionalEmailService transactionalEmailService;
     private final ImportRequesterResolver importRequesterResolver;
-
-    public ArticleRssBulkImportJobHandler(
-            ObjectMapper objectMapper,
-            ArticleImportService articleImportService,
-            TransactionalEmailService transactionalEmailService,
-            ImportRequesterResolver importRequesterResolver
-    ) {
-        this.objectMapper = objectMapper;
-        this.articleImportService = articleImportService;
-        this.transactionalEmailService = transactionalEmailService;
-        this.importRequesterResolver = importRequesterResolver;
-    }
 
     @Override
     public String queueName() {

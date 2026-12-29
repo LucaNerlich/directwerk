@@ -10,10 +10,12 @@ import java.time.Instant;
 import java.time.YearMonth;
 import java.time.ZoneOffset;
 import java.util.List;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
+@RequiredArgsConstructor
 public class BillingDashboardService {
 
     private static final int MEMBERSHIP_LIMIT = 100;
@@ -21,16 +23,6 @@ public class BillingDashboardService {
     private final SubscriptionService subscriptionService;
     private final StripeConnectService stripeConnectService;
     private final Clock clock;
-
-    public BillingDashboardService(
-            SubscriptionService subscriptionService,
-            StripeConnectService stripeConnectService,
-            Clock clock
-    ) {
-        this.subscriptionService = subscriptionService;
-        this.stripeConnectService = stripeConnectService;
-        this.clock = clock;
-    }
 
     @Transactional(readOnly = true)
     @RequiresModule(SubscriptionModule.MODULE_KEY)

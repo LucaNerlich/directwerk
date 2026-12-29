@@ -8,6 +8,7 @@ import de.pnnit.directwerk.security.SecurityUtils;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -23,18 +24,11 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 @Validated
 @PreAuthorize("hasRole('SUBSCRIBER') or hasRole('TENANT_ADMIN') or hasRole('EDITOR')")
 @RequestMapping("/api/v1/me/billing")
+@RequiredArgsConstructor
 public class MeBillingController {
 
     private final StripeCheckoutService stripeCheckoutService;
     private final StripeCustomerPortalService stripeCustomerPortalService;
-
-    public MeBillingController(
-            StripeCheckoutService stripeCheckoutService,
-            StripeCustomerPortalService stripeCustomerPortalService
-    ) {
-        this.stripeCheckoutService = stripeCheckoutService;
-        this.stripeCustomerPortalService = stripeCustomerPortalService;
-    }
 
     @ApiResponse(responseCode = "201", description = "Created")
     @PostMapping("/checkout-sessions")

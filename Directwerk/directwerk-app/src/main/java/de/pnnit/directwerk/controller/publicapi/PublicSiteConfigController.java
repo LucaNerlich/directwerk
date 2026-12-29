@@ -9,6 +9,7 @@ import de.pnnit.directwerk.modules.core.service.PublicSiteConfigService.Branding
 import de.pnnit.directwerk.modules.core.service.PublicSiteConfigService.SiteConfigView;
 import de.pnnit.directwerk.modules.core.service.PublicSiteConfigService.TenantView;
 import jakarta.servlet.http.HttpServletRequest;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -16,13 +17,10 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/v1/public/site-config")
+@RequiredArgsConstructor
 public class PublicSiteConfigController {
 
     private final PublicSiteConfigService publicSiteConfigService;
-
-    public PublicSiteConfigController(PublicSiteConfigService publicSiteConfigService) {
-        this.publicSiteConfigService = publicSiteConfigService;
-    }
 
     /**
      * Loads the public site configuration for the request host and returns it in the standard response format.

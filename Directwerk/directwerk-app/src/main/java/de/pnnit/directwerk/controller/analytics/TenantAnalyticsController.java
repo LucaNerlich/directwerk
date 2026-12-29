@@ -7,6 +7,7 @@ import de.pnnit.directwerk.api.response.Response;
 import de.pnnit.directwerk.modules.core.AnalyticsModule;
 import de.pnnit.directwerk.modules.core.RequiresModule;
 import de.pnnit.directwerk.multitenancy.TenantContext;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -21,13 +22,10 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiresModule(AnalyticsModule.KEY)
 @PreAuthorize("hasRole('TENANT_ADMIN')")
 @RequestMapping("/api/v1/tenant/analytics")
+@RequiredArgsConstructor
 public class TenantAnalyticsController {
 
     private final AnalyticsQueryService analyticsQueryService;
-
-    public TenantAnalyticsController(AnalyticsQueryService analyticsQueryService) {
-        this.analyticsQueryService = analyticsQueryService;
-    }
 
     @GetMapping("/stats/{range}")
     ResponseEntity<Response<AnalyticsQueryService.StatsView>> stats(@PathVariable String range) {

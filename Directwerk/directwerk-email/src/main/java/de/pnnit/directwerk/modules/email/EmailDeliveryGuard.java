@@ -6,17 +6,15 @@ import java.time.Clock;
 import java.time.Duration;
 import java.util.Optional;
 import java.util.UUID;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
 @Service
+@Slf4j
 public class EmailDeliveryGuard {
-
-    private static final Logger log = LoggerFactory.getLogger(EmailDeliveryGuard.class);
 
     /**
      * How long a provisional claim is considered in-flight, derived from the queue lease so the

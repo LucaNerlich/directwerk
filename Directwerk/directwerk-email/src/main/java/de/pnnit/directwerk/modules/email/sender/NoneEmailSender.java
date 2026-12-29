@@ -1,14 +1,12 @@
 package de.pnnit.directwerk.modules.email.sender;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Fail-closed transport when no provider is selected or the selected provider is not implemented.
  */
+@Slf4j
 public class NoneEmailSender implements EmailSender {
-
-    private static final Logger log = LoggerFactory.getLogger(NoneEmailSender.class);
 
     @Override
     public String providerId() {

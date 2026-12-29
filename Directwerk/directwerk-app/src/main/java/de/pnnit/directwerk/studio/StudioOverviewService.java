@@ -18,6 +18,7 @@ import de.pnnit.directwerk.modules.podcast.repository.EpisodeRepository;
 import de.pnnit.directwerk.modules.podcast.repository.PodcastSeriesRepository;
 import java.util.List;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,6 +27,7 @@ import org.springframework.transaction.annotation.Transactional;
  * Builds the studio dashboard snapshot without walking the paginated content lists.
  */
 @Service
+@RequiredArgsConstructor
 public class StudioOverviewService {
 
     /** The queue is a "what needs attention" sample; counts carry the full totals. */
@@ -35,18 +37,6 @@ public class StudioOverviewService {
     private final EpisodeRepository episodeRepository;
     private final PodcastSeriesRepository seriesRepository;
     private final ModuleGateService moduleGateService;
-
-    public StudioOverviewService(
-            ArticleRepository articleRepository,
-            EpisodeRepository episodeRepository,
-            PodcastSeriesRepository seriesRepository,
-            ModuleGateService moduleGateService
-    ) {
-        this.articleRepository = articleRepository;
-        this.episodeRepository = episodeRepository;
-        this.seriesRepository = seriesRepository;
-        this.moduleGateService = moduleGateService;
-    }
 
     @Transactional(readOnly = true)
     public StudioOverviewView overview(Long tenantId) {

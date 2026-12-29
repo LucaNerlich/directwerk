@@ -10,6 +10,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.web.filter.OncePerRequestFilter;
@@ -21,16 +22,12 @@ import org.springframework.web.filter.OncePerRequestFilter;
  * public contact form and the signature-verified Stripe webhook. The body is cached, so the
  * controller still reads the same bytes.</p>
  */
+@RequiredArgsConstructor
 public class JsonRequestBodySizeFilter extends OncePerRequestFilter {
 
     private final int maxBodyBytes;
+    /** An exact path or a path prefix (its subpaths are matched too). */
     private final String pathPrefix;
-
-    /** @param pathPrefix an exact path or a path prefix (its subpaths are matched too) */
-    public JsonRequestBodySizeFilter(int maxBodyBytes, String pathPrefix) {
-        this.maxBodyBytes = maxBodyBytes;
-        this.pathPrefix = pathPrefix;
-    }
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {

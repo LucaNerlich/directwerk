@@ -15,6 +15,7 @@ import jakarta.validation.constraints.Positive;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -33,13 +34,10 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiresModule(SubscriptionModule.MODULE_KEY)
 @PreAuthorize("hasRole('TENANT_ADMIN')")
 @RequestMapping("/api/v1/tenant/access-codes")
+@RequiredArgsConstructor
 public class TenantAccessCodeController {
 
     private final AccessCodeService accessCodeService;
-
-    public TenantAccessCodeController(AccessCodeService accessCodeService) {
-        this.accessCodeService = accessCodeService;
-    }
 
     @GetMapping
     ResponseEntity<Response<List<AccessCodeView>>> listCodes(

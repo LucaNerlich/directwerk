@@ -6,6 +6,7 @@ import de.pnnit.directwerk.modules.podcast.PodcastModule;
 import de.pnnit.directwerk.modules.podcast.service.RssFeedDeliveryFacade;
 import de.pnnit.directwerk.multitenancy.TenantContext;
 import jakarta.servlet.http.HttpServletRequest;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -17,18 +18,11 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @RestController
 @RequestMapping("/api/v1/public/episodes")
+@RequiredArgsConstructor
 public class PublicEpisodeDownloadController {
 
     private final RssFeedDeliveryFacade rssFeedDeliveryFacade;
     private final AnalyticsClientIpResolver analyticsClientIpResolver;
-
-    public PublicEpisodeDownloadController(
-            RssFeedDeliveryFacade rssFeedDeliveryFacade,
-            AnalyticsClientIpResolver analyticsClientIpResolver
-    ) {
-        this.rssFeedDeliveryFacade = rssFeedDeliveryFacade;
-        this.analyticsClientIpResolver = analyticsClientIpResolver;
-    }
 
     @GetMapping("/{slug}/download")
     @RequiresModule(PodcastModule.KEY)

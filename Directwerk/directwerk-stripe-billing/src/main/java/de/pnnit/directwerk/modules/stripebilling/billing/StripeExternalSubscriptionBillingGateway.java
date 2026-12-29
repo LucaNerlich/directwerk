@@ -5,21 +5,15 @@ import de.pnnit.directwerk.modules.stripebilling.StripeOperations;
 import de.pnnit.directwerk.modules.stripebilling.exception.StripeConnectNotReadyException;
 import de.pnnit.directwerk.modules.subscription.billing.ExternalSubscriptionBillingGateway;
 import de.pnnit.directwerk.modules.subscription.entity.Subscription;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 @Service
+@RequiredArgsConstructor
 public class StripeExternalSubscriptionBillingGateway implements ExternalSubscriptionBillingGateway {
 
     private final StripeOperations stripeOperations;
     private final StripeConnectService stripeConnectService;
-
-    public StripeExternalSubscriptionBillingGateway(
-            StripeOperations stripeOperations,
-            StripeConnectService stripeConnectService
-    ) {
-        this.stripeOperations = stripeOperations;
-        this.stripeConnectService = stripeConnectService;
-    }
 
     @Override
     public void cancelExternalSubscriptionIfNeeded(Long tenantId, Subscription subscription) {

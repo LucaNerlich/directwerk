@@ -17,6 +17,7 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.time.Instant;
 import java.util.List;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -37,18 +38,11 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 @RequiresModule(EmailNotifyModule.KEY)
 @PreAuthorize("hasAnyRole('EDITOR', 'TENANT_ADMIN')")
 @RequestMapping("/api/v1/newsletter-lists")
+@RequiredArgsConstructor
 public class NewsletterListController {
 
     private final NewsletterListService newsletterListService;
     private final NewsletterSubscriptionService newsletterSubscriptionService;
-
-    public NewsletterListController(
-            NewsletterListService newsletterListService,
-            NewsletterSubscriptionService newsletterSubscriptionService
-    ) {
-        this.newsletterListService = newsletterListService;
-        this.newsletterSubscriptionService = newsletterSubscriptionService;
-    }
 
     @GetMapping
     ResponseEntity<Response<List<NewsletterListView>>> listLists(

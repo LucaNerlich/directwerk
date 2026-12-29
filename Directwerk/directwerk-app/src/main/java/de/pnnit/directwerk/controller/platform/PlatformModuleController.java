@@ -7,6 +7,7 @@ import de.pnnit.directwerk.modules.core.service.ModuleManagementService.TenantMo
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.util.List;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
@@ -21,16 +22,13 @@ import org.springframework.web.bind.annotation.RestController;
 @Validated
 @PreAuthorize("hasRole('PLATFORM_ADMIN')")
 @RequestMapping("/api/v1/platform")
+@RequiredArgsConstructor
 public class PlatformModuleController {
 
     private static final String MODULE_KEY_PATTERN = "^[A-Z][A-Z0-9_]{0,63}$";
     private static final String PRESET_KEY_PATTERN = "^[A-Z][A-Z0-9_]{0,63}$";
 
     private final ModuleManagementService moduleManagementService;
-
-    public PlatformModuleController(ModuleManagementService moduleManagementService) {
-        this.moduleManagementService = moduleManagementService;
-    }
 
     @GetMapping("/modules")
     ResponseEntity<Response<List<ModuleView>>> listModules() {

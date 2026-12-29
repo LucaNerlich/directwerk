@@ -15,6 +15,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -25,6 +26,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 
 @RestController
 @RequestMapping("/api/v1/auth")
+@RequiredArgsConstructor
 public class AuthController {
 
     private final UserAccountService userAccountService;
@@ -34,24 +36,6 @@ public class AuthController {
     private final EmailVerificationService emailVerificationService;
     private final DirectwerkConfig directwerkConfig;
     private final PasswordResetRateLimiter passwordResetRateLimiter;
-
-    public AuthController(
-            UserAccountService userAccountService,
-            TenantResolver tenantResolver,
-            PasswordResetService passwordResetService,
-            InvitationAcceptanceService invitationAcceptanceService,
-            EmailVerificationService emailVerificationService,
-            DirectwerkConfig directwerkConfig,
-            PasswordResetRateLimiter passwordResetRateLimiter
-    ) {
-        this.userAccountService = userAccountService;
-        this.tenantResolver = tenantResolver;
-        this.passwordResetService = passwordResetService;
-        this.invitationAcceptanceService = invitationAcceptanceService;
-        this.emailVerificationService = emailVerificationService;
-        this.directwerkConfig = directwerkConfig;
-        this.passwordResetRateLimiter = passwordResetRateLimiter;
-    }
 
     /**
      * @throws de.pnnit.directwerk.multitenancy.TenantNotFoundException if no tenant matches the request host

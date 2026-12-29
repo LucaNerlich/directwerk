@@ -10,6 +10,7 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import java.util.List;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -21,13 +22,10 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @PreAuthorize("isAuthenticated()")
 @RequestMapping("/api/v1/me/downloads")
+@RequiredArgsConstructor
 public class MeDownloadsController {
 
     private final SubscriberPortalAccessService subscriberContentAccessService;
-
-    public MeDownloadsController(SubscriberPortalAccessService subscriberContentAccessService) {
-        this.subscriberContentAccessService = subscriberContentAccessService;
-    }
 
     @GetMapping
     @RequiresModule(BonusContentModule.KEY)

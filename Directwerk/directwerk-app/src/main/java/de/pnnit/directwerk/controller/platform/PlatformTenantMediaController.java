@@ -20,6 +20,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import java.util.List;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
@@ -49,6 +50,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 @Validated
 @PreAuthorize("hasRole('PLATFORM_ADMIN')")
 @RequestMapping("/api/v1/platform/tenants/{tenantId}/media")
+@RequiredArgsConstructor
 public class PlatformTenantMediaController {
 
     private final MediaAssetQueryApi mediaAssetQueryApi;
@@ -57,22 +59,6 @@ public class PlatformTenantMediaController {
     private final S3PublicUrlBuilder publicUrlBuilder;
     private final MediaAssetViewMapper mediaAssetViewMapper;
     private final MediaUploadCommandMapper mediaUploadCommandMapper;
-
-    public PlatformTenantMediaController(
-            MediaAssetQueryApi mediaAssetQueryApi,
-            UploadApi uploadApi,
-            MediaAssetLifecycleApi mediaAssetLifecycleApi,
-            S3PublicUrlBuilder publicUrlBuilder,
-            MediaAssetViewMapper mediaAssetViewMapper,
-            MediaUploadCommandMapper mediaUploadCommandMapper
-    ) {
-        this.mediaAssetQueryApi = mediaAssetQueryApi;
-        this.uploadApi = uploadApi;
-        this.mediaAssetLifecycleApi = mediaAssetLifecycleApi;
-        this.publicUrlBuilder = publicUrlBuilder;
-        this.mediaAssetViewMapper = mediaAssetViewMapper;
-        this.mediaUploadCommandMapper = mediaUploadCommandMapper;
-    }
 
     @GetMapping
     ResponseEntity<Response<TenantMediaListResponse>> listMedia(

@@ -1,8 +1,8 @@
 package de.pnnit.directwerk.security.oauth2;
 
 import de.pnnit.directwerk.config.DirectwerkConfig;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -14,26 +14,14 @@ import org.springframework.util.StringUtils;
 
 @Component
 @ConditionalOnProperty(prefix = "directwerk.security", name = "authorization-store", havingValue = "jdbc", matchIfMissing = true)
+@RequiredArgsConstructor
+@Slf4j
 public class OAuth2RegisteredClientBootstrap implements ApplicationRunner {
-
-    private static final Logger log = LoggerFactory.getLogger(OAuth2RegisteredClientBootstrap.class);
 
     private final RegisteredClientRepository registeredClientRepository;
     private final OAuth2RegisteredClientFactory registeredClientFactory;
     private final DirectwerkConfig directwerkConfig;
     private final PasswordEncoder passwordEncoder;
-
-    public OAuth2RegisteredClientBootstrap(
-            RegisteredClientRepository registeredClientRepository,
-            OAuth2RegisteredClientFactory registeredClientFactory,
-            DirectwerkConfig directwerkConfig,
-            PasswordEncoder passwordEncoder
-    ) {
-        this.registeredClientRepository = registeredClientRepository;
-        this.registeredClientFactory = registeredClientFactory;
-        this.directwerkConfig = directwerkConfig;
-        this.passwordEncoder = passwordEncoder;
-    }
 
     @Override
     public void run(ApplicationArguments args) {

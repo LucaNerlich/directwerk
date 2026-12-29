@@ -14,6 +14,7 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.time.Instant;
 import java.util.List;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -31,13 +32,10 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 @RequiresModule(DigitalContentModule.KEY)
 @PreAuthorize("hasRole('TENANT_ADMIN') or hasAuthority('API_KEY_CONTENT_WRITE')")
 @RequestMapping("/api/v1/categories")
+@RequiredArgsConstructor
 public class TenantCategoryController {
 
     private final CategoryService categoryService;
-
-    public TenantCategoryController(CategoryService categoryService) {
-        this.categoryService = categoryService;
-    }
 
     @GetMapping
     @PreAuthorize("hasAnyRole('EDITOR', 'TENANT_ADMIN')")

@@ -24,6 +24,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -39,18 +40,11 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiresModule(SubscriptionModule.MODULE_KEY)
 @PreAuthorize("hasRole('TENANT_ADMIN')")
 @RequestMapping("/api/v1/tenant/subscribers")
+@RequiredArgsConstructor
 public class TenantSubscriberController {
 
     private final SubscriberDirectoryQueryService subscriberDirectoryQueryService;
     private final SubscriberEntitlementExplainService subscriberEntitlementExplainService;
-
-    public TenantSubscriberController(
-            SubscriberDirectoryQueryService subscriberDirectoryQueryService,
-            SubscriberEntitlementExplainService subscriberEntitlementExplainService
-    ) {
-        this.subscriberDirectoryQueryService = subscriberDirectoryQueryService;
-        this.subscriberEntitlementExplainService = subscriberEntitlementExplainService;
-    }
 
     /**
      * Lists one page of the subscriber directory (#561).

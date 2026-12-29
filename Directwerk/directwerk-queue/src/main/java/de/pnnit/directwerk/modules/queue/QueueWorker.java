@@ -10,8 +10,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 /**
@@ -19,11 +18,10 @@ import org.springframework.stereotype.Component;
  * Restores {@link TenantContext} from {@link QueueJob#tenantId()} for each job.
  */
 @Component
+@Slf4j
 public class QueueWorker {
 
     private static final int MAX_DRAIN_ROUNDS = 10;
-
-    private static final Logger log = LoggerFactory.getLogger(QueueWorker.class);
 
     private final QueueService queueService;
     private final DirectwerkConfig directwerkConfig;

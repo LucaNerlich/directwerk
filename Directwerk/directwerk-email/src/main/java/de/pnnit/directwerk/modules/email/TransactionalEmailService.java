@@ -12,14 +12,14 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 @Service
+@RequiredArgsConstructor
+@Slf4j
 public class TransactionalEmailService {
-
-    private static final Logger log = LoggerFactory.getLogger(TransactionalEmailService.class);
 
     private final DirectwerkConfig directwerkConfig;
     private final EmailSender emailSender;
@@ -27,22 +27,6 @@ public class TransactionalEmailService {
     private final EmailDeliveryGuard emailDeliveryGuard;
     private final TenantEspConnectionService tenantEspConnectionService;
     private final MailgunHttpEmailSender mailgunHttpEmailSender;
-
-    public TransactionalEmailService(
-            DirectwerkConfig directwerkConfig,
-            EmailSender emailSender,
-            EmailTemplateRenderer templateRenderer,
-            EmailDeliveryGuard emailDeliveryGuard,
-            TenantEspConnectionService tenantEspConnectionService,
-            MailgunHttpEmailSender mailgunHttpEmailSender
-    ) {
-        this.directwerkConfig = directwerkConfig;
-        this.emailSender = emailSender;
-        this.templateRenderer = templateRenderer;
-        this.emailDeliveryGuard = emailDeliveryGuard;
-        this.tenantEspConnectionService = tenantEspConnectionService;
-        this.mailgunHttpEmailSender = mailgunHttpEmailSender;
-    }
 
     public void sendFromPayload(
             UUID jobId,

@@ -5,6 +5,7 @@ import de.pnnit.directwerk.api.response.Response;
 import de.pnnit.directwerk.studio.StudioOverviewService;
 import de.pnnit.directwerk.security.DirectwerkUserPrincipal;
 import de.pnnit.directwerk.security.SecurityUtils;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -15,13 +16,10 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @PreAuthorize("hasAnyRole('EDITOR', 'TENANT_ADMIN')")
 @RequestMapping("/api/v1/studio/overview")
+@RequiredArgsConstructor
 public class StudioOverviewController {
 
     private final StudioOverviewService studioOverviewService;
-
-    public StudioOverviewController(StudioOverviewService studioOverviewService) {
-        this.studioOverviewService = studioOverviewService;
-    }
 
     @GetMapping
     ResponseEntity<Response<StudioOverviewView>> overview(

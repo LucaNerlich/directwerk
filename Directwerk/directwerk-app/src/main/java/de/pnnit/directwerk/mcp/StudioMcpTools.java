@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.BiFunction;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 /**
@@ -23,15 +24,11 @@ import org.springframework.stereotype.Component;
  * (except {@code import_podcast_manifest}, which needs a local filesystem).
  */
 @Component
+@RequiredArgsConstructor
 public class StudioMcpTools {
 
     private final StudioMcpApiClient api;
     private final McpJsonMapper jsonMapper;
-
-    public StudioMcpTools(StudioMcpApiClient api, McpJsonMapper jsonMapper) {
-        this.api = api;
-        this.jsonMapper = jsonMapper;
-    }
 
     public List<McpStatelessServerFeatures.SyncToolSpecification> specifications() {
         List<McpStatelessServerFeatures.SyncToolSpecification> tools = new ArrayList<>();

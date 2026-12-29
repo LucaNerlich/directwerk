@@ -8,6 +8,7 @@ import de.pnnit.directwerk.modules.core.service.PlatformAdminManagementService.A
 import de.pnnit.directwerk.modules.core.service.PlatformAdminManagementService.PlatformAdminView;
 import java.util.Map;
 import java.util.List;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -32,24 +33,11 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 @Validated
 @PreAuthorize("hasRole('PLATFORM_ADMIN')")
 @RequestMapping("/api/v1/platform/admins")
+@RequiredArgsConstructor
 public class PlatformAdminController {
 
     private final PlatformAdminManagementService platformAdminManagementService;
     private final DirectwerkConfig directwerkConfig;
-
-    /**
-     * Creates a controller with the services and configuration required to manage platform administrators.
-     *
-     * @param platformAdminManagementService the service for managing platform administrators
-     * @param directwerkConfig the application configuration
-     */
-    public PlatformAdminController(
-            PlatformAdminManagementService platformAdminManagementService,
-            DirectwerkConfig directwerkConfig
-    ) {
-        this.platformAdminManagementService = platformAdminManagementService;
-        this.directwerkConfig = directwerkConfig;
-    }
 
     /**
      * Lists one page of platform administrators.

@@ -1,5 +1,6 @@
 package de.pnnit.directwerk.modules.email.repository;
 
+import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
@@ -11,13 +12,10 @@ import org.springframework.stereotype.Repository;
  * stick a recipient and block Studio retry.
  */
 @Repository
+@RequiredArgsConstructor
 public class ContentNotificationMarkerRepository {
 
     private final JdbcTemplate jdbcTemplate;
-
-    public ContentNotificationMarkerRepository(JdbcTemplate jdbcTemplate) {
-        this.jdbcTemplate = jdbcTemplate;
-    }
 
     /** Returns {@code true} when this recipient had not been notified yet and is now claimed. */
     public boolean claim(Long tenantId, String contentType, Long contentId, Long userId) {

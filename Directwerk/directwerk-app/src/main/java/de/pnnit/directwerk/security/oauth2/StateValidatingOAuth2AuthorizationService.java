@@ -5,6 +5,7 @@ import de.pnnit.directwerk.multitenancy.TenantSuspendedException;
 import de.pnnit.directwerk.security.DirectwerkUserPrincipal;
 import java.security.Principal;
 import java.util.Objects;
+import lombok.RequiredArgsConstructor;
 import org.springframework.lang.Nullable;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
@@ -19,18 +20,11 @@ import org.springframework.security.oauth2.server.authorization.OAuth2TokenType;
  * Reloads current user/tenant/membership state on refresh-token lookups instead of trusting the
  * saved authorization snapshot. Invalid or changed authorizations are revoked before token issue.
  */
+@RequiredArgsConstructor
 public final class StateValidatingOAuth2AuthorizationService implements OAuth2AuthorizationService {
 
     private final OAuth2AuthorizationService delegate;
     private final UserDetailsService userDetailsService;
-
-    public StateValidatingOAuth2AuthorizationService(
-            OAuth2AuthorizationService delegate,
-            UserDetailsService userDetailsService
-    ) {
-        this.delegate = delegate;
-        this.userDetailsService = userDetailsService;
-    }
 
     @Override
     public void save(OAuth2Authorization authorization) {

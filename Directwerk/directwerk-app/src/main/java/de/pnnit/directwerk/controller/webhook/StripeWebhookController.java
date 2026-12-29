@@ -4,6 +4,7 @@ import de.pnnit.directwerk.api.response.Response;
 import de.pnnit.directwerk.modules.stripebilling.StripeOperations;
 import de.pnnit.directwerk.modules.stripebilling.StripeWebhookService;
 import de.pnnit.directwerk.modules.stripebilling.job.StripeWebhookJobProducer;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -14,18 +15,11 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/v1/webhooks")
+@RequiredArgsConstructor
 public class StripeWebhookController {
 
     private final StripeWebhookService stripeWebhookService;
     private final StripeWebhookJobProducer stripeWebhookJobProducer;
-
-    public StripeWebhookController(
-            StripeWebhookService stripeWebhookService,
-            StripeWebhookJobProducer stripeWebhookJobProducer
-    ) {
-        this.stripeWebhookService = stripeWebhookService;
-        this.stripeWebhookJobProducer = stripeWebhookJobProducer;
-    }
 
     @PostMapping(value = "/stripe", consumes = MediaType.APPLICATION_JSON_VALUE)
     ResponseEntity<Response<Void>> handle(

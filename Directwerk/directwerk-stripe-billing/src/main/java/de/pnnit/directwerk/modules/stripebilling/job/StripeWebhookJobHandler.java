@@ -4,19 +4,16 @@ import de.pnnit.directwerk.modules.queue.JobHandler;
 import de.pnnit.directwerk.modules.queue.JobHandlerSettings;
 import de.pnnit.directwerk.modules.queue.QueueJob;
 import de.pnnit.directwerk.modules.stripebilling.StripeWebhookService;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.ObjectMapper;
 
 @Component
+@RequiredArgsConstructor
 public class StripeWebhookJobHandler implements JobHandler {
 
     private final ObjectMapper objectMapper;
     private final StripeWebhookService stripeWebhookService;
-
-    public StripeWebhookJobHandler(ObjectMapper objectMapper, StripeWebhookService stripeWebhookService) {
-        this.objectMapper = objectMapper;
-        this.stripeWebhookService = stripeWebhookService;
-    }
 
     @Override
     public String queueName() {

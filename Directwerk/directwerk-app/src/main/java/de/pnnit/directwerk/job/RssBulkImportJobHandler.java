@@ -13,8 +13,8 @@ import de.pnnit.directwerk.security.SecurityUtils;
 import de.pnnit.directwerk.modules.queue.JobHandler;
 import de.pnnit.directwerk.modules.queue.QueueJob;
 import de.pnnit.directwerk.modules.queue.QueueNames;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.ObjectMapper;
 
@@ -28,9 +28,10 @@ import tools.jackson.databind.ObjectMapper;
  * from the worker keep long runs (dozens of audio downloads) alive.
  */
 @Component
+@RequiredArgsConstructor
+@Slf4j
 public class RssBulkImportJobHandler implements JobHandler {
 
-    private static final Logger log = LoggerFactory.getLogger(RssBulkImportJobHandler.class);
     private static final BulkImportRun.Labels LABELS = new BulkImportRun.Labels(
             "Bulk RSS import failed for episode",
             "All new episodes imported cleanly.",
@@ -41,18 +42,6 @@ public class RssBulkImportJobHandler implements JobHandler {
     private final PodcastImportService podcastImportService;
     private final TransactionalEmailService transactionalEmailService;
     private final ImportRequesterResolver importRequesterResolver;
-
-    public RssBulkImportJobHandler(
-            ObjectMapper objectMapper,
-            PodcastImportService podcastImportService,
-            TransactionalEmailService transactionalEmailService,
-            ImportRequesterResolver importRequesterResolver
-    ) {
-        this.objectMapper = objectMapper;
-        this.podcastImportService = podcastImportService;
-        this.transactionalEmailService = transactionalEmailService;
-        this.importRequesterResolver = importRequesterResolver;
-    }
 
     @Override
     public String queueName() {

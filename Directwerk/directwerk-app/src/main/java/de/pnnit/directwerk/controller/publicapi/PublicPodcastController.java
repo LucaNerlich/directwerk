@@ -19,6 +19,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import java.util.List;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -29,24 +30,13 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/v1/public")
 @RequiresModule(PodcastModule.KEY)
+@RequiredArgsConstructor
 public class PublicPodcastController {
 
     private final PublicPodcastQueryService publicPodcastQueryService;
     private final PublicEpisodeViewMapper publicEpisodeViewMapper;
     private final RssFeedSnapshotService rssFeedSnapshotService;
     private final FeedUrlResolver feedUrlResolver;
-
-    public PublicPodcastController(
-            PublicPodcastQueryService publicPodcastQueryService,
-            PublicEpisodeViewMapper publicEpisodeViewMapper,
-            RssFeedSnapshotService rssFeedSnapshotService,
-            FeedUrlResolver feedUrlResolver
-    ) {
-        this.publicPodcastQueryService = publicPodcastQueryService;
-        this.publicEpisodeViewMapper = publicEpisodeViewMapper;
-        this.rssFeedSnapshotService = rssFeedSnapshotService;
-        this.feedUrlResolver = feedUrlResolver;
-    }
 
     @GetMapping("/series")
     ResponseEntity<Response<List<PublicSeriesView>>> listSeries(

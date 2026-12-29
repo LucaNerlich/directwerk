@@ -9,6 +9,7 @@ import de.pnnit.directwerk.multitenancy.TenantContext;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -23,15 +24,10 @@ import java.util.Locale;
 @RequiresModule(EmailNotifyModule.KEY)
 @PreAuthorize("hasRole('TENANT_ADMIN')")
 @RequestMapping("/api/v1/tenant/content-email-templates")
+@RequiredArgsConstructor
 public class TenantContentEmailTemplateController {
 
     private final TenantContentEmailTemplateService tenantContentEmailTemplateService;
-
-    public TenantContentEmailTemplateController(
-            TenantContentEmailTemplateService tenantContentEmailTemplateService
-    ) {
-        this.tenantContentEmailTemplateService = tenantContentEmailTemplateService;
-    }
 
     @GetMapping("/{contentType}")
     ResponseEntity<Response<TenantContentEmailTemplateService.TemplateView>> getTemplate(
