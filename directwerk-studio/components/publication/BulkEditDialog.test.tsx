@@ -1,4 +1,4 @@
-import {cleanup, screen} from '@testing-library/react'
+import {screen} from '@testing-library/react'
 import {renderWithLocale} from '@/lib/i18n/testUtils'
 import userEvent from '@testing-library/user-event'
 import {afterEach, describe, expect, it, vi} from 'vitest'
@@ -33,7 +33,6 @@ const mockCategories: CategorySummary[] = [
 
 describe('BulkEditDialog', () => {
     afterEach(() => {
-        cleanup()
         vi.clearAllMocks()
     })
 

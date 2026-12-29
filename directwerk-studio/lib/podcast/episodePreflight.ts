@@ -1,6 +1,6 @@
 import type {SeriesStatus} from '@directwerk/api/types'
 
-export interface EpisodePublishChecklistInput {
+interface EpisodePublishChecklistInput {
     seriesStatus: SeriesStatus | null
     hasAudioAsset: boolean
     audioReady: boolean

@@ -1,4 +1,4 @@
-import {cleanup, screen, waitFor} from '@testing-library/react'
+import {screen, waitFor} from '@testing-library/react'
 import {renderWithLocale} from '@/lib/i18n/testUtils'
 import userEvent from '@testing-library/user-event'
 import {afterEach, describe, expect, it, vi} from 'vitest'
@@ -140,7 +140,6 @@ const mockArticles: ArticleDetail[] = [
 
 describe('ArticleListClient', () => {
     afterEach(() => {
-        cleanup()
         vi.clearAllMocks()
     })
 

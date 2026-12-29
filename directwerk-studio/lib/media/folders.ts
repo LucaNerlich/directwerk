@@ -7,10 +7,14 @@ const MAX_FOLDER_NAME_LENGTH = 255
 /** Maximum nesting depth enforced by the API. Root-level folders are depth 1. */
 export const MAX_FOLDER_DEPTH = 8
 
-export interface FolderNode {
+interface FolderNode {
     folder: MediaFolder
     children: FolderNode[]
     depth: number
+}
+
+function compareFolders(left: MediaFolder, right: MediaFolder): number {
+    return left.name.localeCompare(right.name, 'de') || left.id - right.id
 }
 
 export function folderParentId(folder: MediaFolder): number | null {
@@ -45,11 +49,7 @@ export function buildFolderTree(folders: MediaFolder[]): FolderNode[] {
         childrenByParent.set(key, siblings)
     }
     for (const siblings of childrenByParent.values()) {
-        siblings.sort((left, right) =>
-            left.name.localeCompare(right.name, 'de') !== 0
-                ? left.name.localeCompare(right.name, 'de')
-                : left.id - right.id,
-        )
+        siblings.sort(compareFolders)
     }
 
     function toNode(folder: MediaFolder, depth: number): FolderNode {
@@ -166,13 +166,7 @@ export function folderTileAssetCount(
 
 /** Direct subfolders of a folder (null = root-level folders). */
 export function childFolders(folders: MediaFolder[], folderId: number | null): MediaFolder[] {
-    return folders
-        .filter((folder) => folderParentId(folder) === folderId)
-        .sort((left, right) =>
-            left.name.localeCompare(right.name, 'de') !== 0
-                ? left.name.localeCompare(right.name, 'de')
-                : left.id - right.id,
-        )
+    return folders.filter((folder) => folderParentId(folder) === folderId).sort(compareFolders)
 }
 
 /**

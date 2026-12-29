@@ -1,4 +1,4 @@
-export interface ArticlePublishChecklistInput {
+interface ArticlePublishChecklistInput {
     title: string
     body: string
 }

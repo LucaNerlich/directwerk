@@ -22,7 +22,7 @@ interface ResourceEditorMessages {
     deactivateFailed?: string
 }
 
-export interface ResourceEditorConfig<
+interface ResourceEditorConfig<
     Entity extends {id: number},
     Values,
     CreateInput,
@@ -71,7 +71,7 @@ interface ResourceEditorAfterCreate<Entity> {
     message?: string
 }
 
-export interface ResourceEditorState<Entity, Values> {
+interface ResourceEditorState<Entity, Values> {
     /** Loaded/created/updated entity, or `null` while new or not found. */
     entity: Entity | null
     /** Full collection when `load` was used (useful for relation pickers). */

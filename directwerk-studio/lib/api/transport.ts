@@ -12,6 +12,10 @@ const transport = createBrowserTransport({
     jsonInitMethods: ['POST', 'PUT'],
 })
 
+export const INVALID_RESPONSE: string =
+    studioCreatorPolicy.invalidResponseMessage ??
+    'Der Server hat eine ungültige Antwort gesendet.'
+
 export const request = transport.request
 export const authenticatedRequest = transport.authenticatedRequest
 export const postJson = transport.postJson

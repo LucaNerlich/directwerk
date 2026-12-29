@@ -1,6 +1,6 @@
-import {cleanup, fireEvent, screen, waitFor} from '@testing-library/react'
+import {fireEvent, screen, waitFor} from '@testing-library/react'
 import type {ReactNode} from 'react'
-import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
+import {beforeEach, describe, expect, it, vi} from 'vitest'
 
 
 import SideNav from '@/components/studio/SideNav'
@@ -43,8 +43,6 @@ beforeEach(() => {
     window.localStorage.clear()
     window.sessionStorage.clear()
 })
-
-afterEach(cleanup)
 
 function renderNavigation(children: ReactNode): void {
     renderWithLocale(<>{children}</>)

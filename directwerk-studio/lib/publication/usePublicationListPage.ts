@@ -5,13 +5,15 @@ import {useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState} from
 import type {PublicationSort, PublicationStatus} from '@directwerk/api/types'
 import {useAuthRequired} from '@directwerk/api/auth/useAuthRequired'
 
+import {useEntityListSelection} from '@directwerk/ui/hooks/use-entity-list-selection'
+import {useListViewMode} from '@directwerk/ui/hooks/use-list-view-mode'
+
 import {
     usePublicationBulkActions,
     type PublicationBulkActionLabels,
     type PublicationBulkSettledResult,
 } from './usePublicationBulkActions'
 import {usePublicationListActions} from './usePublicationListActions'
-import {usePublicationListState} from './usePublicationListState'
 import {isBulkPublicationStatus} from './publicationBulkEligibility'
 
 interface PublicationListPageLabels {
@@ -87,7 +89,8 @@ export function usePublicationListPage<T extends {
         sortRef.current = sort
     }, [items, sort])
 
-    const selection = usePublicationListState(itemIds)
+    const selection = useEntityListSelection<number>(itemIds)
+    const view = useListViewMode()
 
     const [hasMore, setHasMore] = useState(false)
 
@@ -236,6 +239,7 @@ export function usePublicationListPage<T extends {
         handleBulkDelete: bulkActions.handleBulkDelete,
         runBulkEdit: bulkActions.runBulkEdit,
         ...selection,
+        ...view,
         busyItemId: listActions.busyItemId,
         handlePublish: listActions.handlePublish,
         handleUnpublish: listActions.handleUnpublish,

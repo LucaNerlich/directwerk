@@ -1,4 +1,4 @@
-import {act, cleanup, fireEvent, screen, waitFor} from '@testing-library/react'
+import {act, fireEvent, screen, waitFor} from '@testing-library/react'
 import {renderWithLocale} from '@/lib/i18n/testUtils'
 import {afterEach, describe, expect, it, vi} from 'vitest'
 
@@ -52,7 +52,6 @@ const member: TenantSubscriber = {
 }
 
 afterEach(() => {
-    cleanup()
     vi.mocked(listSubscribers).mockReset()
     vi.mocked(getSubscriberAccess).mockReset()
     vi.mocked(revokeSubscription).mockReset()

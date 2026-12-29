@@ -25,9 +25,10 @@ import {
 } from '@/lib/api/writeApi'
 import type {ArticleDetail, CategorySummary, NewsletterListSummary} from '@directwerk/api/types'
 import {useCoverImageUpload} from '@/lib/media/useCoverImageUpload'
+import {useDeferredSlugIndex} from '@/lib/publication/useDeferredSlugIndex'
 import {usePublicationEditorFields} from '@/lib/publication/usePublicationEditorFields'
 import {usePublicationEditorWorkflow} from '@/lib/publication/usePublicationEditorWorkflow'
-import {isSlugTaken, toSlugEntries, type SlugEntry} from '@/lib/publication/slugAvailability'
+import {isSlugTaken} from '@/lib/publication/slugAvailability'
 import {useContentNotifyPreview} from '@/lib/publication/useContentNotifyPreview'
 import {useDefaultNotifySubscribers} from '@/lib/publication/useDefaultNotifySubscribers'
 import {useSiteConfig} from '@/lib/site/SiteConfigProvider'
@@ -55,8 +56,8 @@ export function useArticleContentEditor(
     }, [router])
     const config = useSiteConfig()
     const showNotify = config.emailNotifyAvailable === true
+    const [slugIndex, setSlugIndex] = useDeferredSlugIndex(listAllArticles, authRedirect)
     const [article, setArticle] = useState<ArticleDetail | null>(null)
-    const [slugIndex, setSlugIndex] = useState<SlugEntry[]>([])
     const [title, setTitle] = useState('')
     const [slug, setSlug] = useState('')
     const [body, setBody] = useState('')
@@ -235,6 +236,27 @@ export function useArticleContentEditor(
         title,
     ])
 
+    const hydrateArticle = useCallback(
+        (next: ArticleDetail): void => {
+            setArticle(next)
+            setTitle(next.title)
+            setSlug(next.slug)
+            setBody(next.body ?? '')
+            setExcerpt(next.excerpt ?? '')
+            setSeoDescription(next.seoDescription ?? '')
+            setAccessPolicy(next.accessPolicy)
+            setHeroAssetId(next.heroAssetId)
+            setRequiredLevelSortOrder(next.requiredLevelSortOrder)
+            applyPublicationSchedule(next.scheduledAt)
+            applyPublicationPublishedAt(next.publishedAt)
+            setSelectedCategoryIds(new Set(next.categories.map((tag) => tag.id)))
+            setSelectedNewsletterListIds(
+                new Set(next.newsletterLists.map((tag) => tag.id)),
+            )
+        },
+        [applyPublicationPublishedAt, applyPublicationSchedule],
+    )
+
     const heroUpload = useCoverImageUpload({
         onUploaded: (assetId) => {
             setHeroAssetId(assetId)
@@ -263,25 +285,9 @@ export function useArticleContentEditor(
         loadError,
         persistTags,
         saveImpl,
-        onWorkflowComplete: (next) => {
-            // Rehydrate form fields so discard-draft / over-publish don't leave
-            // stale local draft text that would re-stage on the next save.
-            setArticle(next)
-            setTitle(next.title)
-            setSlug(next.slug)
-            setBody(next.body ?? '')
-            setExcerpt(next.excerpt ?? '')
-            setSeoDescription(next.seoDescription ?? '')
-            setAccessPolicy(next.accessPolicy)
-            setHeroAssetId(next.heroAssetId)
-            setRequiredLevelSortOrder(next.requiredLevelSortOrder)
-            applyPublicationSchedule(next.scheduledAt)
-            applyPublicationPublishedAt(next.publishedAt)
-            setSelectedCategoryIds(new Set(next.categories.map((tag) => tag.id)))
-            setSelectedNewsletterListIds(
-                new Set(next.newsletterLists.map((tag) => tag.id)),
-            )
-        },
+        // Rehydrate form fields so discard-draft / over-publish don't leave stale
+        // local draft text that would re-stage on the next save.
+        onWorkflowComplete: hydrateArticle,
         autosaveBlocked: heroUpload.isUploading,
         authRedirect,
         replaceLocation: (href) => routerRef.current.replace(href),
@@ -289,31 +295,6 @@ export function useArticleContentEditor(
 
     useEffect(() => {
         let active = true
-        let idleHandle: number | undefined
-        let timeoutHandle: ReturnType<typeof setTimeout> | undefined
-
-        // Slug uniqueness only needs {id,slug}. Defer after first paint so
-        // TipTap / media chrome are not contended by the full list download.
-        const loadSlugIndex = (): void => {
-            void listAllArticles()
-                .then((loaded) => {
-                    if (active) {
-                        setSlugIndex(toSlugEntries(loaded))
-                    }
-                })
-                .catch((error: unknown) => {
-                    if (!active) {
-                        return
-                    }
-                    authRedirect(error)
-                })
-        }
-
-        if (typeof requestIdleCallback === 'function') {
-            idleHandle = requestIdleCallback(() => loadSlugIndex(), {timeout: 1500})
-        } else {
-            timeoutHandle = setTimeout(loadSlugIndex, 0)
-        }
 
         if (articleId === undefined) {
             Promise.all([
@@ -344,12 +325,6 @@ export function useArticleContentEditor(
             setIsLoading(false)
             return () => {
                 active = false
-                if (idleHandle !== undefined && typeof cancelIdleCallback === 'function') {
-                    cancelIdleCallback(idleHandle)
-                }
-                if (timeoutHandle !== undefined) {
-                    clearTimeout(timeoutHandle)
-                }
             }
         }
 
@@ -371,21 +346,7 @@ export function useArticleContentEditor(
                 setAvailableNewsletterLists(
                     newsletterLists.filter((item) => item.status === 'ACTIVE'),
                 )
-                setArticle(loaded)
-                setTitle(loaded.title)
-                setSlug(loaded.slug)
-                setBody(loaded.body ?? '')
-                setExcerpt(loaded.excerpt ?? '')
-                setSeoDescription(loaded.seoDescription ?? '')
-                setAccessPolicy(loaded.accessPolicy)
-                setHeroAssetId(loaded.heroAssetId)
-                setRequiredLevelSortOrder(loaded.requiredLevelSortOrder)
-                applyPublicationSchedule(loaded.scheduledAt)
-                applyPublicationPublishedAt(loaded.publishedAt)
-                setSelectedCategoryIds(new Set(loaded.categories.map((tag) => tag.id)))
-                setSelectedNewsletterListIds(
-                    new Set(loaded.newsletterLists.map((tag) => tag.id)),
-                )
+                hydrateArticle(loaded)
             } catch (error) {
                 if (!active) {
                     return
@@ -410,14 +371,8 @@ export function useArticleContentEditor(
 
         return () => {
             active = false
-            if (idleHandle !== undefined && typeof cancelIdleCallback === 'function') {
-                cancelIdleCallback(idleHandle)
-            }
-            if (timeoutHandle !== undefined) {
-                clearTimeout(timeoutHandle)
-            }
         }
-    }, [articleId, authRedirect, setWorkflowError, showNotify])
+    }, [articleId, authRedirect, hydrateArticle, setWorkflowError, showNotify])
 
     useEffect(() => {
         let active = true

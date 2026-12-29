@@ -16,7 +16,7 @@ import {
 import {Input} from '@directwerk/ui/components/input'
 import type {PublicationStatus} from '@directwerk/api/types'
 
-export interface BulkDeletePublicationItem {
+interface BulkDeletePublicationItem {
     id: number
     title: string
     status: PublicationStatus

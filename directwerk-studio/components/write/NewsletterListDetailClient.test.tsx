@@ -1,6 +1,6 @@
-import {cleanup, screen, waitFor} from '@testing-library/react'
+import {screen, waitFor} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
+import {beforeEach, describe, expect, it, vi} from 'vitest'
 
 import {renderWithLocale} from '@/lib/i18n/testUtils'
 import NewsletterListDetailClient from '@/components/write/NewsletterListDetailClient'
@@ -83,8 +83,6 @@ describe('NewsletterListDetailClient', () => {
         vi.mocked(listNewsletterLists).mockReset()
         vi.mocked(listNewsletterSubscriptions).mockReset().mockResolvedValue([])
     })
-
-    afterEach(() => cleanup())
 
     it('shows the German list error without fetching subscribers', async () => {
         vi.mocked(listNewsletterLists).mockRejectedValueOnce(new Error('upstream 500'))

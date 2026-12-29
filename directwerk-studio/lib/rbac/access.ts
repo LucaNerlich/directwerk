@@ -165,7 +165,7 @@ function effectiveAccessOf(
  * German copy, so callers that do not pass `messages` keep today's strings; the studio passes
  * its dictionary so an English session sees English reasons.
  */
-export interface DeskAccessMessages {
+interface DeskAccessMessages {
     verbs: Record<'create' | 'edit' | 'publish' | 'delete', string>
     verbsInfinitive: Record<'create' | 'edit' | 'publish' | 'delete', string>
     /** `${verb} wurde für dein Konto eingeschränkt. …` */
@@ -178,7 +178,7 @@ export interface DeskAccessMessages {
     plural?: string
 }
 
-export const DEFAULT_DESK_ACCESS_MESSAGES: DeskAccessMessages = {
+const DEFAULT_DESK_ACCESS_MESSAGES: DeskAccessMessages = {
     verbs: {create: 'Anlegen', edit: 'Bearbeiten', publish: 'Veröffentlichen', delete: 'Löschen'},
     verbsInfinitive: {create: 'anlegen', edit: 'bearbeiten', publish: 'veröffentlichen', delete: 'löschen'},
     denied: '${verb} wurde für dein Konto eingeschränkt. Wende dich an einen Tenant-Admin.',

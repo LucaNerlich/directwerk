@@ -6,12 +6,12 @@ import type {NavigationItem} from '@directwerk/ui/lib/navigation'
 
 export type {NavigationItem} from '@directwerk/ui/lib/navigation'
 
-export interface NavigationGroupConfig {
+interface NavigationGroupConfig {
     label?: string
     items: NavigationItem[]
 }
 
-export interface DeskNavModel {
+interface DeskNavModel {
     primary: NavigationItem[]
     secondary: NavigationItem[]
 }
@@ -153,7 +153,7 @@ export function buildMediaHubItems(
     return items
 }
 
-export interface SettingsTabItem {
+interface SettingsTabItem {
     href: string
     label: string
     match: (path: string) => boolean

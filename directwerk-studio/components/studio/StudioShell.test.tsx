@@ -1,6 +1,6 @@
-import {cleanup, fireEvent, screen} from '@testing-library/react'
+import {fireEvent, screen} from '@testing-library/react'
 import type {ReactNode} from 'react'
-import {afterEach, describe, expect, it, vi} from 'vitest'
+import {describe, expect, it, vi} from 'vitest'
 
 import StudioShell from '@/components/studio/StudioShell'
 import {renderWithLocale} from '@/lib/i18n/testUtils'
@@ -36,8 +36,6 @@ vi.mock('@directwerk/ui/components/layout/app-shell', () => ({
 vi.mock('@/components/studio/DeskSwitcher', () => ({default: () => null}))
 vi.mock('@/components/studio/SideNav', () => ({default: () => null}))
 vi.mock('@/components/studio/LogoutButton', () => ({default: () => null}))
-
-afterEach(cleanup)
 
 function config(overrides: Partial<SiteConfig['branding']> = {}): SiteConfig {
     return {

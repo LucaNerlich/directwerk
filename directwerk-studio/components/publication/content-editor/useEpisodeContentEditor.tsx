@@ -24,6 +24,7 @@ import {
 import {getMedia, getMediaPreviewUrl} from '@/lib/api/mediaApi'
 import {useDeskAccess} from '@/lib/rbac/useDeskAccess'
 import {listAllEpisodes} from '@/lib/api/listAllEpisodes'
+import {useDeferredSlugIndex} from '@/lib/publication/useDeferredSlugIndex'
 import {
     attachEpisodeAudio,
     createEpisode,
@@ -45,7 +46,7 @@ import {useCoverImageUpload} from '@/lib/media/useCoverImageUpload'
 import {useMediaUploadLimits} from '@/lib/media/useMediaUploadLimits'
 import {episodePublishBlockReason} from '@/lib/podcast/episodePreflight'
 import {publicEpisodePageUrl} from '@directwerk/api/urls/publicContentUrls'
-import {isSlugTaken, toSlugEntries, type SlugEntry} from '@/lib/publication/slugAvailability'
+import {isSlugTaken} from '@/lib/publication/slugAvailability'
 import {parseOptionalInt as optionalMinInt} from '@/lib/publication/parsePositiveInt'
 import {resolvePersistEpisodeId} from '@/lib/publication/resolvePersistEpisodeId'
 import {usePublicationEditorFields} from '@/lib/publication/usePublicationEditorFields'
@@ -72,6 +73,7 @@ export function useEpisodeContentEditor(
     const authRedirect = useAuthRequired()
     const config = useSiteConfig()
     const showNotify = config.emailNotifyAvailable === true
+    const [slugIndex, setSlugIndex] = useDeferredSlugIndex(listAllEpisodes, authRedirect)
     const [episode, setEpisode] = useState<EpisodeDetail | null>(null)
     const {
         preview: notifyPreview,
@@ -93,7 +95,6 @@ export function useEpisodeContentEditor(
             : null
     // Survives a deferred-create attach failure while the route is still /new (#731 review).
     const deferredCreateIdRef = useRef<number | undefined>(undefined)
-    const [slugIndex, setSlugIndex] = useState<SlugEntry[]>([])
     const [series, setSeries] = useState<SeriesSummary[]>([])
     const [seriesId, setSeriesId] = useState<number | null>(null)
     const [title, setTitle] = useState('')
@@ -281,23 +282,8 @@ export function useEpisodeContentEditor(
         ],
     )
 
-    const {
-        isSaving,
-        errorMessage,
-        setErrorMessage,
-        saveHint,
-        isDirty,
-        markDirty,
-        save,
-        runWorkflow,
-    } = usePublicationEditorWorkflow({
-        publicationId: episodeId,
-        publication: episode,
-        persistTags,
-        saveImpl,
-        onWorkflowComplete: (next) => {
-            // Rehydrate form fields so discard-draft / over-publish don't leave
-            // stale local draft text that would re-stage on the next save.
+    const hydrateEpisode = useCallback(
+        (next: EpisodeDetail): void => {
             setEpisode(next)
             setTitle(next.title)
             setSlug(next.slug)
@@ -313,6 +299,26 @@ export function useEpisodeContentEditor(
             setSelectedFormatIds(new Set(next.formats.map((tag) => tag.id)))
             setSelectedCategoryIds(new Set(next.categories.map((tag) => tag.id)))
         },
+        [applyPublicationPublishedAt, applyPublicationSchedule],
+    )
+
+    const {
+        isSaving,
+        errorMessage,
+        setErrorMessage,
+        saveHint,
+        isDirty,
+        markDirty,
+        save,
+        runWorkflow,
+    } = usePublicationEditorWorkflow({
+        publicationId: episodeId,
+        publication: episode,
+        persistTags,
+        saveImpl,
+        // Rehydrate form fields so discard-draft / over-publish don't leave stale
+        // local draft text that would re-stage on the next save.
+        onWorkflowComplete: hydrateEpisode,
         autosaveBlocked: isUploading,
         authRedirect,
         replaceLocation: (href) => router.replace(href),
@@ -451,26 +457,7 @@ export function useEpisodeContentEditor(
                 }
 
                 if (loadedEpisode !== null) {
-                    setEpisode(loadedEpisode)
-                    setTitle(loadedEpisode.title)
-                    setSlug(loadedEpisode.slug)
-                    setBody(loadedEpisode.description ?? '')
-                    setAccessPolicy(loadedEpisode.accessPolicy)
-                    setEpisodeNumber(
-                        loadedEpisode.episodeNumber !== null
-                            ? String(loadedEpisode.episodeNumber)
-                            : '',
-                    )
-                    setRequiredLevelSortOrder(loadedEpisode.requiredLevelSortOrder)
-                    setCoverAssetId(loadedEpisode.coverAssetId)
-                    applyPublicationSchedule(loadedEpisode.scheduledAt)
-                    applyPublicationPublishedAt(loadedEpisode.publishedAt)
-                    setSelectedFormatIds(
-                        new Set(loadedEpisode.formats.map((tag) => tag.id)),
-                    )
-                    setSelectedCategoryIds(
-                        new Set(loadedEpisode.categories.map((tag) => tag.id)),
-                    )
+                    hydrateEpisode(loadedEpisode)
                 }
             } catch (error) {
                 if (!active) {
@@ -495,46 +482,7 @@ export function useEpisodeContentEditor(
             active = false
             mountedRef.current = false
         }
-    }, [episodeId, authRedirect, setErrorMessage])
-
-    // Slug uniqueness only needs {id,slug}. Do not block editor chrome on the
-    // full list (bodies included); load after first paint and keep a slim index.
-    useEffect(() => {
-        let active = true
-        let idleHandle: number | undefined
-        let timeoutHandle: ReturnType<typeof setTimeout> | undefined
-
-        const loadSlugIndex = (): void => {
-            void listAllEpisodes()
-                .then((loaded) => {
-                    if (active) {
-                        setSlugIndex(toSlugEntries(loaded))
-                    }
-                })
-                .catch((error: unknown) => {
-                    if (!active) {
-                        return
-                    }
-                    authRedirect(error)
-                })
-        }
-
-        if (typeof requestIdleCallback === 'function') {
-            idleHandle = requestIdleCallback(() => loadSlugIndex(), {timeout: 1500})
-        } else {
-            timeoutHandle = setTimeout(loadSlugIndex, 0)
-        }
-
-        return () => {
-            active = false
-            if (idleHandle !== undefined && typeof cancelIdleCallback === 'function') {
-                cancelIdleCallback(idleHandle)
-            }
-            if (timeoutHandle !== undefined) {
-                clearTimeout(timeoutHandle)
-            }
-        }
-    }, [authRedirect])
+    }, [episodeId, authRedirect, hydrateEpisode, setErrorMessage])
 
     const handleAuthRequired = useCallback(() => {
         router.replace(localize('/login'))

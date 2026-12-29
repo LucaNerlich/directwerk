@@ -1,7 +1,6 @@
 import {screen, waitFor} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import {afterEach, describe, expect, it, vi} from 'vitest'
-import {cleanup} from '@testing-library/react'
 
 import FeedManagementClient from '@/components/podcast/FeedManagementClient'
 import {renderWithLocale} from '@/lib/i18n/testUtils'
@@ -39,7 +38,6 @@ vi.mock('@/lib/api/subscriptionApi', () => ({
 }))
 
 afterEach(() => {
-    cleanup()
     vi.clearAllMocks()
 })
 

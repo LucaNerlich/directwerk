@@ -4,8 +4,7 @@ import {toQueryString} from '@directwerk/api/client/queryString'
 import {parseMediaAssetEnvelope, parseMediaAssetReferenceListEnvelope, parseMediaFolderEnvelope, parseMediaFolderListEnvelope, parseMediaListEnvelope, parseMediaStorageSummaryEnvelope, parseMediaUploadLimitsEnvelope, parsePreviewUrlEnvelope} from '@directwerk/api/validation/catalog'
 
 import type {MediaAsset, MediaAssetReference, MediaFolder, MediaStorageSummary, MediaUploadLimits, TenantMediaQuery} from '@directwerk/api/types'
-import {authenticatedRequest, studioGet, studioMutate} from './studioApiCore'
-import {jsonInit} from './studioTransport'
+import {authenticatedRequest, jsonInit, studioGet, studioMutate} from './studioApiCore'
 
 const invalidMediaMessage = 'Der Server hat ein ungültiges Medium gesendet.'
 const invalidFolderMessage = 'Der Server hat einen ungültigen Ordner gesendet.'

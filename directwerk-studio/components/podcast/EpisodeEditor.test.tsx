@@ -1,4 +1,4 @@
-import {cleanup, screen, waitFor, within} from '@testing-library/react'
+import {screen, waitFor, within} from '@testing-library/react'
 import {renderWithLocale} from '@/lib/i18n/testUtils'
 import userEvent from '@testing-library/user-event'
 import {afterEach, describe, expect, it, vi} from 'vitest'
@@ -112,7 +112,6 @@ vi.mock('@/lib/api/mediaApi', () => ({
 }))
 
 afterEach(() => {
-    cleanup()
     vi.mocked(useOptionalMe).mockReturnValue(null)
     vi.mocked(getMyEffectiveRights).mockResolvedValue(null as unknown as EffectiveRights)
     vi.mocked(getMediaPreviewUrl).mockResolvedValue('https://cdn.example/preview.mp3')

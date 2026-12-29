@@ -1,11 +1,11 @@
 import {listMedia} from '@/lib/api/mediaApi'
-import {walkAllPages} from '@/lib/api/walkAllPages'
+import {walkAllPages} from '@directwerk/api/client/paging'
 import type {MediaAsset, TenantMediaQuery} from '@directwerk/api/types'
 
 /** Matches MediaLibraryClient; API caps a page at 100 rows. */
 const MEDIA_LIST_PAGE_SIZE = 100
 
-export type ListAllMediaQuery = Omit<TenantMediaQuery, 'limit' | 'offset'>
+type ListAllMediaQuery = Omit<TenantMediaQuery, 'limit' | 'offset'>
 
 /**
  * Walks offset/limit media pages until a short page.

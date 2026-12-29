@@ -1,7 +1,7 @@
 'use client'
 import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
-import {useEffect, useLayoutEffect, useRef, useState} from 'react'
+import {useState} from 'react'
 
 import {Button} from '@directwerk/ui/components/button'
 import {Input} from '@directwerk/ui/components/input'
@@ -17,7 +17,6 @@ import {
 import {isTenantAdminRole, suggestSlug} from '@/lib/api/studioHelpers'
 import {useOptionalMe} from '@/lib/auth/MeProvider'
 import {HTML_SLUG_PATTERN} from '@directwerk/api/constants'
-import {useAuthRequired} from '@directwerk/api/auth/useAuthRequired'
 import type {
     ArticleRssImportItemPreview,
     ArticleRssImportPreview,
@@ -31,6 +30,11 @@ import {
     IdCheckboxList,
     OptionalCreateNameField,
 } from './RssImportSharedUi'
+import {
+    formatRssBulkDoneDescription,
+    formatRssManualDoneDescription,
+    useRssImportPrerequisites,
+} from './rssImportShared'
 import type {RssImportContentAdapter, RssImportSharedChrome} from './types'
 
 const STEPS = [
@@ -60,21 +64,12 @@ function articleLabels(dict: Dictionary) {
         bulkImportStartedTitle: dict.write.bulkImportStarted,
         importFinishedTitle: dict.write.importFinished,
         serverSideTransfer: dict.write.serverSideTransfer,
-        accessFree: dict.common.access.free,
-        accessPaid: dict.common.access.paid,
-        allFree: dict.write.allFree,
-        allPaid: dict.write.allPaid,
         previewErrorFallback: 'Feed konnte nicht gelesen werden.',
         importErrorFallback: 'Beitrag konnte nicht importiert werden.',
     }
 }
 
 export function useArticleRssImportAdapter(): RssImportContentAdapter {
-    const authRedirect = useAuthRequired()
-    const authRedirectRef = useRef(authRedirect)
-    useLayoutEffect(() => {
-        authRedirectRef.current = authRedirect
-    }, [authRedirect])
     const me = useOptionalMe()
     const canCreateCategories = me !== null && isTenantAdminRole(me.roles)
 
@@ -90,42 +85,10 @@ export function useArticleRssImportAdapter(): RssImportContentAdapter {
     const [articleExcerpt, setArticleExcerpt] = useState('')
     const [importHero, setImportHero] = useState(true)
     const [importInlineImages, setImportInlineImages] = useState(true)
-    const [prerequisitesStatus, setPrerequisitesStatus] = useState<
-        'loading' | 'ready' | 'error'
-    >('loading')
-    const [prerequisitesError, setPrerequisitesError] = useState<string | null>(null)
-    const [prerequisitesReload, setPrerequisitesReload] = useState(0)
-
-    useEffect(() => {
-        let active = true
-        setPrerequisitesStatus('loading')
-        setPrerequisitesError(null)
-        listCategories()
-            .then((loaded) => {
-                if (!active) {
-                    return
-                }
-                setCategories(loaded.filter((item) => item.active))
-                setPrerequisitesStatus('ready')
-            })
-            .catch((error: unknown) => {
-                if (!active) {
-                    return
-                }
-                if (authRedirectRef.current(error)) {
-                    return
-                }
-                setPrerequisitesStatus('error')
-                setPrerequisitesError(
-                    error instanceof Error
-                        ? error.message
-                        : 'Kategorien konnten nicht geladen werden.',
-                )
-            })
-        return () => {
-            active = false
-        }
-    }, [prerequisitesReload])
+    const prerequisites = useRssImportPrerequisites(async () => {
+        const loaded = await listCategories()
+        setCategories(loaded.filter((item) => item.active))
+    }, 'Kategorien konnten nicht geladen werden.')
 
     function applyArticle(
         item: ArticleRssImportItemPreview,
@@ -168,9 +131,9 @@ export function useArticleRssImportAdapter(): RssImportContentAdapter {
         itemBackStepId: 'categories',
         prerequisitesMode: 'gate',
         labels: articleLabels,
-        prerequisitesStatus,
-        prerequisitesError,
-        reloadPrerequisites: () => setPrerequisitesReload((n) => n + 1),
+        prerequisitesStatus: prerequisites.status,
+        prerequisitesError: prerequisites.error,
+        reloadPrerequisites: prerequisites.reload,
         previewFeed: async (feedUrl) => {
             const next = await previewArticleRssFeed(feedUrl)
             setPreview(next)
@@ -188,11 +151,10 @@ export function useArticleRssImportAdapter(): RssImportContentAdapter {
         itemDescription: (remaining) =>
             `${remaining} noch offen. Titelbilder werden einzeln nach S3 gestreamt; Bilder im Text übernimmt der Server.`,
         alreadyImportedMessage: 'Dieser Beitrag wurde bereits importiert.',
-        announceStep: undefined,
         formatManualDoneDescription: (imported, alreadyImported, skipped) =>
-            `${imported} Beiträge importiert, ${alreadyImported} bereits vorhanden, ${skipped} übersprungen. Entwürfe kannst du jetzt prüfen und veröffentlichen.`,
+            formatRssManualDoneDescription('Beiträge', imported, alreadyImported, skipped),
         formatBulkDoneDescription: (result) =>
-            `${result.queuedCount} Beiträge sind in der Warteschlange (${result.alreadyImported} bereits vorhanden). Du erhältst eine E-Mail an ${result.notifyEmail}, sobald der Import fertig ist. Entwürfe kannst du danach prüfen und veröffentlichen.`,
+            formatRssBulkDoneDescription('Beiträge', result),
         goToItem: (nextIndex) => {
             if (preview == null || nextIndex >= preview.articles.length) {
                 return 'done'

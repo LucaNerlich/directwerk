@@ -1,7 +1,7 @@
-import {cleanup, fireEvent, screen, waitFor} from '@testing-library/react'
+import {fireEvent, screen, waitFor} from '@testing-library/react'
 import {renderWithLocale} from '@/lib/i18n/testUtils'
 import userEvent from '@testing-library/user-event'
-import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
+import {beforeEach, describe, expect, it, vi} from 'vitest'
 
 import FormatEditor from '@/components/podcast/FormatEditor'
 import {MeProvider} from '@/lib/auth/MeProvider'
@@ -86,10 +86,6 @@ describe('FormatEditor', () => {
         clearCachedTenantData('public-levels', 'tenant.test')
         createFormat.mockClear()
         replace.mockClear()
-    })
-
-    afterEach(() => {
-        cleanup()
     })
 
     it('renders Mindest-Stufe and Sortierung labels with helper texts', () => {

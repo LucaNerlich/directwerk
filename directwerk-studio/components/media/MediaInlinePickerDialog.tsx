@@ -30,14 +30,14 @@ import {formatBytes} from '@directwerk/api/format/bytes'
 import {assetTypeLabel} from '@/lib/subscription/displayLabels'
 import {safeImageSrc, safeLinkHref} from '@/lib/url/safeUrl'
 
-export type EmbeddableAssetFilter = 'ALL' | 'IMAGE' | 'AUDIO' | 'VIDEO' | 'DOCUMENT'
+type EmbeddableAssetFilter = 'ALL' | 'IMAGE' | 'AUDIO' | 'VIDEO' | 'DOCUMENT'
 
 /**
  * A media asset that can be embedded inline into rich text: it must be READY,
  * PUBLIC, and carry a stable https CDN URL. Private assets only have short-lived
  * (1h) preview URLs and would break publicly — they are listed as unavailable.
  */
-export function isInlineEmbeddable(asset: MediaAsset): boolean {
+function isInlineEmbeddable(asset: MediaAsset): boolean {
     if (!isPubliclyRenderable(asset)) {
         return false
     }
@@ -47,7 +47,7 @@ export function isInlineEmbeddable(asset: MediaAsset): boolean {
     return safeLinkHref(asset.cdnUrl) !== null
 }
 
-export function inlineInsertKind(asset: MediaAsset): 'image' | 'link' {
+function inlineInsertKind(asset: MediaAsset): 'image' | 'link' {
     return asset.assetType === 'IMAGE' ? 'image' : 'link'
 }
 

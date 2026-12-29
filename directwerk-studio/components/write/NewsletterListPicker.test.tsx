@@ -1,5 +1,5 @@
-import {cleanup, screen} from '@testing-library/react'
-import {afterEach, describe, expect, it, vi} from 'vitest'
+import {screen} from '@testing-library/react'
+import {describe, expect, it, vi} from 'vitest'
 
 import NewsletterListPicker from '@/components/write/NewsletterListPicker'
 import type {Me} from '@directwerk/api/types'
@@ -27,8 +27,6 @@ const editorMe: Me = {
     roles: ['EDITOR'],
     tenantId: 1,
 }
-
-afterEach(cleanup)
 
 describe('NewsletterListPicker', () => {
     it('offers the create-list link to TENANT_ADMIN when there are no lists', () => {

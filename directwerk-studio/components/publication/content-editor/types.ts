@@ -16,7 +16,7 @@ import type {
  * Article/episode adapters supply API bindings, labels, paths, and desk entity;
  * live field state and type-specific sidebar slots live on {@link ContentEditorModel}.
  */
-export interface ContentEditorLabels {
+interface ContentEditorLabels {
     contentLabel: string
     loadingMessage: string
     deleteErrorMessage: string
@@ -26,12 +26,12 @@ export interface ContentEditorLabels {
     publishedLinksTitle: string
 }
 
-export interface ContentEditorPaths {
+interface ContentEditorPaths {
     list: string
     editor: (id: number) => string
 }
 
-export interface ContentEditorApi<T> {
+interface ContentEditorApi<T> {
     publish: (id: number, options?: PublishOptions) => Promise<T>
     schedule: (id: number, options: ScheduleOptions) => Promise<T>
     cancelSchedule: (id: number) => Promise<T>

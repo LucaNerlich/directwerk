@@ -27,8 +27,7 @@ import type {
     UpsertContentEmailTemplateInput,
     AddTenantDomainInput,
 } from '@directwerk/api/types'
-import {jsonInit, studioGet, studioMutate} from './studioApiCore'
-import {authenticatedRequest} from './studioTransport'
+import {authenticatedRequest, jsonInit, studioGet, studioMutate} from './studioApiCore'
 
 function directoryQueryString(query: TenantUserListQuery | TenantSubscriberListQuery = {}): string {
     return toQueryString({page: query.page, size: query.size, q: query.q?.trim() || undefined})

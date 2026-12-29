@@ -1,5 +1,5 @@
-import {cleanup, screen} from '@testing-library/react'
-import {afterEach, describe, expect, it, vi} from 'vitest'
+import {screen} from '@testing-library/react'
+import {describe, expect, it, vi} from 'vitest'
 
 import FormatCategoryPicker from '@/components/publication/FormatCategoryPicker'
 import type {Me} from '@directwerk/api/types'
@@ -42,8 +42,6 @@ function renderPicker(me: Me): void {
         </MeProvider>,
     )
 }
-
-afterEach(cleanup)
 
 describe('FormatCategoryPicker', () => {
     it('offers create links to TENANT_ADMIN when there are no formats or categories', () => {

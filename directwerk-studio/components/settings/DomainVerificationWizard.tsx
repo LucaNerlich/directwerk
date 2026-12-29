@@ -24,7 +24,7 @@ import {
     verifyDomain,
 } from '@/lib/api/tenantSettingsApi'
 
-export type WizardStep = 'add' | 'dns' | 'check' | 'done'
+type WizardStep = 'add' | 'dns' | 'check' | 'done'
 
 const HOST_LABEL_PATTERN = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i
 const POLL_INTERVAL_MS = 5000
@@ -37,7 +37,7 @@ export function isValidHostname(value: string): boolean {
     return labels.length >= 2 && labels.every((label) => HOST_LABEL_PATTERN.test(label))
 }
 
-export interface DomainVerificationWizardProps {
+interface DomainVerificationWizardProps {
     /** Skip the add step and open DNS instructions for an existing unverified host. */
     initialHost?: string | null
     onComplete: (host: string) => void
