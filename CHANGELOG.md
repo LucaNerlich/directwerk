@@ -4,6 +4,20 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.10.1] - 2026-12-29
+
+### Changed
+
+- Shared UI, Studio, admin, web and homepage: unified spacing, borders, typography, and icons across the frontends, and consolidated theme providers, theme init scripts, Spectrum providers, and link buttons into `@directwerk/ui`.
+- Shared API package: removed unused barrels and helpers, reused shared formatters, query builders, page walkers, and validation parsers, and aligned request input types with the generated OpenAPI schemas.
+- Frontend config and scripts: shared Vitest and TypeScript bases from `packages/next-config`, dropped stale harness scripts, and compacted the API package and MCP Studio test suites.
+- Backend: replaced injection constructors and loggers with Lombok, and removed unused job wiring, media interfaces, and dead code.
+
+### Fixed
+
+- Tenant admin requests now bound `CreateTenantRequest.adminEmail` to 255 characters.
+- Proxy query lookups now reject inherited `Object.prototype` keys.
+
 ## [0.10.0] - 2026-12-26
 
 ### Added
