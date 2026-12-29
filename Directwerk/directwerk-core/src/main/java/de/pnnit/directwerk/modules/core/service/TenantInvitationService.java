@@ -183,7 +183,7 @@ public class TenantInvitationService {
                 tenantName,
                 role,
                 inviteToken,
-                InvitationTokenService.tokenLifetime()
+                InvitationTokenService.TOKEN_LIFETIME
         );
         log.info("Invitation queued for tenant={} role={}", tenantSlug, role);
     }

@@ -1,6 +1,7 @@
 package de.pnnit.directwerk.modules.subscription.service;
 
 import de.pnnit.directwerk.modules.content.TenantEntitlementsChangedEvent;
+import de.pnnit.directwerk.modules.core.FeatureModuleKeys;
 import de.pnnit.directwerk.modules.core.RequiresModule;
 import de.pnnit.directwerk.modules.core.entity.MembershipStatus;
 import de.pnnit.directwerk.modules.core.entity.Tenant;
@@ -10,7 +11,6 @@ import de.pnnit.directwerk.modules.core.repository.TenantMembershipRepository;
 import de.pnnit.directwerk.modules.core.repository.TenantRepository;
 import de.pnnit.directwerk.modules.core.repository.UserRepository;
 import de.pnnit.directwerk.modules.core.util.OffsetLimitPageRequest;
-import de.pnnit.directwerk.modules.subscription.SubscriptionModule;
 import de.pnnit.directwerk.modules.subscription.entity.AccessCode;
 import de.pnnit.directwerk.modules.subscription.entity.OfferingType;
 import de.pnnit.directwerk.modules.subscription.entity.Subscription;
@@ -33,7 +33,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
-@RequiresModule(SubscriptionModule.MODULE_KEY)
+@RequiresModule(FeatureModuleKeys.SUBSCRIPTION)
 public class AccessCodeService {
 
     static final int MAX_CODES_PER_REQUEST = 100;

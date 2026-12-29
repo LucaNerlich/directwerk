@@ -23,15 +23,9 @@ public interface ArticleRepository extends JpaRepository<Article, Long> {
     @Query("select a from Article a where a.id = :id and a.tenant.id = :tenantId")
     Optional<Article> findByIdAndTenantIdForUpdate(@Param("id") Long id, @Param("tenantId") Long tenantId);
 
-    // open-in-view=false: heroAsset.tenant for any CDN/access on hero; tenant for scheduled publish.
-    @EntityGraph(attributePaths = {
-            "tenant", "heroAsset", "heroAsset.tenant", "categories", "categories.parent", "newsletterLists"
-    })
-    List<Article> findByTenantIdOrderByCreatedAtDescIdDesc(Long tenantId);
-
     /**
      * Paged variant (#310) — bounds the response instead of materialising every row.
-     * Same graph contract as the unpaged sibling (#531). Ordering comes from the pageable
+     * open-in-view=false: heroAsset.tenant for any CDN/access on hero; tenant for scheduled publish (#531). Ordering comes from the pageable
      * so studio can pick a sort.
      */
     @EntityGraph(attributePaths = {

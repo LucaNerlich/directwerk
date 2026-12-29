@@ -24,7 +24,7 @@ import de.pnnit.directwerk.modules.digital.entity.AssetVisibility;
 import de.pnnit.directwerk.modules.digital.entity.MediaAsset;
 import de.pnnit.directwerk.modules.digital.exception.UploadValidationException;
 import de.pnnit.directwerk.modules.digital.job.RemoteAssetIngestJobProducer;
-import de.pnnit.directwerk.modules.digital.net.RemoteContentClient;
+import de.pnnit.directwerk.modules.digital.net.JdkRemoteContentClient;
 import de.pnnit.directwerk.modules.digital.repository.MediaAssetRepository;
 import de.pnnit.directwerk.multitenancy.TenantContext;
 import java.io.ByteArrayInputStream;
@@ -63,7 +63,7 @@ class RemoteAssetIngestServiceTest {
     @Mock
     private S3Client s3Client;
     @Mock
-    private RemoteContentClient remoteContentClient;
+    private JdkRemoteContentClient remoteContentClient;
     @Mock
     private MediaAssetRepository mediaAssetRepository;
     @Mock
@@ -122,7 +122,7 @@ class RemoteAssetIngestServiceTest {
 
         byte[] body = "id3-fake-mp3".getBytes(StandardCharsets.UTF_8);
         when(remoteContentClient.get(any(URI.class), any(Duration.class))).thenReturn(
-                new RemoteContentClient.RemoteResponse(
+                new JdkRemoteContentClient.RemoteResponse(
                         URI.create("https://1.1.1.1/ep.mp3"),
                         200,
                         "audio/mpeg",
@@ -168,7 +168,7 @@ class RemoteAssetIngestServiceTest {
 
         byte[] body = "id3-fake-mp3".getBytes(StandardCharsets.UTF_8);
         when(remoteContentClient.get(any(URI.class), any(Duration.class))).thenReturn(
-                new RemoteContentClient.RemoteResponse(
+                new JdkRemoteContentClient.RemoteResponse(
                         URI.create("https://1.1.1.1/download"),
                         200,
                         "audio/mpeg",
@@ -225,7 +225,7 @@ class RemoteAssetIngestServiceTest {
 
         byte[] body = new byte[(8 * 1024 * 1024) + 1];
         when(remoteContentClient.get(any(URI.class), any(Duration.class))).thenReturn(
-                new RemoteContentClient.RemoteResponse(
+                new JdkRemoteContentClient.RemoteResponse(
                         URI.create("https://1.1.1.1/large-ep.mp3"),
                         200,
                         "audio/mpeg",
@@ -556,7 +556,7 @@ class RemoteAssetIngestServiceTest {
             }
         };
         when(remoteContentClient.get(any(URI.class), any(Duration.class))).thenReturn(
-                new RemoteContentClient.RemoteResponse(
+                new JdkRemoteContentClient.RemoteResponse(
                         URI.create("https://1.1.1.1/ep.mp3"),
                         200,
                         "audio/mpeg",
@@ -595,7 +595,7 @@ class RemoteAssetIngestServiceTest {
         when(directwerkConfig.isStorageEnabled()).thenReturn(true);
         when(directwerkConfig.storage()).thenReturn(storage());
         when(remoteContentClient.get(any(URI.class), any(Duration.class))).thenReturn(
-                new RemoteContentClient.RemoteResponse(
+                new JdkRemoteContentClient.RemoteResponse(
                         URI.create("https://1.1.1.1/ep.mp3"),
                         403,
                         "audio/mpeg",
@@ -667,7 +667,7 @@ class RemoteAssetIngestServiceTest {
 
         byte[] body = "png-bytes".getBytes(StandardCharsets.UTF_8);
         when(remoteContentClient.get(any(URI.class), any(Duration.class))).thenReturn(
-                new RemoteContentClient.RemoteResponse(
+                new JdkRemoteContentClient.RemoteResponse(
                         URI.create("https://1.1.1.1/pic"),
                         200,
                         "image/png",
@@ -712,7 +712,7 @@ class RemoteAssetIngestServiceTest {
         when(directwerkConfig.storage()).thenReturn(storage());
         byte[] body = "id3-fake-mp3".getBytes(StandardCharsets.UTF_8);
         when(remoteContentClient.get(any(URI.class), any(Duration.class))).thenReturn(
-                new RemoteContentClient.RemoteResponse(
+                new JdkRemoteContentClient.RemoteResponse(
                         URI.create("https://1.1.1.1/ep.mp3"),
                         200,
                         "audio/mpeg",

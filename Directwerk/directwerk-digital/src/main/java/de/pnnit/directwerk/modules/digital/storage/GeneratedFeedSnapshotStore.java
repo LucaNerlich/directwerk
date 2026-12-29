@@ -3,7 +3,6 @@ package de.pnnit.directwerk.modules.digital.storage;
 import de.pnnit.directwerk.config.DirectwerkConfig;
 import de.pnnit.directwerk.config.DirectwerkProperties;
 import de.pnnit.directwerk.modules.core.util.TenantAssetKeys;
-import de.pnnit.directwerk.modules.digital.api.CdnPurgeClient;
 import de.pnnit.directwerk.modules.digital.exception.StorageNotConfiguredException;
 import java.net.MalformedURLException;
 import java.net.URI;
@@ -45,7 +44,7 @@ public class GeneratedFeedSnapshotStore {
     private final FeedSnapshotStateStore snapshotStateStore;
     private final ObjectProvider<S3Client> s3Client;
     private final PrivateObjectUrlSigner privateObjectUrlSigner;
-    private final ObjectProvider<CdnPurgeClient> cdnPurgeClient;
+    private final ObjectProvider<BunnyCdnPurgeClient> cdnPurgeClient;
     private final S3PublicUrlBuilder publicUrlBuilder;
     private final DirectwerkConfig directwerkConfig;
 
@@ -53,7 +52,7 @@ public class GeneratedFeedSnapshotStore {
             FeedSnapshotStateStore snapshotStateStore,
             ObjectProvider<S3Client> s3Client,
             PrivateObjectUrlSigner privateObjectUrlSigner,
-            ObjectProvider<CdnPurgeClient> cdnPurgeClient,
+            ObjectProvider<BunnyCdnPurgeClient> cdnPurgeClient,
             S3PublicUrlBuilder publicUrlBuilder,
             DirectwerkConfig directwerkConfig
     ) {
@@ -147,7 +146,7 @@ public class GeneratedFeedSnapshotStore {
             }
         }
         URL purgeTarget = unsignedCdnUrl(ref);
-        CdnPurgeClient purger = cdnPurgeClient.getIfAvailable();
+        BunnyCdnPurgeClient purger = cdnPurgeClient.getIfAvailable();
         if (purgeTarget != null && purger != null) {
             purger.purgeUrl(purgeTarget);
         }

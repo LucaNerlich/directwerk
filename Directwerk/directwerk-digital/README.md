@@ -6,7 +6,7 @@ Digital content / asset storage (`DIGITAL_CONTENT`) — upload, access, and S3 f
 
 | Package | Description |
 |---------|-------------|
-| `modules.digital.api` | `AssetAccessApi`, `EntitlementApi`, `MediaAssetQueryApi`, `UploadApi`, `MediaAssetLifecycleApi`, `CdnPurgeClient` |
+| `modules.digital.api` | `UploadApi`, `MediaAssetLifecycleApi`, `RemoteAssetIngestApi`, `EpisodeLinkValidator` |
 | `modules.digital.entity` | `MediaAsset` and storage enums |
 | `modules.digital.repository` | `MediaAssetRepository` |
 | `modules.digital.service` | `UploadService`, `MediaAssetLifecycleService`, `AssetAccessService`, query + fail-closed entitlement |

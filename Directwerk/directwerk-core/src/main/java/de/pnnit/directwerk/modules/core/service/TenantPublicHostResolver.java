@@ -16,21 +16,15 @@ import org.springframework.util.StringUtils;
 @RequiredArgsConstructor
 public class TenantPublicHostResolver {
 
-    public enum HostPolicy {
-        /** Use requested host when verified; otherwise primary verified domain. */
-        TRUST_REQUEST,
-        /** Always use primary verified domain (ignore request host). */
-        PRIMARY
-    }
-
     private final TenantDomainRepository tenantDomainRepository;
 
+    /** Use requested host when verified; otherwise primary verified domain. */
     @Transactional(readOnly = true)
-    public String resolve(Long tenantId, String requestedHostname, HostPolicy policy) {
+    public String resolve(Long tenantId, String requestedHostname) {
         if (tenantId == null) {
             throw new IllegalArgumentException("tenantId is required for host resolution");
         }
-        if (policy == HostPolicy.TRUST_REQUEST && StringUtils.hasText(requestedHostname)) {
+        if (StringUtils.hasText(requestedHostname)) {
             String normalized = normalizeHost(requestedHostname);
             boolean allowListed = tenantDomainRepository
                     .findByTenantIdAndHostIgnoreCase(tenantId, normalized)

@@ -20,7 +20,7 @@ class ArticleRssXmlBuilderTest {
         Article article = article(1L, "hello-world", "Hello World", "<p>Full body</p>", AccessPolicy.FREE);
         article.setPublishedAt(Instant.parse("2026-01-01T00:00:00Z"));
 
-        String xml = builder.buildFeed(tenant, List.of(article), "https://alpha.example.test", null);
+        String xml = builder.buildFeed(tenant, List.of(article), "https://alpha.example.test", null, null);
 
         assertThat(xml).contains("<title>Alpha</title>");
         assertThat(xml).contains("<link>https://alpha.example.test/articles/hello-world</link>");
@@ -36,7 +36,7 @@ class ArticleRssXmlBuilderTest {
         String longBody = "<p>" + "x".repeat(ArticleRssXmlBuilder.MAX_DESCRIPTION_CHARS + 500) + "</p>";
         Article article = article(9L, "long-post", "Long Post", longBody, AccessPolicy.FREE);
 
-        String xml = builder.buildFeed(tenant, List.of(article), "https://alpha.example.test", null);
+        String xml = builder.buildFeed(tenant, List.of(article), "https://alpha.example.test", null, null);
 
         long bodyXs = xml.chars().filter(ch -> ch == 'x').count();
         assertThat(bodyXs)
@@ -54,7 +54,7 @@ class ArticleRssXmlBuilderTest {
         String body = "<p>" + "\uD83D\uDE00".repeat(1000) + "</p>";
         Article article = article(11L, "emoji-cut", "Emoji", body, AccessPolicy.FREE);
 
-        String xml = builder.buildFeed(tenant, List.of(article), "https://alpha.example.test", null);
+        String xml = builder.buildFeed(tenant, List.of(article), "https://alpha.example.test", null, null);
 
         String description = xml.replaceAll("(?s).*<description><!\\[CDATA\\[(.*?)]]></description>.*", "$1");
         assertThat(description.length()).isLessThanOrEqualTo(ArticleRssXmlBuilder.MAX_DESCRIPTION_CHARS);
@@ -67,7 +67,7 @@ class ArticleRssXmlBuilderTest {
         Article article = article(2L, "paid-post", "Paid Post", "<p>Secret body</p>", AccessPolicy.PAID);
         article.setExcerpt("Teaser only");
 
-        String xml = builder.buildFeed(tenant, List.of(article), "https://alpha.example.test", null);
+        String xml = builder.buildFeed(tenant, List.of(article), "https://alpha.example.test", null, null);
 
         // Plain excerpts go through HtmlSanitizer's Markdown path → wrapped <p> (same as #921).
         assertThat(xml).contains("<description><![CDATA[<p>Teaser only</p>");
@@ -79,7 +79,7 @@ class ArticleRssXmlBuilderTest {
         Tenant tenant = tenant();
         Article article = article(3L, "paid-no-excerpt", "Paid", "<p>Secret</p>", AccessPolicy.PAID);
 
-        String xml = builder.buildFeed(tenant, List.of(article), "https://alpha.example.test", null);
+        String xml = builder.buildFeed(tenant, List.of(article), "https://alpha.example.test", null, null);
 
         assertThat(xml).contains("<description><![CDATA[]]></description>");
     }
@@ -89,7 +89,7 @@ class ArticleRssXmlBuilderTest {
         Tenant tenant = tenant();
         Article article = article(4L, "xss-post", "Xss Post", "<p>ok</p><script>alert(1)</script>", AccessPolicy.FREE);
 
-        String xml = builder.buildFeed(tenant, List.of(article), "https://alpha.example.test", null);
+        String xml = builder.buildFeed(tenant, List.of(article), "https://alpha.example.test", null, null);
 
         assertThat(xml).contains("<description><![CDATA[<p>ok</p>]]></description>");
         assertThat(xml).doesNotContain("<script");
@@ -107,7 +107,7 @@ class ArticleRssXmlBuilderTest {
                 AccessPolicy.FREE
         );
 
-        String xml = builder.buildFeed(tenant, List.of(article), "https://alpha.example.test", null);
+        String xml = builder.buildFeed(tenant, List.of(article), "https://alpha.example.test", null, null);
 
         assertThat(xml).contains(
                 "<description><![CDATA[<p>A &amp; B = C @host Blizzard's</p>]]></description>");
@@ -127,7 +127,7 @@ class ArticleRssXmlBuilderTest {
     void channelTitleOverrideIsUsedWhenPresent() {
         Tenant tenant = tenant();
 
-        String xml = builder.buildFeed(tenant, List.of(), "https://alpha.example.test", "My Custom Feed");
+        String xml = builder.buildFeed(tenant, List.of(), "https://alpha.example.test", "My Custom Feed", null);
 
         assertThat(xml).contains("<title>My Custom Feed</title>");
     }
@@ -136,7 +136,7 @@ class ArticleRssXmlBuilderTest {
     void blankChannelTitleOverrideFallsBackToTenantName() {
         Tenant tenant = tenant();
 
-        String xml = builder.buildFeed(tenant, List.of(), "https://alpha.example.test", "  ");
+        String xml = builder.buildFeed(tenant, List.of(), "https://alpha.example.test", "  ", null);
 
         assertThat(xml).contains("<title>Alpha</title>");
     }

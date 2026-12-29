@@ -110,7 +110,7 @@ class TenantManagementServiceTest {
         when(tenantDomainRepository.save(any(TenantDomain.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
-        service.createTenant("New Tenant", "new-tenant", "studio.example.com", null);
+        service.createTenant("New Tenant", "new-tenant", "studio.example.com", null, null, null).tenant();
 
         verify(tenantDomainRepository).save(any(TenantDomain.class));
         verify(cacheEviction).evictHostAfterCommit("studio.example.com");
@@ -124,7 +124,7 @@ class TenantManagementServiceTest {
                 new ModuleManagementService.ModuleView("PODCAST", "Podcast", null, List.of("DIGITAL_CONTENT"), false)
         ));
 
-        service.createTenant("New Tenant", "new-tenant", null, null);
+        service.createTenant("New Tenant", "new-tenant", null, null, null, null).tenant();
 
         verify(moduleManagementService).activateModule(42L, "DIGITAL_CONTENT");
         verify(moduleManagementService, never()).activateModule(42L, "PODCAST");
@@ -138,7 +138,7 @@ class TenantManagementServiceTest {
                 new ModuleManagementService.ModuleView("DIGITAL_CONTENT", "Digital Content", null, List.of(), true)
         ));
 
-        service.createTenant("New Tenant", "new-tenant", null, "FREE_PODCAST");
+        service.createTenant("New Tenant", "new-tenant", null, "FREE_PODCAST", null, null).tenant();
 
         verify(moduleManagementService).activateModule(42L, "DIGITAL_CONTENT");
         verify(moduleManagementService).applyPreset(42L, "FREE_PODCAST");
@@ -201,7 +201,7 @@ class TenantManagementServiceTest {
         when(tenantRepository.findBySlug("new-slug")).thenReturn(Optional.empty());
         when(tenantRepository.save(tenant)).thenReturn(tenant);
 
-        TenantManagementService.TenantDetailView updated = service.updateTenant(7L, "New Name", "new-slug");
+        TenantManagementService.TenantDetailView updated = service.updateTenant(7L, "New Name", "new-slug", null, false);
 
         assertThat(updated.name()).isEqualTo("New Name");
         assertThat(updated.slug()).isEqualTo("new-slug");
@@ -219,7 +219,7 @@ class TenantManagementServiceTest {
         when(tenantRepository.requireById(7L)).thenReturn(tenant);
         when(tenantRepository.findBySlug("first-slug")).thenReturn(Optional.of(new Tenant()));
 
-        assertThatThrownBy(() -> service.updateTenant(7L, null, "first-slug"))
+        assertThatThrownBy(() -> service.updateTenant(7L, null, "first-slug", null, false))
                 .isInstanceOf(de.pnnit.directwerk.modules.core.exception.ConflictException.class);
     }
 
@@ -233,7 +233,7 @@ class TenantManagementServiceTest {
         when(tenantRepository.requireById(7L)).thenReturn(tenant);
         when(tenantRepository.save(tenant)).thenReturn(tenant);
 
-        TenantManagementService.TenantDetailView updated = service.updateTenant(7L, "Acme Renamed", "acme");
+        TenantManagementService.TenantDetailView updated = service.updateTenant(7L, "Acme Renamed", "acme", null, false);
 
         assertThat(updated.name()).isEqualTo("Acme Renamed");
         assertThat(updated.slug()).isEqualTo("acme");
@@ -251,7 +251,7 @@ class TenantManagementServiceTest {
         when(tenantRepository.requireById(7L)).thenReturn(tenant);
         when(tenantRepository.save(tenant)).thenReturn(tenant);
 
-        TenantManagementService.TenantDetailView updated = service.updateTenant(7L, "Renamed Only", null);
+        TenantManagementService.TenantDetailView updated = service.updateTenant(7L, "Renamed Only", null, null, false);
 
         assertThat(updated.name()).isEqualTo("Renamed Only");
         assertThat(updated.slug()).isEqualTo("keep-slug");
@@ -324,7 +324,7 @@ class TenantManagementServiceTest {
                 List.of(tenant(1L, "alpha"), tenant(2L, "beta")), PageRequest.of(2, 2), 11));
         when(tenantDomainRepository.findByTenantIdIn(List.of(1L, 2L))).thenReturn(List.of());
 
-        TenantManagementService.TenantPage result = service.listTenants(2, 2);
+        TenantManagementService.TenantPage result = service.listTenants(2, 2, null);
 
         assertThat(result.totalElements()).isEqualTo(11);
         assertThat(result.page()).isEqualTo(2);
@@ -346,7 +346,7 @@ class TenantManagementServiceTest {
     void listTenantsClampsThePageSizeToTheControllerMaximum() {
         when(tenantRepository.findAll(any(Pageable.class))).thenReturn(Page.empty());
 
-        service.listTenants(-1, 5_000);
+        service.listTenants(-1, 5_000, null);
 
         ArgumentCaptor<Pageable> pageable = ArgumentCaptor.forClass(Pageable.class);
         verify(tenantRepository).findAll(pageable.capture());

@@ -227,10 +227,10 @@ class FormatServiceTest {
     }
 
     @Test
-    void requireFormatThrowsWhenMissing() {
-        when(formatRepository.findByIdAndTenantId(404L, 10L)).thenReturn(Optional.empty());
+    void updateFormatThrowsWhenMissing() {
+        when(formatRepository.findByIdAndTenantIdForUpdate(404L, 10L)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> formatService.requireFormat(10L, 404L))
+        assertThatThrownBy(() -> formatService.updateFormat(10L, 404L, null, null, null, null, null, null, null))
                 .isInstanceOf(FormatNotFoundException.class);
     }
 

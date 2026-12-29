@@ -42,7 +42,6 @@ public class TenantApiKeyService {
     }
 
     public record AuthenticatedApiKey(
-            Long keyId,
             Long tenantId,
             Long createdByUserId,
             String createdByEmail,
@@ -125,7 +124,6 @@ public class TenantApiKeyService {
         }
         User creator = key.getCreatedBy();
         return Optional.of(new AuthenticatedApiKey(
-                key.getId(),
                 key.getTenantId() != null ? key.getTenantId() : tenant.getId(),
                 creator.getId(),
                 creator.getEmail(),

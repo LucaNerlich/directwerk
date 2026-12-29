@@ -7,7 +7,7 @@ import org.springframework.stereotype.Component;
 import tools.jackson.databind.ObjectMapper;
 
 @Component
-public class ArticleRssFeedRefreshJobHandler extends TenantRefreshJobHandler<ArticleRssFeedRefreshJobPayload> {
+public class ArticleRssFeedRefreshJobHandler extends TenantRefreshJobHandler {
 
     /**
      * Creates a handler for refreshing tenant-specific article RSS feed snapshots.
@@ -16,12 +16,6 @@ public class ArticleRssFeedRefreshJobHandler extends TenantRefreshJobHandler<Art
      * @param snapshotService the service used to refresh tenant snapshots
      */
     public ArticleRssFeedRefreshJobHandler(ObjectMapper objectMapper, ArticleRssFeedSnapshotService snapshotService) {
-        super(
-                objectMapper,
-                ArticleRssFeedRefreshJobPayload.class,
-                ArticleRssFeedRefreshJobPayload::tenantId,
-                QueueNames.ARTICLE_RSS_FEED_REFRESH,
-                snapshotService::refreshTenant
-        );
+        super(objectMapper, QueueNames.ARTICLE_RSS_FEED_REFRESH, snapshotService::refreshTenant);
     }
 }

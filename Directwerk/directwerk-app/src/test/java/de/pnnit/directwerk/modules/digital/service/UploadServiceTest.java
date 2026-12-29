@@ -26,7 +26,6 @@ import de.pnnit.directwerk.modules.core.repository.TenantMembershipRepository;
 import de.pnnit.directwerk.modules.core.service.MembershipPermissionService;
 import de.pnnit.directwerk.security.DirectwerkUserPrincipal;
 import de.pnnit.directwerk.modules.core.repository.TenantRepository;
-import de.pnnit.directwerk.modules.digital.api.MediaFolderApi;
 import de.pnnit.directwerk.modules.digital.api.UploadApi;
 import de.pnnit.directwerk.modules.digital.entity.AssetScope;
 import de.pnnit.directwerk.modules.digital.entity.AssetStatus;
@@ -89,7 +88,7 @@ class UploadServiceTest {
     private PlatformTransactionManager transactionManager;
 
     @Mock
-    private MediaFolderApi mediaFolderApi;
+    private MediaFolderService mediaFolderApi;
     @Mock
     private PlatformAuditService platformAuditService;
 

@@ -9,16 +9,16 @@ import de.pnnit.directwerk.api.dto.MediaAssetView;
 import de.pnnit.directwerk.api.response.Response;
 import de.pnnit.directwerk.controller.support.ImportControllerSupport;
 import de.pnnit.directwerk.job.RssBulkImportPayload;
+import de.pnnit.directwerk.modules.core.FeatureModuleKeys;
 import de.pnnit.directwerk.modules.core.RequiresModule;
 import de.pnnit.directwerk.modules.core.service.UserAccountService;
 import de.pnnit.directwerk.modules.core.util.SlugNormalizer;
-import de.pnnit.directwerk.modules.digital.api.MediaAssetQueryApi;
+import de.pnnit.directwerk.modules.digital.service.MediaAssetQueryService;
 import de.pnnit.directwerk.modules.digital.entity.AccessPolicy;
 import de.pnnit.directwerk.modules.digital.entity.AssetType;
 import de.pnnit.directwerk.modules.digital.entity.AssetVisibility;
 import de.pnnit.directwerk.modules.digital.entity.MediaAsset;
 import de.pnnit.directwerk.modules.digital.exception.MediaAssetNotFoundException;
-import de.pnnit.directwerk.modules.podcast.PodcastModule;
 import de.pnnit.directwerk.modules.podcast.exception.RssImportException;
 import de.pnnit.directwerk.modules.podcast.service.PodcastImportService;
 import de.pnnit.directwerk.modules.queue.JobEnqueueMetadata;
@@ -49,7 +49,7 @@ import tools.jackson.databind.ObjectMapper;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 
 @RestController
-@RequiresModule(PodcastModule.KEY)
+@RequiresModule(FeatureModuleKeys.PODCAST)
 @PreAuthorize("hasAnyRole('EDITOR', 'TENANT_ADMIN')")
 @RequestMapping("/api/v1/podcast/import")
 public class PodcastImportController {
@@ -57,7 +57,7 @@ public class PodcastImportController {
     private final PodcastImportService podcastImportService;
     private final PublicEpisodeViewMapper publicEpisodeViewMapper;
     private final MediaAssetViewMapper mediaAssetViewMapper;
-    private final MediaAssetQueryApi mediaAssetQueryApi;
+    private final MediaAssetQueryService mediaAssetQueryApi;
     private final QueueService queueService;
     private final ObjectMapper objectMapper;
     private final UserAccountService userAccountService;
@@ -69,7 +69,7 @@ public class PodcastImportController {
             PodcastImportService podcastImportService,
             PublicEpisodeViewMapper publicEpisodeViewMapper,
             MediaAssetViewMapper mediaAssetViewMapper,
-            MediaAssetQueryApi mediaAssetQueryApi,
+            MediaAssetQueryService mediaAssetQueryApi,
             QueueService queueService,
             ObjectMapper objectMapper,
             UserAccountService userAccountService

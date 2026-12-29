@@ -22,6 +22,6 @@ The optional subscription/entitlement module — subscription products, tenant s
 - `de.pnnit.directwerk.modules.subscription.repository` — `SubscriptionRepository`, `SubscriptionProductRepository`.
 - `de.pnnit.directwerk.modules.subscription.service` — `SubscriptionService`, `SubscriptionProductService`, and `EntitlementService` (the access-decision logic: whether a given subscriber has access to a product/asset).
 - `de.pnnit.directwerk.modules.subscription.util.ProductSlug` — slug generation/validation for subscription products.
-- `SubscriptionModule` defines this module's feature key constant; write operations in the service layer are guarded with `@RequiresModule(SubscriptionModule.KEY)` (enforced by the aspect in `directwerk-core`), so this module is only writable for tenants that have it enabled — read that key rather than hardcoding the module name elsewhere.
+- `FeatureModuleKeys.SUBSCRIPTION` is this module's feature key constant; write operations in the service layer are guarded with `@RequiresModule(FeatureModuleKeys.SUBSCRIPTION)` (enforced by the aspect in `directwerk-core`), so this module is only writable for tenants that have it enabled — read that key rather than hardcoding the module name elsewhere.
 
 Database tables for subscriptions/products are created by Flyway migrations owned by `directwerk-app` (V10, V11), not by this module.

@@ -5,12 +5,11 @@ import de.pnnit.directwerk.api.response.Response;
 import de.pnnit.directwerk.job.SeriesPurgeJobPayload;
 import de.pnnit.directwerk.modules.content.LifecycleAction;
 import de.pnnit.directwerk.modules.content.PublicationActions;
+import de.pnnit.directwerk.modules.core.FeatureModuleKeys;
 import de.pnnit.directwerk.modules.core.RequiresModule;
 import de.pnnit.directwerk.modules.core.util.FeedUrls;
 import de.pnnit.directwerk.modules.core.util.PublicUrlBuilder;
 import de.pnnit.directwerk.modules.core.util.SlugNormalizer;
-import de.pnnit.directwerk.modules.podcast.PodcastModule;
-import de.pnnit.directwerk.modules.podcast.PodcastRssModule;
 import de.pnnit.directwerk.modules.podcast.entity.PodcastSeries;
 import de.pnnit.directwerk.modules.podcast.entity.SeriesStatus;
 import de.pnnit.directwerk.modules.podcast.service.RssFeedSnapshotService;
@@ -53,7 +52,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import tools.jackson.databind.ObjectMapper;
 
 @RestController
-@RequiresModule(PodcastModule.KEY)
+@RequiresModule(FeatureModuleKeys.PODCAST)
 @PreAuthorize("hasAnyRole('EDITOR', 'TENANT_ADMIN')")
 @RequestMapping("/api/v1/series")
 @RequiredArgsConstructor

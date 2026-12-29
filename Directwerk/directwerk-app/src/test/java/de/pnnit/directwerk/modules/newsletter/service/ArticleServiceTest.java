@@ -25,7 +25,7 @@ import de.pnnit.directwerk.modules.core.repository.TenantMembershipRepository;
 import de.pnnit.directwerk.modules.core.service.MembershipPermissionService;
 import de.pnnit.directwerk.modules.core.exception.ConflictException;
 import de.pnnit.directwerk.modules.core.repository.TenantRepository;
-import de.pnnit.directwerk.modules.digital.api.MediaAssetQueryApi;
+import de.pnnit.directwerk.modules.digital.service.MediaAssetQueryService;
 import de.pnnit.directwerk.modules.digital.entity.AccessPolicy;
 import de.pnnit.directwerk.modules.digital.entity.AssetStatus;
 import de.pnnit.directwerk.modules.digital.entity.AssetType;
@@ -48,6 +48,7 @@ import java.util.Arrays;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.LongConsumer;
 import org.junit.jupiter.api.AfterEach;
 import java.util.Set;
@@ -81,7 +82,7 @@ class ArticleServiceTest {
     private TenantRepository tenantRepository;
 
     @Mock
-    private MediaAssetQueryApi mediaAssetQueryApi;
+    private MediaAssetQueryService mediaAssetQueryApi;
 
     @Mock
     private ArticleRssFeedRefreshJobProducer articleRssFeedRefreshScheduler;
@@ -113,7 +114,7 @@ class ArticleServiceTest {
                 new MembershipPermissionService(
                         overrideRepository, tenantMembershipRepository, tenantRepository,
                         platformAuditService),
-                SearchIndex.NOOP
+                org.mockito.Mockito.mock(SearchIndex.class)
         );
         authenticate(5L, Role.EDITOR);
     }
@@ -128,7 +129,7 @@ class ArticleServiceTest {
         when(articleRepository.findByTenantId(eq(TENANT_ID), any(Pageable.class)))
                 .thenReturn(List.of());
 
-        articleService.listArticles(TENANT_ID, 100, 50);
+        articleService.listArticles(TENANT_ID, 100, 50, PublicationSort.CREATED, false);
 
         ArgumentCaptor<Pageable> pageable = ArgumentCaptor.forClass(Pageable.class);
         verify(articleRepository).findByTenantId(eq(TENANT_ID), pageable.capture());
@@ -142,7 +143,7 @@ class ArticleServiceTest {
         when(articleRepository.findByTenantId(eq(TENANT_ID), any(Pageable.class)))
                 .thenReturn(List.of());
 
-        articleService.listArticles(TENANT_ID, 100, 0, PublicationSort.PUBLISHED);
+        articleService.listArticles(TENANT_ID, 100, 0, PublicationSort.PUBLISHED, false);
 
         ArgumentCaptor<Pageable> pageable = ArgumentCaptor.forClass(Pageable.class);
         verify(articleRepository).findByTenantId(eq(TENANT_ID), pageable.capture());
@@ -155,24 +156,15 @@ class ArticleServiceTest {
         when(articleRepository.existsByTenantIdAndSlug(TENANT_ID, "hello-world")).thenReturn(false);
         when(tenantRepository.getReferenceById(TENANT_ID)).thenReturn(tenant);
         when(categoryService.resolveActiveCategories(eq(TENANT_ID), eq(Set.of()), any())).thenReturn(Set.of());
+        AtomicReference<Article> saved = new AtomicReference<>();
         when(articleRepository.save(any(Article.class))).thenAnswer(invocation -> {
             Article article = invocation.getArgument(0);
             article.setId(ARTICLE_ID);
+            saved.set(article);
             return article;
         });
-        when(articleRepository.findByIdAndTenantId(ARTICLE_ID, TENANT_ID)).thenAnswer(invocation -> {
-            Article article = new Article();
-            article.setId(ARTICLE_ID);
-            article.setTenant(tenant);
-            article.setSlug("hello-world");
-            article.setTitle("Hello World");
-            article.setBody("<p>Hello</p>");
-            article.setExcerpt("excerpt");
-            article.setSeoDescription("SEO text");
-            article.setStatus(ArticleStatus.DRAFT);
-            article.setAccessPolicy(AccessPolicy.FREE);
-            return Optional.of(article);
-        });
+        when(articleRepository.findByIdAndTenantId(ARTICLE_ID, TENANT_ID))
+                .thenAnswer(invocation -> Optional.of(saved.get()));
 
         Article created = articleService.createDraft(
                 TENANT_ID,
@@ -188,7 +180,7 @@ class ArticleServiceTest {
         );
 
         assertThat(created.getSlug()).isEqualTo("hello-world");
-        assertThat(created.getBody()).isEqualTo("<p>Hello</p>");
+        assertThat(created.getBody()).isEqualTo("<p>Hello</p>\n");
         assertThat(created.getExcerpt()).isEqualTo("excerpt");
         assertThat(created.getSeoDescription()).isEqualTo("SEO text");
         assertThat(created.getStatus()).isEqualTo(ArticleStatus.DRAFT);

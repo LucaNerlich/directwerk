@@ -15,6 +15,7 @@ import de.pnnit.directwerk.modules.core.entity.UserStatus;
 import de.pnnit.directwerk.modules.core.repository.InvitationTokenRepository;
 import de.pnnit.directwerk.modules.core.repository.TenantMembershipRepository;
 import de.pnnit.directwerk.modules.core.repository.UserRepository;
+import de.pnnit.directwerk.modules.core.util.TokenHashUtil;
 import de.pnnit.directwerk.modules.email.TransactionalEmailNotifier;
 import jakarta.persistence.EntityManager;
 import java.time.Clock;
@@ -91,9 +92,9 @@ class EmailVerificationServiceTest {
         token.setTenantMembership(membership);
         token.setType(InvitationType.EMAIL_VERIFICATION);
         token.setExpiresAt(NOW.plusSeconds(60));
-        when(invitationTokenRepository.findTenantIdByTokenHash(InvitationTokenService.hashToken("raw-token")))
+        when(invitationTokenRepository.findTenantIdByTokenHash(TokenHashUtil.sha256Hex("raw-token")))
                 .thenReturn(Optional.of(5L));
-        when(invitationTokenRepository.findByTokenHash(InvitationTokenService.hashToken("raw-token")))
+        when(invitationTokenRepository.findByTokenHash(TokenHashUtil.sha256Hex("raw-token")))
                 .thenReturn(Optional.of(token));
 
         service.verify("raw-token");
@@ -104,7 +105,7 @@ class EmailVerificationServiceTest {
         org.mockito.InOrder inOrder = org.mockito.Mockito.inOrder(
                 tenantMembershipLock, invitationTokenRepository, entityManager, tenantMembershipRepository);
         inOrder.verify(tenantMembershipLock).acquire(5L);
-        inOrder.verify(invitationTokenRepository).findByTokenHash(InvitationTokenService.hashToken("raw-token"));
+        inOrder.verify(invitationTokenRepository).findByTokenHash(TokenHashUtil.sha256Hex("raw-token"));
         inOrder.verify(entityManager).refresh(membership);
         inOrder.verify(tenantMembershipRepository).save(membership);
         verify(eventPublisher).publishEvent(new TenantMembershipActivatedEvent(5L, 10L));

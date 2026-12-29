@@ -1,15 +1,15 @@
 package de.pnnit.directwerk.modules.digital.service;
 
+import de.pnnit.directwerk.modules.core.FeatureModuleKeys;
 import de.pnnit.directwerk.modules.core.RequiresModule;
 import de.pnnit.directwerk.modules.core.authorization.ContentOperation;
 import de.pnnit.directwerk.modules.core.service.MembershipPermissionService;
 import de.pnnit.directwerk.modules.core.exception.ConflictCodes;
 import de.pnnit.directwerk.modules.core.exception.ConflictException;
 import de.pnnit.directwerk.modules.core.repository.TenantRepository;
-import de.pnnit.directwerk.modules.digital.DigitalContentModule;
+import de.pnnit.directwerk.modules.core.util.TitleNormalizer;
 import de.pnnit.directwerk.modules.digital.api.FolderDeleteMode;
 import de.pnnit.directwerk.modules.digital.api.MediaAssetLifecycleApi;
-import de.pnnit.directwerk.modules.digital.api.MediaFolderApi;
 import de.pnnit.directwerk.modules.digital.entity.AssetStatus;
 import de.pnnit.directwerk.modules.digital.entity.MediaAsset;
 import de.pnnit.directwerk.modules.digital.entity.MediaFolder;
@@ -30,11 +30,13 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+/**
+ * Tenant-scoped media library folders. Folders are organization metadata only —
+ * asset S3 keys stay flat, so moves are single-row updates.
+ */
 @Service
 @RequiredArgsConstructor
-public class MediaFolderService implements MediaFolderApi {
-
-    static final int MAX_NAME_LENGTH = 255;
+public class MediaFolderService {
 
     /** Maximum nesting depth. Root-level folders are depth 1. */
     static final int MAX_FOLDER_DEPTH = 8;
@@ -48,13 +50,11 @@ public class MediaFolderService implements MediaFolderApi {
     private final MembershipPermissionService permissionService;
     private final EntityManager entityManager;
 
-    @Override
     @Transactional(readOnly = true)
     public List<MediaFolder> list(Long tenantId) {
         return mediaFolderRepository.findByTenantIdOrderByNameAscIdAsc(tenantId);
     }
 
-    @Override
     @Transactional(readOnly = true)
     public MediaFolder requireFolder(Long tenantId, Long folderId) {
         if (folderId == null) {
@@ -64,11 +64,10 @@ public class MediaFolderService implements MediaFolderApi {
                 .orElseThrow(() -> new MediaFolderNotFoundException(folderId));
     }
 
-    @Override
     @Transactional
-    @RequiresModule(DigitalContentModule.KEY)
+    @RequiresModule(FeatureModuleKeys.DIGITAL_CONTENT)
     public MediaFolder createFolder(Long tenantId, String name, Long parentId) {
-        String normalized = normalizeName(name);
+        String normalized = TitleNormalizer.normalize(name, "Folder name");
         acquireTenantFolderLock(tenantId);
         permissionService.requireMediaFolderAccess(ContentOperation.CREATE, null);
         MediaFolder parent = resolveParent(tenantId, parentId);
@@ -83,22 +82,23 @@ public class MediaFolderService implements MediaFolderApi {
         return mediaFolderRepository.save(folder);
     }
 
-    @Override
     @Transactional
-    @RequiresModule(DigitalContentModule.KEY)
+    @RequiresModule(FeatureModuleKeys.DIGITAL_CONTENT)
     public MediaFolder renameFolder(Long tenantId, Long folderId, String name) {
         acquireTenantFolderLock(tenantId);
         MediaFolder folder = requireFolder(tenantId, folderId);
         permissionService.requireMediaFolderAccess(ContentOperation.UPDATE, folder.getCreatedBy());
-        String normalized = normalizeName(name);
+        String normalized = TitleNormalizer.normalize(name, "Folder name");
         assertNameAvailable(tenantId, folder.getParent(), normalized, folderId);
         folder.setName(normalized);
         return mediaFolderRepository.save(folder);
     }
 
-    @Override
+    /**
+     * Moves a folder to a new parent. A {@code null} parent moves it to the library root.
+     */
     @Transactional
-    @RequiresModule(DigitalContentModule.KEY)
+    @RequiresModule(FeatureModuleKeys.DIGITAL_CONTENT)
     public MediaFolder moveFolder(Long tenantId, Long folderId, Long newParentId) {
         acquireTenantFolderLock(tenantId);
         MediaFolder folder = requireFolder(tenantId, folderId);
@@ -121,9 +121,14 @@ public class MediaFolderService implements MediaFolderApi {
         return mediaFolderRepository.save(folder);
     }
 
-    @Override
+    /**
+     * Deletes a folder. Depending on {@code mode}, contents move up to the parent
+     * (or root) or are deleted through the asset lifecycle.
+     *
+     * @return the removed folder for response mapping
+     */
     @Transactional
-    @RequiresModule(DigitalContentModule.KEY)
+    @RequiresModule(FeatureModuleKeys.DIGITAL_CONTENT)
     public MediaFolder deleteFolder(
             Long tenantId, Long folderId, FolderDeleteMode mode, DirectwerkUserPrincipal principal) {
         MediaFolder folder = requireFolder(tenantId, folderId);
@@ -141,9 +146,11 @@ public class MediaFolderService implements MediaFolderApi {
         return folder;
     }
 
-    @Override
+    /**
+     * Assigns an asset to a folder. A {@code null} folder moves it to the library root.
+     */
     @Transactional
-    @RequiresModule(DigitalContentModule.KEY)
+    @RequiresModule(FeatureModuleKeys.DIGITAL_CONTENT)
     public MediaAsset moveAsset(Long tenantId, Long assetId, Long folderId) {
         acquireTenantFolderLock(tenantId);
         MediaAsset asset = mediaAssetRepository.findByIdForUpdate(assetId)
@@ -158,9 +165,12 @@ public class MediaFolderService implements MediaFolderApi {
         return mediaAssetRepository.save(asset);
     }
 
-    @Override
+    /**
+     * Renames an asset's display filename ({@code originalFilename}). The S3 key
+     * stays untouched — folders and renames are metadata only.
+     */
     @Transactional
-    @RequiresModule(DigitalContentModule.KEY)
+    @RequiresModule(FeatureModuleKeys.DIGITAL_CONTENT)
     public MediaAsset renameAsset(Long tenantId, Long assetId, String filename) {
         MediaAsset asset = mediaAssetRepository.findByIdForUpdate(assetId)
                 .filter(candidate -> candidate.getTenant() != null
@@ -175,9 +185,12 @@ public class MediaFolderService implements MediaFolderApi {
         return mediaAssetRepository.save(asset);
     }
 
-    @Override
+    /**
+     * Validates and applies an asset's folder assignment while holding the same
+     * tenant-scoped transaction lock as folder deletion.
+     */
     @Transactional
-    @RequiresModule(DigitalContentModule.KEY)
+    @RequiresModule(FeatureModuleKeys.DIGITAL_CONTENT)
     public void assignAssetToFolder(Long tenantId, MediaAsset asset, Long folderId) {
         acquireTenantFolderLock(tenantId);
         validateAndAssignFolder(tenantId, asset, folderId);
@@ -368,16 +381,5 @@ public class MediaFolderService implements MediaFolderApi {
                 .setParameter(1, MEDIA_FOLDER_LOCK_NAMESPACE)
                 .setParameter(2, tenantId.intValue())
                 .getSingleResult();
-    }
-
-    private static String normalizeName(String name) {
-        if (name == null || name.isBlank()) {
-            throw new IllegalArgumentException("Folder name is required");
-        }
-        String normalized = name.trim();
-        if (normalized.length() > MAX_NAME_LENGTH) {
-            throw new IllegalArgumentException("Folder name must be at most 255 characters");
-        }
-        return normalized;
     }
 }

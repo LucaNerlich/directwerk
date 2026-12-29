@@ -19,13 +19,6 @@ public class RssFeedRefreshJobProducer extends FeedRefreshJobProducerSupport {
             DirectwerkConfig directwerkConfig,
             FeedSnapshotStateStore snapshotStateStore
     ) {
-        super(
-                queueService,
-                objectMapper,
-                directwerkConfig,
-                snapshotStateStore,
-                QueueNames.PODCAST_RSS_FEED_REFRESH,
-                RssFeedRefreshJobPayload::new
-        );
+        super(queueService, objectMapper, directwerkConfig, snapshotStateStore, QueueNames.PODCAST_RSS_FEED_REFRESH);
     }
 }

@@ -12,8 +12,8 @@
 Optional digital-content / object-storage foundation for `DIGITAL_CONTENT`. Depends on
 `directwerk-core`. Wired into `directwerk-app`; no media REST controllers in alpha.
 
-- `modules.digital.api` — storage-facing contracts (`AssetAccessApi`, `EntitlementApi`,
-  `MediaAssetQueryApi`, `UploadApi`, `MediaAssetLifecycleApi`, `CdnPurgeClient`)
+- `modules.digital.api` — storage-facing contracts (`UploadApi`, `MediaAssetLifecycleApi`,
+  `RemoteAssetIngestApi`, `EpisodeLinkValidator`)
 - `modules.digital.entity` — `MediaAsset` (`TenantOwned` + Hibernate `tenantFilter`)
 - `modules.digital.service` — `AssetAccessService` (public CDN only; private fail-closed),
   `UploadService`, `MediaAssetLifecycleService` (authorize + `PENDING_DELETE` + enqueue),

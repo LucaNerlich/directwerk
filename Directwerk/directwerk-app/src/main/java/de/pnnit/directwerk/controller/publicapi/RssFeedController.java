@@ -1,18 +1,15 @@
 package de.pnnit.directwerk.controller.publicapi;
 
 import de.pnnit.directwerk.controller.AnalyticsClientIpResolver;
+import de.pnnit.directwerk.modules.core.FeatureModuleKeys;
 import de.pnnit.directwerk.modules.core.RequiresModule;
 import de.pnnit.directwerk.modules.core.analytics.FeedFetchAnalyticsService;
 import de.pnnit.directwerk.modules.core.entity.Tenant;
-import de.pnnit.directwerk.modules.podcast.FeedBuilderModule;
-import de.pnnit.directwerk.modules.podcast.PodcastModule;
-import de.pnnit.directwerk.modules.podcast.PodcastRssModule;
 import de.pnnit.directwerk.modules.podcast.feed.SubscriberFeed;
 import de.pnnit.directwerk.modules.digital.storage.FeedRedirects;
 import de.pnnit.directwerk.modules.podcast.service.RssFeedDeliveryFacade;
 import de.pnnit.directwerk.modules.podcast.service.RssFeedSnapshotService;
 import de.pnnit.directwerk.modules.podcast.service.SubscriberFeedService;
-import de.pnnit.directwerk.modules.subscription.SubscriptionModule;
 import de.pnnit.directwerk.multitenancy.TenantResolver;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
@@ -41,7 +38,7 @@ public class RssFeedController {
      * @return a response redirecting to the tenant's public RSS feed
      */
     @GetMapping("/podcast.xml")
-    @RequiresModule(PodcastRssModule.KEY)
+    @RequiresModule(FeatureModuleKeys.PODCAST_RSS)
     ResponseEntity<String> publicPodcastFeed(
             @PathVariable String tenantSlug,
             HttpServletRequest request
@@ -67,7 +64,7 @@ public class RssFeedController {
      * @return a redirect response for the series RSS feed
      */
     @GetMapping("/{seriesSlug}.xml")
-    @RequiresModule(PodcastRssModule.KEY)
+    @RequiresModule(FeatureModuleKeys.PODCAST_RSS)
     ResponseEntity<String> publicSeriesFeed(
             @PathVariable String tenantSlug,
             @PathVariable String seriesSlug,
@@ -93,7 +90,7 @@ public class RssFeedController {
      * @return an RSS redirect response for the private feed
      */
     @GetMapping("/u/{feedToken}.xml")
-    @RequiresModule({PodcastRssModule.KEY, SubscriptionModule.MODULE_KEY})
+    @RequiresModule({FeatureModuleKeys.PODCAST_RSS, FeatureModuleKeys.SUBSCRIPTION})
     ResponseEntity<String> privateSubscriberFeed(
             @PathVariable String tenantSlug,
             @PathVariable String feedToken,
@@ -120,7 +117,7 @@ public class RssFeedController {
      * @return the enclosure delivery response
      */
     @GetMapping("/e/{episodeSlug}.mp3")
-    @RequiresModule({PodcastModule.KEY, PodcastRssModule.KEY})
+    @RequiresModule({FeatureModuleKeys.PODCAST, FeatureModuleKeys.PODCAST_RSS})
     ResponseEntity<Void> publicEnclosure(
             @PathVariable String tenantSlug,
             @PathVariable String episodeSlug,
@@ -146,7 +143,7 @@ public class RssFeedController {
      * @return the HTTP response for the episode enclosure
      */
     @GetMapping("/u/{feedToken}/e/{episodeSlug}.mp3")
-    @RequiresModule({PodcastModule.KEY, PodcastRssModule.KEY, SubscriptionModule.MODULE_KEY})
+    @RequiresModule({FeatureModuleKeys.PODCAST, FeatureModuleKeys.PODCAST_RSS, FeatureModuleKeys.SUBSCRIPTION})
     ResponseEntity<Void> privateEnclosure(
             @PathVariable String tenantSlug,
             @PathVariable String feedToken,

@@ -4,6 +4,7 @@ import de.pnnit.directwerk.modules.content.ContentPublishedNotifier;
 import de.pnnit.directwerk.modules.content.ContentType;
 import de.pnnit.directwerk.modules.content.PublicationPhase;
 import de.pnnit.directwerk.modules.content.PublicationTexts;
+import de.pnnit.directwerk.modules.core.FeatureModuleKeys;
 import de.pnnit.directwerk.modules.core.RequiresModule;
 import de.pnnit.directwerk.modules.core.authorization.ContentEntityType;
 import de.pnnit.directwerk.modules.core.authorization.ContentOperation;
@@ -12,12 +13,11 @@ import de.pnnit.directwerk.modules.core.entity.TenantStatus;
 import de.pnnit.directwerk.modules.core.notification.SubscriberNotificationGate;
 import de.pnnit.directwerk.modules.core.service.MembershipPermissionService;
 import de.pnnit.directwerk.modules.core.service.ScheduledPublicationExecutor;
-import de.pnnit.directwerk.modules.digital.api.EpisodeMediaApi;
+import de.pnnit.directwerk.modules.digital.service.EpisodeMediaService;
 import de.pnnit.directwerk.modules.digital.entity.AccessPolicy;
 import de.pnnit.directwerk.modules.digital.entity.AssetVisibility;
 import de.pnnit.directwerk.modules.digital.entity.MediaAsset;
 import de.pnnit.directwerk.modules.digital.service.HtmlSanitizer;
-import de.pnnit.directwerk.modules.podcast.PodcastModule;
 import de.pnnit.directwerk.modules.podcast.entity.Episode;
 import de.pnnit.directwerk.modules.podcast.entity.EpisodeStatus;
 import de.pnnit.directwerk.modules.podcast.entity.SeriesStatus;
@@ -51,7 +51,7 @@ public class PublicationWorkflowService extends PublicationWorkflow<Episode, Epi
     private final FormatRepository formatRepository;
     private final EpisodeService episodeService;
     private final FormatService formatService;
-    private final EpisodeMediaApi episodeMediaApi;
+    private final EpisodeMediaService episodeMediaApi;
     private final HtmlSanitizer htmlSanitizer;
     private final RssFeedRefreshJobProducer rssFeedRefreshScheduler;
     private final ObjectProvider<PublicationWorkflowService> self;
@@ -63,7 +63,7 @@ public class PublicationWorkflowService extends PublicationWorkflow<Episode, Epi
             FormatRepository formatRepository,
             EpisodeService episodeService,
             FormatService formatService,
-            EpisodeMediaApi episodeMediaApi,
+            EpisodeMediaService episodeMediaApi,
             HtmlSanitizer htmlSanitizer,
             ScheduledPublicationExecutor scheduledPublicationExecutor,
             ContentPublishedNotifier contentPublishedNotifier,
@@ -87,19 +87,7 @@ public class PublicationWorkflowService extends PublicationWorkflow<Episode, Epi
     }
 
     @Transactional
-    @RequiresModule(PodcastModule.KEY)
-    public Episode publish(Long tenantId, Long episodeId) {
-        return publish(tenantId, episodeId, false);
-    }
-
-    @Transactional
-    @RequiresModule(PodcastModule.KEY)
-    public Episode publish(Long tenantId, Long episodeId, boolean notifySubscribers) {
-        return publish(tenantId, episodeId, notifySubscribers, null);
-    }
-
-    @Transactional
-    @RequiresModule(PodcastModule.KEY)
+    @RequiresModule(FeatureModuleKeys.PODCAST)
     public Episode publish(
             Long tenantId,
             Long episodeId,
@@ -108,7 +96,7 @@ public class PublicationWorkflowService extends PublicationWorkflow<Episode, Epi
     ) {
         Episode episode = publishContent(tenantId, episodeId, notifySubscribers, publishedAt);
         EpisodeSearchIndex.mirror(searchIndex, episode);
-        // Preparing for publish attaches the audio through EpisodeMediaApi, whose bulk
+        // Preparing for publish attaches the audio through EpisodeMediaService, whose bulk
         // update clears the persistence context. The returned instance is therefore a merge
         // result with lazy proxies, and controllers map it with open-in-view=false. Reload it
         // so the response carries the same initialized associations as GET /episodes/{id}.
@@ -116,13 +104,7 @@ public class PublicationWorkflowService extends PublicationWorkflow<Episode, Epi
     }
 
     @Transactional
-    @RequiresModule(PodcastModule.KEY)
-    public Episode schedule(Long tenantId, Long episodeId, Instant scheduledAt) {
-        return schedule(tenantId, episodeId, scheduledAt, false);
-    }
-
-    @Transactional
-    @RequiresModule(PodcastModule.KEY)
+    @RequiresModule(FeatureModuleKeys.PODCAST)
     public Episode schedule(Long tenantId, Long episodeId, Instant scheduledAt, boolean notifySubscribers) {
         lockScheduleParents(tenantId, episodeId);
         return scheduleContent(tenantId, episodeId, scheduledAt, notifySubscribers);
@@ -145,13 +127,13 @@ public class PublicationWorkflowService extends PublicationWorkflow<Episode, Epi
     }
 
     @Transactional
-    @RequiresModule(PodcastModule.KEY)
+    @RequiresModule(FeatureModuleKeys.PODCAST)
     public Episode cancelSchedule(Long tenantId, Long episodeId) {
         return cancelScheduleContent(tenantId, episodeId);
     }
 
     @Transactional
-    @RequiresModule(PodcastModule.KEY)
+    @RequiresModule(FeatureModuleKeys.PODCAST)
     public Episode unpublish(Long tenantId, Long episodeId) {
         Episode episode = unpublishContent(tenantId, episodeId, true);
         EpisodeSearchIndex.mirror(searchIndex, episode);
@@ -161,7 +143,7 @@ public class PublicationWorkflowService extends PublicationWorkflow<Episode, Epi
     }
 
     @Transactional
-    @RequiresModule(PodcastModule.KEY)
+    @RequiresModule(FeatureModuleKeys.PODCAST)
     public Episode archive(Long tenantId, Long episodeId) {
         Episode episode = archiveContent(tenantId, episodeId);
         EpisodeSearchIndex.mirror(searchIndex, episode);
@@ -169,7 +151,7 @@ public class PublicationWorkflowService extends PublicationWorkflow<Episode, Epi
     }
 
     @Transactional
-    @RequiresModule(PodcastModule.KEY)
+    @RequiresModule(FeatureModuleKeys.PODCAST)
     public Episode unarchive(Long tenantId, Long episodeId) {
         Episode episode = unarchiveContent(tenantId, episodeId);
         EpisodeSearchIndex.mirror(searchIndex, episode);
@@ -177,7 +159,7 @@ public class PublicationWorkflowService extends PublicationWorkflow<Episode, Epi
     }
 
     @Transactional
-    @RequiresModule(PodcastModule.KEY)
+    @RequiresModule(FeatureModuleKeys.PODCAST)
     public Episode discardWorkingDraft(Long tenantId, Long episodeId) {
         return discardWorkingDraftContent(tenantId, episodeId);
     }
@@ -187,7 +169,7 @@ public class PublicationWorkflowService extends PublicationWorkflow<Episode, Epi
     }
 
     @Transactional
-    @RequiresModule(PodcastModule.KEY)
+    @RequiresModule(FeatureModuleKeys.PODCAST)
     public void publishScheduledEpisode(Long tenantId, Long episodeId) {
         publishScheduledContent(tenantId, episodeId);
         episodeRepository.findById(episodeId).ifPresent(episode -> EpisodeSearchIndex.mirror(searchIndex, episode));
@@ -199,7 +181,7 @@ public class PublicationWorkflowService extends PublicationWorkflow<Episode, Epi
      * validation) rolls back all changes and surfaces that item's error.
      */
     @Transactional
-    @RequiresModule(PodcastModule.KEY)
+    @RequiresModule(FeatureModuleKeys.PODCAST)
     public List<Episode> bulkPublish(
             Long tenantId,
             List<Long> episodeIds,
@@ -216,7 +198,7 @@ public class PublicationWorkflowService extends PublicationWorkflow<Episode, Epi
      * Atomic like {@link #bulkPublish(Long, List, boolean, Instant)}.
      */
     @Transactional
-    @RequiresModule(PodcastModule.KEY)
+    @RequiresModule(FeatureModuleKeys.PODCAST)
     public List<Episode> bulkUnpublish(Long tenantId, List<Long> episodeIds) {
         List<Episode> unpublished = bulkUnpublishContent(tenantId, episodeIds);
         unpublished.forEach(episode -> EpisodeSearchIndex.mirror(searchIndex, episode));
@@ -401,7 +383,7 @@ public class PublicationWorkflowService extends PublicationWorkflow<Episode, Epi
     }
 
     @Transactional
-    @RequiresModule(PodcastModule.KEY)
+    @RequiresModule(FeatureModuleKeys.PODCAST)
     public Episode notifySubscribersNow(Long tenantId, Long episodeId) {
         return notifyContentNow(tenantId, episodeId);
     }
@@ -423,7 +405,7 @@ public class PublicationWorkflowService extends PublicationWorkflow<Episode, Epi
 
     @Override
     protected String moduleKey() {
-        return PodcastModule.KEY;
+        return FeatureModuleKeys.PODCAST;
     }
 
     @Override

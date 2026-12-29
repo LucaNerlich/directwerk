@@ -3,7 +3,7 @@ package de.pnnit.directwerk.modules.digital.importing;
 import de.pnnit.directwerk.modules.core.exception.CodedStatusException;
 import de.pnnit.directwerk.modules.core.util.SlugNormalizer;
 import de.pnnit.directwerk.modules.digital.exception.UploadValidationException;
-import de.pnnit.directwerk.modules.digital.net.RemoteContentClient;
+import de.pnnit.directwerk.modules.digital.net.JdkRemoteContentClient;
 import de.pnnit.directwerk.modules.digital.net.RemoteUrlValidator;
 import de.pnnit.directwerk.modules.digital.service.MediaUploadRules;
 import java.io.ByteArrayInputStream;
@@ -89,7 +89,7 @@ public final class FeedImportSupport {
      * @return the parsed feed
      */
     public static <T> T fetchAndParse(
-            RemoteContentClient remoteContentClient,
+            JdkRemoteContentClient remoteContentClient,
             String feedUrl,
             Duration timeout,
             int maxBytes,
@@ -97,7 +97,7 @@ public final class FeedImportSupport {
             BiFunction<String, InputStream, T> parser
     ) {
         URI uri = RemoteUrlValidator.requirePublicHttpUrl(feedUrl);
-        try (RemoteContentClient.RemoteResponse remote = remoteContentClient.get(uri, timeout)) {
+        try (JdkRemoteContentClient.RemoteResponse remote = remoteContentClient.get(uri, timeout)) {
             if (remote.statusCode() < 200 || remote.statusCode() >= 300) {
                 throw errors.create(
                         400,

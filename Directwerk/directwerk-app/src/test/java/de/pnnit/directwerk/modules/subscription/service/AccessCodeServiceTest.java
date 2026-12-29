@@ -168,7 +168,6 @@ class AccessCodeServiceTest {
         AccessCode result = service.deactivateCode(TENANT_ID, 3L);
 
         assertThat(result.isActive()).isFalse();
-        verify(accessCodeRepository, never()).findDetailedByIdAndTenantId(3L, TENANT_ID);
         verify(accessCodeRepository).save(accessCode);
     }
 

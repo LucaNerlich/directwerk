@@ -91,12 +91,12 @@ class UmamiEventClientTest {
                 Runnable::run
         );
 
-        client.trackEvent(
+        client.trackEvent(null,
                 "123e4567-e89b-12d3-a456-426614174000",
                 "alpha.example.test",
                 "/episodes/episode-1",
                 "episode-download",
-                Map.of("source", "stream", "episodeSlug", "episode-1")
+                Map.of("source", "stream", "episodeSlug", "episode-1"), null
         );
 
         assertThat(httpClient.await()).isTrue();
@@ -123,12 +123,12 @@ class UmamiEventClientTest {
                 Runnable::run
         );
 
-        client.trackEvent(
+        client.trackEvent(null,
                 "123e4567-e89b-12d3-a456-426614174000",
                 "alpha.example.test",
                 "/episodes/episode-1",
                 "episode-download",
-                Map.of()
+                Map.of(), null
         );
 
         assertThat(httpClient.await()).isTrue();
@@ -183,12 +183,12 @@ class UmamiEventClientTest {
                 Runnable::run
         );
 
-        client.trackEvent(
+        client.trackEvent(null,
                 "123e4567-e89b-12d3-a456-426614174000",
                 "alpha.example.test",
                 "/episodes/episode-1",
                 "episode-download",
-                Map.of()
+                Map.of(), null
         );
 
         assertThat(httpClient.await()).isFalse();
@@ -211,7 +211,7 @@ class UmamiEventClientTest {
                 "alpha.example.test",
                 "/episodes/episode-1",
                 "episode-download",
-                Map.of()
+                Map.of(), null
         );
 
         assertThat(httpClient.await()).isTrue();
@@ -228,12 +228,12 @@ class UmamiEventClientTest {
                 Runnable::run
         );
 
-        client.trackEvent(
+        client.trackEvent(null,
                 "123e4567-e89b-12d3-a456-426614174000",
                 "alpha.example.test",
                 "/episodes/episode-1",
                 "episode-download",
-                Map.of()
+                Map.of(), null
         );
 
         assertThat(httpClient.await()).isFalse();
@@ -249,7 +249,7 @@ class UmamiEventClientTest {
                 null,
                 null,
                 null,
-                new DirectwerkProperties.Analytics(enabled, umamiHostUrl, userAgent),
+                new DirectwerkProperties.Analytics(enabled, umamiHostUrl, userAgent, null, null, null, null),
                 null
         ));
     }

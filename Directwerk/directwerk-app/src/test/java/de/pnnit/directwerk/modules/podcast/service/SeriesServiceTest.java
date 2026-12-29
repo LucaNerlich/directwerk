@@ -91,7 +91,7 @@ class SeriesServiceTest {
                 new MembershipPermissionService(
                         overrideRepository, tenantMembershipRepository, tenantRepository,
                         platformAuditService),
-                SearchIndex.NOOP);
+                org.mockito.Mockito.mock(SearchIndex.class));
         SecurityContextHolder.clearContext();
     }
 

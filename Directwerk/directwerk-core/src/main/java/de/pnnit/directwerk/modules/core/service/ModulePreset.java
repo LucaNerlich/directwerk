@@ -32,7 +32,7 @@ public enum ModulePreset {
             FeatureModuleKeys.PODCAST_RSS,
             FeatureModuleKeys.SUBSCRIPTION,
             FeatureModuleKeys.BONUS_CONTENT,
-            "PATREON_SYNC",
+            FeatureModuleKeys.PATREON_SYNC,
             FeatureModuleKeys.WHITELABEL
     ),
     PRO(
@@ -46,7 +46,7 @@ public enum ModulePreset {
             FeatureModuleKeys.ARTICLES,
             FeatureModuleKeys.ARTICLE_RSS,
             FeatureModuleKeys.ARTICLE_FEED_BUILDER,
-            "STRIPE_BILLING"
+            FeatureModuleKeys.STRIPE_BILLING
     ),
     ENTERPRISE(
             FeatureModuleKeys.DIGITAL_CONTENT,
@@ -59,10 +59,10 @@ public enum ModulePreset {
             FeatureModuleKeys.ARTICLES,
             FeatureModuleKeys.ARTICLE_RSS,
             FeatureModuleKeys.ARTICLE_FEED_BUILDER,
-            "STRIPE_BILLING",
-            "PATREON_SYNC",
-            "STEADY_SYNC",
-            "ANALYTICS"
+            FeatureModuleKeys.STRIPE_BILLING,
+            FeatureModuleKeys.PATREON_SYNC,
+            FeatureModuleKeys.STEADY_SYNC,
+            FeatureModuleKeys.ANALYTICS
     );
 
     private final List<String> moduleKeys;

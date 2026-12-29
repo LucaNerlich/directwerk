@@ -7,7 +7,7 @@ import static org.mockito.Mockito.when;
 
 import de.pnnit.directwerk.config.DirectwerkConfig;
 import de.pnnit.directwerk.config.DirectwerkProperties;
-import de.pnnit.directwerk.modules.core.AnalyticsModule;
+import de.pnnit.directwerk.modules.core.FeatureModuleKeys;
 import de.pnnit.directwerk.modules.core.analytics.TenantEventTracker;
 import de.pnnit.directwerk.modules.core.analytics.UmamiEventClient;
 import de.pnnit.directwerk.modules.core.entity.Tenant;
@@ -43,7 +43,7 @@ class ArticleViewAnalyticsServiceTest {
         ArticleViewAnalyticsService service = service(true);
         when(moduleGateService.enabledModuleKeys(10L)).thenReturn(Set.of());
 
-        service.trackArticleView(10L, article(), "public-view", "alpha.example.test");
+        service.trackArticleView(10L, article(), "public-view", "alpha.example.test", null, null);
 
         verifyNeverTracked();
     }
@@ -52,10 +52,10 @@ class ArticleViewAnalyticsServiceTest {
     void skipsWhenWebsiteIdIsMissing() {
         ArticleViewAnalyticsService service = service(true);
         TenantBranding branding = new TenantBranding();
-        when(moduleGateService.enabledModuleKeys(10L)).thenReturn(Set.of(AnalyticsModule.KEY));
+        when(moduleGateService.enabledModuleKeys(10L)).thenReturn(Set.of(FeatureModuleKeys.ANALYTICS));
         when(tenantBrandingService.getBranding(10L)).thenReturn(branding);
 
-        service.trackArticleView(10L, article(), "public-view", "alpha.example.test");
+        service.trackArticleView(10L, article(), "public-view", "alpha.example.test", null, null);
 
         verifyNeverTracked();
     }
@@ -65,10 +65,10 @@ class ArticleViewAnalyticsServiceTest {
         ArticleViewAnalyticsService service = service(true);
         TenantBranding branding = new TenantBranding();
         branding.setUmamiWebsiteId("123e4567-e89b-12d3-a456-426614174000");
-        when(moduleGateService.enabledModuleKeys(10L)).thenReturn(Set.of(AnalyticsModule.KEY));
+        when(moduleGateService.enabledModuleKeys(10L)).thenReturn(Set.of(FeatureModuleKeys.ANALYTICS));
         when(tenantBrandingService.getBranding(10L)).thenReturn(branding);
 
-        service.trackArticleView(10L, article(), "public-view", "Alpha.Example.Test");
+        service.trackArticleView(10L, article(), "public-view", "Alpha.Example.Test", null, null);
 
         ArgumentCaptor<Map<String, Object>> dataCaptor = ArgumentCaptor.forClass(Map.class);
         verify(umamiEventClient).trackEvent(
@@ -90,7 +90,7 @@ class ArticleViewAnalyticsServiceTest {
     void skipsWhenSourceIsNotAllowed() {
         ArticleViewAnalyticsService service = service(true);
 
-        service.trackArticleView(10L, article(), "invalid-source", "alpha.example.test");
+        service.trackArticleView(10L, article(), "invalid-source", "alpha.example.test", null, null);
 
         verifyNeverTracked();
     }
@@ -101,7 +101,7 @@ class ArticleViewAnalyticsServiceTest {
         Article article = article();
         article.setAccessPolicy(null);
 
-        service.trackArticleView(10L, article, "public-view", "alpha.example.test");
+        service.trackArticleView(10L, article, "public-view", "alpha.example.test", null, null);
 
         verifyNeverTracked();
     }
@@ -112,10 +112,10 @@ class ArticleViewAnalyticsServiceTest {
         TenantBranding branding = new TenantBranding();
         branding.setUmamiWebsiteId("123e4567-e89b-12d3-a456-426614174000");
         branding.setUmamiHostUrl("https://tenant.invalid");
-        when(moduleGateService.enabledModuleKeys(10L)).thenReturn(Set.of(AnalyticsModule.KEY));
+        when(moduleGateService.enabledModuleKeys(10L)).thenReturn(Set.of(FeatureModuleKeys.ANALYTICS));
         when(tenantBrandingService.getBranding(10L)).thenReturn(branding);
 
-        service.trackArticleView(10L, article(), "public-view", "alpha.example.test");
+        service.trackArticleView(10L, article(), "public-view", "alpha.example.test", null, null);
 
         verify(umamiEventClient).trackEvent(
                 eq("https://tenant.invalid"),
@@ -134,10 +134,10 @@ class ArticleViewAnalyticsServiceTest {
         TenantBranding branding = new TenantBranding();
         branding.setUmamiWebsiteId("123e4567-e89b-12d3-a456-426614174000");
         branding.setUmamiHostUrl("https://127.0.0.1");
-        when(moduleGateService.enabledModuleKeys(10L)).thenReturn(Set.of(AnalyticsModule.KEY));
+        when(moduleGateService.enabledModuleKeys(10L)).thenReturn(Set.of(FeatureModuleKeys.ANALYTICS));
         when(tenantBrandingService.getBranding(10L)).thenReturn(branding);
 
-        service.trackArticleView(10L, article(), "public-view", "alpha.example.test");
+        service.trackArticleView(10L, article(), "public-view", "alpha.example.test", null, null);
 
         verify(umamiEventClient).trackEvent(
                 eq("https://umami.example.test"),
@@ -154,7 +154,7 @@ class ArticleViewAnalyticsServiceTest {
     void skipsWhenNoUmamiHostIsConfigured() {
         ArticleViewAnalyticsService service = service(false);
 
-        service.trackArticleView(10L, article(), "public-view", "alpha.example.test");
+        service.trackArticleView(10L, article(), "public-view", "alpha.example.test", null, null);
 
         verifyNeverTracked();
     }
@@ -184,7 +184,7 @@ class ArticleViewAnalyticsServiceTest {
                         new DirectwerkProperties.Analytics(
                                 analyticsEnabled,
                                 "https://umami.example.test",
-                                "Directwerk-Test/1.0"
+                                "Directwerk-Test/1.0", null, null, null, null
                         ),
                         null
                 )),

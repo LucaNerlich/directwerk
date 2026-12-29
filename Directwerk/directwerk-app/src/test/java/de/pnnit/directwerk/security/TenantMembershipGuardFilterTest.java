@@ -329,7 +329,7 @@ class TenantMembershipGuardFilterTest {
                 authorities
         );
         SecurityContextHolder.getContext().setAuthentication(
-                new TenantApiKeyAuthenticationToken(principal, 99L, scopes, authorities)
+                new TenantApiKeyAuthenticationToken(principal, scopes, authorities)
         );
     }
 }

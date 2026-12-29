@@ -8,7 +8,6 @@ import static org.mockito.Mockito.when;
 
 import de.pnnit.directwerk.modules.core.repository.TenantRepository;
 import de.pnnit.directwerk.modules.core.service.MembershipPermissionService;
-import de.pnnit.directwerk.modules.digital.api.MediaAssetQueryApi;
 import de.pnnit.directwerk.modules.core.entity.Tenant;
 import de.pnnit.directwerk.modules.digital.entity.AccessPolicy;
 import de.pnnit.directwerk.modules.digital.entity.AssetStatus;
@@ -35,7 +34,7 @@ class DigitalPublicationServiceTest {
     private TenantRepository tenantRepository;
 
     @Mock
-    private MediaAssetQueryApi mediaAssetQueryApi;
+    private MediaAssetQueryService mediaAssetQueryApi;
 
     @Mock
     private MembershipPermissionService permissionService;

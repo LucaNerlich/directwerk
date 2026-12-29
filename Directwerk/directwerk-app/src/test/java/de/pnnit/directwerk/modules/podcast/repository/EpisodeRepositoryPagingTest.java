@@ -10,6 +10,8 @@ import de.pnnit.directwerk.modules.core.util.OffsetLimitPageRequest;
 import de.pnnit.directwerk.modules.podcast.entity.Episode;
 import de.pnnit.directwerk.modules.podcast.entity.PodcastSeries;
 import java.time.Instant;
+import java.util.List;
+import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
@@ -48,8 +50,9 @@ class EpisodeRepositoryPagingTest {
         // associations already set) from the first-level cache and no lazy load ever happens.
         entityManager.clear();
 
-        var page = episodeRepository.findByTenantId(
-                fixture.tenantId(), OffsetLimitPageRequest.of(10, 0, PublicationSort.CREATED.toSort()));
+        var ids = episodeRepository.searchIdsByTenantId(
+                fixture.tenantId(), 0L, "", OffsetLimitPageRequest.of(10, 0, PublicationSort.CREATED.toSort()));
+        var page = episodeRepository.findPublicByIds(fixture.tenantId(), ids);
         entityManager.clear();
 
         assertThat(page).hasSize(1);
@@ -65,13 +68,8 @@ class EpisodeRepositoryPagingTest {
         persistEpisode(fixture, "sort-b", "Zebra", Instant.parse("2026-01-02T00:00:00Z"));
         entityManager.clear();
 
-        var byTitle = episodeRepository.findByTenantId(
-                fixture.tenantId(), OffsetLimitPageRequest.of(10, 0, PublicationSort.TITLE.toSort()));
-        assertThat(byTitle).extracting(Episode::getSlug).containsExactly("sort-a", "sort-b");
-
-        var byPublished = episodeRepository.findByTenantId(
-                fixture.tenantId(), OffsetLimitPageRequest.of(10, 0, PublicationSort.PUBLISHED.toSort()));
-        assertThat(byPublished).extracting(Episode::getSlug).containsExactly("sort-b", "sort-a");
+        assertThat(slugsInPageOrder(fixture.tenantId(), PublicationSort.TITLE)).containsExactly("sort-a", "sort-b");
+        assertThat(slugsInPageOrder(fixture.tenantId(), PublicationSort.PUBLISHED)).containsExactly("sort-b", "sort-a");
     }
 
     @Test
@@ -130,6 +128,13 @@ class EpisodeRepositoryPagingTest {
                 OffsetLimitPageRequest.of(10, 0, PublicationSort.CREATED.toSort()));
         assertThat(episodeRepository.findPublicByIds(a.tenantId(), hits))
                 .extracting(Episode::getSlug).containsExactly("shared-title-a");
+    }
+
+    private List<String> slugsInPageOrder(Long tenantId, PublicationSort sort) {
+        var ids = episodeRepository.searchIdsByTenantId(tenantId, 0L, "", OffsetLimitPageRequest.of(10, 0, sort.toSort()));
+        var byId = episodeRepository.findPublicByIds(tenantId, ids).stream()
+                .collect(Collectors.toMap(Episode::getId, Episode::getSlug));
+        return ids.stream().map(byId::get).toList();
     }
 
     private Fixture persistFixture(String seriesSlug) {

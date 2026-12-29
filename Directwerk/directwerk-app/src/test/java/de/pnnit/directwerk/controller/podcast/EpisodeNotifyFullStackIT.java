@@ -25,7 +25,6 @@ import de.pnnit.directwerk.modules.digital.entity.AssetType;
 import de.pnnit.directwerk.modules.digital.entity.AssetVisibility;
 import de.pnnit.directwerk.modules.digital.entity.MediaAsset;
 import de.pnnit.directwerk.modules.digital.repository.MediaAssetRepository;
-import de.pnnit.directwerk.modules.podcast.PodcastModule;
 import de.pnnit.directwerk.modules.podcast.entity.Episode;
 import de.pnnit.directwerk.modules.podcast.entity.EpisodeStatus;
 import de.pnnit.directwerk.modules.podcast.entity.Format;
@@ -156,7 +155,7 @@ class EpisodeNotifyFullStackIT {
 
             TenantContext.setTenantId(tenant.getId());
             try {
-                activate(tenant, PodcastModule.KEY);
+                activate(tenant, FeatureModuleKeys.PODCAST);
                 activate(tenant, FeatureModuleKeys.EMAIL_NOTIFY);
 
                 MediaAsset cover = asset(tenant, AssetType.IMAGE, AssetVisibility.PUBLIC,

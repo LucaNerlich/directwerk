@@ -1,6 +1,7 @@
 package de.pnnit.directwerk.modules.podcast.service;
 
 import de.pnnit.directwerk.config.DirectwerkConfig;
+import de.pnnit.directwerk.modules.core.FeatureModuleKeys;
 import de.pnnit.directwerk.modules.core.entity.Tenant;
 import de.pnnit.directwerk.modules.core.repository.TenantRepository;
 import de.pnnit.directwerk.modules.core.service.ModuleGateService;
@@ -9,7 +10,6 @@ import de.pnnit.directwerk.modules.digital.service.FeedSnapshotCoordinator;
 import de.pnnit.directwerk.modules.digital.storage.FeedSnapshotStateStore;
 import de.pnnit.directwerk.modules.digital.storage.GeneratedFeedSnapshotStore;
 import de.pnnit.directwerk.modules.digital.storage.GeneratedFeedSnapshotStore.FeedDelivery;
-import de.pnnit.directwerk.modules.podcast.PodcastRssModule;
 import de.pnnit.directwerk.modules.podcast.entity.PodcastSeries;
 import de.pnnit.directwerk.modules.podcast.entity.SeriesStatus;
 import de.pnnit.directwerk.modules.podcast.exception.SeriesNotFoundException;
@@ -67,7 +67,7 @@ public class RssFeedSnapshotService {
      * duplicating the module check.
      */
     public Optional<String> publicRssTenantSlug(Long tenantId) {
-        if (!moduleGateService.isModuleActive(tenantId, PodcastRssModule.KEY)) {
+        if (!moduleGateService.isModuleActive(tenantId, FeatureModuleKeys.PODCAST_RSS)) {
             return Optional.empty();
         }
         return tenantRepository.findById(tenantId).map(Tenant::getSlug);

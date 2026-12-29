@@ -60,7 +60,7 @@ class TenantApiKeyAuthenticationFilterTest {
     @Test
     void authenticatesValidOpaqueKey() throws Exception {
         when(tenantApiKeyService.authenticate("dwk_abcd_secret")).thenReturn(Optional.of(
-                new AuthenticatedApiKey(9L, 1L, 5L, "admin@example.com", Set.of(TenantApiKeyScopes.CONTENT_WRITE))
+                new AuthenticatedApiKey(1L, 5L, "admin@example.com", Set.of(TenantApiKeyScopes.CONTENT_WRITE))
         ));
 
         MockHttpServletRequest request = new MockHttpServletRequest();

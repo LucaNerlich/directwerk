@@ -1,17 +1,15 @@
 package de.pnnit.directwerk.controller.publicapi;
 
 import de.pnnit.directwerk.controller.AnalyticsClientIpResolver;
+import de.pnnit.directwerk.modules.core.FeatureModuleKeys;
 import de.pnnit.directwerk.modules.core.RequiresModule;
 import de.pnnit.directwerk.modules.core.analytics.FeedFetchAnalyticsService;
 import de.pnnit.directwerk.modules.core.entity.Tenant;
-import de.pnnit.directwerk.modules.digital.DigitalContentModule;
 import de.pnnit.directwerk.modules.digital.storage.FeedRedirects;
-import de.pnnit.directwerk.modules.newsletter.ArticleRssModule;
 import de.pnnit.directwerk.modules.newsletter.feed.ArticleFeed;
 import de.pnnit.directwerk.modules.newsletter.service.ArticleFeedService;
 import de.pnnit.directwerk.modules.newsletter.service.ArticleRssFeedSnapshotService;
 import de.pnnit.directwerk.modules.newsletter.service.ArticleViewDeliveryFacade;
-import de.pnnit.directwerk.modules.subscription.SubscriptionModule;
 import de.pnnit.directwerk.multitenancy.TenantResolver;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
@@ -34,7 +32,7 @@ public class ArticleRssFeedController {
     private final AnalyticsClientIpResolver analyticsClientIpResolver;
 
     @GetMapping("/articles.xml")
-    @RequiresModule(ArticleRssModule.KEY)
+    @RequiresModule(FeatureModuleKeys.ARTICLE_RSS)
     ResponseEntity<String> publicArticleFeed(
             @PathVariable String tenantSlug,
             HttpServletRequest request
@@ -52,7 +50,7 @@ public class ArticleRssFeedController {
     }
 
     @GetMapping("/articles/u/{feedToken}.xml")
-    @RequiresModule({ArticleRssModule.KEY, SubscriptionModule.MODULE_KEY})
+    @RequiresModule({FeatureModuleKeys.ARTICLE_RSS, FeatureModuleKeys.SUBSCRIPTION})
     ResponseEntity<String> privateArticleFeed(
             @PathVariable String tenantSlug,
             @PathVariable String feedToken,
@@ -72,7 +70,7 @@ public class ArticleRssFeedController {
     }
 
     @GetMapping("/a/{articleSlug}")
-    @RequiresModule({DigitalContentModule.KEY, ArticleRssModule.KEY})
+    @RequiresModule({FeatureModuleKeys.DIGITAL_CONTENT, FeatureModuleKeys.ARTICLE_RSS})
     ResponseEntity<Void> publicArticleView(
             @PathVariable String tenantSlug,
             @PathVariable String articleSlug,
@@ -91,7 +89,7 @@ public class ArticleRssFeedController {
     }
 
     @GetMapping("/articles/u/{feedToken}/a/{articleSlug}")
-    @RequiresModule({DigitalContentModule.KEY, ArticleRssModule.KEY, SubscriptionModule.MODULE_KEY})
+    @RequiresModule({FeatureModuleKeys.DIGITAL_CONTENT, FeatureModuleKeys.ARTICLE_RSS, FeatureModuleKeys.SUBSCRIPTION})
     ResponseEntity<Void> privateArticleView(
             @PathVariable String tenantSlug,
             @PathVariable String feedToken,

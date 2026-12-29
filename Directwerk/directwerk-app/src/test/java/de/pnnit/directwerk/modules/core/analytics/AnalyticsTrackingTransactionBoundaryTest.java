@@ -148,7 +148,7 @@ class AnalyticsTrackingTransactionBoundaryTest {
             return null;
         }).when(analyticsService).trackArticleView(any(), any(), any(), any(), any(), any());
         TenantPublicHostResolver hostResolver = mock(TenantPublicHostResolver.class);
-        when(hostResolver.resolve(anyLong(), any(), any())).thenReturn("alpha.example.test");
+        when(hostResolver.resolve(anyLong(), any())).thenReturn("alpha.example.test");
         return transactionalProxy(
                 new ArticleViewDeliveryFacade(queryService, feedAccess, analyticsService, hostResolver),
                 txManager);

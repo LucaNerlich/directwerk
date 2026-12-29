@@ -1,8 +1,8 @@
 package de.pnnit.directwerk.modules.subscription.service;
 
+import de.pnnit.directwerk.modules.core.FeatureModuleKeys;
 import de.pnnit.directwerk.modules.core.RequiresModule;
 import de.pnnit.directwerk.modules.content.TenantEntitlementsChangedEvent;
-import de.pnnit.directwerk.modules.subscription.SubscriptionModule;
 import de.pnnit.directwerk.modules.subscription.entity.OfferingType;
 import de.pnnit.directwerk.modules.subscription.entity.ProductAccessEffect;
 import de.pnnit.directwerk.modules.subscription.entity.ProductAccessRule;
@@ -31,7 +31,7 @@ public class ProductAccessRuleService {
     }
 
     @Transactional
-    @RequiresModule(SubscriptionModule.MODULE_KEY)
+    @RequiresModule(FeatureModuleKeys.SUBSCRIPTION)
     public List<ProductAccessRule> replaceRules(Long tenantId, Long productId, List<RuleInput> inputs) {
         SubscriptionProduct product = subscriptionProductService.requireProduct(tenantId, productId);
         if (product.getOfferingType() != OfferingType.PACKAGE) {

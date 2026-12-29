@@ -1,19 +1,17 @@
 package de.pnnit.directwerk.modules.podcast.access;
 
 import de.pnnit.directwerk.modules.content.api.EntitlementApi;
+import de.pnnit.directwerk.modules.core.FeatureModuleKeys;
 import de.pnnit.directwerk.modules.core.service.ModuleGateService;
-import de.pnnit.directwerk.modules.digital.BonusContentModule;
-import de.pnnit.directwerk.modules.digital.api.AssetAccessApi;
-import de.pnnit.directwerk.modules.digital.api.MediaAssetQueryApi;
+import de.pnnit.directwerk.modules.digital.service.AssetAccessService;
+import de.pnnit.directwerk.modules.digital.service.MediaAssetQueryService;
 import de.pnnit.directwerk.modules.digital.entity.AssetStatus;
 import de.pnnit.directwerk.modules.digital.entity.DigitalPublication;
 import de.pnnit.directwerk.modules.digital.entity.MediaAsset;
 import de.pnnit.directwerk.modules.digital.service.DigitalPublicationService;
-import de.pnnit.directwerk.modules.podcast.PodcastModule;
 import de.pnnit.directwerk.modules.podcast.access.PublishedPlayableEpisodeGuard.PlaybackSurface;
 import de.pnnit.directwerk.modules.podcast.entity.Episode;
 import de.pnnit.directwerk.modules.podcast.service.SubscriberEpisodeService;
-import de.pnnit.directwerk.modules.subscription.SubscriptionModule;
 import de.pnnit.directwerk.multitenancy.TenantContext;
 import de.pnnit.directwerk.security.DirectwerkUserPrincipal;
 import de.pnnit.directwerk.security.RoleConstants;
@@ -37,8 +35,8 @@ public class SubscriberPortalAccessService {
     private static final int MAX_DOWNLOADS = 50;
 
     private final SubscriberEpisodeService subscriberEpisodeService;
-    private final AssetAccessApi assetAccessApi;
-    private final MediaAssetQueryApi mediaAssetQueryApi;
+    private final AssetAccessService assetAccessApi;
+    private final MediaAssetQueryService mediaAssetQueryApi;
     private final ModuleGateService moduleGateService;
     private final EntitlementApi entitlementApi;
     private final SubscriberPlaybackService subscriberPlaybackService;
@@ -49,15 +47,12 @@ public class SubscriberPortalAccessService {
     }
 
     public record AssetDownload(MediaAsset asset, URL url, String title) {
-        public AssetDownload(MediaAsset asset, URL url) {
-            this(asset, url, null);
-        }
     }
 
     @Transactional(readOnly = true)
     public EpisodeStream resolveStream(DirectwerkUserPrincipal user, String episodeSlug) {
         Long tenantId = TenantContext.requireTenantId();
-        moduleGateService.requireModule(PodcastModule.KEY);
+        moduleGateService.requireModule(FeatureModuleKeys.PODCAST);
 
         Episode episode = publishedPlayableEpisodeGuard.requirePlayable(
                 tenantId,
@@ -84,7 +79,7 @@ public class SubscriberPortalAccessService {
     /**
      * Published bonus publications (per-publication FREE/LEVEL policy) plus PACKAGE-entitled
      * standalone assets, unified through the fail-closed gate in
-     * {@link AssetAccessApi#resolveDownloadUrls}: the publication policy and the asset gate
+     * {@link AssetAccessService#resolveDownloadUrls}: the publication policy and the asset gate
      * are the SAME evaluation, so a policy grant always produces a URL and a policy denial
      * never does. Pages the candidates before resolving URLs so the tail of a large entitled
      * library is reachable instead of being silently dropped.
@@ -98,8 +93,8 @@ public class SubscriberPortalAccessService {
     public DownloadPage listDownloadPage(DirectwerkUserPrincipal user, int offset, int limit) {
         int pageSize = Math.max(1, Math.min(limit, MAX_DOWNLOADS));
         int pageOffset = Math.max(0, offset);
-        moduleGateService.requireModule(BonusContentModule.KEY);
-        moduleGateService.requireModule(SubscriptionModule.MODULE_KEY);
+        moduleGateService.requireModule(FeatureModuleKeys.BONUS_CONTENT);
+        moduleGateService.requireModule(FeatureModuleKeys.SUBSCRIPTION);
 
         Long tenantId = user.tenantId();
         Map<Long, String> titlesByAssetId = new LinkedHashMap<>();
@@ -153,7 +148,7 @@ public class SubscriberPortalAccessService {
     @Transactional(readOnly = true)
     public List<EpisodeStream> listMyEpisodes(DirectwerkUserPrincipal user) {
         Long tenantId = TenantContext.requireTenantId();
-        moduleGateService.requireModule(PodcastModule.KEY);
+        moduleGateService.requireModule(FeatureModuleKeys.PODCAST);
 
         List<Episode> episodes = RoleConstants.isEditorOrTenantAdmin(user)
                 ? subscriberEpisodeService.listPublishedEpisodes(tenantId)

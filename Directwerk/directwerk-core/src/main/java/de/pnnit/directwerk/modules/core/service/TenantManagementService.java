@@ -49,25 +49,10 @@ public class TenantManagementService {
     private final ApplicationEventPublisher eventPublisher;
 
     /**
-     * Lists one page of tenants for the platform admin surface.
-     *
-     * <p>Previously this returned the first {@code 1000} tenants with no way to reach the rest, so
-     * past that size the platform UI silently truncated the estate (#438).
-     *
-     * @param page zero-based page index
-     * @param size requested page size, clamped to {@link #MAX_TENANT_PAGE_SIZE}
-     * @return the page of tenants together with its paging metadata
-     */
-    @Transactional(readOnly = true)
-    public TenantPage listTenants(int page, int size) {
-        return listTenants(page, size, null);
-    }
-
-    /**
      * Lists one page of tenants, optionally filtered by an estate-wide search term.
      *
      * @param page zero-based page index
-     * @param size page size, clamped to the maximum
+     * @param size page size, clamped to {@link #MAX_TENANT_PAGE_SIZE}
      * @param query optional case-insensitive name/slug/domain search; blank means no filter
      * @return the page of tenants
      */
@@ -100,20 +85,6 @@ public class TenantManagementService {
     @Transactional(readOnly = true)
     public TenantDetailView getTenant(Long tenantId) {
         return toView(tenantRepository.requireById(tenantId));
-    }
-
-    /**
-     * Creates a tenant without an administrator invitation.
-     *
-     * @param name           the tenant name
-     * @param slug           the tenant slug
-     * @param primaryDomain the optional primary domain
-     * @param modulePreset  the optional module preset
-     * @return the created tenant details
-     */
-    @Transactional
-    public TenantDetailView createTenant(String name, String slug, String primaryDomain, String modulePreset) {
-        return createTenant(name, slug, primaryDomain, modulePreset, null, null).tenant();
     }
 
     /**
@@ -240,22 +211,11 @@ public class TenantManagementService {
     }
 
     /**
-     * Updates the specified tenant's name and slug when provided.
+     * Updates name/slug and optionally the podcast contact email.
      *
      * @param tenantId the identifier of the tenant to update
      * @param name     the new name, or blank/null to keep the current name
      * @param slug     the new slug, or blank/null to keep the current slug
-     * @return the updated tenant details
-     * @throws IllegalStateException if the new slug is already used by another tenant
-     */
-    @Transactional
-    public TenantDetailView updateTenant(Long tenantId, String name, String slug) {
-        return updateTenant(tenantId, name, slug, null, false);
-    }
-
-    /**
-     * Updates name/slug and optionally the podcast contact email.
-     *
      * @param contactEmail        new contact email when {@code updateContactEmail} is true
      * @param updateContactEmail  whether to apply {@code contactEmail} (blank clears)
      */

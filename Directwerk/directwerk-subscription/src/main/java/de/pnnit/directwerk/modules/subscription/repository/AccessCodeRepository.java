@@ -30,9 +30,6 @@ public interface AccessCodeRepository extends JpaRepository<AccessCode, Long> {
             Pageable pageable
     );
 
-    @EntityGraph(attributePaths = {"product", "redeemedByUser"})
-    Optional<AccessCode> findDetailedByIdAndTenantId(Long id, Long tenantId);
-
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @EntityGraph(attributePaths = {"product", "redeemedByUser"})
     @Query("""

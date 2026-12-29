@@ -1,8 +1,8 @@
 package de.pnnit.directwerk.controller.publicapi;
 
 import de.pnnit.directwerk.api.response.Response;
+import de.pnnit.directwerk.modules.core.FeatureModuleKeys;
 import de.pnnit.directwerk.modules.core.RequiresModule;
-import de.pnnit.directwerk.modules.email.EmailNotifyModule;
 import de.pnnit.directwerk.modules.newsletter.entity.NewsletterList;
 import de.pnnit.directwerk.modules.newsletter.service.NewsletterListService;
 import de.pnnit.directwerk.modules.newsletter.service.NewsletterSubscriptionService;
@@ -31,7 +31,7 @@ public class PublicNewsletterController {
     private final NewsletterSubscriptionService newsletterSubscriptionService;
 
     @GetMapping("/newsletter-lists")
-    @RequiresModule(EmailNotifyModule.KEY)
+    @RequiresModule(FeatureModuleKeys.EMAIL_NOTIFY)
     ResponseEntity<Response<List<PublicNewsletterListView>>> listLists() {
         Long tenantId = TenantContext.requireTenantId();
         List<PublicNewsletterListView> lists = newsletterListService.listLists(tenantId, true).stream()
@@ -41,7 +41,7 @@ public class PublicNewsletterController {
     }
 
     @GetMapping("/newsletter-lists/{slug}")
-    @RequiresModule(EmailNotifyModule.KEY)
+    @RequiresModule(FeatureModuleKeys.EMAIL_NOTIFY)
     ResponseEntity<Response<PublicNewsletterListView>> getList(@PathVariable String slug) {
         Long tenantId = TenantContext.requireTenantId();
         NewsletterList list = newsletterListService.requireActiveListBySlug(tenantId, slug);
@@ -50,7 +50,7 @@ public class PublicNewsletterController {
 
     @ApiResponse(responseCode = "202", description = "Accepted")
     @PostMapping("/newsletter-lists/{slug}/subscribe")
-    @RequiresModule(EmailNotifyModule.KEY)
+    @RequiresModule(FeatureModuleKeys.EMAIL_NOTIFY)
     ResponseEntity<Response<Void>> subscribe(
             @PathVariable String slug,
             @Valid @RequestBody SubscribeRequest request

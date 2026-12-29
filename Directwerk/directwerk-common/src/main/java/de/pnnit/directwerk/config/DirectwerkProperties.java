@@ -152,23 +152,6 @@ public record DirectwerkProperties(
             umamiPassword = umamiPassword == null ? "" : umamiPassword;
         }
 
-        /** Read-API configuration without an additional hostname allow-list. */
-        public Analytics(
-                boolean enabled,
-                String umamiHostUrl,
-                String userAgent,
-                String umamiApiBaseUrl,
-                String umamiUsername,
-                String umamiPassword
-        ) {
-            this(enabled, umamiHostUrl, userAgent, umamiApiBaseUrl, List.of(), umamiUsername, umamiPassword);
-        }
-
-        /** Collector-only configuration (no read-API credentials). */
-        public Analytics(boolean enabled, String umamiHostUrl, String userAgent) {
-            this(enabled, umamiHostUrl, userAgent, "", List.of(), "", "");
-        }
-
         /** True when the server can log in to the Umami read API. */
         public boolean hasUmamiApiCredentials() {
             return !umamiUsername.isBlank() && !umamiPassword.isBlank();

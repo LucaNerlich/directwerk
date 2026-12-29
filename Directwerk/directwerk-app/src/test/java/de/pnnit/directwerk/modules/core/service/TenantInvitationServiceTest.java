@@ -109,7 +109,7 @@ class TenantInvitationServiceTest {
                 eq("Tenant 1"),
                 eq("EDITOR"),
                 eq("raw-invite-token"),
-                eq(InvitationTokenService.tokenLifetime())
+                eq(InvitationTokenService.TOKEN_LIFETIME)
         );
     }
 

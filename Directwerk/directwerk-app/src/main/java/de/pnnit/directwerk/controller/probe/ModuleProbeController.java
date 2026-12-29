@@ -1,9 +1,8 @@
 package de.pnnit.directwerk.controller.probe;
 
 import de.pnnit.directwerk.api.response.Response;
-import de.pnnit.directwerk.modules.digital.DigitalContentModule;
+import de.pnnit.directwerk.modules.core.FeatureModuleKeys;
 import de.pnnit.directwerk.modules.core.service.ModuleGateService;
-import de.pnnit.directwerk.modules.podcast.PodcastModule;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -21,14 +20,14 @@ public class ModuleProbeController {
 
     @GetMapping("/digital")
     ResponseEntity<Response<ProbeResponse>> digitalProbe() {
-        moduleGateService.requireModule(DigitalContentModule.KEY);
-        return ResponseEntity.ok(Response.ok(new ProbeResponse(DigitalContentModule.KEY, "enabled")));
+        moduleGateService.requireModule(FeatureModuleKeys.DIGITAL_CONTENT);
+        return ResponseEntity.ok(Response.ok(new ProbeResponse(FeatureModuleKeys.DIGITAL_CONTENT, "enabled")));
     }
 
     @GetMapping("/podcast")
     ResponseEntity<Response<ProbeResponse>> podcastProbe() {
-        moduleGateService.requireModule(PodcastModule.KEY);
-        return ResponseEntity.ok(Response.ok(new ProbeResponse(PodcastModule.KEY, "enabled")));
+        moduleGateService.requireModule(FeatureModuleKeys.PODCAST);
+        return ResponseEntity.ok(Response.ok(new ProbeResponse(FeatureModuleKeys.PODCAST, "enabled")));
     }
 
     public record ProbeResponse(String module, String status) {

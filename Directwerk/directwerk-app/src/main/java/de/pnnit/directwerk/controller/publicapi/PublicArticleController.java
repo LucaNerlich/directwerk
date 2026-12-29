@@ -5,8 +5,8 @@ import de.pnnit.directwerk.api.dto.PublicArticleView;
 import de.pnnit.directwerk.api.dto.PublicCategoryView;
 import de.pnnit.directwerk.api.response.Response;
 import de.pnnit.directwerk.controller.AnalyticsClientIpResolver;
+import de.pnnit.directwerk.modules.core.FeatureModuleKeys;
 import de.pnnit.directwerk.modules.core.RequiresModule;
-import de.pnnit.directwerk.modules.digital.DigitalContentModule;
 import de.pnnit.directwerk.modules.digital.service.CategoryService;
 import de.pnnit.directwerk.modules.newsletter.entity.Article;
 import de.pnnit.directwerk.modules.newsletter.service.ArticleViewAnalyticsService;
@@ -25,7 +25,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/v1/public")
-@RequiresModule(DigitalContentModule.KEY)
+@RequiresModule(FeatureModuleKeys.DIGITAL_CONTENT)
 public class PublicArticleController {
 
     private final PublicArticleQueryService publicArticleQueryService;

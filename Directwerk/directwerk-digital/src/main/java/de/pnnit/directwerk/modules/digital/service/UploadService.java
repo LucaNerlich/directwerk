@@ -1,14 +1,13 @@
 package de.pnnit.directwerk.modules.digital.service;
 
+import de.pnnit.directwerk.modules.core.FeatureModuleKeys;
 import de.pnnit.directwerk.modules.core.RequiresModule;
 import de.pnnit.directwerk.modules.core.repository.TenantRepository;
 import de.pnnit.directwerk.modules.core.util.TenantAssetKeys;
-import de.pnnit.directwerk.modules.digital.DigitalContentModule;
 import de.pnnit.directwerk.modules.core.authorization.ContentEntityType;
 import de.pnnit.directwerk.modules.core.authorization.ContentOperation;
 import de.pnnit.directwerk.modules.core.service.MembershipPermissionService;
 import de.pnnit.directwerk.modules.digital.api.EpisodeLinkValidator;
-import de.pnnit.directwerk.modules.digital.api.MediaFolderApi;
 import de.pnnit.directwerk.modules.digital.api.UploadApi;
 import de.pnnit.directwerk.modules.digital.entity.AssetScope;
 import de.pnnit.directwerk.modules.digital.entity.AssetStatus;
@@ -67,7 +66,7 @@ import software.amazon.awssdk.services.s3.presigner.model.PutObjectPresignReques
 @ConditionalOnProperty(prefix = "directwerk.storage", name = "enabled", havingValue = "true")
 @RequiredArgsConstructor
 @Slf4j
-@RequiresModule(DigitalContentModule.KEY)
+@RequiresModule(FeatureModuleKeys.DIGITAL_CONTENT)
 public class UploadService implements UploadApi {
 
     private final S3Client s3Client;
@@ -78,7 +77,7 @@ public class UploadService implements UploadApi {
     private final StagingCleanupService stagingCleanupService;
     private final MediaDeleteJobProducer mediaDeleteJobProducer;
     private final PlatformTransactionManager transactionManager;
-    private final MediaFolderApi mediaFolderApi;
+    private final MediaFolderService mediaFolderApi;
     private final MembershipPermissionService permissionService;
     private final ObjectProvider<EpisodeLinkValidator> episodeLinkValidators;
 

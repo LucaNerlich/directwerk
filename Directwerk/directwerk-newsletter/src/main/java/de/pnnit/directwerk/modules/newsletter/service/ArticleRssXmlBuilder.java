@@ -27,15 +27,6 @@ public class ArticleRssXmlBuilder {
             Tenant tenant,
             List<Article> articles,
             String originBaseUrl,
-            String channelTitleOverride
-    ) {
-        return buildFeed(tenant, articles, originBaseUrl, channelTitleOverride, null);
-    }
-
-    public String buildFeed(
-            Tenant tenant,
-            List<Article> articles,
-            String originBaseUrl,
             String channelTitleOverride,
             Function<Article, String> linkProvider
     ) {

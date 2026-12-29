@@ -25,14 +25,6 @@ public class SubscriberFeedProvisioningService implements DefaultFeedStore {
         return defaultFeedProvisioningService.provisionMissingDefaultFeeds(FeatureModuleKeys.PODCAST_RSS, this);
     }
 
-    public int provisionMissingDefaultFeeds(Long tenantId) {
-        return defaultFeedProvisioningService.provisionMissingDefaultFeeds(
-                FeatureModuleKeys.PODCAST_RSS,
-                tenantId,
-                this
-        );
-    }
-
     @Override
     public boolean hasDefaultFeed(Long tenantId, Long userId) {
         return subscriberFeedService.hasDefaultFeed(tenantId, userId);

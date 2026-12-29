@@ -1,7 +1,6 @@
 package de.pnnit.directwerk.modules.core.util;
 
 import de.pnnit.directwerk.modules.core.service.TenantPublicHostResolver;
-import de.pnnit.directwerk.modules.core.service.TenantPublicHostResolver.HostPolicy;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -27,7 +26,7 @@ public class FeedUrlResolver {
             String tenantSlug,
             String feedToken
     ) {
-        String host = tenantPublicHostResolver.resolve(tenantId, requestedHostname, HostPolicy.TRUST_REQUEST);
+        String host = tenantPublicHostResolver.resolve(tenantId, requestedHostname);
         return FeedUrls.subscriberFeed(origin(scheme, host, serverPort), tenantSlug, feedToken);
     }
 
@@ -43,7 +42,7 @@ public class FeedUrlResolver {
             String tenantSlug,
             String feedToken
     ) {
-        String host = tenantPublicHostResolver.resolve(tenantId, requestedHostname, HostPolicy.TRUST_REQUEST);
+        String host = tenantPublicHostResolver.resolve(tenantId, requestedHostname);
         return FeedUrls.articleSubscriberFeed(origin(scheme, host, serverPort), tenantSlug, feedToken);
     }
 }

@@ -67,7 +67,7 @@ class QueueServiceTest {
     @Test
     void enqueueRejectsUnknownQueue() {
         ObjectNode payload = objectMapper.createObjectNode().put("x", 1);
-        assertThatThrownBy(() -> queueService.enqueue("unknown", payload, 0, null, null))
+        assertThatThrownBy(() -> queueService.enqueue("unknown", payload, 0, null, null, JobEnqueueMetadata.empty()))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("not allowed");
     }
@@ -80,7 +80,7 @@ class QueueServiceTest {
         when(repository.enqueue(eq("email"), any(), eq(0), eq(null), eq(5), eq(null), eq(null), eq(null)))
                 .thenReturn(job);
 
-        QueueJob result = queueService.enqueue("email", payload, 0, null, null);
+        QueueJob result = queueService.enqueue("email", payload, 0, null, null, JobEnqueueMetadata.empty());
 
         assertThat(result.maxAttempts()).isEqualTo(5);
         verify(repository).enqueue("email", payload, 0, null, 5, null, null, null);

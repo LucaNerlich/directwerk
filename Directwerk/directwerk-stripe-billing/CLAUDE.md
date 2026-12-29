@@ -10,6 +10,6 @@ Depends on `directwerk-subscription` (writes `Subscription` rows) and `directwer
 ```
 
 - Package: `de.pnnit.directwerk.modules.stripebilling`
-- Module key: `StripeBillingModule.KEY` (`STRIPE_BILLING`)
+- Module key: `FeatureModuleKeys.STRIPE_BILLING` (`STRIPE_BILLING`)
 - Port implemented here: `ExternalSubscriptionBillingGateway` (defined in subscription module)
 - HTTP controllers stay in `directwerk-app`

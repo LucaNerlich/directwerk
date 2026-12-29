@@ -5,7 +5,6 @@ import de.pnnit.directwerk.modules.content.TenantEntitlementsChangedEvent;
 import de.pnnit.directwerk.modules.content.TenantRssSnapshotStaleEvent;
 import de.pnnit.directwerk.modules.queue.QueueService;
 import de.pnnit.directwerk.modules.queue.TenantRefreshJobProducer;
-import java.util.function.Function;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.event.EventListener;
 import tools.jackson.databind.ObjectMapper;
@@ -13,11 +12,10 @@ import tools.jackson.databind.ObjectMapper;
 /**
  * Shared behaviour for the podcast and article RSS-refresh producers: durable
  * enqueue-after-commit, entitlement-change refresh, and stale-snapshot handling.
- * Kinds supply only their queue name and payload factory.
+ * Kinds supply only their queue name.
  */
-public abstract class FeedRefreshJobProducerSupport {
+public abstract class FeedRefreshJobProducerSupport extends TenantRefreshJobProducer {
 
-    private final TenantRefreshJobProducer delegate;
     private final FeedSnapshotStateStore snapshotStateStore;
 
     protected FeedRefreshJobProducerSupport(
@@ -25,25 +23,10 @@ public abstract class FeedRefreshJobProducerSupport {
             ObjectMapper objectMapper,
             DirectwerkConfig directwerkConfig,
             FeedSnapshotStateStore snapshotStateStore,
-            String queueName,
-            Function<Long, Object> payloadFactory
+            String queueName
     ) {
-        this.delegate = new TenantRefreshJobProducer(
-                queueService,
-                objectMapper,
-                directwerkConfig,
-                queueName,
-                payloadFactory
-        );
+        super(queueService, objectMapper, directwerkConfig, queueName);
         this.snapshotStateStore = snapshotStateStore;
-    }
-
-    /**
-     * Schedules an RSS feed refresh for the specified tenant after the current
-     * transaction commits.
-     */
-    public void requestRefreshAfterCommit(Long tenantId) {
-        delegate.requestRefreshAfterCommit(tenantId);
     }
 
     @EventListener

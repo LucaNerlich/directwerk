@@ -9,9 +9,8 @@ Optional subscription product and entitlement module.
 | `de.pnnit.directwerk.modules.subscription.entity` | `Subscription`, `SubscriptionProduct`, enums |
 | `de.pnnit.directwerk.modules.subscription.repository` | JPA repositories |
 | `de.pnnit.directwerk.modules.subscription.service` | `SubscriptionService`, `SubscriptionProductService`, `EntitlementService` |
-| `de.pnnit.directwerk.modules.subscription` | `SubscriptionModule` feature key constant |
 
-Write operations are guarded by `@RequiresModule(SubscriptionModule.KEY)` in the core aspect.
+Write operations are guarded by `@RequiresModule(FeatureModuleKeys.SUBSCRIPTION)` in the core aspect.
 
 Database tables are created by Flyway migrations in `directwerk-app` (V10, V11).
 

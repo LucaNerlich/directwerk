@@ -7,7 +7,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import de.pnnit.directwerk.modules.core.entity.Tenant;
-import de.pnnit.directwerk.modules.digital.api.CdnPurgeClient;
+import de.pnnit.directwerk.modules.digital.storage.BunnyCdnPurgeClient;
 import de.pnnit.directwerk.modules.digital.entity.AssetStatus;
 import de.pnnit.directwerk.modules.digital.entity.MediaAsset;
 import de.pnnit.directwerk.modules.digital.repository.MediaAssetRepository;
@@ -32,7 +32,7 @@ class MediaCdnPurgeJobHandlerTest {
     private final ObjectMapper objectMapper = JsonMapper.builder().build();
 
     @Mock
-    private CdnPurgeClient cdnPurgeClient;
+    private BunnyCdnPurgeClient cdnPurgeClient;
 
     @Mock
     private MediaAssetRepository mediaAssetRepository;

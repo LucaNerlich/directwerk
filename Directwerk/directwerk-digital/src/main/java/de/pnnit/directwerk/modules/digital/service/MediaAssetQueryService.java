@@ -1,7 +1,6 @@
 package de.pnnit.directwerk.modules.digital.service;
 
 import de.pnnit.directwerk.modules.core.repository.TenantRepository;
-import de.pnnit.directwerk.modules.digital.api.MediaAssetQueryApi;
 import de.pnnit.directwerk.modules.digital.api.EffectiveUploadLimits;
 import de.pnnit.directwerk.modules.digital.entity.AssetStatus;
 import de.pnnit.directwerk.modules.digital.entity.AssetType;
@@ -26,16 +25,41 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+/**
+ * Tenant-scoped media asset lookups.
+ */
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
-public class MediaAssetQueryService implements MediaAssetQueryApi {
+public class MediaAssetQueryService {
+
+    public record MediaStorageSummary(
+            long totalAssets,
+            long totalBytes,
+            List<MediaStorageBucket> buckets
+    ) {
+    }
+
+    public record MediaStorageBucket(
+            AssetType assetType,
+            AssetStatus status,
+            long assetCount,
+            long totalBytes
+    ) {
+    }
+
+    /**
+     * One content attachment of a media asset. {@code kind} values match the delete-in-use sites:
+     * {@code EPISODE_AUDIO}, {@code EPISODE_COVER}, {@code SERIES_COVER}, {@code FORMAT_COVER},
+     * {@code ARTICLE_HERO}, {@code DIGITAL_PUBLICATION}, {@code MEDIA_EPISODE_LINK}.
+     */
+    public record MediaAssetReference(String kind, Long id, String title) {
+    }
 
     private final MediaAssetRepository mediaAssetRepository;
     private final MediaFolderRepository mediaFolderRepository;
     private final TenantRepository tenantRepository;
 
-    @Override
     public Optional<MediaAsset> findById(Long assetId) {
         if (assetId == null) {
             return Optional.empty();
@@ -57,7 +81,14 @@ public class MediaAssetQueryService implements MediaAssetQueryApi {
                 candidate.getTenant() != null && contextTenantId.equals(candidate.getTenant().getId()));
     }
 
-    @Override
+    /**
+     * Lists FK-backed content attachments for {@code assetId} (episode audio/cover, series/format
+     * cover, article hero, digital publication, denormalized {@code media_assets.episode_id}).
+     * Empty when the asset exists but nothing references it. Throws
+     * {@link de.pnnit.directwerk.modules.digital.exception.MediaAssetNotFoundException} when the
+     * asset is missing or outside the current tenant. Does not include CDN URLs pasted into HTML
+     * show notes / article bodies.
+     */
     public List<MediaAssetReference> listAttachedReferences(Long assetId) {
         if (findById(assetId).isEmpty()) {
             throw new MediaAssetNotFoundException(assetId);
@@ -77,19 +108,15 @@ public class MediaAssetQueryService implements MediaAssetQueryApi {
         return references;
     }
 
-    @Override
-    public List<MediaAsset> list(AssetType assetType, AssetStatus status, int limit) {
-        return list(assetType, status, limit, 0);
-    }
-
-    @Override
-    @Transactional(readOnly = true)
-    public List<MediaAsset> list(AssetType assetType, AssetStatus status, int limit, int offset) {
-        Pageable page = pageRequest(limit, offset);
-        return mediaAssetRepository.findFiltered(assetType, status, page);
-    }
-
-    @Override
+    /**
+     * Lists assets filtered by {@code assetType} and {@code status}. When {@code status} is
+     * {@code null}, tombstoned rows ({@code ARCHIVED}, {@code PENDING_DELETE}) are excluded.
+     * A {@code null} {@code folderId} together with {@code unassignedOnly} lists root-level
+     * (unassigned) assets. When {@code recursive} is true, descendants of {@code folderId}
+     * are included. {@code folderId} and {@code unassignedOnly} together are rejected.
+     * {@code unreferencedOnly} keeps only assets with no content attachments
+     * (same definition as delete-time {@code hasAttachedReferences}).
+     */
     @Transactional(readOnly = true)
     public List<MediaAsset> listInFolder(
             AssetType assetType,
@@ -197,13 +224,19 @@ public class MediaAssetQueryService implements MediaAssetQueryApi {
         return descendantIds;
     }
 
-    @Override
+    /**
+     * Lists assets for a tenant from a platform (no Host) context by temporarily
+     * applying {@code TenantContext} so the Hibernate tenant filter scopes the query.
+     */
     public List<MediaAsset> listForTenant(Long tenantId, AssetType assetType, AssetStatus status, int limit) {
         tenantRepository.requireById(tenantId);
-        return TenantContext.callWithTenant(tenantId, () -> list(assetType, status, limit));
+        return TenantContext.callWithTenant(tenantId, () -> mediaAssetRepository.findFiltered(assetType, status, pageRequest(limit, 0)));
     }
 
-    @Override
+    /**
+     * Resolves the tenant's effective per-asset-type upload limits in bytes
+     * (per-tenant overrides where set, platform defaults otherwise).
+     */
     public EffectiveUploadLimits effectiveUploadLimits(Long tenantId) {
         var tenant = tenantRepository.requireById(tenantId);
         return new EffectiveUploadLimits(
@@ -214,7 +247,9 @@ public class MediaAssetQueryService implements MediaAssetQueryApi {
         );
     }
 
-    @Override
+    /**
+     * Aggregate storage usage for the tenant overview (counts + bytes by type/status).
+     */
     public MediaStorageSummary storageSummary(Long tenantId) {
         tenantRepository.requireById(tenantId);
         List<MediaStorageBucket> buckets = new ArrayList<>();
@@ -230,7 +265,11 @@ public class MediaAssetQueryService implements MediaAssetQueryApi {
         return new MediaStorageSummary(totalAssets, totalBytes, buckets);
     }
 
-    @Override
+    /**
+     * Direct (non-recursive) active asset counts keyed by folder id. Folders with zero matching
+     * assets are omitted. Status filter matches the default media list (excludes
+     * {@code ARCHIVED} / {@code PENDING_DELETE}).
+     */
     public Map<Long, Long> countActiveAssetsByFolder(Long tenantId) {
         tenantRepository.requireById(tenantId);
         Map<Long, Long> counts = new HashMap<>();
@@ -242,7 +281,10 @@ public class MediaAssetQueryService implements MediaAssetQueryApi {
         return counts;
     }
 
-    @Override
+    /**
+     * Direct active asset count for one folder (same status filter as
+     * {@link #countActiveAssetsByFolder(Long)}).
+     */
     public long countActiveAssetsInFolder(Long tenantId, Long folderId) {
         tenantRepository.requireById(tenantId);
         if (folderId == null) {

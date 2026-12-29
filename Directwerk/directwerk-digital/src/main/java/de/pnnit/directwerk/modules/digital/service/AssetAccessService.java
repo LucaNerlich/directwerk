@@ -5,8 +5,6 @@ import de.pnnit.directwerk.config.DirectwerkProperties;
 import de.pnnit.directwerk.modules.core.FeatureModuleKeys;
 import de.pnnit.directwerk.modules.core.service.ModuleGateService;
 import de.pnnit.directwerk.modules.core.util.TenantAssetKeys;
-import de.pnnit.directwerk.modules.digital.DigitalContentModule;
-import de.pnnit.directwerk.modules.digital.api.AssetAccessApi;
 import de.pnnit.directwerk.modules.content.api.EntitlementApi;
 import de.pnnit.directwerk.modules.digital.entity.AccessPolicy;
 import de.pnnit.directwerk.modules.digital.entity.AssetScope;
@@ -46,7 +44,11 @@ import org.springframework.transaction.annotation.Transactional;
  */
 @Service
 @RequiredArgsConstructor
-public class AssetAccessService implements AssetAccessApi {
+public class AssetAccessService {
+
+    /** A resolved download: the (managed) asset plus its signed or CDN URL. */
+    public record ResolvedDownload(MediaAsset asset, URL url) {
+    }
 
     private final EntitlementApi entitlementApi;
     private final ModuleGateService moduleGateService;
@@ -56,7 +58,13 @@ public class AssetAccessService implements AssetAccessApi {
     private final MediaAssetRepository mediaAssetRepository;
     private final DigitalPublicationRepository digitalPublicationRepository;
 
-    @Override
+    /**
+     * Resolves a download URL for the given asset (subscriber / general access path).
+     *
+     * <p>Public assets return a stable public CDN URL. Private assets return a Bunny Advanced
+     * token URL on the private pull zone when configured, otherwise a short-lived S3
+     * pre-signed GET, after scope authorization.</p>
+     */
     @Transactional(readOnly = true)
     public URL resolveDownloadUrl(MediaAsset asset, DirectwerkUserPrincipal principal) {
         return resolveLoadedDownloadUrl(requireLoadedAsset(asset), principal);
@@ -75,7 +83,9 @@ public class AssetAccessService implements AssetAccessApi {
         return resolvePrivateDownloadUrl(managed, apiDownloadTtl());
     }
 
-    @Override
+    /**
+     * Resolves a public CDN URL or RSS-duration signed URL for a subscriber feed enclosure.
+     */
     @Transactional(readOnly = true)
     public URL resolveRssEnclosureUrl(MediaAsset asset, Long subscriberUserId) {
         MediaAsset managed = requireLoadedAsset(asset);
@@ -90,7 +100,10 @@ public class AssetAccessService implements AssetAccessApi {
         return resolvePrivateDownloadUrl(managed, rssDownloadTtl());
     }
 
-    @Override
+    /**
+     * Subscriber portal playback for episode-linked audio. Applies subscription module gate for PAID
+     * episodes before entitlement evaluation.
+     */
     @Transactional(readOnly = true)
     public URL resolveEpisodePortalUrl(
             MediaAsset asset,
@@ -103,7 +116,10 @@ public class AssetAccessService implements AssetAccessApi {
         return resolveDownloadUrl(asset, principal);
     }
 
-    @Override
+    /**
+     * Publisher preview path: EDITOR / TENANT_ADMIN may bypass CONTENT entitlements
+     * for in-tenant preview (including drafts).
+     */
     @Transactional(readOnly = true)
     public URL resolvePreviewUrl(MediaAsset asset, DirectwerkUserPrincipal principal) {
         MediaAsset managed = requireLoadedAsset(asset);
@@ -131,9 +147,8 @@ public class AssetAccessService implements AssetAccessApi {
      * ONE batched entitlement evaluation, unioned with the publication-policy gate for assets
      * referenced by published bonus publications. Denied assets are skipped, never leaked.
      */
-    @Override
     @Transactional(readOnly = true)
-    public List<AssetAccessApi.ResolvedDownload> resolveDownloadUrls(
+    public List<ResolvedDownload> resolveDownloadUrls(
             Collection<MediaAsset> assets,
             DirectwerkUserPrincipal principal
     ) {
@@ -147,7 +162,7 @@ public class AssetAccessService implements AssetAccessApi {
         Map<Long, MediaAsset> managedById = mediaAssetRepository.findAllWithTenantByIdIn(ids).stream()
                 .collect(Collectors.toMap(MediaAsset::getId, m -> m, (a, b) -> a));
 
-        List<AssetAccessApi.ResolvedDownload> resolved = new ArrayList<>();
+        List<ResolvedDownload> resolved = new ArrayList<>();
         List<MediaAsset> privateStandalone = new ArrayList<>();
         for (MediaAsset input : assets) {
             MediaAsset managed = input.getId() == null ? null : managedById.get(input.getId());
@@ -157,12 +172,12 @@ public class AssetAccessService implements AssetAccessApi {
             MediaAssetTenantCheck.assertTenantMatch(managed);
             TenantAssetKeys.requireTenantPrefix(managed.getTenant().getSlug(), managed.getS3Key());
             if (managed.getVisibility() == AssetVisibility.PUBLIC) {
-                resolved.add(new AssetAccessApi.ResolvedDownload(managed, resolvePublicCdnUrl(managed)));
+                resolved.add(new ResolvedDownload(managed, resolvePublicCdnUrl(managed)));
             } else if (managed.getScope() == AssetScope.CONTENT && managed.getEpisodeId() == null) {
                 privateStandalone.add(managed);
             } else {
                 try {
-                    resolved.add(new AssetAccessApi.ResolvedDownload(
+                    resolved.add(new ResolvedDownload(
                             managed, resolveLoadedDownloadUrl(managed, principal)));
                 } catch (EntitlementDeniedException | AccessDeniedException ignored) {
                     // Fail closed per asset — do not leak unauthorized files.
@@ -171,7 +186,7 @@ public class AssetAccessService implements AssetAccessApi {
         }
 
         if (!privateStandalone.isEmpty()) {
-            moduleGateService.requireModule(DigitalContentModule.KEY);
+            moduleGateService.requireModule(FeatureModuleKeys.DIGITAL_CONTENT);
             Long tenantId = privateStandalone.getFirst().getTenant().getId();
             List<Long> assetIds = privateStandalone.stream().map(MediaAsset::getId).toList();
             Set<Long> allowed = new HashSet<>(entitlementApi.filterAccessibleDigitalAssets(
@@ -183,7 +198,7 @@ public class AssetAccessService implements AssetAccessApi {
                     tenantId, principal.userId(), publicationAccessPolicies(tenantId, assetIds)));
             for (MediaAsset asset : privateStandalone) {
                 if (allowed.contains(asset.getId())) {
-                    resolved.add(new AssetAccessApi.ResolvedDownload(
+                    resolved.add(new ResolvedDownload(
                             asset, resolvePrivateDownloadUrl(asset, apiDownloadTtl())));
                 }
             }
@@ -282,7 +297,7 @@ public class AssetAccessService implements AssetAccessApi {
         switch (asset.getScope()) {
             case CONTENT -> {
                 if (publisherPreview && RoleConstants.isEditorOrTenantAdmin(principal)) {
-                    moduleGateService.requireModule(DigitalContentModule.KEY);
+                    moduleGateService.requireModule(FeatureModuleKeys.DIGITAL_CONTENT);
                     if (asset.getEpisodeId() != null) {
                         // authorizeContentAsset requires this for the ordinary download path;
                         // the preview bypass must not skip it for the same episode-linked asset.
@@ -308,7 +323,7 @@ public class AssetAccessService implements AssetAccessApi {
     }
 
     private void authorizeContentAsset(MediaAsset asset, DirectwerkUserPrincipal principal) {
-        moduleGateService.requireModule(DigitalContentModule.KEY);
+        moduleGateService.requireModule(FeatureModuleKeys.DIGITAL_CONTENT);
         if (asset.getEpisodeId() != null) {
             moduleGateService.requireModule(FeatureModuleKeys.PODCAST);
             if (!entitlementApi.hasAccess(asset.getTenant().getId(), principal.userId(), asset.getEpisodeId())) {
@@ -341,7 +356,7 @@ public class AssetAccessService implements AssetAccessApi {
             throw new EntitlementDeniedException(asset.getId());
         }
 
-        moduleGateService.requireModule(DigitalContentModule.KEY);
+        moduleGateService.requireModule(FeatureModuleKeys.DIGITAL_CONTENT);
         moduleGateService.requireModule(FeatureModuleKeys.PODCAST);
         if (!entitlementApi.hasAccess(asset.getTenant().getId(), subscriberUserId, asset.getEpisodeId())) {
             throw new EntitlementDeniedException(asset.getId());

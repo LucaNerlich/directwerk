@@ -4,6 +4,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import de.pnnit.directwerk.modules.core.FeatureModuleKeys;
 import de.pnnit.directwerk.modules.core.entity.MembershipStatus;
 import de.pnnit.directwerk.modules.core.entity.Role;
 import de.pnnit.directwerk.modules.core.entity.Tenant;
@@ -24,7 +25,6 @@ import de.pnnit.directwerk.modules.digital.entity.AssetType;
 import de.pnnit.directwerk.modules.digital.entity.AssetVisibility;
 import de.pnnit.directwerk.modules.digital.entity.MediaAsset;
 import de.pnnit.directwerk.modules.digital.repository.MediaAssetRepository;
-import de.pnnit.directwerk.modules.podcast.PodcastModule;
 import de.pnnit.directwerk.modules.podcast.entity.Episode;
 import de.pnnit.directwerk.modules.podcast.entity.EpisodeStatus;
 import de.pnnit.directwerk.modules.podcast.entity.Format;
@@ -66,7 +66,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
  * Regression tests for the publish response mapping.
  *
  * <p>Preparing an episode for publish attaches its audio through
- * {@code EpisodeMediaApi.attachEpisode}, whose bulk update clears the persistence
+ * {@code EpisodeMediaService.attachEpisode}, whose bulk update clears the persistence
  * context. The workflow then returned a merge result whose series cover was an
  * uninitialized proxy, and controllers map it with {@code open-in-view=false}: the
  * episode was committed as PUBLISHED, but the response answered
@@ -265,7 +265,7 @@ class EpisodePublishFullStackIT {
             try {
                 TenantModuleActivation activation = new TenantModuleActivation();
                 activation.setTenant(tenant);
-                activation.setModuleKey(PodcastModule.KEY);
+                activation.setModuleKey(FeatureModuleKeys.PODCAST);
                 activation.setActive(true);
                 tenantModuleActivationRepository.saveAndFlush(activation);
 

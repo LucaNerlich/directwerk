@@ -10,6 +10,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import de.pnnit.directwerk.modules.core.FeatureModuleKeys;
 import de.pnnit.directwerk.modules.core.entity.MembershipStatus;
 import de.pnnit.directwerk.modules.core.entity.Role;
 import de.pnnit.directwerk.modules.core.entity.Tenant;
@@ -18,7 +19,6 @@ import de.pnnit.directwerk.modules.core.entity.User;
 import de.pnnit.directwerk.modules.core.repository.TenantMembershipRepository;
 import de.pnnit.directwerk.modules.core.repository.TenantRepository;
 import de.pnnit.directwerk.modules.core.service.ModuleGateService;
-import de.pnnit.directwerk.modules.subscription.SubscriptionModule;
 import de.pnnit.directwerk.modules.subscription.entity.Subscription;
 import de.pnnit.directwerk.modules.subscription.entity.SubscriptionProduct;
 import de.pnnit.directwerk.modules.subscription.entity.SubscriptionSource;
@@ -63,7 +63,7 @@ class SubscriberDirectoryQueryServiceTest {
     void aHugePageReturnsAnEmptyPageInsteadOfOverflowingTheOffset() {
         // #1438: int overflow turned a valid page number into a negative OFFSET and a 500.
         when(tenantRepository.requireById(TENANT_ID)).thenReturn(new Tenant());
-        when(moduleGateService.isModuleActive(TENANT_ID, SubscriptionModule.MODULE_KEY)).thenReturn(false);
+        when(moduleGateService.isModuleActive(TENANT_ID, FeatureModuleKeys.SUBSCRIPTION)).thenReturn(false);
         when(subscriberDirectoryRepository.countSubscriberUserIds(
                         eq(TENANT_ID), eq(false), eq(true), anyString()))
                 .thenReturn(10L);
@@ -86,7 +86,7 @@ class SubscriberDirectoryQueryServiceTest {
     @Test
     void theLargestOffsetThatFitsStillQueries() {
         when(tenantRepository.requireById(TENANT_ID)).thenReturn(new Tenant());
-        when(moduleGateService.isModuleActive(TENANT_ID, SubscriptionModule.MODULE_KEY)).thenReturn(false);
+        when(moduleGateService.isModuleActive(TENANT_ID, FeatureModuleKeys.SUBSCRIPTION)).thenReturn(false);
         when(subscriberDirectoryRepository.countSubscriberUserIds(
                         eq(TENANT_ID), eq(false), eq(true), anyString()))
                 .thenReturn(10L);
@@ -105,7 +105,7 @@ class SubscriberDirectoryQueryServiceTest {
     @Test
     void aNegativePageClampsToOffsetZero() {
         when(tenantRepository.requireById(TENANT_ID)).thenReturn(new Tenant());
-        when(moduleGateService.isModuleActive(TENANT_ID, SubscriptionModule.MODULE_KEY)).thenReturn(false);
+        when(moduleGateService.isModuleActive(TENANT_ID, FeatureModuleKeys.SUBSCRIPTION)).thenReturn(false);
         when(subscriberDirectoryRepository.countSubscriberUserIds(
                         eq(TENANT_ID), eq(false), eq(true), anyString()))
                 .thenReturn(1L);
@@ -122,7 +122,7 @@ class SubscriberDirectoryQueryServiceTest {
     @Test
     void listSubscribersSkipsSubscriptionLookupWhenModuleInactive() {
         when(tenantRepository.requireById(TENANT_ID)).thenReturn(new Tenant());
-        when(moduleGateService.isModuleActive(TENANT_ID, SubscriptionModule.MODULE_KEY)).thenReturn(false);
+        when(moduleGateService.isModuleActive(TENANT_ID, FeatureModuleKeys.SUBSCRIPTION)).thenReturn(false);
         when(subscriberDirectoryRepository.countSubscriberUserIds(
                         eq(TENANT_ID), eq(false), eq(true), anyString()))
                 .thenReturn(1L);
@@ -139,7 +139,7 @@ class SubscriberDirectoryQueryServiceTest {
     @Test
     void listSubscribersIncludesSubscriptionRecordsWhenModuleActive() {
         when(tenantRepository.requireById(TENANT_ID)).thenReturn(new Tenant());
-        when(moduleGateService.isModuleActive(TENANT_ID, SubscriptionModule.MODULE_KEY)).thenReturn(true);
+        when(moduleGateService.isModuleActive(TENANT_ID, FeatureModuleKeys.SUBSCRIPTION)).thenReturn(true);
         when(subscriberDirectoryRepository.countSubscriberUserIds(
                         eq(TENANT_ID), eq(true), eq(true), anyString()))
                 .thenReturn(1L);
@@ -162,7 +162,7 @@ class SubscriberDirectoryQueryServiceTest {
     @Test
     void listSubscribersAppliesSearchAndPagingMetadata() {
         when(tenantRepository.requireById(TENANT_ID)).thenReturn(new Tenant());
-        when(moduleGateService.isModuleActive(TENANT_ID, SubscriptionModule.MODULE_KEY)).thenReturn(true);
+        when(moduleGateService.isModuleActive(TENANT_ID, FeatureModuleKeys.SUBSCRIPTION)).thenReturn(true);
         when(subscriberDirectoryRepository.countSubscriberUserIds(
                         eq(TENANT_ID), eq(true), eq(false), eq("%alice%")))
                 .thenReturn(3L);
@@ -185,7 +185,7 @@ class SubscriberDirectoryQueryServiceTest {
     @Test
     void listSubscribersLowercasesSearchPattern() {
         when(tenantRepository.requireById(TENANT_ID)).thenReturn(new Tenant());
-        when(moduleGateService.isModuleActive(TENANT_ID, SubscriptionModule.MODULE_KEY)).thenReturn(true);
+        when(moduleGateService.isModuleActive(TENANT_ID, FeatureModuleKeys.SUBSCRIPTION)).thenReturn(true);
         when(subscriberDirectoryRepository.countSubscriberUserIds(
                         eq(TENANT_ID), eq(true), eq(false), eq("%alice%")))
                 .thenReturn(1L);
@@ -210,7 +210,7 @@ class SubscriberDirectoryQueryServiceTest {
     @Test
     void countSubscribersUsesIdLevelUnion() {
         when(tenantRepository.requireById(TENANT_ID)).thenReturn(new Tenant());
-        when(moduleGateService.isModuleActive(TENANT_ID, SubscriptionModule.MODULE_KEY)).thenReturn(true);
+        when(moduleGateService.isModuleActive(TENANT_ID, FeatureModuleKeys.SUBSCRIPTION)).thenReturn(true);
         when(subscriberDirectoryRepository.countSubscriberUserIds(
                         eq(TENANT_ID), eq(true), eq(true), anyString()))
                 .thenReturn(12L);

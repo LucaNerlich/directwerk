@@ -104,7 +104,7 @@ class PlatformAdminManagementServiceTest {
                 "admin@example.com",
                 "Admin",
                 "platform-invite-token",
-                InvitationTokenService.tokenLifetime()
+                InvitationTokenService.TOKEN_LIFETIME
         );
     }
 
@@ -135,7 +135,7 @@ class PlatformAdminManagementServiceTest {
                 "existing@example.com",
                 "Existing Admin",
                 "platform-invite-token",
-                InvitationTokenService.tokenLifetime()
+                InvitationTokenService.TOKEN_LIFETIME
         );
     }
 

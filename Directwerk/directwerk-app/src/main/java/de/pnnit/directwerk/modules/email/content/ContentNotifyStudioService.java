@@ -4,11 +4,11 @@ import de.pnnit.directwerk.api.dto.ContentNotifyPreviewView;
 import de.pnnit.directwerk.modules.content.ContentType;
 import de.pnnit.directwerk.modules.content.InvalidPublicationTransitionException;
 import de.pnnit.directwerk.modules.content.NewsletterNotificationApi;
+import de.pnnit.directwerk.modules.core.FeatureModuleKeys;
 import de.pnnit.directwerk.modules.core.RequiresModule;
 import de.pnnit.directwerk.modules.core.entity.MembershipStatus;
 import de.pnnit.directwerk.modules.core.notification.SubscriberNotificationGate;
 import de.pnnit.directwerk.modules.core.repository.TenantMembershipRepository;
-import de.pnnit.directwerk.modules.newsletter.ArticlesModule;
 import de.pnnit.directwerk.modules.newsletter.entity.Article;
 import de.pnnit.directwerk.modules.newsletter.entity.ArticleStatus;
 import de.pnnit.directwerk.modules.newsletter.exception.ArticleNotFoundException;
@@ -65,7 +65,7 @@ public class ContentNotifyStudioService {
     }
 
     @Transactional(readOnly = true)
-    @RequiresModule(ArticlesModule.KEY)
+    @RequiresModule(FeatureModuleKeys.ARTICLES)
     public ContentNotifyPreviewView previewArticle(Long tenantId, Long articleId) {
         Article article = articleRepository.findByIdAndTenantId(articleId, tenantId)
                 .orElseThrow(() -> new ArticleNotFoundException(articleId));
@@ -94,7 +94,7 @@ public class ContentNotifyStudioService {
     }
 
     @Transactional
-    @RequiresModule(ArticlesModule.KEY)
+    @RequiresModule(FeatureModuleKeys.ARTICLES)
     public Article retryArticle(Long tenantId, Long articleId) {
         ContentNotifyPreviewView preview = previewArticle(tenantId, articleId);
         requireRetryable(preview);

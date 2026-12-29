@@ -7,7 +7,7 @@ import static org.mockito.Mockito.when;
 
 import de.pnnit.directwerk.config.DirectwerkConfig;
 import de.pnnit.directwerk.config.DirectwerkProperties;
-import de.pnnit.directwerk.modules.core.AnalyticsModule;
+import de.pnnit.directwerk.modules.core.FeatureModuleKeys;
 import de.pnnit.directwerk.modules.core.entity.TenantBranding;
 import de.pnnit.directwerk.modules.core.analytics.TenantEventTracker;
 import de.pnnit.directwerk.modules.core.service.ModuleGateService;
@@ -35,10 +35,10 @@ class FeedFetchAnalyticsServiceTest {
         FeedFetchAnalyticsService service = service(true);
         TenantBranding branding = new TenantBranding();
         branding.setUmamiWebsiteId("123e4567-e89b-12d3-a456-426614174000");
-        when(moduleGateService.enabledModuleKeys(10L)).thenReturn(Set.of(AnalyticsModule.KEY));
+        when(moduleGateService.enabledModuleKeys(10L)).thenReturn(Set.of(FeatureModuleKeys.ANALYTICS));
         when(tenantBrandingService.getBranding(10L)).thenReturn(branding);
 
-        service.trackFeedFetch(10L, "podcast", "public", "alpha.example.test");
+        service.trackFeedFetch(10L, "podcast", "public", "alpha.example.test", null, null);
 
         verify(umamiEventClient).trackEvent(
                 eq("https://umami.example.test"),
@@ -57,10 +57,10 @@ class FeedFetchAnalyticsServiceTest {
         TenantBranding branding = new TenantBranding();
         branding.setUmamiWebsiteId("123e4567-e89b-12d3-a456-426614174000");
         branding.setUmamiHostUrl("https://tenant.invalid");
-        when(moduleGateService.enabledModuleKeys(10L)).thenReturn(Set.of(AnalyticsModule.KEY));
+        when(moduleGateService.enabledModuleKeys(10L)).thenReturn(Set.of(FeatureModuleKeys.ANALYTICS));
         when(tenantBrandingService.getBranding(10L)).thenReturn(branding);
 
-        service.trackFeedFetch(10L, "article", "private", "alpha.example.test");
+        service.trackFeedFetch(10L, "article", "private", "alpha.example.test", null, null);
 
         verify(umamiEventClient).trackEvent(
                 eq("https://tenant.invalid"),
@@ -78,7 +78,7 @@ class FeedFetchAnalyticsServiceTest {
         FeedFetchAnalyticsService service = service(true);
         when(moduleGateService.enabledModuleKeys(10L)).thenReturn(Set.of());
 
-        service.trackFeedFetch(10L, "article", "private", "alpha.example.test");
+        service.trackFeedFetch(10L, "article", "private", "alpha.example.test", null, null);
 
         verify(umamiEventClient, never()).trackEvent(
                 org.mockito.ArgumentMatchers.any(),
@@ -97,7 +97,7 @@ class FeedFetchAnalyticsServiceTest {
         return new FeedFetchAnalyticsService(new TenantEventTracker(
                 new DirectwerkConfig(new DirectwerkProperties(
                         null, null, null, null, null, null, null,
-                        new DirectwerkProperties.Analytics(enabled, "https://umami.example.test", "Directwerk-Test/1.0"),
+                        new DirectwerkProperties.Analytics(enabled, "https://umami.example.test", "Directwerk-Test/1.0", null, null, null, null),
                         null)),
                 moduleGateService,
                 tenantBrandingService,

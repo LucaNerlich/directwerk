@@ -1,7 +1,7 @@
 # directwerk-podcast
 
 Optional **podcast** vertical slice for Directwerk: shows (series), episodes, taxonomy, and
-publish workflow. Feature module key: `PODCAST` (`PodcastModule.KEY`). Requires `DIGITAL_CONTENT`
+publish workflow. Feature module key: `PODCAST` (`FeatureModuleKeys.PODCAST`). Requires `DIGITAL_CONTENT`
 in the module catalog.
 
 This document is the module’s product + engineering brief: domain language (including German
@@ -178,7 +178,6 @@ off. Category filters remain deferred.
 
 ```
 de.pnnit.directwerk.modules.podcast
-  PodcastModule
   entity/       PodcastSeries, Episode, Format, Category + enums
   repository/
   service/      Series, Episode, Format, Category, PublicationWorkflow, RSS snapshots
@@ -231,7 +230,7 @@ publication workflow, public catalog endpoints, tests, and HTTP harness coverage
 
 | Slice | Deliverable | Status |
 |-------|-------------|--------|
-| **0 — Scaffold** | This module, Gradle wiring, `PodcastModule.KEY` | Done |
+| **0 — Scaffold** | This module, Gradle wiring, `FeatureModuleKeys.PODCAST` | Done |
 | **1 — Schema** | `V28` tables + JPA entities / repos (`TenantOwned` + Hibernate filter) | Done |
 | **2 — Taxonomy** | Format / Category CRUD + tests | Done |
 | **3 — Series** | Series CRUD; cover asset validation | Done |
@@ -329,4 +328,4 @@ See [`../docs/rss-feed-storage.md`](../docs/rss-feed-storage.md) for deployment 
 - Tenant isolation via `TenantContext` + Hibernate `tenantFilter` + write guards  
 - Module gate before write paths; public reads return empty when `PODCAST` is off  
 - Do not log pre-signed URLs or feed tokens  
-- Entitlement checks for private audio go through `AssetAccessApi` / `EntitlementApi` — do not bypass
+- Entitlement checks for private audio go through `AssetAccessService` / `EntitlementApi` — do not bypass

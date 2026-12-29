@@ -8,7 +8,7 @@ import static org.mockito.Mockito.when;
 
 import de.pnnit.directwerk.config.DirectwerkConfig;
 import de.pnnit.directwerk.config.DirectwerkProperties;
-import de.pnnit.directwerk.modules.core.AnalyticsModule;
+import de.pnnit.directwerk.modules.core.FeatureModuleKeys;
 import de.pnnit.directwerk.modules.core.analytics.TenantEventTracker;
 import de.pnnit.directwerk.modules.core.analytics.UmamiEventClient;
 import de.pnnit.directwerk.modules.core.entity.Tenant;
@@ -60,7 +60,7 @@ class EpisodeDownloadAnalyticsServiceTest {
     void skipsWhenWebsiteIdIsMissing() {
         EpisodeDownloadAnalyticsService service = service(true);
         TenantBranding branding = new TenantBranding();
-        when(moduleGateService.enabledModuleKeys(10L)).thenReturn(Set.of(AnalyticsModule.KEY));
+        when(moduleGateService.enabledModuleKeys(10L)).thenReturn(Set.of(FeatureModuleKeys.ANALYTICS));
         when(tenantBrandingService.getBranding(10L)).thenReturn(branding);
 
         service.trackEpisodeDownload(10L, episode(), "stream", "alpha.example.test", null, false, null);
@@ -81,7 +81,7 @@ class EpisodeDownloadAnalyticsServiceTest {
         EpisodeDownloadAnalyticsService service = service(true);
         TenantBranding branding = new TenantBranding();
         branding.setUmamiWebsiteId("123e4567-e89b-12d3-a456-426614174000");
-        when(moduleGateService.enabledModuleKeys(10L)).thenReturn(Set.of(AnalyticsModule.KEY));
+        when(moduleGateService.enabledModuleKeys(10L)).thenReturn(Set.of(FeatureModuleKeys.ANALYTICS));
         when(tenantBrandingService.getBranding(10L)).thenReturn(branding);
 
         service.trackEpisodeDownload(10L, episode(), "stream", "Alpha.Example.Test", null, false, null);
@@ -151,7 +151,7 @@ class EpisodeDownloadAnalyticsServiceTest {
         TenantBranding branding = new TenantBranding();
         branding.setUmamiWebsiteId("123e4567-e89b-12d3-a456-426614174000");
         branding.setUmamiHostUrl("https://tenant.invalid");
-        when(moduleGateService.enabledModuleKeys(10L)).thenReturn(Set.of(AnalyticsModule.KEY));
+        when(moduleGateService.enabledModuleKeys(10L)).thenReturn(Set.of(FeatureModuleKeys.ANALYTICS));
         when(tenantBrandingService.getBranding(10L)).thenReturn(branding);
 
         service.trackEpisodeDownload(10L, episode(), "stream", "alpha.example.test", null, false, null);
@@ -199,7 +199,7 @@ class EpisodeDownloadAnalyticsServiceTest {
                         new DirectwerkProperties.Analytics(
                                 analyticsEnabled,
                                 "https://umami.example.test",
-                                "Directwerk-Test/1.0"
+                                "Directwerk-Test/1.0", null, null, null, null
                         ),
                         null
                 )),

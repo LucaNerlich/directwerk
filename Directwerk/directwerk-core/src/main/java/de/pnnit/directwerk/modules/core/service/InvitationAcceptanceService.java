@@ -13,6 +13,7 @@ import de.pnnit.directwerk.modules.core.repository.PlatformAdminRepository;
 import de.pnnit.directwerk.modules.core.repository.TenantMembershipRepository;
 import de.pnnit.directwerk.modules.core.repository.UserRepository;
 import de.pnnit.directwerk.modules.core.util.PasswordPolicy;
+import de.pnnit.directwerk.modules.core.util.TokenHashUtil;
 import jakarta.persistence.EntityManager;
 import java.time.Clock;
 import lombok.RequiredArgsConstructor;
@@ -44,7 +45,7 @@ public class InvitationAcceptanceService {
             throw new IllegalArgumentException(INVALID_TOKEN_MESSAGE);
         }
 
-        String tokenHash = InvitationTokenService.hashToken(rawToken.trim());
+        String tokenHash = TokenHashUtil.sha256Hex(rawToken.trim());
         // Lock order: tenant advisory lock before token/user row locks (matches invite/resend).
         invitationTokenRepository.findTenantIdByTokenHash(tokenHash)
                 .ifPresent(tenantMembershipLock::acquire);

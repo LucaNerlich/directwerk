@@ -7,13 +7,12 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import de.pnnit.directwerk.modules.core.FeatureModuleKeys;
 import de.pnnit.directwerk.modules.core.entity.Tenant;
 import de.pnnit.directwerk.modules.core.entity.User;
 import de.pnnit.directwerk.modules.core.service.ModuleGateService;
-import de.pnnit.directwerk.modules.podcast.PodcastRssModule;
 import de.pnnit.directwerk.modules.podcast.feed.SubscriberFeed;
 import de.pnnit.directwerk.modules.podcast.service.SubscriberFeedService;
-import de.pnnit.directwerk.modules.subscription.SubscriptionModule;
 import de.pnnit.directwerk.multitenancy.TenantContext;
 import java.time.Instant;
 import java.util.List;
@@ -77,7 +76,7 @@ class TenantSubscriberFeedControllerTest {
 
         verify(subscriberFeedService).listTenantFeeds(10L, 1, 25);
         verify(subscriberFeedService).countTenantFeeds(10L);
-        verify(moduleGateService).requireModules(List.of(PodcastRssModule.KEY, SubscriptionModule.MODULE_KEY));
+        verify(moduleGateService).requireModules(List.of(FeatureModuleKeys.PODCAST_RSS, FeatureModuleKeys.SUBSCRIPTION));
     }
 
     @Test
@@ -102,7 +101,7 @@ class TenantSubscriberFeedControllerTest {
                 .andExpect(jsonPath("$.data.enabled").value(false));
 
         verify(subscriberFeedService).setFeedEnabled(10L, 42L, false);
-        verify(moduleGateService).requireModules(List.of(PodcastRssModule.KEY, SubscriptionModule.MODULE_KEY));
+        verify(moduleGateService).requireModules(List.of(FeatureModuleKeys.PODCAST_RSS, FeatureModuleKeys.SUBSCRIPTION));
     }
 
     @Test

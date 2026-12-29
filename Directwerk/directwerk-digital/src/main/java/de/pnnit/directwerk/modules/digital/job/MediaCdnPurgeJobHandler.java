@@ -3,7 +3,7 @@ package de.pnnit.directwerk.modules.digital.job;
 import de.pnnit.directwerk.modules.core.entity.Tenant;
 import de.pnnit.directwerk.modules.core.repository.TenantRepository;
 import de.pnnit.directwerk.modules.core.util.TenantAssetKeys;
-import de.pnnit.directwerk.modules.digital.api.CdnPurgeClient;
+import de.pnnit.directwerk.modules.digital.storage.BunnyCdnPurgeClient;
 import de.pnnit.directwerk.modules.digital.entity.AssetStatus;
 import de.pnnit.directwerk.modules.digital.entity.MediaAsset;
 import de.pnnit.directwerk.modules.digital.repository.MediaAssetRepository;
@@ -31,14 +31,14 @@ public class MediaCdnPurgeJobHandler implements JobHandler {
     private static final Logger log = LoggerFactory.getLogger(MediaCdnPurgeJobHandler.class);
 
     private final ObjectMapper objectMapper;
-    private final CdnPurgeClient cdnPurgeClient;
+    private final BunnyCdnPurgeClient cdnPurgeClient;
     private final S3PublicUrlBuilder publicUrlBuilder;
     private final MediaAssetRepository mediaAssetRepository;
     private final TenantRepository tenantRepository;
 
     public MediaCdnPurgeJobHandler(
             ObjectMapper objectMapper,
-            CdnPurgeClient cdnPurgeClient,
+            BunnyCdnPurgeClient cdnPurgeClient,
             S3PublicUrlBuilder publicUrlBuilder,
             MediaAssetRepository mediaAssetRepository,
             TenantRepository tenantRepository

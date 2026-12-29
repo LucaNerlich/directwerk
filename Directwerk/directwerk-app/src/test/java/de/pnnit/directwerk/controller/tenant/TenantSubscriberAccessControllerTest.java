@@ -6,12 +6,12 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import de.pnnit.directwerk.modules.core.FeatureModuleKeys;
 import de.pnnit.directwerk.subscription.SubscriberEntitlementExplainService;
 import de.pnnit.directwerk.subscription.SubscriberEntitlementExplainService.ContentCheckView;
 import de.pnnit.directwerk.subscription.SubscriberEntitlementExplainService.SubjectSnapshotView;
 import de.pnnit.directwerk.subscription.SubscriberEntitlementExplainService.SubscriberAccessExplainView;
 import de.pnnit.directwerk.modules.core.service.ModuleGateService;
-import de.pnnit.directwerk.modules.subscription.SubscriptionModule;
 import de.pnnit.directwerk.modules.subscription.service.EntitlementService.LevelEntitlement;
 import de.pnnit.directwerk.modules.subscription.service.SubscriberDirectoryQueryService;
 import de.pnnit.directwerk.multitenancy.TenantContext;
@@ -76,7 +76,7 @@ class TenantSubscriberAccessControllerTest {
                 .andExpect(jsonPath("$.data.check").isEmpty());
 
         verify(subscriberEntitlementExplainService).explain(10L, 20L, null, null);
-        verify(moduleGateService).requireModules(List.of(SubscriptionModule.MODULE_KEY));
+        verify(moduleGateService).requireModules(List.of(FeatureModuleKeys.SUBSCRIPTION));
     }
 
     @Test

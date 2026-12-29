@@ -102,7 +102,7 @@ class StripeCheckoutServiceTest {
                 USER_ID,
                 "premium",
                 null,
-                null
+                null, null
         )).isInstanceOf(StripeNotConfiguredException.class);
     }
 
@@ -112,14 +112,14 @@ class StripeCheckoutServiceTest {
         SubscriptionProduct inactive = pricedProduct(false, 500, "price_123");
         when(subscriptionProductService.requireProductBySlug(TENANT_ID, "premium")).thenReturn(inactive);
 
-        assertThatThrownBy(() -> service.createCheckoutSession(TENANT_ID, USER_ID, "premium", null, null))
+        assertThatThrownBy(() -> service.createCheckoutSession(TENANT_ID, USER_ID, "premium", null, null, null))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("not active");
 
         SubscriptionProduct free = pricedProduct(true, 0, "price_123");
         when(subscriptionProductService.requireProductBySlug(TENANT_ID, "free")).thenReturn(free);
 
-        assertThatThrownBy(() -> service.createCheckoutSession(TENANT_ID, USER_ID, "free", null, null))
+        assertThatThrownBy(() -> service.createCheckoutSession(TENANT_ID, USER_ID, "free", null, null, null))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("not priced");
     }
@@ -138,7 +138,7 @@ class StripeCheckoutServiceTest {
                 TENANT_ID, USER_ID, product.getId())).thenReturn(java.util.Optional.of(active));
         when(stripeConnectService.requireChargeableAccount(TENANT_ID)).thenReturn(stripeAccount());
 
-        assertThatThrownBy(() -> service.createCheckoutSession(TENANT_ID, USER_ID, "premium", null, null))
+        assertThatThrownBy(() -> service.createCheckoutSession(TENANT_ID, USER_ID, "premium", null, null, null))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("already exists");
 
@@ -172,9 +172,9 @@ class StripeCheckoutServiceTest {
         when(redirectUrlValidator.defaultPublicUrl(TENANT_ID, "/checkout/cancel"))
                 .thenReturn("https://podcast.example.com/checkout/cancel");
         when(stripeOperations.createCheckoutSession(any())).thenReturn(
-                new StripeOperations.CheckoutSessionResult("cs_123", "https://checkout.stripe.test/cs_123"));
+                "https://checkout.stripe.test/cs_123");
 
-        String url = service.createCheckoutSession(TENANT_ID, USER_ID, "premium", null, null);
+        String url = service.createCheckoutSession(TENANT_ID, USER_ID, "premium", null, null, null);
 
         assertThat(url).isEqualTo("https://checkout.stripe.test/cs_123");
         verify(stripeOperations).createCheckoutSession(any());
@@ -207,9 +207,9 @@ class StripeCheckoutServiceTest {
         when(redirectUrlValidator.defaultPublicUrl(TENANT_ID, "/checkout/cancel"))
                 .thenReturn("https://podcast.example.com/checkout/cancel");
         when(stripeOperations.createCheckoutSession(any())).thenReturn(
-                new StripeOperations.CheckoutSessionResult("cs_123", "https://checkout.stripe.test/cs_123"));
+                "https://checkout.stripe.test/cs_123");
 
-        assertThat(service.createCheckoutSession(TENANT_ID, USER_ID, "premium", null, null))
+        assertThat(service.createCheckoutSession(TENANT_ID, USER_ID, "premium", null, null, null))
                 .isEqualTo("https://checkout.stripe.test/cs_123");
         assertThat(expired.getStatus()).isEqualTo(SubscriptionStatus.CANCELED);
     }
@@ -235,7 +235,7 @@ class StripeCheckoutServiceTest {
                 TENANT_ID, USER_ID, product.getId())).thenReturn(java.util.Optional.of(locked));
         when(stripeConnectService.requireChargeableAccount(TENANT_ID)).thenReturn(stripeAccount());
 
-        assertThatThrownBy(() -> service.createCheckoutSession(TENANT_ID, USER_ID, "premium", null, null))
+        assertThatThrownBy(() -> service.createCheckoutSession(TENANT_ID, USER_ID, "premium", null, null, null))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("active subscription");
 
@@ -268,9 +268,9 @@ class StripeCheckoutServiceTest {
         when(redirectUrlValidator.defaultPublicUrl(TENANT_ID, "/checkout/cancel"))
                 .thenReturn("https://podcast.example.com/checkout/cancel");
         when(stripeOperations.createCheckoutSession(any())).thenReturn(
-                new StripeOperations.CheckoutSessionResult("cs_123", "https://checkout.stripe.test/cs_123"));
+                "https://checkout.stripe.test/cs_123");
 
-        assertThat(service.createCheckoutSession(TENANT_ID, USER_ID, "premium", null, null))
+        assertThat(service.createCheckoutSession(TENANT_ID, USER_ID, "premium", null, null, null))
                 .isEqualTo("https://checkout.stripe.test/cs_123");
         assertThat(expired.getStatus()).isEqualTo(SubscriptionStatus.CANCELED);
     }
@@ -294,7 +294,7 @@ class StripeCheckoutServiceTest {
         when(stripeConnectService.requireChargeableAccount(TENANT_ID)).thenReturn(account);
         when(stripeOperations.retrieveSubscriptionStatus("acct_123", "sub_old")).thenReturn("active");
 
-        assertThatThrownBy(() -> service.createCheckoutSession(TENANT_ID, USER_ID, "premium", null, null))
+        assertThatThrownBy(() -> service.createCheckoutSession(TENANT_ID, USER_ID, "premium", null, null, null))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("active subscription");
 
@@ -317,7 +317,7 @@ class StripeCheckoutServiceTest {
                 TENANT_ID, USER_ID, product.getId())).thenReturn(java.util.Optional.of(pastDue));
         when(stripeConnectService.requireChargeableAccount(TENANT_ID)).thenReturn(stripeAccount());
 
-        assertThatThrownBy(() -> service.createCheckoutSession(TENANT_ID, USER_ID, "premium", null, null))
+        assertThatThrownBy(() -> service.createCheckoutSession(TENANT_ID, USER_ID, "premium", null, null, null))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("open Stripe subscription");
 
@@ -351,10 +351,10 @@ class StripeCheckoutServiceTest {
                 eq("redirectUrl")
         )).thenReturn("https://podcast.example.com/checkout/cancel");
         when(stripeOperations.createCheckoutSession(any())).thenReturn(
-                new StripeOperations.CheckoutSessionResult("cs_123", "https://checkout.stripe.test/cs_123")
+                "https://checkout.stripe.test/cs_123"
         );
 
-        String url = service.createCheckoutSession(TENANT_ID, USER_ID, "premium", null, null);
+        String url = service.createCheckoutSession(TENANT_ID, USER_ID, "premium", null, null, null);
 
         assertThat(url).isEqualTo("https://checkout.stripe.test/cs_123");
         org.mockito.ArgumentCaptor<StripeOperations.CheckoutSessionCommand> command =
@@ -389,7 +389,7 @@ class StripeCheckoutServiceTest {
         when(redirectUrlValidator.defaultPublicUrl(TENANT_ID, "/checkout/cancel"))
                 .thenReturn("https://podcast.example.com/checkout/cancel");
         when(stripeOperations.createCheckoutSession(any())).thenReturn(
-                new StripeOperations.CheckoutSessionResult("cs_123", "https://checkout.stripe.test/cs_123"));
+                "https://checkout.stripe.test/cs_123");
 
         service.createCheckoutSession(TENANT_ID, USER_ID, "premium", null, null, "intent-a");
         service.createCheckoutSession(TENANT_ID, USER_ID, "premium", null, null, "intent-a");
@@ -439,7 +439,7 @@ class StripeCheckoutServiceTest {
                 "redirectUrl"
         )).thenReturn("https://podcast.example.com/cancel");
         when(stripeOperations.createCheckoutSession(any())).thenReturn(
-                new StripeOperations.CheckoutSessionResult("cs_456", "https://checkout.stripe.test/cs_456")
+                "https://checkout.stripe.test/cs_456"
         );
 
         String url = service.createCheckoutSession(
@@ -447,7 +447,7 @@ class StripeCheckoutServiceTest {
                 USER_ID,
                 "premium",
                 "https://podcast.example.com/success",
-                "https://podcast.example.com/cancel"
+                "https://podcast.example.com/cancel", null
         );
 
         assertThat(url).isEqualTo("https://checkout.stripe.test/cs_456");

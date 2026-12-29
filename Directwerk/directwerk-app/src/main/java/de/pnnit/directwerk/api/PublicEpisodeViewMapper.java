@@ -10,7 +10,7 @@ import de.pnnit.directwerk.api.dto.PublicFormatView;
 import de.pnnit.directwerk.modules.content.PublicSurfacePolicy;
 import de.pnnit.directwerk.modules.content.PublicationActions;
 import de.pnnit.directwerk.modules.content.WorkingDraftMaps;
-import de.pnnit.directwerk.modules.digital.api.EpisodeMediaApi;
+import de.pnnit.directwerk.modules.digital.service.EpisodeMediaService;
 import de.pnnit.directwerk.modules.digital.service.CategoryService;
 import de.pnnit.directwerk.modules.podcast.entity.Episode;
 import de.pnnit.directwerk.modules.podcast.entity.Format;
@@ -32,7 +32,7 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class PublicEpisodeViewMapper {
 
-    private final EpisodeMediaApi episodeMediaApi;
+    private final EpisodeMediaService episodeMediaApi;
     private final EpisodeCoverResolver episodeCoverResolver;
     private final CategoryService categoryService;
     private final FormatRepository formatRepository;

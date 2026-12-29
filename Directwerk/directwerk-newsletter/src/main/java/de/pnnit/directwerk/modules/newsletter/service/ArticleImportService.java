@@ -1,5 +1,6 @@
 package de.pnnit.directwerk.modules.newsletter.service;
 
+import de.pnnit.directwerk.modules.core.FeatureModuleKeys;
 import de.pnnit.directwerk.modules.core.RequiresModule;
 import de.pnnit.directwerk.modules.digital.api.RemoteAssetIngestApi;
 import de.pnnit.directwerk.modules.digital.entity.AccessPolicy;
@@ -8,9 +9,8 @@ import de.pnnit.directwerk.modules.digital.entity.AssetVisibility;
 import de.pnnit.directwerk.modules.digital.entity.MediaAsset;
 import de.pnnit.directwerk.modules.digital.importing.FeedImportSupport;
 import de.pnnit.directwerk.modules.digital.importing.ImportedTextLimits;
-import de.pnnit.directwerk.modules.digital.net.RemoteContentClient;
+import de.pnnit.directwerk.modules.digital.net.JdkRemoteContentClient;
 import de.pnnit.directwerk.modules.digital.service.PublicCdnUrlResolver;
-import de.pnnit.directwerk.modules.newsletter.ArticlesModule;
 import de.pnnit.directwerk.modules.newsletter.entity.Article;
 import de.pnnit.directwerk.modules.newsletter.exception.ArticleRssImportException;
 import de.pnnit.directwerk.modules.newsletter.importrss.ArticleRssFeedParser;
@@ -58,14 +58,14 @@ public class ArticleImportService {
             Pattern.CASE_INSENSITIVE
     );
 
-    private final RemoteContentClient remoteContentClient;
+    private final JdkRemoteContentClient remoteContentClient;
     private final RemoteAssetIngestApi remoteAssetIngestApi;
     private final PublicCdnUrlResolver publicCdnUrlResolver;
     private final ArticleRssFeedParser articleRssFeedParser;
     private final ArticleService articleService;
     private final ArticleRepository articleRepository;
 
-    @RequiresModule(ArticlesModule.KEY)
+    @RequiresModule(FeatureModuleKeys.ARTICLES)
     public Preview preview(String feedUrl) {
         Long tenantId = TenantContext.requireTenantId();
         ParsedArticleRssFeed parsed = fetchAndParse(feedUrl);
@@ -115,7 +115,7 @@ public class ArticleImportService {
         );
     }
 
-    @RequiresModule(ArticlesModule.KEY)
+    @RequiresModule(FeatureModuleKeys.ARTICLES)
     public MediaAsset ingestAsset(String sourceUrl, AssetType assetType, AssetVisibility visibility, String filenameHint) {
         return remoteAssetIngestApi.ingestFromUrl(new RemoteAssetIngestApi.IngestCommand(
                 sourceUrl,
@@ -125,7 +125,7 @@ public class ArticleImportService {
         )).asset();
     }
 
-    @RequiresModule(ArticlesModule.KEY)
+    @RequiresModule(FeatureModuleKeys.ARTICLES)
     public MediaAsset startIngestAsset(
             String sourceUrl,
             AssetType assetType,
@@ -154,7 +154,7 @@ public class ArticleImportService {
         ));
     }
 
-    @RequiresModule(ArticlesModule.KEY)
+    @RequiresModule(FeatureModuleKeys.ARTICLES)
     public ImportedArticle importArticle(ImportArticleCommand command) {
         Long tenantId = TenantContext.requireTenantId();
         String identity = importIdentity(command.feedUrl(), command.guid());

@@ -1,5 +1,6 @@
 package de.pnnit.directwerk.modules.newsletter.service;
 
+import de.pnnit.directwerk.modules.core.FeatureModuleKeys;
 import de.pnnit.directwerk.modules.core.entity.Tenant;
 import de.pnnit.directwerk.modules.core.feed.FeedProvisioningSupport;
 import de.pnnit.directwerk.modules.core.repository.TenantRepository;
@@ -22,7 +23,6 @@ import de.pnnit.directwerk.modules.newsletter.feed.ArticleFeedCategoryMatcher;
 import de.pnnit.directwerk.modules.newsletter.feed.ArticleFeedNotFoundException;
 import de.pnnit.directwerk.modules.newsletter.feed.ArticleFeedRepository;
 import de.pnnit.directwerk.modules.newsletter.job.ArticleRssFeedRefreshJobProducer;
-import de.pnnit.directwerk.modules.newsletter.ArticleFeedBuilderModule;
 import java.util.Collection;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -91,7 +91,7 @@ public class ArticleFeedService {
         }
         if (!feed.isDefaultFeed()) {
             try {
-                moduleGateService.requireModule(ArticleFeedBuilderModule.KEY);
+                moduleGateService.requireModule(FeatureModuleKeys.ARTICLE_FEED_BUILDER);
             } catch (ModuleNotEnabledException ex) {
                 throw new ArticleFeedNotFoundException();
             }

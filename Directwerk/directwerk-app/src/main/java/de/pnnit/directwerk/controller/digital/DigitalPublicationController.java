@@ -3,9 +3,9 @@ package de.pnnit.directwerk.controller.digital;
 import de.pnnit.directwerk.api.response.Response;
 import de.pnnit.directwerk.modules.content.LifecycleAction;
 import de.pnnit.directwerk.modules.content.PublicationActions;
+import de.pnnit.directwerk.modules.core.FeatureModuleKeys;
 import de.pnnit.directwerk.modules.core.RequiresModule;
 import de.pnnit.directwerk.modules.core.util.SlugNormalizer;
-import de.pnnit.directwerk.modules.digital.BonusContentModule;
 import de.pnnit.directwerk.modules.digital.entity.AccessPolicy;
 import de.pnnit.directwerk.modules.digital.entity.DigitalPublication;
 import de.pnnit.directwerk.modules.digital.service.DigitalPublicationService;
@@ -33,7 +33,7 @@ import org.springframework.web.bind.annotation.RestController;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 
 @RestController
-@RequiresModule(BonusContentModule.KEY)
+@RequiresModule(FeatureModuleKeys.BONUS_CONTENT)
 @PreAuthorize("hasAnyRole('EDITOR', 'TENANT_ADMIN')")
 @RequestMapping("/api/v1/digital-publications")
 @RequiredArgsConstructor

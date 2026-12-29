@@ -31,7 +31,7 @@ import de.pnnit.directwerk.modules.core.exception.ContentAccessDeniedException;
 import de.pnnit.directwerk.modules.core.repository.MembershipPermissionOverrideRepository;
 import de.pnnit.directwerk.modules.core.repository.TenantMembershipRepository;
 import de.pnnit.directwerk.modules.core.repository.TenantRepository;
-import de.pnnit.directwerk.modules.digital.api.EpisodeMediaApi;
+import de.pnnit.directwerk.modules.digital.service.EpisodeMediaService;
 import de.pnnit.directwerk.modules.digital.entity.AssetScope;
 import de.pnnit.directwerk.modules.digital.entity.AssetStatus;
 import de.pnnit.directwerk.modules.digital.entity.AssetType;
@@ -86,7 +86,7 @@ class PublicationWorkflowServiceTest {
     private FormatService formatService;
 
     @Mock
-    private EpisodeMediaApi episodeMediaApi;
+    private EpisodeMediaService episodeMediaApi;
 
     @Mock
     private ModuleGateService moduleGateService;
@@ -139,7 +139,7 @@ class PublicationWorkflowServiceTest {
                 new MembershipPermissionService(
                         overrideRepository, tenantMembershipRepository, tenantRepository,
                         platformAuditService),
-                SearchIndex.NOOP
+                org.mockito.Mockito.mock(SearchIndex.class)
         );
         lenient().when(notificationGate.enabled(anyLong(), any(), anyLong())).thenReturn(true);
         lenient().when(selfProvider.getObject()).thenReturn(publicationWorkflowService);
@@ -166,7 +166,7 @@ class PublicationWorkflowServiceTest {
         when(episodeMediaApi.promoteToPublic(99L)).thenReturn(publicAudio);
         when(episodeRepository.claimEmailNotification(eq(10L), eq(55L), any())).thenReturn(1);
 
-        publicationWorkflowService.publish(10L, 55L, true);
+        publicationWorkflowService.publish(10L, 55L, true, null);
 
         verify(contentPublishedNotifier).notifyContentPublished(new ContentPublishedEvent(
                 10L,
@@ -191,7 +191,7 @@ class PublicationWorkflowServiceTest {
         when(episodeMediaApi.requireReadyAudio(99L)).thenReturn(privateAudio);
         when(episodeMediaApi.promoteToPublic(99L)).thenReturn(publicAudio);
 
-        Episode published = publicationWorkflowService.publish(10L, 55L);
+        Episode published = publicationWorkflowService.publish(10L, 55L, false, null);
 
         assertThat(published.getStatus()).isEqualTo(EpisodeStatus.PUBLISHED);
         assertThat(published.getPublishedAt()).isNotNull();
@@ -217,7 +217,7 @@ class PublicationWorkflowServiceTest {
         when(episodeMediaApi.requireReadyAudio(99L)).thenReturn(privateAudio);
         when(episodeMediaApi.promoteToPublic(99L)).thenReturn(publicAudio);
 
-        Episode published = publicationWorkflowService.publish(10L, 55L);
+        Episode published = publicationWorkflowService.publish(10L, 55L, false, null);
 
         assertThat(published.getPublishedAt()).isEqualTo(importedAt);
     }
@@ -271,7 +271,7 @@ class PublicationWorkflowServiceTest {
         when(formatService.hasActiveFormats(10L)).thenReturn(false);
         when(episodeMediaApi.requireReadyAudio(99L)).thenReturn(privateAudio);
 
-        Episode published = publicationWorkflowService.publish(10L, 55L);
+        Episode published = publicationWorkflowService.publish(10L, 55L, false, null);
 
         assertThat(published.getStatus()).isEqualTo(EpisodeStatus.PUBLISHED);
         assertThat(published.getAudioAsset().getVisibility()).isEqualTo(AssetVisibility.PRIVATE);
@@ -301,7 +301,7 @@ class PublicationWorkflowServiceTest {
             return null;
         }).when(episodeService).applyWorkingDraft(eq(10L), eq(episode));
 
-        Episode published = publicationWorkflowService.publish(10L, 55L);
+        Episode published = publicationWorkflowService.publish(10L, 55L, false, null);
 
         assertThat(published.getStatus()).isEqualTo(EpisodeStatus.PUBLISHED);
         assertThat(published.getAccessPolicy()).isEqualTo(AccessPolicy.PAID);
@@ -319,7 +319,7 @@ class PublicationWorkflowServiceTest {
         when(episodeMediaApi.requireReadyAudio(99L)).thenReturn(privateAudio);
         when(formatService.hasActiveFormats(10L)).thenReturn(true);
 
-        assertThatThrownBy(() -> publicationWorkflowService.publish(10L, 55L))
+        assertThatThrownBy(() -> publicationWorkflowService.publish(10L, 55L, false, null))
                 .isInstanceOf(EpisodeValidationException.class)
                 .hasMessageContaining("format");
     }
@@ -336,7 +336,7 @@ class PublicationWorkflowServiceTest {
         when(episodeMediaApi.requireReadyAudio(99L)).thenReturn(privateAudio);
         when(formatService.hasActiveFormats(10L)).thenReturn(false);
 
-        assertThatThrownBy(() -> publicationWorkflowService.publish(10L, 55L))
+        assertThatThrownBy(() -> publicationWorkflowService.publish(10L, 55L, false, null))
                 .isInstanceOf(EpisodeValidationException.class)
                 .hasMessageContaining("format");
     }
@@ -351,7 +351,7 @@ class PublicationWorkflowServiceTest {
         MediaAsset privateAudio = audio(99L, AssetVisibility.PRIVATE, AssetScope.CONTENT, "alpha/private/audio/ep.mp3");
         when(episodeMediaApi.requireReadyAudio(99L)).thenReturn(privateAudio);
 
-        Episode published = publicationWorkflowService.publish(10L, 55L);
+        Episode published = publicationWorkflowService.publish(10L, 55L, false, null);
 
         assertThat(published.getStatus()).isEqualTo(EpisodeStatus.PUBLISHED);
         assertThat(published.getDescription()).isEmpty();
@@ -365,7 +365,7 @@ class PublicationWorkflowServiceTest {
         when(episodeRepository.findByIdAndTenantIdForUpdate(55L, 10L)).thenReturn(java.util.Optional.of(episode));
         when(episodeService.requireEpisode(10L, 55L)).thenReturn(episode);
 
-        Episode scheduled = publicationWorkflowService.schedule(10L, 55L, future);
+        Episode scheduled = publicationWorkflowService.schedule(10L, 55L, future, false);
 
         assertThat(scheduled.getStatus()).isEqualTo(EpisodeStatus.SCHEDULED);
         assertThat(scheduled.getScheduledAt()).isEqualTo(future);
@@ -413,7 +413,7 @@ class PublicationWorkflowServiceTest {
         when(formatRepository.findByIdAndTenantIdForUpdate(anyLong(), eq(10L)))
                 .thenReturn(java.util.Optional.of(activeFormat()));
 
-        Episode scheduled = publicationWorkflowService.schedule(10L, 55L, future);
+        Episode scheduled = publicationWorkflowService.schedule(10L, 55L, future, false);
 
         assertThat(scheduled.getStatus()).isEqualTo(EpisodeStatus.SCHEDULED);
         InOrder locks = org.mockito.Mockito.inOrder(episodeRepository, podcastSeriesRepository, formatRepository, episodeService);
@@ -564,7 +564,7 @@ class PublicationWorkflowServiceTest {
         when(episodeRepository.findByIdAndTenantIdForUpdate(55L, 10L)).thenReturn(java.util.Optional.of(episode));
         when(episodeService.requireEpisode(10L, 55L)).thenReturn(episode);
 
-        assertThatThrownBy(() -> publicationWorkflowService.schedule(10L, 55L, Instant.now().plusSeconds(3600)))
+        assertThatThrownBy(() -> publicationWorkflowService.schedule(10L, 55L, Instant.now().plusSeconds(3600), false))
                 .isInstanceOf(InvalidPublicationTransitionException.class);
     }
 
@@ -575,7 +575,7 @@ class PublicationWorkflowServiceTest {
 
         when(episodeService.requireEpisode(10L, 55L)).thenReturn(episode);
 
-        assertThatThrownBy(() -> publicationWorkflowService.publish(10L, 55L))
+        assertThatThrownBy(() -> publicationWorkflowService.publish(10L, 55L, false, null))
                 .isInstanceOf(EpisodeValidationException.class)
                 .hasMessageContaining("series");
         verify(episodeMediaApi, never()).requireReadyAudio(any());
@@ -589,7 +589,7 @@ class PublicationWorkflowServiceTest {
         when(episodeRepository.findByIdAndTenantIdForUpdate(55L, 10L)).thenReturn(java.util.Optional.of(episode));
         when(episodeService.requireEpisode(10L, 55L)).thenReturn(episode);
 
-        assertThatThrownBy(() -> publicationWorkflowService.schedule(10L, 55L, Instant.now().plusSeconds(3600)))
+        assertThatThrownBy(() -> publicationWorkflowService.schedule(10L, 55L, Instant.now().plusSeconds(3600), false))
                 .isInstanceOf(EpisodeValidationException.class)
                 .hasMessageContaining("series");
         verify(episodeRepository, never()).save(any());
@@ -649,7 +649,7 @@ class PublicationWorkflowServiceTest {
                 override(ContentEntityType.EPISODE, ContentOperation.PUBLISH, RestrictionScope.OTHERS_ONLY)));
         authenticate(5L, Role.EDITOR);
 
-        assertThatThrownBy(() -> publicationWorkflowService.publish(10L, 55L))
+        assertThatThrownBy(() -> publicationWorkflowService.publish(10L, 55L, false, null))
                 .isInstanceOf(ContentAccessDeniedException.class)
                 .extracting(ex -> ((ContentAccessDeniedException) ex).getCode())
                 .isEqualTo(ContentAccessDeniedException.NOT_CONTENT_OWNER);
@@ -672,7 +672,7 @@ class PublicationWorkflowServiceTest {
         when(episodeMediaApi.promoteToPublic(99L)).thenReturn(publicAudio);
         authenticate(5L, Role.EDITOR);
 
-        Episode published = publicationWorkflowService.publish(10L, 55L);
+        Episode published = publicationWorkflowService.publish(10L, 55L, false, null);
 
         assertThat(published.getStatus()).isEqualTo(EpisodeStatus.PUBLISHED);
     }

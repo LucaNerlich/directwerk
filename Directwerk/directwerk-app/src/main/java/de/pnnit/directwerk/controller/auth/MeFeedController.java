@@ -5,14 +5,12 @@ import de.pnnit.directwerk.api.dto.FeedEnabledRequest;
 import de.pnnit.directwerk.api.dto.FormatView;
 import de.pnnit.directwerk.api.response.Response;
 import de.pnnit.directwerk.controller.support.ContentEndpointSupport;
+import de.pnnit.directwerk.modules.core.FeatureModuleKeys;
 import de.pnnit.directwerk.modules.core.RequiresModule;
 import de.pnnit.directwerk.modules.core.util.FeedUrlResolver;
-import de.pnnit.directwerk.modules.podcast.FeedBuilderModule;
-import de.pnnit.directwerk.modules.podcast.PodcastRssModule;
 import de.pnnit.directwerk.modules.podcast.entity.Format;
 import de.pnnit.directwerk.modules.podcast.feed.SubscriberFeed;
 import de.pnnit.directwerk.modules.podcast.service.SubscriberFeedService;
-import de.pnnit.directwerk.modules.subscription.SubscriptionModule;
 import de.pnnit.directwerk.security.DirectwerkUserPrincipal;
 import de.pnnit.directwerk.security.SecurityUtils;
 import jakarta.servlet.http.HttpServletRequest;
@@ -40,7 +38,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 @RestController
 @PreAuthorize("isAuthenticated()")
 @RequestMapping("/api/v1/me/feeds")
-@RequiresModule({PodcastRssModule.KEY, SubscriptionModule.MODULE_KEY})
+@RequiresModule({FeatureModuleKeys.PODCAST_RSS, FeatureModuleKeys.SUBSCRIPTION})
 public class MeFeedController {
 
     private final SubscriberFeedService subscriberFeedService;
@@ -70,7 +68,7 @@ public class MeFeedController {
 
     @ApiResponse(responseCode = "201", description = "Created")
     @PostMapping
-    @RequiresModule({PodcastRssModule.KEY, SubscriptionModule.MODULE_KEY, FeedBuilderModule.KEY})
+    @RequiresModule({FeatureModuleKeys.PODCAST_RSS, FeatureModuleKeys.SUBSCRIPTION, FeatureModuleKeys.FEED_BUILDER})
     ResponseEntity<Response<SubscriberFeedView>> createCustomFeed(
             @AuthenticationPrincipal DirectwerkUserPrincipal principal,
             @Valid @RequestBody CreateCustomFeedRequest body,
@@ -88,7 +86,7 @@ public class MeFeedController {
     }
 
     @PutMapping("/{feedId}")
-    @RequiresModule({PodcastRssModule.KEY, SubscriptionModule.MODULE_KEY, FeedBuilderModule.KEY})
+    @RequiresModule({FeatureModuleKeys.PODCAST_RSS, FeatureModuleKeys.SUBSCRIPTION, FeatureModuleKeys.FEED_BUILDER})
     ResponseEntity<Response<SubscriberFeedView>> updateCustomFeed(
             @AuthenticationPrincipal DirectwerkUserPrincipal principal,
             @PathVariable Long feedId,
@@ -108,7 +106,7 @@ public class MeFeedController {
     }
 
     @GetMapping("/preview")
-    @RequiresModule({PodcastRssModule.KEY, SubscriptionModule.MODULE_KEY, FeedBuilderModule.KEY})
+    @RequiresModule({FeatureModuleKeys.PODCAST_RSS, FeatureModuleKeys.SUBSCRIPTION, FeatureModuleKeys.FEED_BUILDER})
     ResponseEntity<Response<FeedPreviewView>> previewFormats(
             @AuthenticationPrincipal DirectwerkUserPrincipal principal,
             @RequestParam @Size(max = BulkIdsRequest.MAX_IDS) List<Long> formatIds
@@ -124,7 +122,7 @@ public class MeFeedController {
     }
 
     @GetMapping("/{feedId}/preview")
-    @RequiresModule({PodcastRssModule.KEY, SubscriptionModule.MODULE_KEY, FeedBuilderModule.KEY})
+    @RequiresModule({FeatureModuleKeys.PODCAST_RSS, FeatureModuleKeys.SUBSCRIPTION, FeatureModuleKeys.FEED_BUILDER})
     ResponseEntity<Response<FeedPreviewView>> previewFeed(
             @AuthenticationPrincipal DirectwerkUserPrincipal principal,
             @PathVariable Long feedId

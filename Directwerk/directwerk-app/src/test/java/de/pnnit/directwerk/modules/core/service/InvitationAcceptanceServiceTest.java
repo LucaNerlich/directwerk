@@ -20,6 +20,7 @@ import de.pnnit.directwerk.modules.core.repository.InvitationTokenRepository;
 import de.pnnit.directwerk.modules.core.repository.PlatformAdminRepository;
 import de.pnnit.directwerk.modules.core.repository.TenantMembershipRepository;
 import de.pnnit.directwerk.modules.core.repository.UserRepository;
+import de.pnnit.directwerk.modules.core.util.TokenHashUtil;
 import jakarta.persistence.EntityManager;
 import java.time.Clock;
 import java.time.Instant;
@@ -88,9 +89,9 @@ class InvitationAcceptanceServiceTest {
         membership.setTenant(tenant);
         membership.setStatus(MembershipStatus.INVITED);
         InvitationToken token = token(user, membership, InvitationType.TENANT_MEMBER, NOW.plusSeconds(60), null);
-        when(invitationTokenRepository.findTenantIdByTokenHash(InvitationTokenService.hashToken("raw-token")))
+        when(invitationTokenRepository.findTenantIdByTokenHash(TokenHashUtil.sha256Hex("raw-token")))
                 .thenReturn(Optional.of(5L));
-        when(invitationTokenRepository.findByTokenHash(InvitationTokenService.hashToken("raw-token")))
+        when(invitationTokenRepository.findByTokenHash(TokenHashUtil.sha256Hex("raw-token")))
                 .thenReturn(Optional.of(token));
         when(passwordEncoder.encode("secure-password")).thenReturn("encoded");
 
@@ -116,9 +117,9 @@ class InvitationAcceptanceServiceTest {
         membership.setTenant(tenant);
         membership.setStatus(MembershipStatus.INVITED);
         InvitationToken token = token(user, membership, InvitationType.TENANT_MEMBER, NOW.plusSeconds(60), null);
-        when(invitationTokenRepository.findTenantIdByTokenHash(InvitationTokenService.hashToken("raw-token")))
+        when(invitationTokenRepository.findTenantIdByTokenHash(TokenHashUtil.sha256Hex("raw-token")))
                 .thenReturn(Optional.of(5L));
-        when(invitationTokenRepository.findByTokenHash(InvitationTokenService.hashToken("raw-token")))
+        when(invitationTokenRepository.findByTokenHash(TokenHashUtil.sha256Hex("raw-token")))
                 .thenReturn(Optional.of(token));
         when(passwordEncoder.encode("secure-password")).thenReturn("encoded");
 
@@ -127,7 +128,7 @@ class InvitationAcceptanceServiceTest {
         org.mockito.InOrder inOrder = org.mockito.Mockito.inOrder(
                 tenantMembershipLock, invitationTokenRepository, entityManager, tenantMembershipRepository);
         inOrder.verify(tenantMembershipLock).acquire(5L);
-        inOrder.verify(invitationTokenRepository).findByTokenHash(InvitationTokenService.hashToken("raw-token"));
+        inOrder.verify(invitationTokenRepository).findByTokenHash(TokenHashUtil.sha256Hex("raw-token"));
         inOrder.verify(entityManager).refresh(membership);
         inOrder.verify(tenantMembershipRepository).save(membership);
     }
@@ -136,7 +137,7 @@ class InvitationAcceptanceServiceTest {
     void acceptPlatformAdminActivatesUserWithoutTenantMembership() {
         User user = pendingUser();
         InvitationToken token = token(user, null, InvitationType.PLATFORM_ADMIN, NOW.plusSeconds(60), null);
-        when(invitationTokenRepository.findByTokenHash(InvitationTokenService.hashToken("platform-token")))
+        when(invitationTokenRepository.findByTokenHash(TokenHashUtil.sha256Hex("platform-token")))
                 .thenReturn(Optional.of(token));
         when(passwordEncoder.encode("secure-password")).thenReturn("encoded");
         when(platformAdminRepository.findByUserId(10L)).thenReturn(Optional.empty());
@@ -183,7 +184,7 @@ class InvitationAcceptanceServiceTest {
     void acceptRejectsEmailVerificationToken() {
         InvitationToken token = token(
                 pendingUser(), null, InvitationType.EMAIL_VERIFICATION, NOW.plusSeconds(60), null);
-        when(invitationTokenRepository.findByTokenHash(InvitationTokenService.hashToken("verify-token")))
+        when(invitationTokenRepository.findByTokenHash(TokenHashUtil.sha256Hex("verify-token")))
                 .thenReturn(Optional.of(token));
 
         assertThatThrownBy(() -> service.accept("verify-token", "secure-password", "Name"))
@@ -200,7 +201,7 @@ class InvitationAcceptanceServiceTest {
         TenantMembership membership = new TenantMembership();
         membership.setStatus(MembershipStatus.INVITED);
         InvitationToken token = token(user, membership, InvitationType.TENANT_JOIN, NOW.plusSeconds(60), null);
-        when(invitationTokenRepository.findByTokenHash(InvitationTokenService.hashToken("join-token")))
+        when(invitationTokenRepository.findByTokenHash(TokenHashUtil.sha256Hex("join-token")))
                 .thenReturn(Optional.of(token));
 
         assertThatThrownBy(() -> service.accept("join-token", "secure-password", "Name"))
@@ -224,9 +225,9 @@ class InvitationAcceptanceServiceTest {
         membership.setTenant(tenant);
         membership.setStatus(MembershipStatus.INVITED);
         InvitationToken token = token(user, membership, InvitationType.TENANT_JOIN, NOW.plusSeconds(60), null);
-        when(invitationTokenRepository.findTenantIdByTokenHash(InvitationTokenService.hashToken("join-token")))
+        when(invitationTokenRepository.findTenantIdByTokenHash(TokenHashUtil.sha256Hex("join-token")))
                 .thenReturn(Optional.of(5L));
-        when(invitationTokenRepository.findByTokenHash(InvitationTokenService.hashToken("join-token")))
+        when(invitationTokenRepository.findByTokenHash(TokenHashUtil.sha256Hex("join-token")))
                 .thenReturn(Optional.of(token));
 
         service.accept("join-token", "attacker-password", "Hacker Name");

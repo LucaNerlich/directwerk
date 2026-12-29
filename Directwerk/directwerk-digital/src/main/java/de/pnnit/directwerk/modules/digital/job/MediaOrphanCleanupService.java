@@ -4,7 +4,7 @@ import de.pnnit.directwerk.config.DirectwerkConfig;
 import de.pnnit.directwerk.config.DirectwerkProperties;
 import de.pnnit.directwerk.modules.core.entity.Tenant;
 import de.pnnit.directwerk.modules.core.repository.TenantRepository;
-import de.pnnit.directwerk.modules.digital.api.CdnPurgeClient;
+import de.pnnit.directwerk.modules.digital.storage.BunnyCdnPurgeClient;
 import de.pnnit.directwerk.modules.digital.repository.MediaAssetRepository;
 import de.pnnit.directwerk.modules.digital.storage.S3BulkObjectDeleter;
 import de.pnnit.directwerk.modules.digital.storage.S3PublicUrlBuilder;
@@ -48,7 +48,7 @@ public class MediaOrphanCleanupService {
     private final TenantRepository tenantRepository;
     private final MediaAssetRepository mediaAssetRepository;
     private final S3PublicUrlBuilder publicUrlBuilder;
-    private final CdnPurgeClient cdnPurgeClient;
+    private final BunnyCdnPurgeClient cdnPurgeClient;
 
     public OrphanCleanupResult cleanup(BooleanSupplier cancelled) {
         DirectwerkProperties.Storage storage = StorageConfigs.requireEnabled(directwerkConfig);

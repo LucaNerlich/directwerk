@@ -55,7 +55,7 @@ directwerk-stripe-billing → directwerk-app (with subscription, podcast, …)
 - **directwerk-email** — transactional and content email via the queue. Depends on `queue`, `common`, and `core`; core itself only sees the `TransactionalEmailNotifier` port in `common`.
 - **directwerk-core** — domain layer (tenants, users, memberships, module gating, multitenancy). Depends only on `common`; email notifications are invoked through the `TransactionalEmailNotifier` port declared there.
 - **directwerk-subscription** — subscription products and entitlements. Depends on `core`.
-- **directwerk-digital** — media assets + S3 storage foundation (`AssetAccessApi`, fail-closed storage entitlements). Depends on `core` and `queue`.
+- **directwerk-digital** — media assets + S3 storage foundation (`AssetAccessService`, fail-closed storage entitlements). Depends on `core` and `queue`.
 - **directwerk-podcast** — podcast series, episodes, formats (Formate), RSS, subscriber feeds, publish workflow. Depends on `digital`. Domain brief: `directwerk-podcast/README.md`.
 - **directwerk-newsletter** — Write desk: newsletter/article publications (web + email channels). Depends on `digital`. Domain brief: `directwerk-newsletter/README.md`.
 - **directwerk-app** — the runnable Spring Boot application: HTTP controllers, security (OAuth2 auth server + resource server), servlet-layer multitenancy filter, Flyway migrations, config/wiring for all of the above. Depends on every other module.

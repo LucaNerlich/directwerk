@@ -1,16 +1,13 @@
 package de.pnnit.directwerk.modules.newsletter.quartz;
 
 import de.pnnit.directwerk.modules.newsletter.service.ArticlePublicationWorkflowService;
-import lombok.extern.slf4j.Slf4j;
+import de.pnnit.directwerk.modules.queue.quartz.AbstractLoggedJob;
 import org.quartz.DisallowConcurrentExecution;
-import org.quartz.JobExecutionContext;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.scheduling.quartz.QuartzJobBean;
 
-@Slf4j
 @DisallowConcurrentExecution
 @SuppressWarnings("SpringJavaAutowiredMembersInspection")
-public class ScheduledArticlePublishJob extends QuartzJobBean {
+public class ScheduledArticlePublishJob extends AbstractLoggedJob {
 
     private ArticlePublicationWorkflowService articlePublicationWorkflowService;
 
@@ -22,18 +19,12 @@ public class ScheduledArticlePublishJob extends QuartzJobBean {
     }
 
     @Override
-    protected void executeInternal(JobExecutionContext context) throws org.quartz.JobExecutionException {
-        try {
-            articlePublicationWorkflowService.publishDueScheduled();
-        } catch (Exception ex) {
-            log.error(
-                    "Scheduled article publish job failed job={} trigger={} fireTime={}",
-                    context.getJobDetail().getKey(),
-                    context.getTrigger().getKey(),
-                    context.getFireTime(),
-                    ex
-            );
-            throw new org.quartz.JobExecutionException("Scheduled article publish batch failed", ex);
-        }
+    protected void runBatch() {
+        articlePublicationWorkflowService.publishDueScheduled();
+    }
+
+    @Override
+    protected String jobLabel() {
+        return "Scheduled article publish";
     }
 }

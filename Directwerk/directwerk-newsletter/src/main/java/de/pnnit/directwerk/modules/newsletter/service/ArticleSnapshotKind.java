@@ -1,5 +1,6 @@
 package de.pnnit.directwerk.modules.newsletter.service;
 
+import de.pnnit.directwerk.modules.core.FeatureModuleKeys;
 import de.pnnit.directwerk.modules.core.entity.Tenant;
 import de.pnnit.directwerk.modules.digital.service.FeedSnapshotKind;
 import de.pnnit.directwerk.modules.digital.service.FeedSnapshotKind.FeedSnapshotLayout;
@@ -7,8 +8,6 @@ import de.pnnit.directwerk.modules.digital.service.FeedSnapshotKind.PrivateFeed;
 import de.pnnit.directwerk.modules.digital.service.FeedSnapshotKind.PublicFeed;
 import de.pnnit.directwerk.modules.digital.service.FeedSnapshotOrigin;
 import de.pnnit.directwerk.modules.digital.storage.FeedSnapshotStateStore;
-import de.pnnit.directwerk.modules.newsletter.ArticleFeedBuilderModule;
-import de.pnnit.directwerk.modules.newsletter.ArticleRssModule;
 import de.pnnit.directwerk.modules.newsletter.feed.ArticleFeedRepository;
 import java.net.URI;
 import java.util.List;
@@ -41,12 +40,12 @@ class ArticleSnapshotKind implements FeedSnapshotKind {
 
     @Override
     public String moduleKey() {
-        return ArticleRssModule.KEY;
+        return FeatureModuleKeys.ARTICLE_RSS;
     }
 
     @Override
     public String feedBuilderModuleKey() {
-        return ArticleFeedBuilderModule.KEY;
+        return FeatureModuleKeys.ARTICLE_FEED_BUILDER;
     }
 
     @Override

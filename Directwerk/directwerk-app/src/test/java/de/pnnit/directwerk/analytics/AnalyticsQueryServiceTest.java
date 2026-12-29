@@ -69,7 +69,7 @@ class AnalyticsQueryServiceTest {
         branding.setUmamiHostUrl("not-a-url");
         when(tenantBrandingService.getBranding(10L)).thenReturn(branding);
         when(directwerkConfig.analytics()).thenReturn(
-                new DirectwerkProperties.Analytics(true, "", null, "", "user", "pass"));
+                new DirectwerkProperties.Analytics(true, "", null, "", null, "user", "pass"));
 
         assertThatThrownBy(() -> service().query(10L, AnalyticsRange.SEVEN_DAYS))
                 .isInstanceOf(AnalyticsQueryException.class)
@@ -84,7 +84,7 @@ class AnalyticsQueryServiceTest {
         branding.setUmamiHostUrl("https://8.8.8.8");
         when(tenantBrandingService.getBranding(10L)).thenReturn(branding);
         when(directwerkConfig.analytics()).thenReturn(
-                new DirectwerkProperties.Analytics(true, "https://8.8.8.8", null));
+                new DirectwerkProperties.Analytics(true, "https://8.8.8.8", null, null, null, null, null));
 
         assertThatThrownBy(() -> service().query(10L, AnalyticsRange.SEVEN_DAYS))
                 .isInstanceOf(AnalyticsQueryException.class)
@@ -248,6 +248,6 @@ class AnalyticsQueryServiceTest {
     }
 
     private static DirectwerkProperties.Analytics analytics(String configuredHost) {
-        return new DirectwerkProperties.Analytics(true, configuredHost, null, "", "user", "pass");
+        return new DirectwerkProperties.Analytics(true, configuredHost, null, "", null, "user", "pass");
     }
 }

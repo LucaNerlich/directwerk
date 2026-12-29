@@ -35,15 +35,6 @@ public class ArticleViewDeliveryFacade {
     public TrackedArticleRedirect publicView(
             Long tenantId,
             String articleSlug,
-            String requestHost,
-            String clientUserAgent
-    ) {
-        return publicView(tenantId, articleSlug, "https", requestHost, 443, clientUserAgent, null);
-    }
-
-    public TrackedArticleRedirect publicView(
-            Long tenantId,
-            String articleSlug,
             String scheme,
             String requestHost,
             int port,
@@ -57,15 +48,6 @@ public class ArticleViewDeliveryFacade {
         articleViewAnalyticsService.trackArticleView(
                 tenantId, article, "rss-click", requestHost, clientUserAgent, clientIp);
         return redirect(article, tenantId, scheme, requestHost, port);
-    }
-
-    public TrackedArticleRedirect privateView(
-            ArticleFeed feed,
-            String articleSlug,
-            String requestHost,
-            String clientUserAgent
-    ) {
-        return privateView(feed, articleSlug, "https", requestHost, 443, clientUserAgent, null);
     }
 
     public TrackedArticleRedirect privateView(
@@ -93,8 +75,7 @@ public class ArticleViewDeliveryFacade {
         // The resolver falls back to the tenant's primary verified domain and throws when
         // none exists. Never fall back to the raw request host: that would bypass the
         // verified-host policy this resolver exists to enforce.
-        String host = tenantPublicHostResolver.resolve(
-                tenantId, requestHost, TenantPublicHostResolver.HostPolicy.TRUST_REQUEST);
+        String host = tenantPublicHostResolver.resolve(tenantId, requestHost);
         String target = PublicUrlBuilder.baseUrl(scheme, host, port) + "/articles/" + article.getSlug();
         ResponseEntity<Void> response = ResponseEntity.status(HttpStatus.FOUND)
                 .location(URI.create(target))

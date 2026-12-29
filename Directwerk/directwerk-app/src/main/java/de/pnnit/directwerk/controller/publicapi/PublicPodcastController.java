@@ -5,9 +5,9 @@ import de.pnnit.directwerk.api.dto.PublicCategoryView;
 import de.pnnit.directwerk.api.dto.PublicEpisodeView;
 import de.pnnit.directwerk.api.dto.PublicFormatView;
 import de.pnnit.directwerk.api.response.Response;
+import de.pnnit.directwerk.modules.core.FeatureModuleKeys;
 import de.pnnit.directwerk.modules.core.RequiresModule;
 import de.pnnit.directwerk.modules.core.util.FeedUrlResolver;
-import de.pnnit.directwerk.modules.podcast.PodcastModule;
 import de.pnnit.directwerk.modules.digital.entity.Category;
 import de.pnnit.directwerk.modules.podcast.entity.Episode;
 import de.pnnit.directwerk.modules.podcast.entity.Format;
@@ -29,7 +29,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/v1/public")
-@RequiresModule(PodcastModule.KEY)
+@RequiresModule(FeatureModuleKeys.PODCAST)
 @RequiredArgsConstructor
 public class PublicPodcastController {
 

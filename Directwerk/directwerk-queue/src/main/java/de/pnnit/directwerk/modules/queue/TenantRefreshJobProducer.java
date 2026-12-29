@@ -5,8 +5,6 @@ import de.pnnit.directwerk.modules.core.transaction.TransactionAfterCommit;
 import org.springframework.beans.factory.ObjectProvider;
 import tools.jackson.databind.ObjectMapper;
 
-import java.util.function.Function;
-
 /** Enqueues a tenant-scoped refresh job only after the current transaction commits. */
 public class TenantRefreshJobProducer {
 
@@ -14,26 +12,22 @@ public class TenantRefreshJobProducer {
     private final ObjectMapper objectMapper;
     private final DirectwerkConfig directwerkConfig;
     private final String queueName;
-    private final Function<Long, Object> payloadFactory;
 
     /**
      * Creates a producer for tenant-specific refresh jobs.
      *
      * @param queueName      the queue to which refresh jobs are submitted
-     * @param payloadFactory creates a refresh-job payload for a tenant
      */
     public TenantRefreshJobProducer(
             ObjectProvider<QueueService> queueService,
             ObjectMapper objectMapper,
             DirectwerkConfig directwerkConfig,
-            String queueName,
-            Function<Long, Object> payloadFactory
+            String queueName
     ) {
         this.queueService = queueService;
         this.objectMapper = objectMapper;
         this.directwerkConfig = directwerkConfig;
         this.queueName = queueName;
-        this.payloadFactory = payloadFactory;
     }
 
     /**
@@ -58,7 +52,7 @@ public class TenantRefreshJobProducer {
         }
         queueService.getObject().enqueueInNewTransaction(
                 queueName,
-                objectMapper.valueToTree(payloadFactory.apply(tenantId)),
+                objectMapper.valueToTree(new TenantRefreshJobPayload(tenantId)),
                 0,
                 null,
                 null,

@@ -3,6 +3,7 @@ package de.pnnit.directwerk.studio;
 import de.pnnit.directwerk.api.dto.StudioOverviewView;
 import de.pnnit.directwerk.api.dto.StudioOverviewView.Counts;
 import de.pnnit.directwerk.api.dto.StudioOverviewView.Summary;
+import de.pnnit.directwerk.modules.core.FeatureModuleKeys;
 import de.pnnit.directwerk.modules.core.content.PublicationSort;
 import de.pnnit.directwerk.modules.content.WorkingDraftMaps;
 import de.pnnit.directwerk.modules.core.service.ModuleGateService;
@@ -11,7 +12,6 @@ import de.pnnit.directwerk.modules.newsletter.entity.ArticleStatus;
 import de.pnnit.directwerk.modules.newsletter.repository.ArticleRepository;
 import de.pnnit.directwerk.modules.podcast.entity.Episode;
 import de.pnnit.directwerk.modules.podcast.entity.EpisodeStatus;
-import de.pnnit.directwerk.modules.podcast.PodcastModule;
 import de.pnnit.directwerk.modules.podcast.entity.PodcastSeries;
 import de.pnnit.directwerk.modules.podcast.entity.SeriesStatus;
 import de.pnnit.directwerk.modules.podcast.repository.EpisodeRepository;
@@ -41,7 +41,7 @@ public class StudioOverviewService {
     @Transactional(readOnly = true)
     public StudioOverviewView overview(Long tenantId) {
         Counts articles = counts(articleRepository.countByStatus(tenantId));
-        boolean podcastActive = moduleGateService.isModuleActive(tenantId, PodcastModule.KEY);
+        boolean podcastActive = moduleGateService.isModuleActive(tenantId, FeatureModuleKeys.PODCAST);
         Counts episodes = podcastActive
                 ? counts(episodeRepository.countByStatus(tenantId))
                 : new Counts(0, 0, 0, 0);

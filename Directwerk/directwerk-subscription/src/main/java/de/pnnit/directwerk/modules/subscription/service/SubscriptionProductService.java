@@ -1,5 +1,6 @@
 package de.pnnit.directwerk.modules.subscription.service;
 
+import de.pnnit.directwerk.modules.core.FeatureModuleKeys;
 import de.pnnit.directwerk.modules.core.exception.ConflictException;
 import de.pnnit.directwerk.modules.core.exception.ConflictCodes;
 import de.pnnit.directwerk.config.DirectwerkCacheNames;
@@ -8,7 +9,6 @@ import de.pnnit.directwerk.modules.core.RequiresModule;
 import de.pnnit.directwerk.modules.core.service.DirectwerkCacheEviction;
 import de.pnnit.directwerk.modules.core.repository.TenantRepository;
 import de.pnnit.directwerk.modules.core.util.SlugNormalizer;
-import de.pnnit.directwerk.modules.subscription.SubscriptionModule;
 import de.pnnit.directwerk.modules.subscription.entity.BillingInterval;
 import de.pnnit.directwerk.modules.subscription.entity.OfferingType;
 import de.pnnit.directwerk.modules.subscription.entity.SubscriptionProduct;
@@ -74,7 +74,7 @@ public class SubscriptionProductService {
     }
 
     @Transactional
-    @RequiresModule(SubscriptionModule.MODULE_KEY)
+    @RequiresModule(FeatureModuleKeys.SUBSCRIPTION)
     public SubscriptionProduct createProduct(
             Long tenantId,
             String rawSlug,
@@ -110,7 +110,7 @@ public class SubscriptionProductService {
     }
 
     @Transactional
-    @RequiresModule(SubscriptionModule.MODULE_KEY)
+    @RequiresModule(FeatureModuleKeys.SUBSCRIPTION)
     public SubscriptionProduct updateProduct(
             Long tenantId,
             Long productId,
@@ -162,13 +162,13 @@ public class SubscriptionProductService {
     }
 
     @Transactional
-    @RequiresModule(SubscriptionModule.MODULE_KEY)
+    @RequiresModule(FeatureModuleKeys.SUBSCRIPTION)
     public SubscriptionProduct deactivateProduct(Long tenantId, Long productId) {
         return updateProduct(tenantId, productId, null, null, false, null, null, null, null);
     }
 
     @Transactional
-    @RequiresModule(SubscriptionModule.MODULE_KEY)
+    @RequiresModule(FeatureModuleKeys.SUBSCRIPTION)
     public SubscriptionProduct assignStripeIds(
             Long tenantId,
             Long productId,

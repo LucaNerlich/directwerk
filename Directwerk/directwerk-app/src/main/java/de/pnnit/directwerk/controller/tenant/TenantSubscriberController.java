@@ -3,13 +3,13 @@ package de.pnnit.directwerk.controller.tenant;
 import de.pnnit.directwerk.api.dto.LevelView;
 import de.pnnit.directwerk.api.dto.PackageView;
 import de.pnnit.directwerk.api.response.Response;
+import de.pnnit.directwerk.modules.core.FeatureModuleKeys;
 import de.pnnit.directwerk.subscription.SubscriberEntitlementExplainService;
 import de.pnnit.directwerk.subscription.SubscriberEntitlementExplainService.ContentCheckView;
 import de.pnnit.directwerk.subscription.SubscriberEntitlementExplainService.MatchedRuleView;
 import de.pnnit.directwerk.subscription.SubscriberEntitlementExplainService.SubjectSnapshotView;
 import de.pnnit.directwerk.subscription.SubscriberEntitlementExplainService.SubscriberAccessExplainView;
 import de.pnnit.directwerk.modules.core.RequiresModule;
-import de.pnnit.directwerk.modules.subscription.SubscriptionModule;
 import de.pnnit.directwerk.modules.subscription.service.EntitlementService.LevelEntitlement;
 import de.pnnit.directwerk.modules.subscription.service.EntitlementService.PackageEntitlement;
 import de.pnnit.directwerk.modules.subscription.service.SubscriberDirectoryQueryService;
@@ -37,7 +37,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @Validated
-@RequiresModule(SubscriptionModule.MODULE_KEY)
+@RequiresModule(FeatureModuleKeys.SUBSCRIPTION)
 @PreAuthorize("hasRole('TENANT_ADMIN')")
 @RequestMapping("/api/v1/tenant/subscribers")
 @RequiredArgsConstructor

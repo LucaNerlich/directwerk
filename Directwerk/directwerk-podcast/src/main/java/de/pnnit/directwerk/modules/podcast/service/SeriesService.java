@@ -1,5 +1,6 @@
 package de.pnnit.directwerk.modules.podcast.service;
 
+import de.pnnit.directwerk.modules.core.FeatureModuleKeys;
 import de.pnnit.directwerk.modules.core.exception.ConflictException;
 import de.pnnit.directwerk.modules.core.exception.ConflictCodes;
 import de.pnnit.directwerk.modules.core.RequiresModule;
@@ -13,7 +14,6 @@ import de.pnnit.directwerk.modules.core.util.SlugNormalizer;
 import de.pnnit.directwerk.modules.core.util.TitleNormalizer;
 import de.pnnit.directwerk.modules.digital.entity.AssetVisibility;
 import de.pnnit.directwerk.modules.digital.service.HtmlSanitizer;
-import de.pnnit.directwerk.modules.podcast.PodcastModule;
 import de.pnnit.directwerk.modules.podcast.job.RssFeedRefreshJobProducer;
 import de.pnnit.directwerk.modules.podcast.entity.Episode;
 import de.pnnit.directwerk.modules.podcast.entity.EpisodeStatus;
@@ -66,7 +66,7 @@ public class SeriesService {
     }
 
     @Transactional
-    @RequiresModule(PodcastModule.KEY)
+    @RequiresModule(FeatureModuleKeys.PODCAST)
     public PodcastSeries createSeries(
             Long tenantId,
             String rawSlug,
@@ -89,7 +89,7 @@ public class SeriesService {
         series.setTenant(tenantRepository.getReferenceById(tenantId));
         series.setCreatedBy(SecurityUtils.currentUserId());
         series.setSlug(slug);
-        series.setTitle(TitleNormalizer.normalize(title, "Series"));
+        series.setTitle(TitleNormalizer.normalize(title, "Series title"));
         series.setDescription(sanitizeDescription(description));
         series.setCoverAsset(podcastCoverAssetResolver.resolveCoverAsset(tenantId, coverAssetId));
         series.setLanguage(normalizeLanguage(language));
@@ -106,7 +106,7 @@ public class SeriesService {
     }
 
     @Transactional
-    @RequiresModule(PodcastModule.KEY)
+    @RequiresModule(FeatureModuleKeys.PODCAST)
     public PodcastSeries updateSeries(
             Long tenantId,
             Long seriesId,
@@ -132,7 +132,7 @@ public class SeriesService {
             series.setSlug(slug);
         }
         if (title != null) {
-            series.setTitle(TitleNormalizer.normalize(title, "Series"));
+            series.setTitle(TitleNormalizer.normalize(title, "Series title"));
         }
         if (description != null) {
             series.setDescription(sanitizeDescription(description));
@@ -234,18 +234,10 @@ public class SeriesService {
     }
 
     /**
-     * Guards a series status change (issue #322). Allowed transitions are DRAFT -> PUBLISHED and
-     * PUBLISHED -> DRAFT; publishing additionally requires channel artwork, which the RSS builder
-     * documents as required by podcast directories.
+     * Guards a series status change (issue #322). Publishing requires channel artwork, which the
+     * RSS builder documents as required by podcast directories.
      */
     private static void requireValidStatusTransition(PodcastSeries series, SeriesStatus target) {
-        SeriesStatus current = series.getStatus();
-        boolean allowed = (current == SeriesStatus.DRAFT && target == SeriesStatus.PUBLISHED)
-                || (current == SeriesStatus.PUBLISHED && target == SeriesStatus.DRAFT);
-        if (!allowed) {
-            throw new IllegalArgumentException(
-                    "Invalid series status transition: " + current + " -> " + target);
-        }
         if (target == SeriesStatus.PUBLISHED
                 && (series.getCoverAsset() == null
                 || series.getCoverAsset().getVisibility() != AssetVisibility.PUBLIC)) {

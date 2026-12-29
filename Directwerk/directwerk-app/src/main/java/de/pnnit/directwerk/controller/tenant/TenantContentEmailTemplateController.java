@@ -2,8 +2,8 @@ package de.pnnit.directwerk.controller.tenant;
 
 import de.pnnit.directwerk.api.response.Response;
 import de.pnnit.directwerk.modules.content.ContentType;
+import de.pnnit.directwerk.modules.core.FeatureModuleKeys;
 import de.pnnit.directwerk.modules.core.RequiresModule;
-import de.pnnit.directwerk.modules.email.EmailNotifyModule;
 import de.pnnit.directwerk.modules.email.content.TenantContentEmailTemplateService;
 import de.pnnit.directwerk.multitenancy.TenantContext;
 import jakarta.validation.Valid;
@@ -21,7 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.Locale;
 
 @RestController
-@RequiresModule(EmailNotifyModule.KEY)
+@RequiresModule(FeatureModuleKeys.EMAIL_NOTIFY)
 @PreAuthorize("hasRole('TENANT_ADMIN')")
 @RequestMapping("/api/v1/tenant/content-email-templates")
 @RequiredArgsConstructor

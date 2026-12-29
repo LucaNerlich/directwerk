@@ -1,9 +1,9 @@
 package de.pnnit.directwerk.controller.auth;
 
+import de.pnnit.directwerk.modules.core.FeatureModuleKeys;
 import de.pnnit.directwerk.modules.podcast.access.SubscriberPortalAccessService;
 import de.pnnit.directwerk.api.response.Response;
 import de.pnnit.directwerk.modules.core.RequiresModule;
-import de.pnnit.directwerk.modules.digital.BonusContentModule;
 import de.pnnit.directwerk.security.DirectwerkUserPrincipal;
 import de.pnnit.directwerk.security.SecurityUtils;
 import jakarta.validation.constraints.Max;
@@ -28,7 +28,7 @@ public class MeDownloadsController {
     private final SubscriberPortalAccessService subscriberContentAccessService;
 
     @GetMapping
-    @RequiresModule(BonusContentModule.KEY)
+    @RequiresModule(FeatureModuleKeys.BONUS_CONTENT)
     ResponseEntity<Response<List<DownloadView>>> listDownloads(
             @AuthenticationPrincipal DirectwerkUserPrincipal principal,
             @RequestParam(defaultValue = "0") @Min(0) int offset,

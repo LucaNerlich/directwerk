@@ -12,24 +12,17 @@ import org.springframework.security.core.GrantedAuthority;
 public final class TenantApiKeyAuthenticationToken extends AbstractAuthenticationToken {
 
     private final DirectwerkUserPrincipal principal;
-    private final Long apiKeyId;
     private final Set<String> scopes;
 
     public TenantApiKeyAuthenticationToken(
             DirectwerkUserPrincipal principal,
-            Long apiKeyId,
             Set<String> scopes,
             Collection<? extends GrantedAuthority> authorities
     ) {
         super(authorities);
         this.principal = principal;
-        this.apiKeyId = apiKeyId;
         this.scopes = Set.copyOf(scopes);
         setAuthenticated(true);
-    }
-
-    public Long apiKeyId() {
-        return apiKeyId;
     }
 
     public Set<String> scopes() {

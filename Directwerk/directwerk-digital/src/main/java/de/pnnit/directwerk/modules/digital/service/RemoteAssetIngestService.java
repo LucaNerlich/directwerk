@@ -2,6 +2,7 @@ package de.pnnit.directwerk.modules.digital.service;
 
 import de.pnnit.directwerk.config.DirectwerkConfig;
 import de.pnnit.directwerk.config.DirectwerkProperties;
+import de.pnnit.directwerk.modules.core.FeatureModuleKeys;
 import de.pnnit.directwerk.modules.core.RequiresModule;
 import de.pnnit.directwerk.modules.core.authorization.ContentEntityType;
 import de.pnnit.directwerk.modules.core.authorization.ContentOperation;
@@ -9,7 +10,6 @@ import de.pnnit.directwerk.modules.core.service.MembershipPermissionService;
 import de.pnnit.directwerk.modules.core.entity.Tenant;
 import de.pnnit.directwerk.modules.core.repository.TenantRepository;
 import de.pnnit.directwerk.modules.core.util.TenantAssetKeys;
-import de.pnnit.directwerk.modules.digital.DigitalContentModule;
 import de.pnnit.directwerk.modules.digital.api.RemoteAssetIngestApi;
 import de.pnnit.directwerk.modules.digital.entity.AssetScope;
 import de.pnnit.directwerk.modules.digital.entity.AssetStatus;
@@ -20,7 +20,7 @@ import de.pnnit.directwerk.modules.digital.exception.UploadValidationException;
 import de.pnnit.directwerk.modules.digital.job.RemoteAssetIngestJobPayload;
 import de.pnnit.directwerk.modules.digital.job.MediaDeleteJobProducer;
 import de.pnnit.directwerk.modules.digital.job.RemoteAssetIngestJobProducer;
-import de.pnnit.directwerk.modules.digital.net.RemoteContentClient;
+import de.pnnit.directwerk.modules.digital.net.JdkRemoteContentClient;
 import de.pnnit.directwerk.modules.digital.net.RemoteUrlValidator;
 import de.pnnit.directwerk.modules.digital.repository.MediaAssetRepository;
 import de.pnnit.directwerk.modules.digital.storage.StorageConfigs;
@@ -66,7 +66,7 @@ import software.amazon.awssdk.services.s3.model.UploadPartRequest;
 @ConditionalOnProperty(prefix = "directwerk.storage", name = "enabled", havingValue = "true")
 @RequiredArgsConstructor
 @Slf4j
-@RequiresModule(DigitalContentModule.KEY)
+@RequiresModule(FeatureModuleKeys.DIGITAL_CONTENT)
 public class RemoteAssetIngestService implements RemoteAssetIngestApi {
 
     private static final int MULTIPART_PART_SIZE = 8 * 1024 * 1024;
@@ -81,7 +81,7 @@ public class RemoteAssetIngestService implements RemoteAssetIngestApi {
     private static final List<AssetStatus> REUSABLE_READY_ONLY = List.of(AssetStatus.READY);
 
     private final S3Client s3Client;
-    private final RemoteContentClient remoteContentClient;
+    private final JdkRemoteContentClient remoteContentClient;
     private final MediaAssetRepository mediaAssetRepository;
     private final TenantRepository tenantRepository;
     private final DirectwerkConfig directwerkConfig;
@@ -315,7 +315,7 @@ public class RemoteAssetIngestService implements RemoteAssetIngestApi {
             PreparedIngest prepared,
             java.util.function.LongConsumer progressReporter
     ) {
-        try (RemoteContentClient.RemoteResponse remote = remoteContentClient.get(prepared.source(), INGEST_TIMEOUT)) {
+        try (JdkRemoteContentClient.RemoteResponse remote = remoteContentClient.get(prepared.source(), INGEST_TIMEOUT)) {
             if (remote.statusCode() < 200 || remote.statusCode() >= 300) {
                 throw new UploadValidationException(
                         "REMOTE_ASSET_FAILED",

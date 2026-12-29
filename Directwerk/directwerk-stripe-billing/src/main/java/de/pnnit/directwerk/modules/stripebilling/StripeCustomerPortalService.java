@@ -1,5 +1,6 @@
 package de.pnnit.directwerk.modules.stripebilling;
 
+import de.pnnit.directwerk.modules.core.FeatureModuleKeys;
 import de.pnnit.directwerk.modules.core.RequiresModule;
 import de.pnnit.directwerk.modules.stripebilling.entity.StripeCustomer;
 import de.pnnit.directwerk.modules.stripebilling.entity.TenantStripeAccount;
@@ -20,7 +21,7 @@ public class StripeCustomerPortalService {
 
     // Not @Transactional (issue #307): requireChargeableAccount and the portal-session HTTP call
     // must not run inside one transaction — the DB reads each open their own short transaction.
-    @RequiresModule(StripeBillingModule.KEY)
+    @RequiresModule(FeatureModuleKeys.STRIPE_BILLING)
     public String createPortalSession(Long tenantId, Long userId, String returnUrl) {
         if (!stripeOperations.isConfigured()) {
             throw new StripeNotConfiguredException("Stripe customer portal is not configured");

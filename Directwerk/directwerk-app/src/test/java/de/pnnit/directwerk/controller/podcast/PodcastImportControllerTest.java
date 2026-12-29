@@ -19,7 +19,7 @@ import de.pnnit.directwerk.modules.core.service.ModuleGateService;
 import de.pnnit.directwerk.modules.digital.entity.AssetType;
 import de.pnnit.directwerk.modules.digital.entity.AssetVisibility;
 import de.pnnit.directwerk.modules.digital.entity.MediaAsset;
-import de.pnnit.directwerk.modules.digital.api.MediaAssetQueryApi;
+import de.pnnit.directwerk.modules.digital.service.MediaAssetQueryService;
 import de.pnnit.directwerk.modules.podcast.entity.Episode;
 import de.pnnit.directwerk.modules.podcast.entity.EpisodeStatus;
 import de.pnnit.directwerk.modules.podcast.entity.PodcastSeries;
@@ -61,7 +61,7 @@ class PodcastImportControllerTest {
     private MediaAssetViewMapper mediaAssetViewMapper;
 
     @MockitoBean
-    private MediaAssetQueryApi mediaAssetQueryApi;
+    private MediaAssetQueryService mediaAssetQueryApi;
 
     @BeforeEach
     void setUp() {

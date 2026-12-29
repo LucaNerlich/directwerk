@@ -1,8 +1,8 @@
 package de.pnnit.directwerk.modules.podcast.access;
 
 import de.pnnit.directwerk.modules.content.PublicSurfacePolicy;
-import de.pnnit.directwerk.modules.digital.api.AssetAccessApi;
-import de.pnnit.directwerk.modules.digital.api.EpisodeMediaApi;
+import de.pnnit.directwerk.modules.digital.service.AssetAccessService;
+import de.pnnit.directwerk.modules.digital.service.EpisodeMediaService;
 import de.pnnit.directwerk.modules.digital.entity.MediaAsset;
 import de.pnnit.directwerk.modules.podcast.entity.Episode;
 import de.pnnit.directwerk.modules.podcast.exception.EpisodeNotFoundException;
@@ -20,8 +20,8 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class SubscriberPlaybackService {
 
-    private final AssetAccessApi assetAccessApi;
-    private final EpisodeMediaApi episodeMediaApi;
+    private final AssetAccessService assetAccessApi;
+    private final EpisodeMediaService episodeMediaApi;
 
     public URL resolvePortalPlayback(MediaAsset audioAsset, Episode episode, DirectwerkUserPrincipal user) {
         if (isPublisher(user)) {

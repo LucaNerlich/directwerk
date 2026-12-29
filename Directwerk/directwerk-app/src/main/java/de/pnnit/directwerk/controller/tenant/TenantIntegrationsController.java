@@ -2,13 +2,11 @@ package de.pnnit.directwerk.controller.tenant;
 
 import de.pnnit.directwerk.api.response.Response;
 import de.pnnit.directwerk.config.DirectwerkConfig;
-import de.pnnit.directwerk.modules.core.AnalyticsModule;
+import de.pnnit.directwerk.modules.core.FeatureModuleKeys;
 import de.pnnit.directwerk.modules.core.service.ModuleGateService;
-import de.pnnit.directwerk.modules.email.EmailNotifyModule;
 import de.pnnit.directwerk.modules.email.content.TenantContentEmailTemplateService;
 import de.pnnit.directwerk.modules.email.esp.MailgunTestEmailService;
 import de.pnnit.directwerk.modules.email.esp.TenantEspConnectionService;
-import de.pnnit.directwerk.modules.stripebilling.StripeBillingModule;
 import de.pnnit.directwerk.modules.stripebilling.StripeConnectService;
 import de.pnnit.directwerk.multitenancy.TenantContext;
 import jakarta.validation.Valid;
@@ -47,9 +45,9 @@ public class TenantIntegrationsController {
     @GetMapping("/status")
     ResponseEntity<Response<IntegrationsStatusView>> status() {
         Long tenantId = TenantContext.requireTenantId();
-        boolean emailNotify = moduleGateService.isModuleActive(tenantId, EmailNotifyModule.KEY);
-        boolean analytics = moduleGateService.isModuleActive(tenantId, AnalyticsModule.KEY);
-        boolean stripeModule = moduleGateService.isModuleActive(tenantId, StripeBillingModule.KEY);
+        boolean emailNotify = moduleGateService.isModuleActive(tenantId, FeatureModuleKeys.EMAIL_NOTIFY);
+        boolean analytics = moduleGateService.isModuleActive(tenantId, FeatureModuleKeys.ANALYTICS);
+        boolean stripeModule = moduleGateService.isModuleActive(tenantId, FeatureModuleKeys.STRIPE_BILLING);
         long templateCount = tenantContentEmailTemplateService.countForTenant(tenantId);
         var esp = tenantEspConnectionService.find(tenantId)
                 .map(TenantEspConnectionService::toView)

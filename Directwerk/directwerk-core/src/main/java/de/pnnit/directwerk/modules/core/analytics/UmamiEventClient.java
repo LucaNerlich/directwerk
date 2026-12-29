@@ -87,27 +87,6 @@ public class UmamiEventClient {
     }
 
     public void trackEvent(
-            String websiteId,
-            String hostname,
-            String url,
-            String eventName,
-            Map<String, Object> data
-    ) {
-        trackEvent(null, websiteId, hostname, url, eventName, data);
-    }
-
-    public void trackEvent(
-            String hostUrl,
-            String websiteId,
-            String hostname,
-            String url,
-            String eventName,
-            Map<String, Object> data
-    ) {
-        trackEvent(hostUrl, websiteId, hostname, url, eventName, data, null);
-    }
-
-    public void trackEvent(
             String hostUrl,
             String websiteId,
             String hostname,
