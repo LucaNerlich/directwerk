@@ -55,6 +55,13 @@ function options(
 const CONFIRM_OK = (): Promise<Response> =>
     Promise.resolve(Response.json({data: {id: 7}}))
 
+function transportFor(
+    createResponse: () => Response = () => uploadUrlResponse('https://s3.example.test/key'),
+    confirmUpload: MediaUploadTransport['confirmUpload'] = CONFIRM_OK,
+): MediaUploadTransport {
+    return {createUploadUrl: () => Promise.resolve(createResponse()), confirmUpload}
+}
+
 beforeEach(() => {
     vi.clearAllMocks()
     spoolMock.mockResolvedValue({
@@ -105,11 +112,7 @@ describe('performMediaUpload', () => {
 
     it('spools in parallel with upload-url, then PUTs the temp file and confirms', async () => {
         const confirmResponse = Response.json({data: {id: 7}})
-        const transport: MediaUploadTransport = {
-            createUploadUrl: () =>
-                Promise.resolve(uploadUrlResponse('https://s3.example.test/key')),
-            confirmUpload: () => Promise.resolve(confirmResponse),
-        }
+        const transport = transportFor(undefined, () => Promise.resolve(confirmResponse))
 
         const result = await performMediaUpload(options(transport))
 
@@ -127,12 +130,7 @@ describe('performMediaUpload', () => {
             sizeBytes: 3,
             cleanup,
         })
-        const result = await performMediaUpload(
-            options({
-                createUploadUrl: () => Promise.resolve(upstream),
-                confirmUpload: CONFIRM_OK,
-            }),
-        )
+        const result = await performMediaUpload(options(transportFor(() => upstream)))
 
         expect(result).toEqual({status: 'upload-url-failed', response: upstream})
         expect(putMock).not.toHaveBeenCalled()
@@ -141,11 +139,7 @@ describe('performMediaUpload', () => {
 
     it('rejects a loopback-http target when the caller is HTTPS-only', async () => {
         const result = await performMediaUpload(
-            options({
-                createUploadUrl: () =>
-                    Promise.resolve(uploadUrlResponse('http://127.0.0.1:9000/key')),
-                confirmUpload: CONFIRM_OK,
-            }),
+            options(transportFor(() => uploadUrlResponse('http://127.0.0.1:9000/key'))),
         )
 
         expect(result).toEqual({
@@ -157,16 +151,9 @@ describe('performMediaUpload', () => {
 
     it('accepts a loopback-http target only when explicitly enabled', async () => {
         const result = await performMediaUpload(
-            options(
-                {
-                    createUploadUrl: () =>
-                        Promise.resolve(
-                            uploadUrlResponse('http://127.0.0.1:9000/key'),
-                        ),
-                    confirmUpload: CONFIRM_OK,
-                },
-                {allowLoopbackUploadTarget: true},
-            ),
+            options(transportFor(() => uploadUrlResponse('http://127.0.0.1:9000/key')), {
+                allowLoopbackUploadTarget: true,
+            }),
         )
 
         expect(result.status).toBe('confirmed')
@@ -175,13 +162,7 @@ describe('performMediaUpload', () => {
 
     it('maps a non-2xx storage PUT to storage-rejected', async () => {
         putMock.mockResolvedValue({status: 500})
-        const result = await performMediaUpload(
-            options({
-                createUploadUrl: () =>
-                    Promise.resolve(uploadUrlResponse('https://s3.example.test/key')),
-                confirmUpload: CONFIRM_OK,
-            }),
-        )
+        const result = await performMediaUpload(options(transportFor()))
 
         expect(result).toEqual({
             status: 'storage-rejected',
@@ -192,11 +173,7 @@ describe('performMediaUpload', () => {
     it('keeps the asset id when confirm fails so the caller can retry', async () => {
         const failure = Response.json({error: 'conflict'}, {status: 409})
         const result = await performMediaUpload(
-            options({
-                createUploadUrl: () =>
-                    Promise.resolve(uploadUrlResponse('https://s3.example.test/key')),
-                confirmUpload: () => Promise.resolve(failure),
-            }),
+            options(transportFor(undefined, () => Promise.resolve(failure))),
         )
 
         expect(result).toEqual({
@@ -208,11 +185,7 @@ describe('performMediaUpload', () => {
 
     it('keeps the asset id when the confirm transport itself fails', async () => {
         const result = await performMediaUpload(
-            options({
-                createUploadUrl: () =>
-                    Promise.resolve(uploadUrlResponse('https://s3.example.test/key')),
-                confirmUpload: () => Promise.reject(new TypeError('socket closed')),
-            }),
+            options(transportFor(undefined, () => Promise.reject(new TypeError('socket closed')))),
         )
 
         expect(result).toMatchObject({
@@ -222,11 +195,7 @@ describe('performMediaUpload', () => {
     })
 
     it('classifies timeout and unavailable failures', async () => {
-        const transport: MediaUploadTransport = {
-            createUploadUrl: () =>
-                Promise.resolve(uploadUrlResponse('https://s3.example.test/key')),
-            confirmUpload: CONFIRM_OK,
-        }
+        const transport = transportFor()
 
         const timeout = new Error('Object-storage PUT stalled (idle timeout after 1000ms)')
         timeout.name = 'TimeoutError'

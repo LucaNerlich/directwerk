@@ -1,7 +1,14 @@
 import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
 import {test} from 'node:test'
+import {fileURLToPath} from 'node:url'
 import {DirectwerkClient} from './client.js'
 import {createMcpServer} from './server.js'
+
+const HOSTED_TOOLS = fileURLToPath(new URL(
+    '../../../Directwerk/directwerk-app/src/main/java/de/pnnit/directwerk/mcp/StudioMcpTools.java',
+    import.meta.url,
+))
 
 type ToolRegistry = Record<string, unknown>
 
@@ -40,4 +47,16 @@ test('list schemas advertise exactly the filters the REST controllers bind', () 
     assert.deepEqual(articleKeys.sort(), ['limit', 'offset', 'sort'])
     assert.deepEqual(episodeKeys.sort(), ['limit', 'offset', 'q', 'seriesId', 'sort'])
     assert.deepEqual(mediaKeys.sort(), ['folderId', 'limit', 'offset'])
+})
+
+/**
+ * The hosted `/mcp` catalog and this package are maintained by hand in two
+ * languages. A missing mirror just means an agent gets a different surface
+ * depending on how it connects, so pin the names.
+ */
+test('hosted and stdio catalogs expose the same tool names', () => {
+    const java = readFileSync(HOSTED_TOOLS, 'utf8')
+    const hosted = new Set([...java.matchAll(/tool\("([a-z0-9_]+)"/g)].map(match => match[1]))
+
+    assert.deepEqual(registeredToolNames(createMcpServer(stubClient())), [...hosted].sort())
 })

@@ -34,11 +34,13 @@ describe('parseBrowserUploadHeaders', () => {
         if (!result.ok) {
             return
         }
-        expect(result.value.filename).toBe('notes.pdf')
-        expect(result.value.sizeBytes).toBe(1024)
-        expect(result.value.mimeType).toBe('application/pdf')
-        expect(result.value.assetType).toBe('DOCUMENT')
-        expect(result.value.visibility).toBe('PRIVATE')
+        expect(result.value).toMatchObject({
+            filename: 'notes.pdf',
+            sizeBytes: 1024,
+            mimeType: 'application/pdf',
+            assetType: 'DOCUMENT',
+            visibility: 'PRIVATE',
+        })
     })
 
     it('infers the asset type and scope for public uploads', () => {
@@ -62,49 +64,24 @@ describe('parseBrowserUploadHeaders', () => {
         })
     })
 
-    it('rejects malformed input with a structured status', () => {
-        expect(
-            parseBrowserUploadHeaders(headers({'content-length': '1'})),
-        ).toMatchObject({ok: false, status: 400})
-        expect(
-            parseBrowserUploadHeaders(
-                headers({
-                    'x-filename': encodeURIComponent('a.txt'),
-                    'content-type': 'text/plain',
-                }),
-            ),
-        ).toMatchObject({ok: false, status: 411})
-        expect(
-            parseBrowserUploadHeaders(
-                headers({
-                    'x-filename': encodeURIComponent('a.txt'),
-                    'content-length': '1',
-                    'x-visibility': 'SECRET',
-                }),
-            ),
-        ).toMatchObject({ok: false, status: 400, error: 'Choose a valid visibility.'})
-        expect(
-            parseBrowserUploadHeaders(
-                headers({
-                    'x-filename': encodeURIComponent('a.txt'),
-                    'content-length': '1',
-                    'x-episode-id': '0',
-                }),
-            ),
-        ).toMatchObject({ok: false, status: 400, error: 'Invalid episodeId.'})
-    })
-
-    it('distinguishes empty, malformed, and unsupported Content-Length values', () => {
-        const base = {'x-filename': encodeURIComponent('a.txt')}
-
-        expect(parseBrowserUploadHeaders(headers({...base, 'content-length': '00'})))
-            .toMatchObject({ok: false, status: 400, error: 'File must not be empty.'})
-        expect(parseBrowserUploadHeaders(headers({...base, 'content-length': '0'.repeat(20)})))
-            .toMatchObject({ok: false, status: 400, error: 'File must not be empty.'})
-        expect(parseBrowserUploadHeaders(headers({...base, 'content-length': '1e3'})))
-            .toMatchObject({ok: false, status: 411, error: 'A valid Content-Length is required.'})
-        expect(parseBrowserUploadHeaders(headers({...base, 'content-length': '9007199254740992'})))
-            .toMatchObject({ok: false, status: 400, error: 'File size exceeds the supported limit.'})
+    const base = {'x-filename': encodeURIComponent('a.txt')}
+    it.each<[string, Record<string, string>, {status: number; error?: string}]>([
+        ['missing filename', {'content-length': '1'}, {status: 400}],
+        ['missing Content-Length', {...base, 'content-type': 'text/plain'}, {status: 411}],
+        ['unknown visibility', {...base, 'content-length': '1', 'x-visibility': 'SECRET'},
+            {status: 400, error: 'Choose a valid visibility.'}],
+        ['invalid episode id', {...base, 'content-length': '1', 'x-episode-id': '0'},
+            {status: 400, error: 'Invalid episodeId.'}],
+        ['zero Content-Length', {...base, 'content-length': '00'},
+            {status: 400, error: 'File must not be empty.'}],
+        ['long zero Content-Length', {...base, 'content-length': '0'.repeat(20)},
+            {status: 400, error: 'File must not be empty.'}],
+        ['malformed Content-Length', {...base, 'content-length': '1e3'},
+            {status: 411, error: 'A valid Content-Length is required.'}],
+        ['unsupported Content-Length', {...base, 'content-length': '9007199254740992'},
+            {status: 400, error: 'File size exceeds the supported limit.'}],
+    ])('rejects %s with a structured status', (_name, entries, expected) => {
+        expect(parseBrowserUploadHeaders(headers(entries))).toMatchObject({ok: false, ...expected})
     })
 
     it('carries valid optional ids through to the upload-url body', () => {

@@ -217,85 +217,91 @@ test('urlExtension ignores query strings and fragments', () => {
     assert.equal(urlExtension(null), null)
 })
 
-test('mediaFile keeps non-MP3 audio and its extension', () => {
-    assert.deepEqual(mediaFile('https://cdn.example/ep.m4a', 'audio/x-m4a', 'AUDIO'),
-        {mimeType: 'audio/x-m4a', extension: 'm4a'})
-    assert.deepEqual(mediaFile('https://cdn.example/ep.m4a', undefined, 'AUDIO'),
-        {mimeType: 'audio/x-m4a', extension: 'm4a'})
-    assert.deepEqual(mediaFile('https://cdn.example/ep.mp3', 'audio/mpeg', 'AUDIO'),
-        {mimeType: 'audio/mpeg', extension: 'mp3'})
-})
+for (const [name, rows] of [
+    ['mediaFile keeps non-MP3 audio and its extension', [
+        ['ep.m4a', 'audio/x-m4a', 'AUDIO', 'audio/x-m4a', 'm4a'],
+        ['ep.m4a', undefined, 'AUDIO', 'audio/x-m4a', 'm4a'],
+        ['ep.mp3', 'audio/mpeg', 'AUDIO', 'audio/mpeg', 'mp3'],
+    ]],
+    ['mediaFile falls back to the URL, then to the asset type default', [
+        ['ep.mp3', 'application/octet-stream', 'AUDIO', 'audio/mpeg', 'mp3'],
+        ['episode', null, 'AUDIO', 'audio/mpeg', 'mp3'],
+        ['art.png?token=1', null, 'IMAGE', 'image/png', 'png'],
+        ['art', 'image/jpg', 'IMAGE', 'image/jpeg', 'jpg'],
+    ]],
+    ['mediaFile keeps a declared but unsupported type so the API rejects it', [
+        ['ep.flac', 'audio/flac', 'AUDIO', 'audio/flac', 'flac'],
+        ['ep.aac', 'audio/aac', 'AUDIO', 'audio/aac', 'aac'],
+        ['download', 'audio/flac', 'AUDIO', 'audio/flac', 'bin'],
+    ]],
+]) {
+    test(name, () => {
+        for (const [file, declared, type, mimeType, extension] of rows) {
+            assert.deepEqual(mediaFile(`https://cdn.example/${file}`, declared, type), {mimeType, extension})
+        }
+    })
+}
 
-test('mediaFile falls back to the URL, then to the asset type default', () => {
-    assert.deepEqual(mediaFile('https://cdn.example/ep.mp3', 'application/octet-stream', 'AUDIO'),
-        {mimeType: 'audio/mpeg', extension: 'mp3'})
-    assert.deepEqual(mediaFile('https://cdn.example/episode', null, 'AUDIO'),
-        {mimeType: 'audio/mpeg', extension: 'mp3'})
-    assert.deepEqual(mediaFile('https://cdn.example/art.png?token=1', null, 'IMAGE'),
-        {mimeType: 'image/png', extension: 'png'})
-    assert.deepEqual(mediaFile('https://cdn.example/art', 'image/jpg', 'IMAGE'),
-        {mimeType: 'image/jpeg', extension: 'jpg'})
-})
-
-test('mediaFile keeps a declared but unsupported type so the API rejects it', () => {
-    assert.deepEqual(mediaFile('https://cdn.example/ep.flac', 'audio/flac', 'AUDIO'),
-        {mimeType: 'audio/flac', extension: 'flac'})
-    assert.deepEqual(mediaFile('https://cdn.example/ep.aac', 'audio/aac', 'AUDIO'),
-        {mimeType: 'audio/aac', extension: 'aac'})
-    assert.deepEqual(mediaFile('https://cdn.example/download', 'audio/flac', 'AUDIO'),
-        {mimeType: 'audio/flac', extension: 'bin'})
-})
-
-test('publishThenVerify treats a committed publish error as success', async () => {
+/** Fake api whose POST fails and whose GET reports `status`. */
+function failingTransitionApi(error, status, deleteError) {
     const calls = []
     const api = async (...args) => {
         calls.push(args)
         if (args[0] === 'POST') {
-            throw new Error('POST /publish -> 500')
+            throw new Error(error)
         }
-        return {data: {status: 'PUBLISHED'}}
+        if (args[0] === 'GET') {
+            return {data: {status}}
+        }
+        if (deleteError) {
+            throw new Error(deleteError)
+        }
+        return {}
     }
+    return {api, calls, methods: () => calls.map(call => call[0])}
+}
+
+test('publishThenVerify treats a committed publish error as success', async () => {
+    const {api, calls, methods} = failingTransitionApi('POST /publish -> 500', 'PUBLISHED')
 
     assert.equal(await publishThenVerify(api, 7, {notifySubscribers: false}), 'recovered')
-    assert.deepEqual(calls.map(call => call[0]), ['POST', 'GET'])
+    assert.deepEqual(methods(), ['POST', 'GET'])
     // No explicit retry count: the publish call keeps api()'s default budget.
     assert.equal(calls[0].length, 3)
 })
 
-test('publishThenVerify removes the draft and rethrows a real failure', async () => {
-    const calls = []
-    const api = async method => {
-        calls.push(method)
-        if (method === 'POST') {
-            throw new Error('publish failed')
-        }
-        if (method === 'GET') {
-            return {data: {status: 'DRAFT'}}
-        }
-        return {}
-    }
+test('scheduleThenVerify treats a committed schedule error as success', async () => {
+    const warnings = []
+    const {api, methods} = failingTransitionApi('POST /schedule -> 500', 'SCHEDULED')
 
-    await assert.rejects(() => publishThenVerify(api, 8, {}), /publish failed/)
-    assert.deepEqual(calls, ['POST', 'GET', 'DELETE'])
+    assert.equal(await scheduleThenVerify(api, 7, {scheduledAt: '2030-01-01T00:00:00.000Z'},
+        message => warnings.push(message)), 'recovered')
+    assert.deepEqual(methods(), ['POST', 'GET'])
+    assert.match(warnings[0], /episode is SCHEDULED/)
 })
+
+for (const [action, transition] of [['publish', publishThenVerify], ['schedule', scheduleThenVerify]]) {
+    test(`${action}ThenVerify removes the draft and rethrows a real failure`, async () => {
+        const {api, methods} = failingTransitionApi(`${action} failed`, 'DRAFT')
+
+        await assert.rejects(() => transition(api, 8, {}), new RegExp(`${action} failed`))
+        assert.deepEqual(methods(), ['POST', 'GET', 'DELETE'])
+    })
+}
 
 test('publishThenVerify rethrows the publish error when cleanup also fails', async () => {
     const warnings = []
-    const api = async method => {
-        if (method === 'POST') {
-            throw new Error('publish failed')
-        }
-        if (method === 'GET') {
-            return {data: {status: 'DRAFT'}}
-        }
-        throw new Error('delete failed')
-    }
+    const {api} = failingTransitionApi('publish failed', 'DRAFT', 'delete failed')
 
     await assert.rejects(() => publishThenVerify(api, 9, {}, message => warnings.push(message)),
         /publish failed/)
     assert.equal(warnings.length, 1)
     assert.match(warnings[0], /could not remove draft 9: delete failed/)
 })
+
+function response(status, body) {
+    return {ok: status >= 200 && status < 300, status, text: async () => body}
+}
 
 test('api client retries idempotent GET but never POST on transient errors', async () => {
     const requests = []
@@ -310,10 +316,10 @@ test('api client retries idempotent GET but never POST on transient errors', asy
             if (options.method === 'GET') {
                 getAttempts += 1
                 return getAttempts === 1
-                    ? {ok: false, status: 503, text: async () => 'busy'}
-                    : {ok: true, status: 200, text: async () => '{"data":[]}'}
+                    ? response(503, 'busy')
+                    : response(200, '{"data":[]}')
             }
-            return {ok: false, status: 504, text: async () => 'timeout'}
+            return response(504, 'timeout')
         },
     })
 
@@ -335,7 +341,7 @@ test('api client exposes the HTTP status on errors', async () => {
         apiKey: 'k',
         tenantHost: 'tenant.example',
         sleepImpl: async () => {},
-        fetchImpl: async () => ({ok: false, status: 409, text: async () => 'conflict'}),
+        fetchImpl: async () => (response(409, 'conflict')),
     })
 
     await assert.rejects(() => api('POST', '/api/v1/episodes', {}), error => {
@@ -374,145 +380,90 @@ test('createEpisode recovers a committed create without resubmitting the POST', 
     assert.match(warnings[0], /episode my-episode exists/)
 })
 
-test('createEpisode rethrows a deterministic 4xx without adopting an existing slug', async () => {
-    const api = async () => {
-        throw Object.assign(new Error('POST /api/v1/episodes -> 409: slug exists'), {status: 409})
+const gatewayTimeout = 'POST /api/v1/episodes -> 504: gateway timeout'
+
+function failingApi(message = gatewayTimeout, status) {
+    return async () => {
+        throw status === undefined ? new Error(message) : Object.assign(new Error(message), {status})
     }
-    let listCalls = 0
+}
+
+function countingList(episodes) {
+    const list = async () => {
+        list.calls++
+        return typeof episodes === 'function' ? episodes(list.calls) : episodes
+    }
+    list.calls = 0
+    return list
+}
+
+test('createEpisode rethrows a deterministic 4xx without adopting an existing slug', async () => {
+    const list = countingList([{id: 42, slug: 'my-episode', audioAssetId: 5}])
 
     await assert.rejects(
-        () => createEpisode(api, 7, {slug: 'my-episode', audioAssetId: 5}, async () => {
-            listCalls++
-            return [{id: 42, slug: 'my-episode', audioAssetId: 5}]
-        }),
+        () => createEpisode(failingApi('POST /api/v1/episodes -> 409: slug exists', 409), 7,
+            {slug: 'my-episode', audioAssetId: 5}, list),
         /409: slug exists/,
     )
-    assert.equal(listCalls, 0)
+    assert.equal(list.calls, 0)
 })
 
 test('createEpisode does not adopt an existing slug with a different audio asset', async () => {
-    const api = async () => {
-        throw new Error('POST /api/v1/episodes -> 504: gateway timeout')
-    }
-    let listCalls = 0
+    const list = countingList([{id: 42, slug: 'my-episode', audioAssetId: 99}])
 
     await assert.rejects(
-        () => createEpisode(api, 7, {slug: 'my-episode', audioAssetId: 5}, async () => {
-            listCalls++
-            return [{id: 42, slug: 'my-episode', audioAssetId: 99}]
-        }, () => {}, {attempts: 1}),
+        () => createEpisode(failingApi(), 7, {slug: 'my-episode', audioAssetId: 5}, list, () => {}, {attempts: 1}),
         /504: gateway timeout/,
     )
-    assert.equal(listCalls, 1)
+    assert.equal(list.calls, 1)
 })
 
 test('createEpisode rethrows the create error when no committed episode exists', async () => {
-    const api = async () => {
-        throw new Error('POST /api/v1/episodes -> 504: gateway timeout')
-    }
-    let listCalls = 0
+    const list = countingList([{id: 1, slug: 'other'}])
 
     await assert.rejects(
-        () => createEpisode(api, 7, {slug: 'my-episode'}, async () => {
-            listCalls++
-            return [{id: 1, slug: 'other'}]
-        }, () => {}, {sleepImpl: async () => {}}),
+        () => createEpisode(failingApi(), 7, {slug: 'my-episode'}, list, () => {}, {sleepImpl: async () => {}}),
         /504: gateway timeout/,
     )
-    assert.equal(listCalls, 3)
+    assert.equal(list.calls, 3)
 })
 
 test('createEpisode polls for a draft committed after the first lookup', async () => {
-    const api = async () => {
-        throw new Error('POST /api/v1/episodes -> 504: gateway timeout')
-    }
-    let listCalls = 0
+    const list = countingList(calls => calls < 3 ? [{id: 1, slug: 'other'}] : [{id: 42, slug: 'my-episode'}])
 
-    const created = await createEpisode(api, 7, {slug: 'my-episode'}, async () => {
-        listCalls++
-        return listCalls < 3 ? [{id: 1, slug: 'other'}] : [{id: 42, slug: 'my-episode'}]
-    }, () => {}, {sleepImpl: async () => {}})
+    const created = await createEpisode(failingApi(), 7, {slug: 'my-episode'}, list, () => {},
+        {sleepImpl: async () => {}})
 
     assert.equal(created.id, 42)
-    assert.equal(listCalls, 3)
+    assert.equal(list.calls, 3)
 })
 
-test('scheduleThenVerify treats a committed schedule error as success', async () => {
-    const calls = []
-    const warnings = []
-    const api = async (...args) => {
-        calls.push(args)
-        if (args[0] === 'POST') {
-            throw new Error('POST /schedule -> 500')
-        }
-        return {data: {status: 'SCHEDULED'}}
-    }
-
-    assert.equal(await scheduleThenVerify(api, 7, {scheduledAt: '2030-01-01T00:00:00.000Z'},
-        message => warnings.push(message)), 'recovered')
-    assert.deepEqual(calls.map(call => call[0]), ['POST', 'GET'])
-    assert.match(warnings[0], /episode is SCHEDULED/)
-})
-
-test('scheduleThenVerify removes the draft and rethrows a real failure', async () => {
-    const calls = []
-    const api = async method => {
-        calls.push(method)
-        if (method === 'POST') {
-            throw new Error('schedule failed')
-        }
-        if (method === 'GET') {
-            return {data: {status: 'DRAFT'}}
-        }
-        return {}
-    }
-
-    await assert.rejects(() => scheduleThenVerify(api, 8, {}), /schedule failed/)
-    assert.deepEqual(calls, ['POST', 'GET', 'DELETE'])
-})
-
-test('fetchFeed rejects a non-ok status with a body snippet', async () => {
-    await assert.rejects(
-        () => fetchFeed('https://feed.test/rss', {
-            fetchImpl: async () => ({ok: false, status: 404, text: async () => '<html>gone</html>'}),
-            attempts: 1,
-        }),
-        /feed https:\/\/feed\.test\/rss -> 404 <html>gone<\/html>/,
-    )
-})
+for (const [name, url, status, body, error] of [
+    ['fetchFeed rejects a non-ok status with a body snippet', 'https://feed.test/rss', 404, '<html>gone</html>',
+        /feed https:\/\/feed\.test\/rss -> 404 <html>gone<\/html>/],
+    ['fetchFeed rejects a 200 response that is not a feed', 'https://feed.test/rss', 200, '<html>parked</html>',
+        /not an RSS feed/],
+    ['fetchFeed rejects an Atom feed the importer cannot read', 'https://feed.test/atom', 200,
+        '<feed xmlns="http://www.w3.org/2005/Atom"></feed>', /not an RSS feed/],
+]) {
+    test(name, async () => {
+        await assert.rejects(
+            () => fetchFeed(url, {fetchImpl: async () => response(status, body), attempts: 1}),
+            error,
+        )
+    })
+}
 
 test('fetchFeed retries a transient 503 and returns the feed', async () => {
     let calls = 0
     const body = await fetchFeed('https://feed.test/rss', {
         fetchImpl: async () => {
             calls += 1
-            return calls === 1
-                ? {ok: false, status: 503, text: async () => 'busy'}
-                : {ok: true, status: 200, text: async () => '<rss version="2.0"></rss>'}
+            return calls === 1 ? response(503, 'busy') : response(200, '<rss version="2.0"></rss>')
         },
         sleepImpl: async () => {},
     })
 
     assert.equal(calls, 2)
     assert.match(body, /<rss/)
-})
-
-test('fetchFeed rejects a 200 response that is not a feed', async () => {
-    await assert.rejects(
-        () => fetchFeed('https://feed.test/rss', {
-            fetchImpl: async () => ({ok: true, status: 200, text: async () => '<html>parked</html>'}),
-            attempts: 1,
-        }),
-        /not an RSS feed/,
-    )
-})
-
-test('fetchFeed rejects an Atom feed the importer cannot read', async () => {
-    await assert.rejects(
-        () => fetchFeed('https://feed.test/atom', {
-            fetchImpl: async () => ({ok: true, status: 200, text: async () => '<feed xmlns="http://www.w3.org/2005/Atom"></feed>'}),
-            attempts: 1,
-        }),
-        /not an RSS feed/,
-    )
 })

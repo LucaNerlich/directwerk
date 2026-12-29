@@ -4,6 +4,8 @@ import {
     createPlatformFetchUpstream,
     createPlatformRefreshRoute,
     createPlatformTokenRoute,
+    type PlatformRefreshRouteConfig,
+    type PlatformTokenRouteConfig,
 } from '../src/server/authRoutes'
 import {readAuthJsonBody} from '../src/server/authBody'
 import type {DirectwerkRequest} from '../src/server/platform'
@@ -55,13 +57,28 @@ function directwerkRequest(): DirectwerkRequest {
     }
 }
 
+type Login = {email: string; password: string}
+
+function tokenRoute(overrides: Partial<PlatformTokenRouteConfig<Login>> = {}) {
+    return createPlatformTokenRoute<Login>({
+        refreshCookie: 'cookie',
+        validate: validLogin,
+        upstream: createPlatformFetchUpstream(directwerkRequest),
+        ...overrides,
+    })
+}
+
+function refreshRoute(overrides: Partial<PlatformRefreshRouteConfig> = {}) {
+    return createPlatformRefreshRoute({
+        refreshCookie: 'cookie',
+        upstream: createPlatformFetchUpstream(directwerkRequest),
+        ...overrides,
+    })
+}
+
 describe('createPlatformTokenRoute', () => {
     it('rejects a non-JSON Content-Type with 415 and the configured message', async () => {
-        const POST = createPlatformTokenRoute({
-            refreshCookie: 'cookie',
-            validate: validLogin,
-            upstream: createPlatformFetchUpstream(directwerkRequest),
-        })
+        const POST = tokenRoute()
 
         const response = await POST(
             new Request('http://local/', {method: 'POST', body: '{}'}),
@@ -76,11 +93,7 @@ describe('createPlatformTokenRoute', () => {
     })
 
     it('rejects an oversized streamed body with 413', async () => {
-        const POST = createPlatformTokenRoute({
-            refreshCookie: 'cookie',
-            validate: validLogin,
-            upstream: createPlatformFetchUpstream(directwerkRequest),
-        })
+        const POST = tokenRoute()
 
         const response = await POST(tokenRequest('x'.repeat(20_000)))
 
@@ -115,11 +128,7 @@ describe('createPlatformTokenRoute', () => {
     })
 
     it('rejects unparseable JSON with 400', async () => {
-        const POST = createPlatformTokenRoute({
-            refreshCookie: 'cookie',
-            validate: validLogin,
-            upstream: createPlatformFetchUpstream(directwerkRequest),
-        })
+        const POST = tokenRoute()
 
         const response = await POST(tokenRequest('{not json'))
 
@@ -128,32 +137,19 @@ describe('createPlatformTokenRoute', () => {
     })
 
     it('reports an absent body as missing only when configured', async () => {
-        const withMissing = createPlatformTokenRoute({
-            refreshCookie: 'cookie',
-            validate: validLogin,
-            upstream: createPlatformFetchUpstream(directwerkRequest),
-            messages: {missingBody: 'Invalid request body.'},
-        })
+        const withMissing = tokenRoute({messages: {missingBody: 'Invalid request body.'}})
         const missing = await withMissing(tokenRequest())
         expect(missing.status).toBe(400)
         expect(await missing.json()).toEqual({error: 'Invalid request body.'})
 
-        const withoutMissing = createPlatformTokenRoute({
-            refreshCookie: 'cookie',
-            validate: validLogin,
-            upstream: createPlatformFetchUpstream(directwerkRequest),
-        })
+        const withoutMissing = tokenRoute()
         const fallback = await withoutMissing(tokenRequest())
         expect(fallback.status).toBe(400)
         expect(await fallback.json()).toEqual({error: 'Invalid JSON request.'})
     })
 
     it('returns the validation error message with 400', async () => {
-        const POST = createPlatformTokenRoute({
-            refreshCookie: 'cookie',
-            validate: validLogin,
-            upstream: createPlatformFetchUpstream(directwerkRequest),
-        })
+        const POST = tokenRoute()
 
         const response = await POST(tokenRequest(JSON.stringify({email: 'a@b.c'})))
 
@@ -166,11 +162,7 @@ describe('createPlatformTokenRoute', () => {
     it('seals the refresh token, preserves status and applies no-store on success', async () => {
         const fetchMock = stubUpstream(upstreamTokenResponse)
         const builderSpy = vi.fn(directwerkRequest)
-        const POST = createPlatformTokenRoute({
-            refreshCookie: 'dw_admin_refresh',
-            validate: validLogin,
-            upstream: createPlatformFetchUpstream(builderSpy),
-        })
+        const POST = tokenRoute({refreshCookie: 'dw_admin_refresh', upstream: createPlatformFetchUpstream(builderSpy)})
 
         const response = await POST(
             tokenRequest(JSON.stringify({email: 'a@b.c', password: 'pw'})),
@@ -189,9 +181,7 @@ describe('createPlatformTokenRoute', () => {
     })
 
     it('maps a throwing upstream builder (unconfigured) to 502', async () => {
-        const POST = createPlatformTokenRoute({
-            refreshCookie: 'cookie',
-            validate: validLogin,
+        const POST = tokenRoute({
             upstream: () => {
                 throw new Error('Directwerk server configuration is incomplete.')
             },
@@ -209,12 +199,7 @@ describe('createPlatformTokenRoute', () => {
 
     it('short-circuits on the gate without calling upstream', async () => {
         const upstreamSpy = vi.fn(() => upstreamTokenResponse())
-        const POST = createPlatformTokenRoute({
-            refreshCookie: 'cookie',
-            validate: validLogin,
-            upstream: upstreamSpy,
-            gate: async () => ({ok: false, status: 401}),
-        })
+        const POST = tokenRoute({upstream: upstreamSpy, gate: async () => ({ok: false, status: 401})})
 
         const response = await POST(tokenRequest('{}'))
 
@@ -227,10 +212,8 @@ describe('createPlatformTokenRoute', () => {
 
     it('short-circuits on preflight before validation', async () => {
         const validate = vi.fn(validLogin)
-        const POST = createPlatformTokenRoute({
-            refreshCookie: 'cookie',
+        const POST = tokenRoute({
             validate,
-            upstream: createPlatformFetchUpstream(directwerkRequest),
             preflight: () =>
                 Response.json({error: 'A valid tenant host is required.'}, {
                     status: 400,
@@ -248,10 +231,8 @@ describe('createPlatformTokenRoute', () => {
 
     it('runs finalize after sealing and keeps both cookies', async () => {
         stubUpstream(upstreamTokenResponse)
-        const POST = createPlatformTokenRoute({
+        const POST = tokenRoute({
             refreshCookie: 'dw_admin_tenant_refresh',
-            validate: validLogin,
-            upstream: createPlatformFetchUpstream(directwerkRequest),
             finalize: (response) => {
                 const headers = new Headers(response.headers)
                 headers.append('Set-Cookie', 'dw_admin_tenant_host=studio.example.com')
@@ -282,11 +263,7 @@ describe('createPlatformTokenRoute', () => {
                         headers: {'content-type': 'application/json'},
                     }),
             )
-            const POST = createPlatformTokenRoute({
-                refreshCookie: 'cookie',
-                validate: validLogin,
-                upstream: createPlatformFetchUpstream(directwerkRequest),
-            })
+            const POST = tokenRoute()
 
             const response = await POST(
                 tokenRequest(JSON.stringify({email: 'a@b.c', password: 'pw'})),
@@ -301,10 +278,7 @@ describe('createPlatformTokenRoute', () => {
 
 describe('createPlatformRefreshRoute', () => {
     it('rejects a request without a refresh cookie with 401', async () => {
-        const POST = createPlatformRefreshRoute({
-            refreshCookie: 'dw_admin_refresh',
-            upstream: createPlatformFetchUpstream(directwerkRequest),
-        })
+        const POST = refreshRoute({refreshCookie: 'dw_admin_refresh'})
 
         const response = await POST(new Request('http://local/', {method: 'POST'}))
 
@@ -338,20 +312,14 @@ describe('createPlatformRefreshRoute', () => {
     })
 
     it('honours gate and preflight short-circuits', async () => {
-        const gated = createPlatformRefreshRoute({
-            refreshCookie: 'cookie',
-            upstream: createPlatformFetchUpstream(directwerkRequest),
-            gate: async () => ({ok: false, status: 502}),
-        })
+        const gated = refreshRoute({gate: async () => ({ok: false, status: 502})})
         const gatedResponse = await gated(new Request('http://local/', {method: 'POST'}))
         expect(gatedResponse.status).toBe(502)
         expect(await gatedResponse.json()).toEqual({
             error: 'A platform admin session is required.',
         })
 
-        const preflighted = createPlatformRefreshRoute({
-            refreshCookie: 'cookie',
-            upstream: createPlatformFetchUpstream(directwerkRequest),
+        const preflighted = refreshRoute({
             preflight: () =>
                 Response.json({error: 'Tenant session does not match this host.'}, {
                     status: 401,
@@ -367,8 +335,7 @@ describe('createPlatformRefreshRoute', () => {
     })
 
     it('maps a throwing upstream to 502', async () => {
-        const POST = createPlatformRefreshRoute({
-            refreshCookie: 'cookie',
+        const POST = refreshRoute({
             upstream: () => {
                 throw new Error('Directwerk server configuration is incomplete.')
             },

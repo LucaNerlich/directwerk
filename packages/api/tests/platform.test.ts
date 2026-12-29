@@ -7,130 +7,69 @@ import {
 } from '../src/proxy/platformRouteHandler'
 
 describe('buildSafePlatformQueryString', () => {
-    it('allows the tenant search term (issue #551)', () => {
-        expect(buildSafePlatformQueryString(new URLSearchParams({q: 'alpha show'})))
-            .toBe('?q=alpha+show')
-    })
-
-    it('allows overview query params including recentAuditLimit', () => {
-        const params = new URLSearchParams({recentAuditLimit: '8'})
-        expect(buildSafePlatformQueryString(params)).toBe('?recentAuditLimit=8')
-    })
-
-    it('allows audit list pagination params', () => {
-        const params = new URLSearchParams({page: '0', size: '50'})
-        expect(buildSafePlatformQueryString(params)).toBe('?page=0&size=50')
-    })
-
-    it('allows audit list filters', () => {
-        const params = new URLSearchParams({
-            page: '0',
-            size: '20',
-            tenantId: '42',
-            action: 'TENANT_CREATED',
-            actorEmail: 'admin@example.com',
-            actorUserId: '7',
-        })
-        expect(buildSafePlatformQueryString(params)).toBe(
+    it.each([
+        // tenant search term (issue #551)
+        [{q: 'alpha show'}, '?q=alpha+show'],
+        [{recentAuditLimit: '8'}, '?recentAuditLimit=8'],
+        [{page: '0', size: '50'}, '?page=0&size=50'],
+        [
+            {page: '0', size: '20', tenantId: '42', action: 'TENANT_CREATED', actorEmail: 'admin@example.com', actorUserId: '7'},
             '?page=0&size=20&tenantId=42&action=TENANT_CREATED&actorEmail=admin%40example.com&actorUserId=7',
-        )
+        ],
+        [{userIds: '12,13,14'}, '?userIds=12%2C13%2C14'],
+    ])('allows %o', (params, expected) => {
+        expect(buildSafePlatformQueryString(new URLSearchParams(params))).toBe(expected)
     })
 
-    it('allows the batch effective-rights id list', () => {
-        const params = new URLSearchParams({userIds: '12,13,14'})
-        expect(buildSafePlatformQueryString(params)).toBe('?userIds=12%2C13%2C14')
-    })
-
-    it('rejects a malformed rights id list', () => {
-        for (const userIds of ['0', '12,', '12,,13', 'a', '-1', '12 13']) {
-            expect(() =>
-                buildSafePlatformQueryString(new URLSearchParams({userIds})),
-            ).toThrow('Invalid platform API query.')
-        }
-    })
-
-    it('rejects unknown query params', () => {
-        const params = new URLSearchParams({recentAuditLimit: '8', evil: '1'})
-        expect(() => buildSafePlatformQueryString(params)).toThrow(
+    it.each<Record<string, string>>([
+        ...['0', '12,', '12,,13', 'a', '-1', '12 13'].map((userIds) => ({userIds})),
+        {recentAuditLimit: '8', evil: '1'},
+        {recentAuditLimit: '0'},
+        {recentAuditLimit: '51'},
+    ])('rejects %o', (params) => {
+        expect(() => buildSafePlatformQueryString(new URLSearchParams(params))).toThrow(
             'Invalid platform API query.',
         )
     })
+})
 
-    it('rejects recentAuditLimit outside API bounds', () => {
-        expect(() =>
-            buildSafePlatformQueryString(
-                new URLSearchParams({recentAuditLimit: '0'}),
-            ),
-        ).toThrow('Invalid platform API query.')
-        expect(() =>
-            buildSafePlatformQueryString(
-                new URLSearchParams({recentAuditLimit: '51'}),
-            ),
-        ).toThrow('Invalid platform API query.')
+describe.each([
+    ['createPlatformProxyRouteHandler', createPlatformProxyRouteHandler, 'http://local/api/proxy/tenants', 'tenants', {}],
+    [
+        'createAdminTenantProxyRouteHandler',
+        createAdminTenantProxyRouteHandler,
+        'http://local/api/tenant-proxy/media',
+        'media',
+        {'x-tenant-host': 'tenant.example'},
+    ],
+] as const)('%s body policy', (_name, create, url, segment, baseHeaders) => {
+    it.each([
+        // Attacker spoof: claims a tiny body to bypass header checks.
+        ['oversized bodies even when Content-Length lies', JSON.stringify({data: 'x'.repeat(1024)}), {'content-type': 'application/json', 'content-length': '2'}, 413],
+        ['non-JSON content types', '{"a":1}', {'content-type': 'text/plain'}, 415],
+        ['malformed JSON', '{"a":', {'content-type': 'application/json'}, 400],
+    ] as const)('rejects %s', async (_label, body, headers, status) => {
+        const fetchUpstream = vi.fn(async () => Response.json({ok: true}))
+        const response = await create({fetchUpstream, jsonBodyLimit: 16}).POST(
+            new Request(url, {
+                method: 'POST',
+                headers: {authorization: 'Bearer token123', ...baseHeaders, ...headers},
+                body,
+            }),
+            {params: Promise.resolve({path: [segment]})},
+        )
+        expect(response.status).toBe(status)
+        expect(fetchUpstream).not.toHaveBeenCalled()
     })
 })
 
-describe('createPlatformProxyRouteHandler body policy', () => {
-    function handlers(
-        fetchUpstream: (
-            segments: string[],
-            request: Request,
-            authorization: string,
-        ) => Promise<Response> = async () => Response.json({ok: true}),
-        jsonBodyLimit = 16,
-    ) {
-        return createPlatformProxyRouteHandler({fetchUpstream, jsonBodyLimit})
-    }
-
-    function postRequest(body: string, headers: Record<string, string>): Request {
-        return new Request('http://local/api/proxy/tenants', {
-            method: 'POST',
-            headers: {authorization: 'Bearer token123', ...headers},
-            body,
-        })
-    }
-
-    it('rejects oversized bodies even when Content-Length lies', async () => {
-        const fetchUpstream = vi.fn(async () => Response.json({ok: true}))
-        const bigBody = JSON.stringify({data: 'x'.repeat(1024)})
-        const response = await handlers(fetchUpstream).POST(
-            postRequest(bigBody, {
-                'content-type': 'application/json',
-                // Attacker spoof: claims a tiny body to bypass header checks.
-                'content-length': '2',
-            }),
-            {params: Promise.resolve({path: ['tenants']})},
-        )
-        expect(response.status).toBe(413)
-        expect(fetchUpstream).not.toHaveBeenCalled()
-    })
-
-    it('rejects non-JSON content types with 415', async () => {
-        const fetchUpstream = vi.fn(async () => Response.json({ok: true}))
-        const response = await handlers(fetchUpstream).POST(
-            postRequest('{"a":1}', {'content-type': 'text/plain'}),
-            {params: Promise.resolve({path: ['tenants']})},
-        )
-        expect(response.status).toBe(415)
-        expect(fetchUpstream).not.toHaveBeenCalled()
-    })
-
-    it('rejects malformed JSON with 400', async () => {
-        const fetchUpstream = vi.fn(async () => Response.json({ok: true}))
-        const response = await handlers(fetchUpstream).POST(
-            postRequest('{"a":', {'content-type': 'application/json'}),
-            {params: Promise.resolve({path: ['tenants']})},
-        )
-        expect(response.status).toBe(400)
-        expect(fetchUpstream).not.toHaveBeenCalled()
-    })
-
-    it('allows bodyless DELETE without a Content-Type', async () => {
+describe('bodyless DELETE', () => {
+    it('platform proxy allows bodyless DELETE without a Content-Type', async () => {
         const seen: Array<{url: string; body: string}> = []
-        const response = await handlers(async (_segments, request) => {
+        const response = await createPlatformProxyRouteHandler({jsonBodyLimit: 16, fetchUpstream: async (_segments, request) => {
             seen.push({url: request.url, body: await request.text()})
             return Response.json({ok: true})
-        }).DELETE(
+        }}).DELETE(
             new Request('http://local/api/proxy/tenants/7', {
                 method: 'DELETE',
                 headers: {authorization: 'Bearer token123'},
@@ -141,75 +80,13 @@ describe('createPlatformProxyRouteHandler body policy', () => {
         expect(seen).toHaveLength(1)
         expect(seen[0]?.body).toBe('')
     })
-})
 
-describe('createAdminTenantProxyRouteHandler body policy', () => {
-    function handlers(
-        fetchUpstream: (
-            pathWithQuery: string,
-            tenantHost: string,
-            method: string,
-            authorization: string,
-            body?: string,
-        ) => Promise<Response> = async () => Response.json({ok: true}),
-        jsonBodyLimit = 16,
-    ) {
-        return createAdminTenantProxyRouteHandler({fetchUpstream, jsonBodyLimit})
-    }
-
-    function postRequest(body: string, headers: Record<string, string>): Request {
-        return new Request('http://local/api/tenant-proxy/media', {
-            method: 'POST',
-            headers: {
-                authorization: 'Bearer token123',
-                'x-tenant-host': 'tenant.example',
-                ...headers,
-            },
-            body,
-        })
-    }
-
-    it('rejects oversized bodies even when Content-Length lies', async () => {
-        const fetchUpstream = vi.fn(async () => Response.json({ok: true}))
-        const bigBody = JSON.stringify({data: 'x'.repeat(1024)})
-        const response = await handlers(fetchUpstream).POST(
-            postRequest(bigBody, {
-                'content-type': 'application/json',
-                // Attacker spoof: claims a tiny body to bypass header checks.
-                'content-length': '2',
-            }),
-            {params: Promise.resolve({path: ['media']})},
-        )
-        expect(response.status).toBe(413)
-        expect(fetchUpstream).not.toHaveBeenCalled()
-    })
-
-    it('rejects non-JSON content types with 415', async () => {
-        const fetchUpstream = vi.fn(async () => Response.json({ok: true}))
-        const response = await handlers(fetchUpstream).POST(
-            postRequest('{"a":1}', {'content-type': 'text/plain'}),
-            {params: Promise.resolve({path: ['media']})},
-        )
-        expect(response.status).toBe(415)
-        expect(fetchUpstream).not.toHaveBeenCalled()
-    })
-
-    it('rejects malformed JSON with 400', async () => {
-        const fetchUpstream = vi.fn(async () => Response.json({ok: true}))
-        const response = await handlers(fetchUpstream).POST(
-            postRequest('{"a":', {'content-type': 'application/json'}),
-            {params: Promise.resolve({path: ['media']})},
-        )
-        expect(response.status).toBe(400)
-        expect(fetchUpstream).not.toHaveBeenCalled()
-    })
-
-    it('allows bodyless DELETE without a Content-Type', async () => {
+    it('admin tenant proxy allows bodyless DELETE without a Content-Type', async () => {
         const seen: Array<{pathWithQuery: string; tenantHost: string; body?: string}> = []
-        const response = await handlers(async (pathWithQuery, tenantHost, _method, _auth, body) => {
+        const response = await createAdminTenantProxyRouteHandler({jsonBodyLimit: 16, fetchUpstream: async (pathWithQuery, tenantHost, _method, _auth, body) => {
             seen.push({pathWithQuery, tenantHost, body})
             return Response.json({ok: true})
-        }).DELETE(
+        }}).DELETE(
             new Request('http://local/api/tenant-proxy/media/7', {
                 method: 'DELETE',
                 headers: {

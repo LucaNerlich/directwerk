@@ -14,17 +14,6 @@ describe('createLogoutRoute', () => {
         expect(response.headers.getSetCookie().join('\n')).toContain('dw_refresh=')
     })
 
-    it('keeps the local logout when a revoke step fails', async () => {
-        const POST = createLogoutRoute({
-            clearCookies: ['dw_refresh'],
-            revoke: [async () => Promise.reject(new Error('upstream down'))],
-        })
-
-        const response = await POST(new Request('http://localhost/api/auth/logout', {method: 'POST'}))
-
-        expect(response.status).toBe(204)
-    })
-
     it('runs a later revoke step even when an earlier one fails', async () => {
         const second = vi.fn().mockResolvedValue(undefined)
         const POST = createLogoutRoute({
@@ -109,30 +98,6 @@ describe('createTenantRefreshTokenRevoker', () => {
             authorization: `Basic ${Buffer.from('client:secret').toString('base64')}`,
             body: 'token=rt-1&token_type_hint=refresh_token',
             contentType: 'application/x-www-form-urlencoded',
-        })
-    })
-
-    it('posts the refresh token to /oauth2/revoke with the tenant host', async () => {
-        const directwerkFetch = vi.fn().mockResolvedValue(new Response(null, {status: 200}))
-        const revoke = createTenantRefreshTokenRevoker({
-            directwerkFetch,
-            refreshCookie: 'dw_refresh',
-        })
-
-        await revoke(
-            new Request('http://localhost/api/auth/logout', {
-                method: 'POST',
-                headers: {cookie: 'dw_refresh=rt-1', 'x-tenant-host': 'acme.test'},
-            }),
-        )
-
-        expect(directwerkFetch).toHaveBeenCalledWith({
-            path: '/oauth2/revoke',
-            tenantHost: 'acme.test',
-            method: 'POST',
-            body: 'token=rt-1&token_type_hint=refresh_token',
-            contentType: 'application/x-www-form-urlencoded',
-            useOAuthClient: true,
         })
     })
 

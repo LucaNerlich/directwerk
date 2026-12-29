@@ -1,6 +1,10 @@
 import {describe, expect, it, vi} from 'vitest'
 
-import {createTenantPassthroughAuthRoute} from '../src/server/authRoutes'
+import {
+    createTenantPassthroughAuthRoute,
+    type PassthroughAuthRouteCodes,
+    type TenantPassthroughAuthRouteConfig,
+} from '../src/server/authRoutes'
 import type {DirectwerkFetchRequest} from '../src/server/upstream'
 import {parseAcceptInviteInput, parseForgotPasswordInput} from '../src/validation/input'
 
@@ -19,18 +23,39 @@ function postRequest(body: string, headers?: Record<string, string>): Request {
     })
 }
 
+const okUpstream = () => vi.fn(async (_request: DirectwerkFetchRequest) => jsonUpstream({ok: true}))
+
+const downUpstream = async (_request: DirectwerkFetchRequest): Promise<Response> => {
+    throw new Error('down')
+}
+
+function inviteRoute(codes: PassthroughAuthRouteCodes, directwerkFetch: (request: DirectwerkFetchRequest) => Promise<Response>) {
+    return createTenantPassthroughAuthRoute({
+        directwerkFetch,
+        path: '/api/v1/auth/accept-invite',
+        parse: parseAcceptInviteInput,
+        invalidInputMessage: 'A valid invite token is required.',
+        codes,
+    })
+}
+
+function passthroughRoute<T = unknown>(
+    overrides: Partial<TenantPassthroughAuthRouteConfig<T>> & {path: string},
+) {
+    const directwerkFetch = okUpstream()
+    const POST = createTenantPassthroughAuthRoute<T>({
+        directwerkFetch,
+        parse: (value: unknown) => value as T,
+        invalidInputMessage: 'never',
+        ...overrides,
+    })
+    return {POST, directwerkFetch, seen: () => directwerkFetch.mock.calls.map(([request]) => request)}
+}
+
 describe('createTenantPassthroughAuthRoute', () => {
     it('rejects unreadable bodies without calling upstream', async () => {
-        const directwerkFetch = vi.fn(
-            async (_request: DirectwerkFetchRequest) => jsonUpstream({ok: true}),
-        )
-        const POST = createTenantPassthroughAuthRoute({
-            directwerkFetch,
-            path: '/api/v1/auth/accept-invite',
-            parse: parseAcceptInviteInput,
-            invalidInputMessage: 'A valid invite token is required.',
-            codes: {body: 'INVALID_REQUEST_BODY'},
-        })
+        const directwerkFetch = okUpstream()
+        const POST = inviteRoute({body: 'INVALID_REQUEST_BODY'}, directwerkFetch)
 
         const response = await POST(
             new Request('http://local/', {method: 'POST', body: 'x'.repeat(20_000)}),
@@ -45,16 +70,8 @@ describe('createTenantPassthroughAuthRoute', () => {
     })
 
     it('rejects invalid input with the caller message and code', async () => {
-        const directwerkFetch = vi.fn(
-            async (_request: DirectwerkFetchRequest) => jsonUpstream({ok: true}),
-        )
-        const POST = createTenantPassthroughAuthRoute({
-            directwerkFetch,
-            path: '/api/v1/auth/accept-invite',
-            parse: parseAcceptInviteInput,
-            invalidInputMessage: 'A valid invite token is required.',
-            codes: {invalidInput: 'INVALID_ACCEPT_INVITE_INPUT'},
-        })
+        const directwerkFetch = okUpstream()
+        const POST = inviteRoute({invalidInput: 'INVALID_ACCEPT_INVITE_INPUT'}, directwerkFetch)
 
         const response = await POST(postRequest(JSON.stringify({token: 'short'})))
 
@@ -67,16 +84,7 @@ describe('createTenantPassthroughAuthRoute', () => {
     })
 
     it('requires a tenant host only when configured', async () => {
-        const directwerkFetch = vi.fn(
-            async (_request: DirectwerkFetchRequest) => jsonUpstream({ok: true}),
-        )
-        const POST = createTenantPassthroughAuthRoute({
-            directwerkFetch,
-            path: '/api/v1/auth/register',
-            parse: (value: unknown) => value,
-            invalidInputMessage: 'never',
-            requireTenantHost: true,
-        })
+        const {POST, directwerkFetch} = passthroughRoute({path: '/api/v1/auth/register', requireTenantHost: true})
 
         const response = await POST(postRequest(JSON.stringify({a: 1})))
 
@@ -86,21 +94,12 @@ describe('createTenantPassthroughAuthRoute', () => {
     })
 
     it('forwards validated input upstream without a tenant host by default', async () => {
-        const seen: DirectwerkFetchRequest[] = []
-        const POST = createTenantPassthroughAuthRoute({
-            directwerkFetch: async (request: DirectwerkFetchRequest) => {
-                seen.push(request)
-                return jsonUpstream({ok: true})
-            },
-            path: '/api/v1/auth/reset-password',
-            parse: (value: unknown) => value,
-            invalidInputMessage: 'never',
-        })
+        const {POST, seen} = passthroughRoute({path: '/api/v1/auth/reset-password'})
 
         const response = await POST(postRequest(JSON.stringify({token: 'abc'})))
 
         expect(response.status).toBe(200)
-        expect(seen).toEqual([
+        expect(seen()).toEqual([
             {
                 path: '/api/v1/auth/reset-password',
                 method: 'POST',
@@ -111,12 +110,7 @@ describe('createTenantPassthroughAuthRoute', () => {
     })
 
     it('forwards the tenant host and maps the upstream body when configured', async () => {
-        const seen: DirectwerkFetchRequest[] = []
-        const POST = createTenantPassthroughAuthRoute<{email: string; password: string}>({
-            directwerkFetch: async (request: DirectwerkFetchRequest) => {
-                seen.push(request)
-                return jsonUpstream({ok: true})
-            },
+        const {POST, seen} = passthroughRoute<{email: string; password: string}>({
             path: '/api/v1/auth/studio/workspaces',
             parse: (value: unknown) =>
                 value as {email: string; password: string} | null,
@@ -132,7 +126,7 @@ describe('createTenantPassthroughAuthRoute', () => {
         )
 
         expect(response.status).toBe(200)
-        expect(seen).toEqual([
+        expect(seen()).toEqual([
             {
                 path: '/api/v1/auth/studio/workspaces',
                 tenantHost: 'studio.example.com',
@@ -144,15 +138,7 @@ describe('createTenantPassthroughAuthRoute', () => {
     })
 
     it('normalizes upstream failures with the configured code', async () => {
-        const POST = createTenantPassthroughAuthRoute({
-            directwerkFetch: async (_request: DirectwerkFetchRequest) => {
-                throw new Error('down')
-            },
-            path: '/api/v1/auth/accept-invite',
-            parse: parseAcceptInviteInput,
-            invalidInputMessage: 'A valid invite token is required.',
-            codes: {upstream: 'UPSTREAM_UNAVAILABLE'},
-        })
+        const POST = inviteRoute({upstream: 'UPSTREAM_UNAVAILABLE'}, downUpstream)
 
         const response = await POST(
             postRequest(JSON.stringify({token: 't'.repeat(32), password: 'long-enough-pw'})),
@@ -167,9 +153,7 @@ describe('createTenantPassthroughAuthRoute', () => {
 
     it('omits structured codes when none are configured', async () => {
         const failing = createTenantPassthroughAuthRoute({
-            directwerkFetch: async (_request: DirectwerkFetchRequest) => {
-                throw new Error('down')
-            },
+            directwerkFetch: downUpstream,
             path: '/api/v1/auth/forgot-password',
             parse: parseForgotPasswordInput,
             invalidInputMessage: 'A valid email is required.',
