@@ -15,20 +15,8 @@ import {parseTenantHost} from '../proxy'
 import {isRecord, isValidEmail} from './primitives'
 import type {LoginInput} from './input'
 
-export type LoginCredentials = LoginInput
-
-export type LoginValidationResult =
-    | {success: true; data: LoginCredentials}
-    | {success: false; error: string}
-
-interface TenantUserInviteInput {
-    email: string
-    name: string | null
-    role: TenantInvitableRole
-}
-
-export type TenantUserInviteValidationResult =
-    | {success: true; data: TenantUserInviteInput}
+export type ValidationResult<T> =
+    | {success: true; data: T}
     | {success: false; error: string}
 
 interface PlatformAdminInviteInput {
@@ -36,17 +24,9 @@ interface PlatformAdminInviteInput {
     name: string | null
 }
 
-export type PlatformAdminInviteValidationResult =
-    | {success: true; data: PlatformAdminInviteInput}
-    | {success: false; error: string}
-
-export type JobListQueryValidationResult =
-    | {success: true; data: JobListQuery}
-    | {success: false; error: string}
-
-export type CreateTenantValidationResult =
-    | {success: true; data: CreateTenantInput}
-    | {success: false; error: string}
+interface TenantUserInviteInput extends PlatformAdminInviteInput {
+    role: TenantInvitableRole
+}
 
 const LOGIN_KEYS = new Set(['email', 'password'])
 const TENANT_INVITE_KEYS = new Set(['email', 'name', 'role'])
@@ -77,17 +57,26 @@ const SAFE_QUEUE_NAME = /^[A-Za-z0-9_-]+$/
 const ISO_INSTANT =
     /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?(?:Z|[+-]\d{2}:\d{2})$/
 
+function hasOnlyKeys(input: unknown, keys: Set<string>): input is Record<string, unknown> {
+    return isRecord(input) && Object.keys(input).every((key) => keys.has(key))
+}
+
+function isEmail(value: string): boolean {
+    return isValidEmail(value) && value.length <= 254
+}
+
+function withoutUndefined<T extends object>(data: T): T {
+    return Object.fromEntries(Object.entries(data).filter(([, value]) => value !== undefined)) as T
+}
+
 /**
  * Validates and normalizes login credentials.
  *
  * @param input - The value containing the login credentials
  * @returns A successful validation result with trimmed email and password, or a validation error
  */
-export function validateLoginInput(input: unknown): LoginValidationResult {
-    if (
-        !isRecord(input) ||
-        Object.keys(input).some((key) => !LOGIN_KEYS.has(key))
-    ) {
+export function validateLoginInput(input: unknown): ValidationResult<LoginInput> {
+    if (!hasOnlyKeys(input, LOGIN_KEYS)) {
         return {success: false, error: 'Invalid login request.'}
     }
 
@@ -95,8 +84,7 @@ export function validateLoginInput(input: unknown): LoginValidationResult {
     const normalizedEmail = typeof email === 'string' ? email.trim() : ''
 
     if (
-        !isValidEmail(normalizedEmail) ||
-        normalizedEmail.length > 254 ||
+        !isEmail(normalizedEmail) ||
         typeof password !== 'string' ||
         password.length < 1 ||
         password.length > 1024
@@ -122,36 +110,14 @@ export function validateLoginInput(input: unknown): LoginValidationResult {
  */
 export function validateTenantUserInviteInput(
     input: unknown
-): TenantUserInviteValidationResult {
-    if (
-        !isRecord(input) ||
-        Object.keys(input).some((key) => !TENANT_INVITE_KEYS.has(key))
-    ) {
+): ValidationResult<TenantUserInviteInput> {
+    if (!hasOnlyKeys(input, TENANT_INVITE_KEYS)) {
         return {success: false, error: 'Invalid invitation request.'}
     }
 
-    const {email, name, role} = input
-    const normalizedEmail = typeof email === 'string' ? email.trim() : ''
-
-    if (name !== null && typeof name !== 'string') {
-        return {
-            success: false,
-            error: 'Enter a valid email address and role.',
-        }
-    }
-
-    const normalizedName =
-        typeof name === 'string' && name.trim().length > 0
-            ? name.trim()
-            : null
-
-    if (
-        !isValidEmail(normalizedEmail) ||
-        normalizedEmail.length > 254 ||
-        (normalizedName !== null && normalizedName.length > MAX_NAME_LENGTH) ||
-        typeof role !== 'string' ||
-        !TENANT_INVITABLE_ROLE_SET.has(role)
-    ) {
+    const invite = parseInvite(input)
+    const {role} = input
+    if (invite === null || typeof role !== 'string' || !TENANT_INVITABLE_ROLE_SET.has(role)) {
         return {
             success: false,
             error: 'Enter a valid email address and role.',
@@ -160,11 +126,7 @@ export function validateTenantUserInviteInput(
 
     return {
         success: true,
-        data: {
-            email: normalizedEmail,
-            name: normalizedName,
-            role: role as TenantInvitableRole,
-        },
+        data: {...invite, role: role as TenantInvitableRole},
     }
 }
 
@@ -176,47 +138,37 @@ export function validateTenantUserInviteInput(
  */
 export function validatePlatformAdminInviteInput(
     input: unknown
-): PlatformAdminInviteValidationResult {
-    if (
-        !isRecord(input) ||
-        Object.keys(input).some((key) => !PLATFORM_ADMIN_INVITE_KEYS.has(key))
-    ) {
+): ValidationResult<PlatformAdminInviteInput> {
+    if (!hasOnlyKeys(input, PLATFORM_ADMIN_INVITE_KEYS)) {
         return {success: false, error: 'Invalid invitation request.'}
     }
 
-    const {email, name} = input
-    const normalizedEmail = typeof email === 'string' ? email.trim() : ''
-
-    if (name !== null && typeof name !== 'string') {
+    const invite = parseInvite(input)
+    if (invite === null) {
         return {
             success: false,
             error: 'Enter a valid email address.',
         }
     }
 
-    const normalizedName =
-        typeof name === 'string' && name.trim().length > 0
-            ? name.trim()
-            : null
+    return {success: true, data: invite}
+}
 
+function parseInvite({email, name}: Record<string, unknown>): PlatformAdminInviteInput | null {
+    if (name !== null && typeof name !== 'string') {
+        return null
+    }
+
+    const normalizedEmail = typeof email === 'string' ? email.trim() : ''
+    const normalizedName = name?.trim() || null
     if (
-        !isValidEmail(normalizedEmail) ||
-        normalizedEmail.length > 254 ||
+        !isEmail(normalizedEmail) ||
         (normalizedName !== null && normalizedName.length > MAX_NAME_LENGTH)
     ) {
-        return {
-            success: false,
-            error: 'Enter a valid email address.',
-        }
+        return null
     }
 
-    return {
-        success: true,
-        data: {
-            email: normalizedEmail,
-            name: normalizedName,
-        },
-    }
+    return {email: normalizedEmail, name: normalizedName}
 }
 
 function parseOptionalString(value: unknown): string | undefined {
@@ -310,11 +262,8 @@ function parseOptionalLimit(value: unknown): number | undefined {
  */
 export function validateCreateTenantInput(
     input: unknown
-): CreateTenantValidationResult {
-    if (
-        !isRecord(input) ||
-        Object.keys(input).some((key) => !CREATE_TENANT_KEYS.has(key))
-    ) {
+): ValidationResult<CreateTenantInput> {
+    if (!hasOnlyKeys(input, CREATE_TENANT_KEYS)) {
         return {success: false, error: 'Invalid create-tenant request.'}
     }
 
@@ -346,7 +295,7 @@ export function validateCreateTenantInput(
 
     if (
         adminEmail !== undefined &&
-        (!isValidEmail(adminEmail) || adminEmail.length > 254)
+        !isEmail(adminEmail)
     ) {
         return {success: false, error: 'Enter a valid admin email.'}
     }
@@ -367,136 +316,78 @@ export function validateCreateTenantInput(
         normalizedPrimaryDomain = host
     }
 
-    const data: CreateTenantInput = {name, slug}
-
-    if (normalizedPrimaryDomain !== undefined) {
-        data.primaryDomain = normalizedPrimaryDomain
-    }
-
-    if (modulePreset !== undefined) {
-        data.modulePreset = modulePreset as ModulePresetKey
-    }
-
-    if (adminEmail !== undefined) {
-        data.adminEmail = adminEmail
-    }
-
-    if (adminName !== undefined) {
-        data.adminName = adminName
-    }
+    const data = withoutUndefined<CreateTenantInput>({
+        name,
+        slug,
+        primaryDomain: normalizedPrimaryDomain,
+        modulePreset: modulePreset as ModulePresetKey | undefined,
+        adminEmail,
+        adminName,
+    })
 
     return {success: true, data}
 }
 
+function isInvalidStringFilter(value: unknown, isValid: (filter: string) => boolean): boolean {
+    if (value === undefined || value === null) {
+        return false
+    }
+    if (typeof value !== 'string') {
+        return true
+    }
+    const filter = parseOptionalString(value)
+    return filter !== undefined && !isValid(filter)
+}
+
+function isInvalidFilter(value: unknown, parsed: unknown): boolean {
+    return value !== undefined && value !== null && value !== '' && parsed === undefined
+}
+
 export function validateJobListQuery(
     input: unknown
-): JobListQueryValidationResult {
-    if (
-        !isRecord(input) ||
-        Object.keys(input).some((key) => !JOB_LIST_QUERY_KEYS.has(key))
-    ) {
+): ValidationResult<JobListQuery> {
+    if (!hasOnlyKeys(input, JOB_LIST_QUERY_KEYS)) {
         return {success: false, error: 'Invalid job list request.'}
     }
 
     const record = input
 
-    if (
-        record.queue !== undefined &&
-        record.queue !== null &&
-        typeof record.queue !== 'string'
-    ) {
+    if (isInvalidStringFilter(record.queue, (queue) => queue.length <= MAX_QUEUE_NAME_LENGTH && SAFE_QUEUE_NAME.test(queue))) {
         return {success: false, error: 'Enter a valid queue filter.'}
     }
 
-    const queue = parseOptionalString(record.queue)
-
-    if (
-        queue !== undefined &&
-        (queue.length > MAX_QUEUE_NAME_LENGTH || !SAFE_QUEUE_NAME.test(queue))
-    ) {
-        return {success: false, error: 'Enter a valid queue filter.'}
-    }
-
-    if (
-        record.status !== undefined &&
-        record.status !== null &&
-        typeof record.status !== 'string'
-    ) {
-        return {success: false, error: 'Enter a valid status filter.'}
-    }
-
-    const statusValue = parseOptionalString(record.status)
-
-    if (statusValue !== undefined && !JOB_STATUS_SET.has(statusValue)) {
+    if (isInvalidStringFilter(record.status, (status) => JOB_STATUS_SET.has(status))) {
         return {success: false, error: 'Enter a valid status filter.'}
     }
 
     const updatedAfter = parseOptionalInstant(record.updatedAfter)
     const updatedBefore = parseOptionalInstant(record.updatedBefore)
 
-    if (
-        (record.updatedAfter !== undefined &&
-            record.updatedAfter !== null &&
-            record.updatedAfter !== '' &&
-            updatedAfter === undefined) ||
-        (record.updatedBefore !== undefined &&
-            record.updatedBefore !== null &&
-            record.updatedBefore !== '' &&
-            updatedBefore === undefined)
-    ) {
+    if (isInvalidFilter(record.updatedAfter, updatedAfter) || isInvalidFilter(record.updatedBefore, updatedBefore)) {
         return {success: false, error: 'Enter valid updated date filters.'}
     }
 
     const offset = parseOptionalOffset(record.offset)
 
-    if (
-        record.offset !== undefined &&
-        record.offset !== null &&
-        record.offset !== '' &&
-        offset === undefined
-    ) {
+    if (isInvalidFilter(record.offset, offset)) {
         return {success: false, error: 'Enter a valid page offset.'}
     }
 
     const limit = parseOptionalLimit(record.limit)
 
-    if (
-        record.limit !== undefined &&
-        record.limit !== null &&
-        record.limit !== '' &&
-        limit === undefined
-    ) {
+    if (isInvalidFilter(record.limit, limit)) {
         return {success: false, error: 'Enter a valid page size.'}
-    }
-
-    const data: JobListQuery = {}
-
-    if (queue !== undefined) {
-        data.queue = queue
-    }
-
-    if (statusValue !== undefined) {
-        data.status = statusValue as JobStatus
-    }
-
-    if (updatedAfter !== undefined) {
-        data.updatedAfter = updatedAfter
-    }
-
-    if (updatedBefore !== undefined) {
-        data.updatedBefore = updatedBefore
-    }
-
-    if (offset !== undefined) {
-        data.offset = offset
-    }
-
-    if (limit !== undefined) {
-        data.limit = limit
     }
 
     return {
         success: true,
-        data,
+        data: withoutUndefined<JobListQuery>({
+            queue: parseOptionalString(record.queue),
+            status: parseOptionalString(record.status) as JobStatus | undefined,
+            updatedAfter,
+            updatedBefore,
+            offset,
+            limit,
+        }),
     }
 }
