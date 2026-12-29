@@ -31,20 +31,16 @@ import de.pnnit.directwerk.modules.stripebilling.exception.StripeSignatureExcept
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.Map;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 @Component
+@RequiredArgsConstructor
+@Slf4j
 public class StripeSdkOperations implements StripeOperations {
 
-    private static final Logger log = LoggerFactory.getLogger(StripeSdkOperations.class);
-
     private final StripeProperties properties;
-
-    public StripeSdkOperations(StripeProperties properties) {
-        this.properties = properties;
-    }
 
     @Override
     public boolean isConfigured() {

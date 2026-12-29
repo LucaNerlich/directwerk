@@ -5,24 +5,18 @@ import de.pnnit.directwerk.modules.core.entity.TenantDomain;
 import de.pnnit.directwerk.modules.core.repository.TenantDomainRepository;
 import java.net.URI;
 import java.util.Locale;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 /**
  * Restricts Stripe return/success/cancel URLs to tenant domains, the studio origin, or loopback.
  */
 @Component
+@RequiredArgsConstructor
 public class BillingRedirectUrlValidator {
 
     private final TenantDomainRepository tenantDomainRepository;
     private final DirectwerkConfig directwerkConfig;
-
-    public BillingRedirectUrlValidator(
-            TenantDomainRepository tenantDomainRepository,
-            DirectwerkConfig directwerkConfig
-    ) {
-        this.tenantDomainRepository = tenantDomainRepository;
-        this.directwerkConfig = directwerkConfig;
-    }
 
     public String requireAllowedUrl(Long tenantId, String rawUrl, String fieldName) {
         if (rawUrl == null || rawUrl.isBlank()) {

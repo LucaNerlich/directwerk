@@ -12,16 +12,16 @@ import de.pnnit.directwerk.modules.subscription.repository.SubscriptionRepositor
 import de.pnnit.directwerk.modules.stripebilling.service.StripeSubscriptionSyncService;
 import de.pnnit.directwerk.multitenancy.TenantContext;
 import java.util.concurrent.atomic.AtomicReference;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 @Service
+@RequiredArgsConstructor
+@Slf4j
 public class StripeWebhookService {
-
-    private static final Logger log = LoggerFactory.getLogger(StripeWebhookService.class);
 
     private final StripeOperations stripeOperations;
     private final StripeConnectService stripeConnectService;
@@ -30,24 +30,6 @@ public class StripeWebhookService {
     private final ProcessedWebhookEventRepository processedWebhookEventRepository;
     private final SubscriptionRepository subscriptionRepository;
     private final PlatformTransactionManager transactionManager;
-
-    public StripeWebhookService(
-            StripeOperations stripeOperations,
-            StripeConnectService stripeConnectService,
-            StripeSubscriptionSyncService stripeSubscriptionSyncService,
-            SubscriptionProductRepository subscriptionProductRepository,
-            ProcessedWebhookEventRepository processedWebhookEventRepository,
-            SubscriptionRepository subscriptionRepository,
-            PlatformTransactionManager transactionManager
-    ) {
-        this.stripeOperations = stripeOperations;
-        this.stripeConnectService = stripeConnectService;
-        this.stripeSubscriptionSyncService = stripeSubscriptionSyncService;
-        this.subscriptionProductRepository = subscriptionProductRepository;
-        this.processedWebhookEventRepository = processedWebhookEventRepository;
-        this.subscriptionRepository = subscriptionRepository;
-        this.transactionManager = transactionManager;
-    }
 
     public StripeOperations.StripeWebhookPayload parseAndValidate(String payload, String signature) {
         if (signature == null || signature.isBlank()) {

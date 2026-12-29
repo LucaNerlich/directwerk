@@ -9,6 +9,7 @@ import de.pnnit.directwerk.modules.subscription.entity.SubscriptionProduct;
 import de.pnnit.directwerk.modules.subscription.service.SubscriptionProductService;
 import de.pnnit.directwerk.multitenancy.TenantContext;
 import java.util.List;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -17,15 +18,10 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/v1/public/levels")
 @RequiresModule(SubscriptionModule.MODULE_KEY)
+@RequiredArgsConstructor
 public class PublicLevelController {
 
     private final SubscriptionProductService subscriptionProductService;
-
-    public PublicLevelController(
-            SubscriptionProductService subscriptionProductService
-    ) {
-        this.subscriptionProductService = subscriptionProductService;
-    }
 
     @GetMapping
     ResponseEntity<Response<List<LevelView>>> listLevels() {

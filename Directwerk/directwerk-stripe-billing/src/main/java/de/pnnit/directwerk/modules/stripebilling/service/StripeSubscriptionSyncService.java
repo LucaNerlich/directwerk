@@ -13,6 +13,7 @@ import de.pnnit.directwerk.modules.subscription.event.SubscriptionMembershipActi
 import de.pnnit.directwerk.modules.subscription.repository.SubscriptionRepository;
 import de.pnnit.directwerk.modules.subscription.service.SubscriptionProductService;
 import java.time.Instant;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
@@ -21,6 +22,7 @@ import org.springframework.transaction.annotation.Transactional;
 /** Applies Stripe webhook and checkout outcomes to {@link Subscription} rows. */
 @Service
 @Slf4j
+@RequiredArgsConstructor
 public class StripeSubscriptionSyncService {
 
     private final SubscriptionRepository subscriptionRepository;
@@ -28,20 +30,6 @@ public class StripeSubscriptionSyncService {
     private final UserRepository userRepository;
     private final TenantRepository tenantRepository;
     private final ApplicationEventPublisher eventPublisher;
-
-    public StripeSubscriptionSyncService(
-            SubscriptionRepository subscriptionRepository,
-            SubscriptionProductService subscriptionProductService,
-            UserRepository userRepository,
-            TenantRepository tenantRepository,
-            ApplicationEventPublisher eventPublisher
-    ) {
-        this.subscriptionRepository = subscriptionRepository;
-        this.subscriptionProductService = subscriptionProductService;
-        this.userRepository = userRepository;
-        this.tenantRepository = tenantRepository;
-        this.eventPublisher = eventPublisher;
-    }
 
     // noRollbackFor: callers (webhook write TX) catch rebind-refuse and still commit the
     // processed-event insert, then cancel the orphan outside the TX (#944 review). Without this,

@@ -14,6 +14,7 @@ import de.pnnit.directwerk.modules.newsletter.service.ArticleViewDeliveryFacade;
 import de.pnnit.directwerk.modules.subscription.SubscriptionModule;
 import de.pnnit.directwerk.multitenancy.TenantResolver;
 import jakarta.servlet.http.HttpServletRequest;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -22,6 +23,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/feeds/{tenantSlug}")
+@RequiredArgsConstructor
 public class ArticleRssFeedController {
 
     private final TenantResolver tenantResolver;
@@ -30,22 +32,6 @@ public class ArticleRssFeedController {
     private final ArticleViewDeliveryFacade articleViewDeliveryFacade;
     private final FeedFetchAnalyticsService feedFetchAnalyticsService;
     private final AnalyticsClientIpResolver analyticsClientIpResolver;
-
-    public ArticleRssFeedController(
-            TenantResolver tenantResolver,
-            ArticleFeedService articleFeedService,
-            ArticleRssFeedSnapshotService articleRssFeedSnapshotService,
-            ArticleViewDeliveryFacade articleViewDeliveryFacade,
-            FeedFetchAnalyticsService feedFetchAnalyticsService,
-            AnalyticsClientIpResolver analyticsClientIpResolver
-    ) {
-        this.tenantResolver = tenantResolver;
-        this.articleFeedService = articleFeedService;
-        this.articleRssFeedSnapshotService = articleRssFeedSnapshotService;
-        this.articleViewDeliveryFacade = articleViewDeliveryFacade;
-        this.feedFetchAnalyticsService = feedFetchAnalyticsService;
-        this.analyticsClientIpResolver = analyticsClientIpResolver;
-    }
 
     @GetMapping("/articles.xml")
     @RequiresModule(ArticleRssModule.KEY)

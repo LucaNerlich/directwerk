@@ -5,10 +5,12 @@ import de.pnnit.directwerk.modules.search.SearchIndex;
 import de.pnnit.directwerk.modules.search.SearchIndexDraft;
 import de.pnnit.directwerk.modules.search.SearchKinds;
 import de.pnnit.directwerk.modules.search.SearchPlainText;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
+@RequiredArgsConstructor
 public class SearchIndexService implements SearchIndex {
 
     private static final int MAX_TITLE = 255;
@@ -17,14 +19,6 @@ public class SearchIndexService implements SearchIndex {
 
     private final SearchDocumentRepository searchDocumentRepository;
     private final TenantRepository tenantRepository;
-
-    public SearchIndexService(
-            SearchDocumentRepository searchDocumentRepository,
-            TenantRepository tenantRepository
-    ) {
-        this.searchDocumentRepository = searchDocumentRepository;
-        this.tenantRepository = tenantRepository;
-    }
 
     @Override
     @Transactional

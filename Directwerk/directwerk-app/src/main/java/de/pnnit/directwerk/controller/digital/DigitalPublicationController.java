@@ -18,6 +18,7 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.time.Instant;
 import java.util.List;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -35,13 +36,10 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 @RequiresModule(BonusContentModule.KEY)
 @PreAuthorize("hasAnyRole('EDITOR', 'TENANT_ADMIN')")
 @RequestMapping("/api/v1/digital-publications")
+@RequiredArgsConstructor
 public class DigitalPublicationController {
 
     private final DigitalPublicationService digitalPublicationService;
-
-    public DigitalPublicationController(DigitalPublicationService digitalPublicationService) {
-        this.digitalPublicationService = digitalPublicationService;
-    }
 
     @GetMapping
     ResponseEntity<Response<List<DigitalPublicationView>>> list() {

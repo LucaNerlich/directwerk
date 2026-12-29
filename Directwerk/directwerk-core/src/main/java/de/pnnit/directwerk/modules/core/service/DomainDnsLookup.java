@@ -15,8 +15,7 @@ import javax.naming.directory.Attribute;
 import javax.naming.directory.Attributes;
 import javax.naming.directory.DirContext;
 import javax.naming.directory.InitialDirContext;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 /**
@@ -29,9 +28,8 @@ import org.springframework.stereotype.Component;
  * transaction across this lookup.
  */
 @Component
+@Slf4j
 public class DomainDnsLookup {
-
-    private static final Logger log = LoggerFactory.getLogger(DomainDnsLookup.class);
 
     /** Hard end-to-end cap for one TXT lookup regardless of server count or retries. */
     static final long DEFAULT_DEADLINE_MILLIS = 10_000;

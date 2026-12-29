@@ -22,11 +22,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
+@RequiredArgsConstructor
 public class PublicSearchDocumentService {
 
     /** Upper bound on the client-side search corpus per tenant. */
@@ -41,22 +43,6 @@ public class PublicSearchDocumentService {
     private final EntitlementService entitlementService;
     private final ModuleGateService moduleGateService;
     private final DirectwerkConfig directwerkConfig;
-
-    public PublicSearchDocumentService(
-            SearchDocumentRepository searchDocumentRepository,
-            ArticleRepository articleRepository,
-            EpisodeRepository episodeRepository,
-            EntitlementService entitlementService,
-            ModuleGateService moduleGateService,
-            DirectwerkConfig directwerkConfig
-    ) {
-        this.searchDocumentRepository = searchDocumentRepository;
-        this.articleRepository = articleRepository;
-        this.episodeRepository = episodeRepository;
-        this.entitlementService = entitlementService;
-        this.moduleGateService = moduleGateService;
-        this.directwerkConfig = directwerkConfig;
-    }
 
     @Transactional(readOnly = true)
     public List<PublicSearchDocumentView> list(Long tenantId) {

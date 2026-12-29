@@ -10,6 +10,7 @@ import de.pnnit.directwerk.modules.queue.QueueJob;
 import de.pnnit.directwerk.modules.queue.QueueService;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -27,21 +28,12 @@ import tools.jackson.databind.ObjectMapper;
 @Validated
 @PreAuthorize("hasRole('PLATFORM_ADMIN')")
 @RequestMapping("/api/v1/platform/storage")
+@RequiredArgsConstructor
 public class PlatformStorageController {
 
     private final QueueService queueService;
     private final ObjectMapper objectMapper;
     private final DirectwerkConfig directwerkConfig;
-
-    public PlatformStorageController(
-            QueueService queueService,
-            ObjectMapper objectMapper,
-            DirectwerkConfig directwerkConfig
-    ) {
-        this.queueService = queueService;
-        this.objectMapper = objectMapper;
-        this.directwerkConfig = directwerkConfig;
-    }
 
     @ApiResponses({
             @ApiResponse(responseCode = "202", description = "Storage cleanup job queued"),

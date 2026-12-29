@@ -6,6 +6,7 @@ import de.pnnit.directwerk.security.DirectwerkUserPrincipal;
 import de.pnnit.directwerk.security.SecurityUtils;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -18,13 +19,10 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @PreAuthorize("isAuthenticated()")
 @RequestMapping("/api/v1/me/notification-preferences")
+@RequiredArgsConstructor
 public class MeNotificationPreferencesController {
 
     private final NotificationPreferenceService notificationPreferenceService;
-
-    public MeNotificationPreferencesController(NotificationPreferenceService notificationPreferenceService) {
-        this.notificationPreferenceService = notificationPreferenceService;
-    }
 
     @GetMapping
     ResponseEntity<Response<NotificationPreferencesView>> getPreferences(

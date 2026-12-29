@@ -5,7 +5,7 @@ import de.pnnit.directwerk.modules.core.service.ModuleGateService;
 import de.pnnit.directwerk.modules.core.service.TenantBrandingService;
 import java.util.Map;
 import java.util.Set;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 /**
@@ -17,6 +17,7 @@ import org.springframework.stereotype.Service;
  * {@link TenantEventTracker}.
  */
 @Service
+@RequiredArgsConstructor
 public class FeedFetchAnalyticsService {
 
     private static final String EVENT_NAME = "feed-fetch";
@@ -24,11 +25,6 @@ public class FeedFetchAnalyticsService {
     private static final Set<String> ALLOWED_VISIBILITY = Set.of("public", "private");
 
     private final TenantEventTracker tenantEventTracker;
-
-    @Autowired
-    public FeedFetchAnalyticsService(TenantEventTracker tenantEventTracker) {
-        this.tenantEventTracker = tenantEventTracker;
-    }
 
     public void trackFeedFetch(
             Long tenantId,

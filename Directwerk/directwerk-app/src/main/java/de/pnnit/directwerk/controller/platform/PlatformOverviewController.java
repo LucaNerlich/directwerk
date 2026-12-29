@@ -5,6 +5,7 @@ import de.pnnit.directwerk.modules.core.service.PlatformOverviewService;
 import de.pnnit.directwerk.modules.core.service.PlatformOverviewService.PlatformOverviewView;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
@@ -17,13 +18,10 @@ import org.springframework.web.bind.annotation.RestController;
 @Validated
 @PreAuthorize("hasRole('PLATFORM_ADMIN')")
 @RequestMapping("/api/v1/platform/overview")
+@RequiredArgsConstructor
 public class PlatformOverviewController {
 
     private final PlatformOverviewService platformOverviewService;
-
-    public PlatformOverviewController(PlatformOverviewService platformOverviewService) {
-        this.platformOverviewService = platformOverviewService;
-    }
 
     @GetMapping
     ResponseEntity<Response<PlatformOverviewView>> getOverview(

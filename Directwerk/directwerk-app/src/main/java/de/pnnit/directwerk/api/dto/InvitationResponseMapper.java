@@ -2,18 +2,16 @@ package de.pnnit.directwerk.api.dto;
 
 import de.pnnit.directwerk.config.DirectwerkConfig;
 import de.pnnit.directwerk.modules.core.service.TenantInvitationService;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
 
 @Component
+@RequiredArgsConstructor
 public class InvitationResponseMapper {
 
     private final DirectwerkConfig directwerkConfig;
-
-    public InvitationResponseMapper(DirectwerkConfig directwerkConfig) {
-        this.directwerkConfig = directwerkConfig;
-    }
 
     public ResponseEntity<de.pnnit.directwerk.api.response.Response<InviteUserResponse>> toCreatedResponse(
             TenantInvitationService.InvitationResult invitation

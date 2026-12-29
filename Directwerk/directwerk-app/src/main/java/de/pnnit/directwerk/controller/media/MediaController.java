@@ -37,6 +37,7 @@ import jakarta.validation.constraints.Min;
 import java.net.URL;
 import java.util.List;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -57,6 +58,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 @RequiresModule(DigitalContentModule.KEY)
 @PreAuthorize("hasAnyRole('EDITOR', 'TENANT_ADMIN')")
 @RequestMapping("/api/v1/media")
+@RequiredArgsConstructor
 public class MediaController {
 
     private final UploadApi uploadApi;
@@ -66,24 +68,6 @@ public class MediaController {
     private final MediaFolderApi mediaFolderApi;
     private final MediaAssetViewMapper mediaAssetViewMapper;
     private final MediaUploadCommandMapper mediaUploadCommandMapper;
-
-    public MediaController(
-            UploadApi uploadApi,
-            MediaAssetQueryApi mediaAssetQueryApi,
-            AssetAccessApi assetAccessApi,
-            MediaAssetLifecycleApi mediaAssetLifecycleApi,
-            MediaFolderApi mediaFolderApi,
-            MediaAssetViewMapper mediaAssetViewMapper,
-            MediaUploadCommandMapper mediaUploadCommandMapper
-    ) {
-        this.uploadApi = uploadApi;
-        this.mediaAssetQueryApi = mediaAssetQueryApi;
-        this.assetAccessApi = assetAccessApi;
-        this.mediaAssetLifecycleApi = mediaAssetLifecycleApi;
-        this.mediaFolderApi = mediaFolderApi;
-        this.mediaAssetViewMapper = mediaAssetViewMapper;
-        this.mediaUploadCommandMapper = mediaUploadCommandMapper;
-    }
 
     @ApiResponse(responseCode = "201", description = "Created")
     @PostMapping("/upload-url")

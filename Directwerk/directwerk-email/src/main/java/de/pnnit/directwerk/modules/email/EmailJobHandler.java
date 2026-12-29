@@ -7,16 +7,16 @@ import de.pnnit.directwerk.modules.queue.QueueJob;
 import de.pnnit.directwerk.modules.queue.QueueNames;
 import java.util.HashMap;
 import java.util.Map;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 import tools.jackson.databind.ObjectMapper;
 
 @Component
+@RequiredArgsConstructor
+@Slf4j
 public class EmailJobHandler implements JobHandler {
-
-    private static final Logger log = LoggerFactory.getLogger(EmailJobHandler.class);
 
 
     private final TransactionalEmailService transactionalEmailService;
@@ -24,20 +24,6 @@ public class EmailJobHandler implements JobHandler {
     private final EmailTokenProtector emailTokenProtector;
     private final EmailLinkBuilder linkBuilder;
     private final DirectwerkConfig directwerkConfig;
-
-    public EmailJobHandler(
-            TransactionalEmailService transactionalEmailService,
-            ObjectMapper objectMapper,
-            EmailTokenProtector emailTokenProtector,
-            EmailLinkBuilder linkBuilder,
-            DirectwerkConfig directwerkConfig
-    ) {
-        this.transactionalEmailService = transactionalEmailService;
-        this.objectMapper = objectMapper;
-        this.emailTokenProtector = emailTokenProtector;
-        this.linkBuilder = linkBuilder;
-        this.directwerkConfig = directwerkConfig;
-    }
 
     @Override
     public String queueName() {

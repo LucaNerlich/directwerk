@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.AuthenticationProvider;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
@@ -37,6 +38,7 @@ import org.springframework.security.oauth2.server.authorization.token.OAuth2Toke
 import org.springframework.security.oauth2.server.authorization.token.OAuth2TokenGenerator;
 import org.springframework.util.CollectionUtils;
 
+@RequiredArgsConstructor
 public class PasswordGrantAuthenticationProvider implements AuthenticationProvider {
 
     private final UserDetailsService userDetailsService;
@@ -50,18 +52,6 @@ public class PasswordGrantAuthenticationProvider implements AuthenticationProvid
      * letting {@link UsernameNotFoundException} short-circuit the encoder comparison entirely.
      */
     private volatile String missingUserEncodedPassword;
-
-    public PasswordGrantAuthenticationProvider(
-            UserDetailsService userDetailsService,
-            PasswordEncoder passwordEncoder,
-            OAuth2AuthorizationService authorizationService,
-            OAuth2TokenGenerator<? extends OAuth2Token> tokenGenerator
-    ) {
-        this.userDetailsService = userDetailsService;
-        this.passwordEncoder = passwordEncoder;
-        this.authorizationService = authorizationService;
-        this.tokenGenerator = tokenGenerator;
-    }
 
     @Override
     public Authentication authenticate(Authentication authentication) throws AuthenticationException {

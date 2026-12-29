@@ -8,11 +8,13 @@ import de.pnnit.directwerk.modules.stripebilling.exception.StripeConnectNotReady
 import de.pnnit.directwerk.modules.stripebilling.exception.StripeNotConfiguredException;
 import de.pnnit.directwerk.modules.stripebilling.repository.TenantStripeAccountRepository;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
+@RequiredArgsConstructor
 public class StripeConnectService {
 
     private final StripeOperations stripeOperations;
@@ -20,20 +22,6 @@ public class StripeConnectService {
     private final TenantRepository tenantRepository;
     private final ModuleGateService moduleGateService;
     private final BillingRedirectUrlValidator redirectUrlValidator;
-
-    public StripeConnectService(
-            StripeOperations stripeOperations,
-            TenantStripeAccountRepository tenantStripeAccountRepository,
-            TenantRepository tenantRepository,
-            ModuleGateService moduleGateService,
-            BillingRedirectUrlValidator redirectUrlValidator
-    ) {
-        this.stripeOperations = stripeOperations;
-        this.tenantStripeAccountRepository = tenantStripeAccountRepository;
-        this.tenantRepository = tenantRepository;
-        this.moduleGateService = moduleGateService;
-        this.redirectUrlValidator = redirectUrlValidator;
-    }
 
     @Transactional(readOnly = true)
     public StripeStatusSnapshot status(Long tenantId) {

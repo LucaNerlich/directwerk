@@ -21,6 +21,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.util.List;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -39,21 +40,12 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 @RequiresModule(SubscriptionModule.MODULE_KEY)
 @PreAuthorize("hasRole('TENANT_ADMIN')")
 @RequestMapping("/api/v1/tenant/products")
+@RequiredArgsConstructor
 public class TenantSubscriptionProductController {
 
     private final SubscriptionProductService subscriptionProductService;
     private final ProductAccessRuleService productAccessRuleService;
     private final StripeCatalogSyncService stripeCatalogSyncService;
-
-    public TenantSubscriptionProductController(
-            SubscriptionProductService subscriptionProductService,
-            ProductAccessRuleService productAccessRuleService,
-            StripeCatalogSyncService stripeCatalogSyncService
-    ) {
-        this.subscriptionProductService = subscriptionProductService;
-        this.productAccessRuleService = productAccessRuleService;
-        this.stripeCatalogSyncService = stripeCatalogSyncService;
-    }
 
     @GetMapping
     ResponseEntity<Response<List<ProductView>>> listProducts(

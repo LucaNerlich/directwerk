@@ -3,6 +3,7 @@ package de.pnnit.directwerk.bootstrap;
 import de.pnnit.directwerk.config.DirectwerkConfig;
 import de.pnnit.directwerk.config.DirectwerkProperties;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.health.contributor.Health;
 import org.springframework.boot.health.contributor.HealthIndicator;
@@ -17,15 +18,11 @@ import software.amazon.awssdk.services.s3.model.HeadBucketRequest;
  */
 @Component("s3StorageHealthIndicator")
 @ConditionalOnProperty(prefix = "directwerk.storage", name = "enabled", havingValue = "true")
+@RequiredArgsConstructor
 public class S3StorageHealthIndicator implements HealthIndicator {
 
     private final S3Client s3Client;
     private final DirectwerkConfig directwerkConfig;
-
-    public S3StorageHealthIndicator(S3Client s3Client, DirectwerkConfig directwerkConfig) {
-        this.s3Client = s3Client;
-        this.directwerkConfig = directwerkConfig;
-    }
 
     @Override
     public Health health() {

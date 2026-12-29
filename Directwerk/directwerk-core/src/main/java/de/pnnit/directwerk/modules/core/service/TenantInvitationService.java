@@ -22,17 +22,16 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class TenantInvitationService {
 
-    private static final Logger log = LoggerFactory.getLogger(TenantInvitationService.class);
     private static final Set<Role> INVITABLE_ROLES = EnumSet.of(
             Role.TENANT_ADMIN,
             Role.EDITOR,

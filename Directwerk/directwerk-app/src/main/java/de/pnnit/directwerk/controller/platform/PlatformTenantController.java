@@ -17,6 +17,7 @@ import de.pnnit.directwerk.modules.core.service.TenantUploadLimits;
 import de.pnnit.directwerk.modules.core.util.SlugNormalizer;
 import java.util.Map;
 import java.util.List;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -43,6 +44,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 @Validated
 @PreAuthorize("hasRole('PLATFORM_ADMIN')")
 @RequestMapping("/api/v1/platform/tenants")
+@RequiredArgsConstructor
 public class PlatformTenantController {
 
     private final TenantManagementService tenantManagementService;
@@ -50,20 +52,6 @@ public class PlatformTenantController {
     private final TenantBrandingService tenantBrandingService;
     private final DirectwerkConfig directwerkConfig;
     private final PlatformTenantStatsService platformTenantStatsService;
-
-    public PlatformTenantController(
-            TenantManagementService tenantManagementService,
-            TenantDomainService tenantDomainService,
-            TenantBrandingService tenantBrandingService,
-            DirectwerkConfig directwerkConfig,
-            PlatformTenantStatsService platformTenantStatsService
-    ) {
-        this.tenantManagementService = tenantManagementService;
-        this.tenantDomainService = tenantDomainService;
-        this.tenantBrandingService = tenantBrandingService;
-        this.directwerkConfig = directwerkConfig;
-        this.platformTenantStatsService = platformTenantStatsService;
-    }
 
     /**
      * Lists one page of tenants.

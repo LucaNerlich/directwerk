@@ -2,19 +2,17 @@ package de.pnnit.directwerk.modules.email;
 
 import de.pnnit.directwerk.modules.search.SearchPlainText;
 import java.util.regex.Pattern;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.web.util.HtmlUtils;
 
 @Component
+@RequiredArgsConstructor
 public class EmailTemplateRenderer {
 
     private static final Pattern PLACEHOLDER_PATTERN = Pattern.compile("\\{\\{([a-zA-Z][a-zA-Z0-9_]*)}}");
 
     private final EmailTemplateSource templateSource;
-
-    public EmailTemplateRenderer(EmailTemplateSource templateSource) {
-        this.templateSource = templateSource;
-    }
 
     public String renderBody(EmailTemplate template, Long tenantId, java.util.Map<String, String> variables) {
         String rawTemplate = templateSource.resolveBody(template, tenantId);

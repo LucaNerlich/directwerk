@@ -3,6 +3,7 @@ package de.pnnit.directwerk.modules.email.sender;
 import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
 import java.io.UnsupportedEncodingException;
+import lombok.RequiredArgsConstructor;
 import org.springframework.mail.MailException;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
@@ -17,13 +18,10 @@ import org.springframework.util.StringUtils;
  * as the contact-form Reply-To address or episode titles rendered into notification
  * subjects.
  */
+@RequiredArgsConstructor
 public class SmtpEmailSender implements EmailSender {
 
     private final JavaMailSender mailSender;
-
-    public SmtpEmailSender(JavaMailSender mailSender) {
-        this.mailSender = mailSender;
-    }
 
     @Override
     public String providerId() {

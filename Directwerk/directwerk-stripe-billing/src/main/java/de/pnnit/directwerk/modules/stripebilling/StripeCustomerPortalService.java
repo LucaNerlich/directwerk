@@ -6,27 +6,17 @@ import de.pnnit.directwerk.modules.stripebilling.entity.TenantStripeAccount;
 import de.pnnit.directwerk.modules.stripebilling.exception.StripeConnectNotReadyException;
 import de.pnnit.directwerk.modules.stripebilling.exception.StripeNotConfiguredException;
 import de.pnnit.directwerk.modules.stripebilling.repository.StripeCustomerRepository;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 @Service
+@RequiredArgsConstructor
 public class StripeCustomerPortalService {
 
     private final StripeOperations stripeOperations;
     private final StripeConnectService stripeConnectService;
     private final StripeCustomerRepository stripeCustomerRepository;
     private final BillingRedirectUrlValidator redirectUrlValidator;
-
-    public StripeCustomerPortalService(
-            StripeOperations stripeOperations,
-            StripeConnectService stripeConnectService,
-            StripeCustomerRepository stripeCustomerRepository,
-            BillingRedirectUrlValidator redirectUrlValidator
-    ) {
-        this.stripeOperations = stripeOperations;
-        this.stripeConnectService = stripeConnectService;
-        this.stripeCustomerRepository = stripeCustomerRepository;
-        this.redirectUrlValidator = redirectUrlValidator;
-    }
 
     // Not @Transactional (issue #307): requireChargeableAccount and the portal-session HTTP call
     // must not run inside one transaction — the DB reads each open their own short transaction.

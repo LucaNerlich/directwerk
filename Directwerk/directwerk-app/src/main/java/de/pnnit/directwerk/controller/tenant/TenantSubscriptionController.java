@@ -15,6 +15,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import java.util.List;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -34,13 +35,10 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 @Validated
 @PreAuthorize("hasRole('TENANT_ADMIN')")
 @RequestMapping("/api/v1/tenant/subscriptions")
+@RequiredArgsConstructor
 public class TenantSubscriptionController {
 
     private final SubscriptionService subscriptionService;
-
-    public TenantSubscriptionController(SubscriptionService subscriptionService) {
-        this.subscriptionService = subscriptionService;
-    }
 
     @ApiResponse(responseCode = "201", description = "Created")
     @PostMapping

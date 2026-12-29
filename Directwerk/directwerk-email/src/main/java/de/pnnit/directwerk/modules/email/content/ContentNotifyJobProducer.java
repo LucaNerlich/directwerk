@@ -7,8 +7,8 @@ import de.pnnit.directwerk.modules.queue.QueueJob;
 import de.pnnit.directwerk.modules.queue.QueueNames;
 import de.pnnit.directwerk.modules.queue.QueueService;
 import java.util.Locale;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import tools.jackson.databind.ObjectMapper;
 
@@ -19,17 +19,12 @@ import tools.jackson.databind.ObjectMapper;
  * this class does not re-check either.
  */
 @Service
+@RequiredArgsConstructor
+@Slf4j
 public class ContentNotifyJobProducer implements ContentPublishedNotifier {
-
-    private static final Logger log = LoggerFactory.getLogger(ContentNotifyJobProducer.class);
 
     private final QueueService queueService;
     private final ObjectMapper objectMapper;
-
-    public ContentNotifyJobProducer(QueueService queueService, ObjectMapper objectMapper) {
-        this.queueService = queueService;
-        this.objectMapper = objectMapper;
-    }
 
     @Override
     public void notifyContentPublished(ContentPublishedEvent event) {

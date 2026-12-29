@@ -4,32 +4,23 @@ import de.pnnit.directwerk.config.DirectwerkConfig;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 /**
  * Deletes terminal ({@code COMPLETED}/{@code FAILED}) jobs older than the configured retention.
  */
 @Service
+@RequiredArgsConstructor
+@Slf4j
 public class QueueCleanupService {
 
-    private static final Logger log = LoggerFactory.getLogger(QueueCleanupService.class);
     private static final int MAX_BATCHES_PER_RUN = 100;
 
     private final QueueRepository queueRepository;
     private final DirectwerkConfig directwerkConfig;
     private final Clock clock;
-
-    public QueueCleanupService(
-            QueueRepository queueRepository,
-            DirectwerkConfig directwerkConfig,
-            Clock clock
-    ) {
-        this.queueRepository = queueRepository;
-        this.directwerkConfig = directwerkConfig;
-        this.clock = clock;
-    }
 
     public int cleanup() {
         var properties = directwerkConfig.queue();

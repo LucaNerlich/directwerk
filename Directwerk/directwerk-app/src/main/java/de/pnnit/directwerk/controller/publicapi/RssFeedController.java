@@ -15,6 +15,7 @@ import de.pnnit.directwerk.modules.podcast.service.SubscriberFeedService;
 import de.pnnit.directwerk.modules.subscription.SubscriptionModule;
 import de.pnnit.directwerk.multitenancy.TenantResolver;
 import jakarta.servlet.http.HttpServletRequest;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -23,6 +24,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/feeds/{tenantSlug}")
+@RequiredArgsConstructor
 public class RssFeedController {
 
     private final TenantResolver tenantResolver;
@@ -31,22 +33,6 @@ public class RssFeedController {
     private final RssFeedDeliveryFacade rssFeedDeliveryFacade;
     private final FeedFetchAnalyticsService feedFetchAnalyticsService;
     private final AnalyticsClientIpResolver analyticsClientIpResolver;
-
-    public RssFeedController(
-            TenantResolver tenantResolver,
-            SubscriberFeedService subscriberFeedService,
-            RssFeedSnapshotService rssFeedSnapshotService,
-            RssFeedDeliveryFacade rssFeedDeliveryFacade,
-            FeedFetchAnalyticsService feedFetchAnalyticsService,
-            AnalyticsClientIpResolver analyticsClientIpResolver
-    ) {
-        this.tenantResolver = tenantResolver;
-        this.subscriberFeedService = subscriberFeedService;
-        this.rssFeedSnapshotService = rssFeedSnapshotService;
-        this.rssFeedDeliveryFacade = rssFeedDeliveryFacade;
-        this.feedFetchAnalyticsService = feedFetchAnalyticsService;
-        this.analyticsClientIpResolver = analyticsClientIpResolver;
-    }
 
     /**
      * Provides the public podcast RSS feed for a tenant.

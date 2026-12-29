@@ -5,6 +5,7 @@ import de.pnnit.directwerk.modules.core.RequiresModule;
 import de.pnnit.directwerk.modules.subscription.SubscriptionModule;
 import de.pnnit.directwerk.modules.stripebilling.BillingDashboardService;
 import de.pnnit.directwerk.multitenancy.TenantContext;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
@@ -17,13 +18,10 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiresModule(SubscriptionModule.MODULE_KEY)
 @PreAuthorize("hasRole('TENANT_ADMIN')")
 @RequestMapping("/api/v1/tenant/billing")
+@RequiredArgsConstructor
 public class TenantBillingDashboardController {
 
     private final BillingDashboardService billingDashboardService;
-
-    public TenantBillingDashboardController(BillingDashboardService billingDashboardService) {
-        this.billingDashboardService = billingDashboardService;
-    }
 
     @GetMapping("/dashboard")
     ResponseEntity<Response<BillingDashboardService.BillingDashboard>> dashboard() {

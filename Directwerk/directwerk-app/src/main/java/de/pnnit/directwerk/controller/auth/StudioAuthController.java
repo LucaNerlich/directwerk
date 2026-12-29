@@ -9,6 +9,7 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import java.util.List;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -20,18 +21,11 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @RestController
 @RequestMapping("/api/v1/auth/studio")
+@RequiredArgsConstructor
 public class StudioAuthController {
 
     private final StudioWorkspaceDiscoveryService studioWorkspaceDiscoveryService;
     private final StudioLoginRateLimiter studioLoginRateLimiter;
-
-    public StudioAuthController(
-            StudioWorkspaceDiscoveryService studioWorkspaceDiscoveryService,
-            StudioLoginRateLimiter studioLoginRateLimiter
-    ) {
-        this.studioWorkspaceDiscoveryService = studioWorkspaceDiscoveryService;
-        this.studioLoginRateLimiter = studioLoginRateLimiter;
-    }
 
     /**
      * Verifies editor/admin credentials and returns tenant workspaces the user may open in studio.

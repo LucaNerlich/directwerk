@@ -11,34 +11,22 @@ import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.function.Supplier;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import tools.jackson.databind.ObjectMapper;
 
 @Service
+@RequiredArgsConstructor
+@Slf4j
 public class EmailJobProducer implements TransactionalEmailNotifier {
 
     public static final String QUEUE_NAME = QueueNames.EMAIL;
-
-    private static final Logger log = LoggerFactory.getLogger(EmailJobProducer.class);
 
     private final DirectwerkConfig directwerkConfig;
     private final QueueService queueService;
     private final ObjectMapper objectMapper;
     private final EmailTokenProtector emailTokenProtector;
-
-    public EmailJobProducer(
-            DirectwerkConfig directwerkConfig,
-            QueueService queueService,
-            ObjectMapper objectMapper,
-            EmailTokenProtector emailTokenProtector
-    ) {
-        this.directwerkConfig = directwerkConfig;
-        this.queueService = queueService;
-        this.objectMapper = objectMapper;
-        this.emailTokenProtector = emailTokenProtector;
-    }
 
     @Override
     public void sendTenantInvitation(

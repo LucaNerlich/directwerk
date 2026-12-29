@@ -17,12 +17,14 @@ import de.pnnit.directwerk.modules.subscription.service.SubscriptionProductServi
 import java.time.Instant;
 import java.util.UUID;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 @Service
+@RequiredArgsConstructor
 public class StripeCheckoutService {
 
     private final StripeOperations stripeOperations;
@@ -35,30 +37,6 @@ public class StripeCheckoutService {
     private final UserRepository userRepository;
     private final BillingRedirectUrlValidator redirectUrlValidator;
     private final PlatformTransactionManager transactionManager;
-
-    public StripeCheckoutService(
-            StripeOperations stripeOperations,
-            StripeConnectService stripeConnectService,
-            StripeCatalogSyncService stripeCatalogSyncService,
-            SubscriptionProductService subscriptionProductService,
-            SubscriptionRepository subscriptionRepository,
-            StripeCustomerRepository stripeCustomerRepository,
-            TenantRepository tenantRepository,
-            UserRepository userRepository,
-            BillingRedirectUrlValidator redirectUrlValidator,
-            PlatformTransactionManager transactionManager
-    ) {
-        this.stripeOperations = stripeOperations;
-        this.stripeConnectService = stripeConnectService;
-        this.stripeCatalogSyncService = stripeCatalogSyncService;
-        this.subscriptionProductService = subscriptionProductService;
-        this.subscriptionRepository = subscriptionRepository;
-        this.stripeCustomerRepository = stripeCustomerRepository;
-        this.tenantRepository = tenantRepository;
-        this.userRepository = userRepository;
-        this.redirectUrlValidator = redirectUrlValidator;
-        this.transactionManager = transactionManager;
-    }
 
     // Deliberately not @Transactional: this method spans up to three remote Stripe HTTP
     // calls (account refresh, customer creation, session creation). Holding a pooled DB

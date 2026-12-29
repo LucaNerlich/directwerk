@@ -9,28 +9,18 @@ import de.pnnit.directwerk.modules.core.util.PublicContentUrlResolver;
 import de.pnnit.directwerk.modules.core.util.PublicUrlBuilder;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 
 @Component
+@RequiredArgsConstructor
 public class EmailLinkBuilder {
 
     private final DirectwerkConfig directwerkConfig;
     private final TenantPublicHostResolver tenantPublicHostResolver;
     private final TenantRepository tenantRepository;
     private final PublicContentUrlResolver publicContentUrlResolver;
-
-    public EmailLinkBuilder(
-            DirectwerkConfig directwerkConfig,
-            TenantPublicHostResolver tenantPublicHostResolver,
-            TenantRepository tenantRepository,
-            PublicContentUrlResolver publicContentUrlResolver
-    ) {
-        this.directwerkConfig = directwerkConfig;
-        this.tenantPublicHostResolver = tenantPublicHostResolver;
-        this.tenantRepository = tenantRepository;
-        this.publicContentUrlResolver = publicContentUrlResolver;
-    }
 
     public String buildTokenUrl(EmailTemplate template, String rawToken, Long tenantId) {
         return switch (template.tokenLink()) {

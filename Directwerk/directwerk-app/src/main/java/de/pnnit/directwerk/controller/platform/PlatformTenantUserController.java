@@ -19,6 +19,7 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import java.util.List;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
@@ -36,6 +37,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 @Validated
 @PreAuthorize("hasRole('PLATFORM_ADMIN')")
 @RequestMapping("/api/v1/platform/tenants/{tenantId}/users")
+@RequiredArgsConstructor
 public class PlatformTenantUserController {
 
     private final TenantUserQueryService tenantUserQueryService;
@@ -43,20 +45,6 @@ public class PlatformTenantUserController {
     private final TenantMembershipManagementService tenantMembershipManagementService;
     private final MembershipPermissionService membershipPermissionService;
     private final InvitationResponseMapper invitationResponseMapper;
-
-    public PlatformTenantUserController(
-            TenantUserQueryService tenantUserQueryService,
-            TenantInvitationService tenantInvitationService,
-            TenantMembershipManagementService tenantMembershipManagementService,
-            MembershipPermissionService membershipPermissionService,
-            InvitationResponseMapper invitationResponseMapper
-    ) {
-        this.tenantUserQueryService = tenantUserQueryService;
-        this.tenantInvitationService = tenantInvitationService;
-        this.tenantMembershipManagementService = tenantMembershipManagementService;
-        this.membershipPermissionService = membershipPermissionService;
-        this.invitationResponseMapper = invitationResponseMapper;
-    }
 
     /**
      * Lists one page of members for a tenant (#561).

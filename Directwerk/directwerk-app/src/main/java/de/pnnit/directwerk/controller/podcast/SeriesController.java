@@ -34,6 +34,7 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.time.Instant;
 import java.util.List;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -55,6 +56,7 @@ import tools.jackson.databind.ObjectMapper;
 @RequiresModule(PodcastModule.KEY)
 @PreAuthorize("hasAnyRole('EDITOR', 'TENANT_ADMIN')")
 @RequestMapping("/api/v1/series")
+@RequiredArgsConstructor
 public class SeriesController {
 
     private final SeriesService seriesService;
@@ -62,20 +64,6 @@ public class SeriesController {
     private final RssFeedSnapshotService rssFeedSnapshotService;
     private final QueueService queueService;
     private final ObjectMapper objectMapper;
-
-    public SeriesController(
-            SeriesService seriesService,
-            SeriesPurgeService seriesPurgeService,
-            RssFeedSnapshotService rssFeedSnapshotService,
-            QueueService queueService,
-            ObjectMapper objectMapper
-    ) {
-        this.seriesService = seriesService;
-        this.seriesPurgeService = seriesPurgeService;
-        this.rssFeedSnapshotService = rssFeedSnapshotService;
-        this.queueService = queueService;
-        this.objectMapper = objectMapper;
-    }
 
     /**
      * Lists the series available to the current tenant.

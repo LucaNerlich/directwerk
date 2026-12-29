@@ -5,16 +5,15 @@ import de.pnnit.directwerk.modules.email.repository.EmailDeliveryRepository;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
+@Slf4j
 public class EmailDeliveryCleanupService {
 
-    private static final Logger log = LoggerFactory.getLogger(EmailDeliveryCleanupService.class);
     private static final int MAX_BATCHES_PER_RUN = 100;
 
     private final EmailDeliveryRepository emailDeliveryRepository;

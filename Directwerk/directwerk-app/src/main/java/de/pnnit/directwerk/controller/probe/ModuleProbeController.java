@@ -4,6 +4,7 @@ import de.pnnit.directwerk.api.response.Response;
 import de.pnnit.directwerk.modules.digital.DigitalContentModule;
 import de.pnnit.directwerk.modules.core.service.ModuleGateService;
 import de.pnnit.directwerk.modules.podcast.PodcastModule;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -13,13 +14,10 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @PreAuthorize("hasAnyRole('EDITOR', 'TENANT_ADMIN')")
 @RequestMapping("/api/v1/probes")
+@RequiredArgsConstructor
 public class ModuleProbeController {
 
     private final ModuleGateService moduleGateService;
-
-    public ModuleProbeController(ModuleGateService moduleGateService) {
-        this.moduleGateService = moduleGateService;
-    }
 
     @GetMapping("/digital")
     ResponseEntity<Response<ProbeResponse>> digitalProbe() {

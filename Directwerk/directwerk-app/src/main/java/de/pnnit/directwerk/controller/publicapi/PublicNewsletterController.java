@@ -11,6 +11,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import java.util.List;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -23,18 +24,11 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 
 @RestController
 @RequestMapping("/api/v1/public")
+@RequiredArgsConstructor
 public class PublicNewsletterController {
 
     private final NewsletterListService newsletterListService;
     private final NewsletterSubscriptionService newsletterSubscriptionService;
-
-    public PublicNewsletterController(
-            NewsletterListService newsletterListService,
-            NewsletterSubscriptionService newsletterSubscriptionService
-    ) {
-        this.newsletterListService = newsletterListService;
-        this.newsletterSubscriptionService = newsletterSubscriptionService;
-    }
 
     @GetMapping("/newsletter-lists")
     @RequiresModule(EmailNotifyModule.KEY)

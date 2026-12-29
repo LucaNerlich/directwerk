@@ -7,6 +7,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -15,13 +16,10 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/v1/public/contact")
+@RequiredArgsConstructor
 public class PublicContactController {
 
     private final ContactFormService contactFormService;
-
-    public PublicContactController(ContactFormService contactFormService) {
-        this.contactFormService = contactFormService;
-    }
 
     @PostMapping
     ResponseEntity<Response<ContactAcceptedResponse>> submit(@Valid @RequestBody ContactRequest body) {

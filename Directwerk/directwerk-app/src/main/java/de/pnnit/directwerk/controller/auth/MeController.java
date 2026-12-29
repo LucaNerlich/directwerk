@@ -14,6 +14,7 @@ import de.pnnit.directwerk.modules.subscription.service.SubscriptionService;
 import de.pnnit.directwerk.security.DirectwerkUserPrincipal;
 import de.pnnit.directwerk.security.SecurityUtils;
 import java.util.List;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -25,24 +26,13 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @PreAuthorize("isAuthenticated()")
 @RequestMapping("/api/v1/me")
+@RequiredArgsConstructor
 public class MeController {
 
     private final UserAccountService userAccountService;
     private final EntitlementService entitlementService;
     private final SubscriptionService subscriptionService;
     private final MembershipPermissionService membershipPermissionService;
-
-    public MeController(
-            UserAccountService userAccountService,
-            EntitlementService entitlementService,
-            SubscriptionService subscriptionService,
-            MembershipPermissionService membershipPermissionService
-    ) {
-        this.userAccountService = userAccountService;
-        this.entitlementService = entitlementService;
-        this.subscriptionService = subscriptionService;
-        this.membershipPermissionService = membershipPermissionService;
-    }
 
     @GetMapping
     ResponseEntity<Response<MeResponse>> me(@AuthenticationPrincipal DirectwerkUserPrincipal principal) {

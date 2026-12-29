@@ -7,6 +7,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -14,21 +15,12 @@ import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.JsonNode;
 
 @Service
+@RequiredArgsConstructor
 public class QueueService {
 
     private final QueueRepository repository;
     private final DirectwerkConfig directwerkConfig;
     private final JobHandlerRegistry handlerRegistry;
-
-    public QueueService(
-            QueueRepository repository,
-            DirectwerkConfig directwerkConfig,
-            JobHandlerRegistry handlerRegistry
-    ) {
-        this.repository = repository;
-        this.directwerkConfig = directwerkConfig;
-        this.handlerRegistry = handlerRegistry;
-    }
 
     @Transactional
     public QueueJob enqueue(

@@ -16,6 +16,7 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -33,6 +34,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 @Validated
 @PreAuthorize("hasRole('TENANT_ADMIN')")
 @RequestMapping("/api/v1/tenant/integrations")
+@RequiredArgsConstructor
 public class TenantIntegrationsController {
 
     private final ModuleGateService moduleGateService;
@@ -41,22 +43,6 @@ public class TenantIntegrationsController {
     private final MailgunTestEmailService mailgunTestEmailService;
     private final TenantContentEmailTemplateService tenantContentEmailTemplateService;
     private final StripeConnectService stripeConnectService;
-
-    public TenantIntegrationsController(
-            ModuleGateService moduleGateService,
-            DirectwerkConfig directwerkConfig,
-            TenantEspConnectionService tenantEspConnectionService,
-            MailgunTestEmailService mailgunTestEmailService,
-            TenantContentEmailTemplateService tenantContentEmailTemplateService,
-            StripeConnectService stripeConnectService
-    ) {
-        this.moduleGateService = moduleGateService;
-        this.directwerkConfig = directwerkConfig;
-        this.tenantEspConnectionService = tenantEspConnectionService;
-        this.mailgunTestEmailService = mailgunTestEmailService;
-        this.tenantContentEmailTemplateService = tenantContentEmailTemplateService;
-        this.stripeConnectService = stripeConnectService;
-    }
 
     @GetMapping("/status")
     ResponseEntity<Response<IntegrationsStatusView>> status() {

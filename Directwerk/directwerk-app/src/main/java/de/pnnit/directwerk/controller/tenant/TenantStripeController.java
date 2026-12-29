@@ -8,6 +8,7 @@ import de.pnnit.directwerk.modules.stripebilling.StripeConnectService;
 import de.pnnit.directwerk.multitenancy.TenantContext;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Size;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
@@ -21,18 +22,11 @@ import org.springframework.web.bind.annotation.RestController;
 @Validated
 @PreAuthorize("hasRole('TENANT_ADMIN')")
 @RequestMapping("/api/v1/tenant/stripe")
+@RequiredArgsConstructor
 public class TenantStripeController {
 
     private final StripeConnectService stripeConnectService;
     private final BillingRedirectUrlValidator redirectUrlValidator;
-
-    public TenantStripeController(
-            StripeConnectService stripeConnectService,
-            BillingRedirectUrlValidator redirectUrlValidator
-    ) {
-        this.stripeConnectService = stripeConnectService;
-        this.redirectUrlValidator = redirectUrlValidator;
-    }
 
     @GetMapping("/status")
     ResponseEntity<Response<StripeStatusView>> status() {

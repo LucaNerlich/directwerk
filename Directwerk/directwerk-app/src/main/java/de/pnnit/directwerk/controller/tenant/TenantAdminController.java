@@ -30,6 +30,7 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.util.List;
 import java.util.Map;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -48,6 +49,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 @Validated
 @PreAuthorize("hasRole('TENANT_ADMIN')")
 @RequestMapping("/api/v1/tenant")
+@RequiredArgsConstructor
 public class TenantAdminController {
 
     private final TenantBrandingService tenantBrandingService;
@@ -58,26 +60,6 @@ public class TenantAdminController {
     private final TenantMembershipManagementService tenantMembershipManagementService;
     private final MembershipPermissionService membershipPermissionService;
     private final InvitationResponseMapper invitationResponseMapper;
-
-    public TenantAdminController(
-            TenantBrandingService tenantBrandingService,
-            TenantDomainService tenantDomainService,
-            TenantInvitationService tenantInvitationService,
-            TenantManagementService tenantManagementService,
-            TenantUserQueryService tenantUserQueryService,
-            TenantMembershipManagementService tenantMembershipManagementService,
-            MembershipPermissionService membershipPermissionService,
-            InvitationResponseMapper invitationResponseMapper
-    ) {
-        this.tenantBrandingService = tenantBrandingService;
-        this.tenantDomainService = tenantDomainService;
-        this.tenantInvitationService = tenantInvitationService;
-        this.tenantManagementService = tenantManagementService;
-        this.tenantUserQueryService = tenantUserQueryService;
-        this.tenantMembershipManagementService = tenantMembershipManagementService;
-        this.membershipPermissionService = membershipPermissionService;
-        this.invitationResponseMapper = invitationResponseMapper;
-    }
 
     /**
      * Podcast-directory contact email used in generated RSS/iTunes owner tags.

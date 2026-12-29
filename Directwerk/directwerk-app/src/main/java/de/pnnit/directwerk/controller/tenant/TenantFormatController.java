@@ -15,6 +15,7 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.time.Instant;
 import java.util.List;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -32,13 +33,10 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 @RequiresModule(PodcastModule.KEY)
 @PreAuthorize("hasRole('TENANT_ADMIN') or hasAuthority('API_KEY_CONTENT_WRITE')")
 @RequestMapping("/api/v1/formats")
+@RequiredArgsConstructor
 public class TenantFormatController {
 
     private final FormatService formatService;
-
-    public TenantFormatController(FormatService formatService) {
-        this.formatService = formatService;
-    }
 
     @GetMapping
     @PreAuthorize("hasAnyRole('EDITOR', 'TENANT_ADMIN')")

@@ -7,6 +7,7 @@ import de.pnnit.directwerk.modules.subscription.entity.SubscriptionProduct;
 import de.pnnit.directwerk.modules.subscription.service.SubscriptionProductService;
 import de.pnnit.directwerk.multitenancy.TenantContext;
 import java.util.List;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -15,15 +16,10 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/v1/public/products")
 @RequiresModule(SubscriptionModule.MODULE_KEY)
+@RequiredArgsConstructor
 public class PublicSubscriptionProductController {
 
     private final SubscriptionProductService subscriptionProductService;
-
-    public PublicSubscriptionProductController(
-            SubscriptionProductService subscriptionProductService
-    ) {
-        this.subscriptionProductService = subscriptionProductService;
-    }
 
     @GetMapping
     ResponseEntity<Response<List<ProductView>>> listActiveProducts() {

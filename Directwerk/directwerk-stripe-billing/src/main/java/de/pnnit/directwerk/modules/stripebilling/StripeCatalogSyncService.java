@@ -6,25 +6,17 @@ import de.pnnit.directwerk.modules.subscription.entity.SubscriptionProduct;
 import de.pnnit.directwerk.modules.stripebilling.entity.TenantStripeAccount;
 import de.pnnit.directwerk.modules.subscription.service.SubscriptionProductService;
 import java.nio.charset.StandardCharsets;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.util.DigestUtils;
 
 @Service
+@RequiredArgsConstructor
 public class StripeCatalogSyncService {
 
     private final StripeOperations stripeOperations;
     private final StripeConnectService stripeConnectService;
     private final SubscriptionProductService subscriptionProductService;
-
-    public StripeCatalogSyncService(
-            StripeOperations stripeOperations,
-            StripeConnectService stripeConnectService,
-            SubscriptionProductService subscriptionProductService
-    ) {
-        this.stripeOperations = stripeOperations;
-        this.stripeConnectService = stripeConnectService;
-        this.subscriptionProductService = subscriptionProductService;
-    }
 
     // Not @Transactional (issue #307): upsertProductAndPrice is a remote Stripe HTTP call.
     // requireProduct and assignStripeIds each open their own short transaction instead.
