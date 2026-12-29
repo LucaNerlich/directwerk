@@ -2,139 +2,84 @@
 
 import type {ReactNode} from 'react'
 
-import {EntityListToolbar} from '#components/entity-list-toolbar'
-import {
-    EntityListView,
-    type EntityListLinkComponent,
-    type EntityListViewItem,
-} from '#components/entity-list-view'
+import {EntityListToolbar, type EntityListToolbarProps} from '#components/entity-list-toolbar'
+import {EntityListView, type EntityListViewProps} from '#components/entity-list-view'
 import type {ViewMode} from '#components/view-mode-toggle'
 import type {EntityListItemId} from '#hooks/use-entity-list-selection'
 
-interface EntityListSectionBaseProps<TId extends EntityListItemId> {
-    items: EntityListViewItem<TId>[]
-    viewMode: ViewMode
-    ariaLabel?: string
-    gridColumns?: 2 | 3
-    linkComponent?: EntityListLinkComponent
-    disabled?: boolean
-}
+type ViewToggleProps =
+    | {
+          onViewModeChange: (mode: ViewMode) => void
+          showViewToggle?: true
+          viewToggleLabel?: string
+          viewListLabel?: string
+          viewGridLabel?: string
+      }
+    | {
+          onViewModeChange?: never
+          showViewToggle: false
+          viewToggleLabel?: never
+          viewListLabel?: never
+          viewGridLabel?: never
+      }
 
-interface SwitchableEntityListSectionProps {
-    onViewModeChange: (mode: ViewMode) => void
-    showViewToggle?: true
-    viewToggleLabel?: string
-    viewListLabel?: string
-    viewGridLabel?: string
-}
+type SelectionProps =
+    | {
+          selectable: true
+          allSelected: boolean
+          onToggleSelectAll: () => void
+          selectAllLabel: string
+          bulkActions?: ReactNode
+          showSelection?: boolean
+      }
+    | {
+          selectable?: false
+          allSelected?: never
+          onToggleSelectAll?: never
+          selectAllLabel?: never
+          bulkActions?: never
+          showSelection?: false
+      }
 
-interface FixedEntityListSectionProps {
-    onViewModeChange?: never
-    showViewToggle: false
-    viewToggleLabel?: never
-    viewListLabel?: never
-    viewGridLabel?: never
-}
-
-interface SelectableEntityListSectionProps<TId extends EntityListItemId> {
-    selectable: true
-    selectedIds: ReadonlySet<TId>
-    allSelected: boolean
-    onToggleSelectAll: () => void
-    onToggleSelection: (id: TId) => void
-    selectAllLabel: string
-    bulkActions?: ReactNode
-    showSelection?: boolean
-}
-
-interface StaticEntityListSectionProps {
-    selectable?: false
-    selectedIds?: never
-    allSelected?: never
-    onToggleSelectAll?: never
-    onToggleSelection?: never
-    selectAllLabel?: never
-    bulkActions?: never
-    showSelection?: false
-}
-
-export type EntityListSectionProps<TId extends EntityListItemId> =
-    EntityListSectionBaseProps<TId> &
-        (
-            | SelectableEntityListSectionProps<TId>
-            | StaticEntityListSectionProps
-        ) &
-        (SwitchableEntityListSectionProps | FixedEntityListSectionProps)
+export type EntityListSectionProps<TId extends EntityListItemId> = EntityListViewProps<TId> &
+    SelectionProps &
+    ViewToggleProps
 
 export function EntityListSection<TId extends EntityListItemId>(
     props: EntityListSectionProps<TId>,
 ): React.JSX.Element {
     const {
-        items,
-        viewMode,
-        ariaLabel,
-        gridColumns,
-        linkComponent,
-        disabled = false,
+        allSelected,
+        onToggleSelectAll,
+        selectAllLabel,
+        bulkActions,
+        showSelection = true,
+        onViewModeChange,
+        showViewToggle = true,
+        viewToggleLabel,
+        viewListLabel,
+        viewGridLabel,
+        ...viewProps
     } = props
-    const showViewToggle = props.showViewToggle !== false
-    const showSelection =
-        props.selectable === true && (props.showSelection ?? true)
-    const hasToolbar = items.length > 0 && (showViewToggle || showSelection)
+    const selectionVisible = props.selectable === true && showSelection
+    const hasToolbar = props.items.length > 0 && (showViewToggle || selectionVisible)
+    const toolbarProps = {
+        disabled: props.disabled,
+        viewMode: props.viewMode,
+        onViewModeChange,
+        showViewToggle,
+        viewToggleLabel,
+        viewListLabel,
+        viewGridLabel,
+        ...(selectionVisible
+            ? {allSelected, onToggleSelectAll, selectAllLabel, bulkActions, selectedCount: props.selectedIds.size}
+            : {showSelection: false}),
+    } as EntityListToolbarProps
 
     return (
         <>
-            {hasToolbar ? (
-                props.selectable === true && showSelection ? (
-                    <EntityListToolbar
-                        allSelected={props.allSelected}
-                        bulkActions={props.bulkActions}
-                        disabled={disabled}
-                        onToggleSelectAll={props.onToggleSelectAll}
-                        onViewModeChange={props.onViewModeChange}
-                        selectAllLabel={props.selectAllLabel}
-                        selectedCount={props.selectedIds.size}
-                        showViewToggle={showViewToggle}
-                        viewGridLabel={props.viewGridLabel}
-                        viewListLabel={props.viewListLabel}
-                        viewMode={viewMode}
-                        viewToggleLabel={props.viewToggleLabel}
-                    />
-                ) : (
-                    <EntityListToolbar
-                        disabled={disabled}
-                        onViewModeChange={props.onViewModeChange}
-                        showSelection={false}
-                        showViewToggle={showViewToggle}
-                        viewGridLabel={props.viewGridLabel}
-                        viewListLabel={props.viewListLabel}
-                        viewMode={viewMode}
-                        viewToggleLabel={props.viewToggleLabel}
-                    />
-                )
-            ) : null}
-            {props.selectable === true ? (
-                <EntityListView
-                    disabled={disabled}
-                    ariaLabel={ariaLabel}
-                    gridColumns={gridColumns}
-                    items={items}
-                    linkComponent={linkComponent}
-                    onToggleSelection={props.onToggleSelection}
-                    selectable
-                    selectedIds={props.selectedIds}
-                    viewMode={viewMode}
-                />
-            ) : (
-                <EntityListView
-                    disabled={disabled}
-                    ariaLabel={ariaLabel}
-                    gridColumns={gridColumns}
-                    items={items}
-                    linkComponent={linkComponent}
-                    viewMode={viewMode}
-                />
-            )}
+            {hasToolbar ? <EntityListToolbar {...toolbarProps} /> : null}
+            <EntityListView {...(viewProps as EntityListViewProps<TId>)} />
         </>
     )
 }

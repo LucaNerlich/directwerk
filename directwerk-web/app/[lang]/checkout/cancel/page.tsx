@@ -1,4 +1,4 @@
-import ButtonLink from '@/components/ButtonLink'
+import {ButtonLink} from '@directwerk/ui/components/button'
 import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 import Link from 'next/link'
 import {notFound} from 'next/navigation'

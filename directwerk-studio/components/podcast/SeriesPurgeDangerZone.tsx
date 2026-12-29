@@ -101,9 +101,8 @@ export default function SeriesPurgeDangerZone({
                         </Button>
                     </div>
                     <Dialog
-                        onOpenChange={(nextOpen, eventDetails) => {
+                        onOpenChange={(nextOpen) => {
                             if (pending && !nextOpen) {
-                                eventDetails.cancel()
                                 return
                             }
                             setDialogOpen(nextOpen)

@@ -39,9 +39,8 @@ export default function ConfirmDialog({
 }): React.JSX.Element {
     return (
         <Dialog
-            onOpenChange={(nextOpen, details) => {
+            onOpenChange={(nextOpen) => {
                 if (pending && !nextOpen) {
-                    details.cancel()
                     return
                 }
                 onOpenChange(nextOpen)

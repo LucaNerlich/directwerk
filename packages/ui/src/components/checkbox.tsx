@@ -5,7 +5,6 @@ import type { ReactNode } from 'react'
 
 type Props = {
   checked?: boolean
-  defaultChecked?: boolean
   indeterminate?: boolean
   disabled?: boolean
   className?: string
@@ -20,7 +19,6 @@ type Props = {
 
 function Checkbox({
   checked,
-  defaultChecked,
   indeterminate,
   disabled,
   className,
@@ -31,7 +29,6 @@ function Checkbox({
   return (
     <S2Checkbox
       UNSAFE_className={className}
-      defaultSelected={defaultChecked}
       isDisabled={disabled}
       isIndeterminate={indeterminate}
       isSelected={checked}

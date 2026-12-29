@@ -4,7 +4,7 @@ import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 import Link from 'next/link'
 import {usePathname, useSearchParams} from 'next/navigation'
 
-import ButtonLink from '@/components/ButtonLink'
+import {ButtonLink} from '@directwerk/ui/components/button'
 import {writeLocaleCookie} from '@directwerk/ui/lib/i18n'
 
 import {LOCALE_COOKIE, type Locale, locales} from '@/lib/i18n/config'

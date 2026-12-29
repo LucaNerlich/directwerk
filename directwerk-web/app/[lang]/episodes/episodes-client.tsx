@@ -1,12 +1,11 @@
 'use client'
-import ButtonLink from '@/components/ButtonLink'
 import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import Link from 'next/link'
 import {useEffect, useMemo, useState} from 'react'
 
 import {Alert, AlertDescription} from '@directwerk/ui/components/alert'
-import {Button} from '@directwerk/ui/components/button'
+import {Button, ButtonLink} from '@directwerk/ui/components/button'
 import EmptyState from '@directwerk/ui/components/empty-state'
 import FeatureCard from '@directwerk/ui/components/feature-card'
 import ListPanel, {ListPanelRow} from '@directwerk/ui/components/list-panel'

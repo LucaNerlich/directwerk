@@ -2,15 +2,17 @@ import type {Metadata} from 'next'
 import {headers} from 'next/headers'
 import {connection} from 'next/server'
 
+import SpectrumProvider from '@directwerk/ui/components/spectrum-provider'
+import {ThemeProvider} from '@directwerk/ui/components/theme-provider'
 import UmamiAnalytics from '@directwerk/ui/components/umami-analytics'
+import {themeInitScript} from '@directwerk/ui/lib/theme-init-script'
 
 import {LocaleProvider} from '@/components/i18n/LocaleProvider'
-import StudioSpectrumProvider from '@/components/spectrum-provider'
-import {ThemeProvider} from '@/components/theme-provider'
 import {assertLocale, getDictionary, locales} from '@/lib/i18n'
 import {resolveStudioSiteContext} from '@/lib/site/requireSiteConfig'
 import {tenantBrandImageSrc} from '@/lib/site/tenantBrandImageSrc'
-import {themeInitScript} from '@/lib/studio/theme-init-script'
+
+const THEME_STORAGE_KEY = 'dw.studio.theme'
 
 export async function generateStaticParams() {
     return locales.map((lang) => ({lang}))
@@ -64,17 +66,17 @@ export default async function LangLayout({
                 {/* Parse-blocking: applies .dark/.light before first paint (FOUC). */}
                 <script
                     nonce={nonce}
-                    dangerouslySetInnerHTML={{__html: themeInitScript()}}
+                    dangerouslySetInnerHTML={{__html: themeInitScript(THEME_STORAGE_KEY)}}
                 />
             </head>
             <body>
                 <UmamiAnalytics />
-                <ThemeProvider>
-                    <StudioSpectrumProvider lang={lang}>
+                <ThemeProvider storageKey={THEME_STORAGE_KEY}>
+                    <SpectrumProvider lang={lang}>
                         <LocaleProvider dictionary={dictionary} lang={lang}>
                             {children}
                         </LocaleProvider>
-                    </StudioSpectrumProvider>
+                    </SpectrumProvider>
                 </ThemeProvider>
             </body>
         </html>

@@ -8,8 +8,7 @@ import Link from 'next/link'
 import {usePathname} from 'next/navigation'
 import {useEffect, useState} from 'react'
 
-import ButtonLink from '@/components/ButtonLink'
-import {Button} from '@directwerk/ui/components/button'
+import {Button, ButtonLink} from '@directwerk/ui/components/button'
 
 import {useLocale} from '@/components/i18n/LocaleProvider'
 import {locales, type Locale} from '@/lib/i18n/config'

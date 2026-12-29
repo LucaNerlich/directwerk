@@ -1,7 +1,7 @@
 import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 import type {Metadata} from 'next'
 import {notFound} from 'next/navigation'
-import SpectrumProvider from '@/components/SpectrumProvider'
+import SpectrumProvider from '@directwerk/ui/components/spectrum-provider'
 
 import {LocaleProvider} from '@/components/i18n/LocaleProvider'
 import MarketingShell from '@/components/marketing/MarketingShell'

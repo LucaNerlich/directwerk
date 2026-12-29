@@ -22,12 +22,7 @@ const footer = style({
     paddingTop: 12,
 })
 
-function Card({
-    className,
-    children,
-    size: _size,
-    ...props
-}: ComponentProps<'div'> & {size?: 'default' | 'sm'}): React.JSX.Element {
+function Card({className, children, ...props}: ComponentProps<'div'>): React.JSX.Element {
     return (
         <div className={card + (className ? ` ${className}` : '')} data-slot="card" data-dw-surface="panel" {...props}>
             {children}
@@ -43,9 +38,6 @@ function CardTitle({className, ...props}: ComponentProps<'div'>): React.JSX.Elem
 function CardDescription({className, ...props}: ComponentProps<'div'>): React.JSX.Element {
     return <div className={description + (className ? ` ${className}` : '')} {...props} />
 }
-function CardAction({className, ...props}: ComponentProps<'div'>): React.JSX.Element {
-    return <div className={className} {...props} />
-}
 function CardContent({className, ...props}: ComponentProps<'div'>): React.JSX.Element {
     return <div className={content + (className ? ` ${className}` : '')} {...props} />
 }
@@ -53,4 +45,4 @@ function CardFooter({className, ...props}: ComponentProps<'div'>): React.JSX.Ele
     return <div className={footer + (className ? ` ${className}` : '')} {...props} />
 }
 
-export {Card, CardHeader, CardFooter, CardTitle, CardAction, CardDescription, CardContent}
+export {Card, CardHeader, CardFooter, CardTitle, CardDescription, CardContent}

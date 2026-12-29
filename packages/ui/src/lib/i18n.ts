@@ -1,4 +1,4 @@
-import {defaultLocale, isLocale, locales, type Locale} from './locale'
+import {isLocale, type Locale} from './locale'
 
 /**
  * Shared i18n primitives for the Directwerk frontends.
@@ -107,11 +107,6 @@ export function writeLocaleCookie(name: string, locale: string, maxAgeSeconds = 
         return
     }
     document.cookie = `${name}=${encodeURIComponent(locale)};path=/;max-age=${maxAgeSeconds};samesite=lax`
-}
-
-/** {@link matchAcceptLanguage} for the shared `de`/`en` locale set. */
-export function matchLocale(header: string | null | undefined): Locale {
-    return matchAcceptLanguage<Locale>(header, locales, defaultLocale)
 }
 
 /** Locale from the first path segment, or `null` when unprefixed/unsupported. */

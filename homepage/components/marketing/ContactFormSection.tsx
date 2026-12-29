@@ -4,8 +4,7 @@ import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 import Link from 'next/link'
 import {useState} from 'react'
 
-import ButtonLink from '@/components/ButtonLink'
-import {Button} from '@directwerk/ui/components/button'
+import {Button, ButtonLink} from '@directwerk/ui/components/button'
 import {Input} from '@directwerk/ui/components/input'
 import {Label} from '@directwerk/ui/components/label'
 import {Textarea} from '@directwerk/ui/components/textarea'

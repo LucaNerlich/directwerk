@@ -197,7 +197,6 @@ export function EntityListView<TId extends EntityListItemId>({
                         <li key={`${typeof item.id}:${String(item.id)}`}>
                             <Card
                                 className={isSelected ? gridCardSelected : gridCard}
-                                size="sm"
                             >
                                 <CardHeader className={gridHeader}>
                                     {isSelectable ? (

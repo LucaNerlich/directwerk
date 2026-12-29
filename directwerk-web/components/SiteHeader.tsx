@@ -1,12 +1,11 @@
 'use client'
-import ButtonLink from '@/components/ButtonLink'
 import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import Link from 'next/link'
 import {usePathname, useRouter} from 'next/navigation'
 import {useState, type ReactNode} from 'react'
 
-import {Button} from '@directwerk/ui/components/button'
+import {Button, ButtonLink} from '@directwerk/ui/components/button'
 import SiteShell from '@directwerk/ui/components/layout/site-shell'
 
 import BrandLogo from '@/components/BrandLogo'

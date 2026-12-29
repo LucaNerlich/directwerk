@@ -5,8 +5,8 @@ import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 import {useRouter} from 'next/navigation'
 import type {ReactNode} from 'react'
 
-import type {Locale} from '@/lib/i18n/config'
-import {useTheme} from '@/components/theme-provider'
+import {useOptionalTheme} from '#components/theme-provider'
+import type {Locale} from '#lib/locale'
 
 declare module '@react-spectrum/s2/Provider' {
     interface RouterConfig {
@@ -16,7 +16,7 @@ declare module '@react-spectrum/s2/Provider' {
 
 const page = style({minHeight: 'screen'})
 
-export default function StudioSpectrumProvider({
+export default function SpectrumProvider({
     lang,
     children,
 }: {
@@ -24,11 +24,11 @@ export default function StudioSpectrumProvider({
     children: ReactNode
 }): React.JSX.Element {
     const router = useRouter()
-    const {resolvedTheme, hydrated} = useTheme()
+    const theme = useOptionalTheme()
     return (
         <Provider
             background="base"
-            colorScheme={hydrated ? resolvedTheme : undefined}
+            colorScheme={theme?.hydrated ? theme.resolvedTheme : undefined}
             locale={lang === 'de' ? 'de-DE' : 'en-US'}
             router={{navigate: (href, options) => router.push(href, options)}}
             styles={page}

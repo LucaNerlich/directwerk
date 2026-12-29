@@ -1,7 +1,6 @@
-import ButtonLink from '@/components/ButtonLink'
 import Link from 'next/link'
 
-import {Button} from '@directwerk/ui/components/button'
+import {Button, ButtonLink} from '@directwerk/ui/components/button'
 import EmptyState from '@directwerk/ui/components/empty-state'
 import PageStack from '@directwerk/ui/components/page-stack'
 

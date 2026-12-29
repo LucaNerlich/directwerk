@@ -19,7 +19,6 @@ const toolbar = style({
 const selection = style({display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12})
 
 interface EntityListToolbarCommonProps {
-    selectionSummaryLabel?: string
     disabled?: boolean
     viewMode?: ViewMode
     onViewModeChange?: (mode: ViewMode) => void
@@ -53,7 +52,6 @@ export type EntityListToolbarProps = EntityListToolbarCommonProps &
 
 export function EntityListToolbar(props: EntityListToolbarProps): React.JSX.Element | null {
     const {
-        selectionSummaryLabel,
         disabled = false,
         viewMode,
         onViewModeChange,
@@ -69,8 +67,9 @@ export function EntityListToolbar(props: EntityListToolbarProps): React.JSX.Elem
     }
     const selectedCount = showSelection ? props.selectedCount : 0
     const summary = showSelection
-        ? selectionSummaryLabel ??
-          (selectedCount > 0 ? `${selectedCount} ausgewählt` : props.selectAllLabel)
+        ? selectedCount > 0
+            ? `${selectedCount} ausgewählt`
+            : props.selectAllLabel
         : null
 
     return (

@@ -6,7 +6,7 @@ import Lighten from '@react-spectrum/s2/icons/Lighten'
 import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import {useDictionary} from '@/components/i18n/LocaleProvider'
-import {useTheme} from '@/components/theme-provider'
+import {useTheme} from '@directwerk/ui/components/theme-provider'
 
 const toggleStyle = style({minWidth: 0, flexGrow: 1, flexBasis: 0})
 

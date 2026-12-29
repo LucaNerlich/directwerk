@@ -1,11 +1,10 @@
 'use client'
-import ButtonLink from '@/components/ButtonLink'
 import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import Link from 'next/link'
 
 import {Alert, AlertDescription} from '@directwerk/ui/components/alert'
-import {Button} from '@directwerk/ui/components/button'
+import {Button, ButtonLink} from '@directwerk/ui/components/button'
 import EmptyState from '@directwerk/ui/components/empty-state'
 import SectionHeader from '@directwerk/ui/components/section-header'
 
