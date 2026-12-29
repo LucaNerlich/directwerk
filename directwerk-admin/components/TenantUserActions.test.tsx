@@ -2,6 +2,8 @@ import {cleanup, render, screen, waitFor} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import {afterEach, describe, expect, it, vi} from 'vitest'
 
+import type {TenantUser} from '@directwerk/api/types'
+
 import TenantUserActions from '@/components/TenantUserActions'
 
 const changeTenantUserRoleAction = vi.fn()
@@ -18,6 +20,19 @@ vi.mock('@/lib/api/client', () => ({
 
 afterEach(cleanup)
 
+function tenantUser(overrides: Partial<TenantUser> = {}): TenantUser {
+    return {
+        userId: 2,
+        email: 'editor@example.com',
+        name: null,
+        roles: ['EDITOR'],
+        status: 'ACTIVE',
+        invitedAt: '2026-01-01T00:00:00Z',
+        lastLoginAt: '2026-01-02T00:00:00Z',
+        ...overrides,
+    }
+}
+
 describe('TenantUserActions', () => {
     it('submits a role change through the server action', async () => {
         const user = userEvent.setup()
@@ -27,15 +42,7 @@ describe('TenantUserActions', () => {
             <TenantUserActions
                 onChanged={onChanged}
                 tenantId="1"
-                user={{
-                    userId: 2,
-                    email: 'editor@example.com',
-                    name: null,
-                    roles: ['EDITOR'],
-                    status: 'ACTIVE',
-                    invitedAt: '2026-01-01T00:00:00Z',
-                    lastLoginAt: '2026-01-02T00:00:00Z',
-                }}
+                user={tenantUser()}
             />,
         )
 
@@ -59,15 +66,7 @@ describe('TenantUserActions', () => {
             <TenantUserActions
                 onChanged={onChanged}
                 tenantId="1"
-                user={{
-                    userId: 2,
-                    email: 'editor@example.com',
-                    name: null,
-                    roles: ['EDITOR'],
-                    status: 'ACTIVE',
-                    invitedAt: '2026-01-01T00:00:00Z',
-                    lastLoginAt: '2026-01-02T00:00:00Z',
-                }}
+                user={tenantUser()}
             />,
         )
 
@@ -84,15 +83,13 @@ describe('TenantUserActions', () => {
             <TenantUserActions
                 onChanged={vi.fn()}
                 tenantId="1"
-                user={{
+                user={tenantUser({
                     userId: 4,
                     email: 'reader@example.com',
-                    name: null,
                     roles: ['SUBSCRIBER'],
-                    status: 'ACTIVE',
                     invitedAt: null,
                     lastLoginAt: null,
-                }}
+                })}
             />,
         )
 
@@ -107,15 +104,13 @@ describe('TenantUserActions', () => {
             <TenantUserActions
                 onChanged={vi.fn()}
                 tenantId="1"
-                user={{
+                user={tenantUser({
                     userId: 5,
                     email: 'both@example.com',
-                    name: null,
                     roles: ['EDITOR', 'TENANT_ADMIN'],
-                    status: 'ACTIVE',
                     invitedAt: null,
                     lastLoginAt: null,
-                }}
+                })}
             />,
         )
 
@@ -134,15 +129,12 @@ describe('TenantUserActions', () => {
             <TenantUserActions
                 onChanged={vi.fn()}
                 tenantId="1"
-                user={{
+                user={tenantUser({
                     userId: 3,
                     email: 'invitee@example.com',
-                    name: null,
-                    roles: ['EDITOR'],
                     status: 'INVITED',
-                    invitedAt: '2026-01-01T00:00:00Z',
                     lastLoginAt: null,
-                }}
+                })}
             />,
         )
 

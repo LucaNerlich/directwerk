@@ -2,7 +2,7 @@
 import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import Form from 'next/form'
-import {useActionState, useEffect, useRef} from 'react'
+import {useActionState} from 'react'
 
 import {Alert, AlertDescription} from '@directwerk/ui/components/alert'
 import {Button} from '@directwerk/ui/components/button'
@@ -12,6 +12,7 @@ import {Label} from '@directwerk/ui/components/label'
 
 import {invitePlatformAdminAction} from '@/app/admins/actions'
 import {INITIAL_INVITE_PLATFORM_ADMIN_STATE} from '@/app/admins/actionState'
+import {useActionChanged} from '@/lib/hooks/useActionChanged'
 
 interface InvitePlatformAdminFormProps {
     onInvited?: () => void
@@ -25,17 +26,11 @@ export default function InvitePlatformAdminForm({
         INITIAL_INVITE_PLATFORM_ADMIN_STATE
     )
 
-    // Notify the parent once per completed action result (never on mount).
-    const handledState = useRef(state)
-    useEffect(() => {
-        if (state === handledState.current) {
-            return
-        }
-        handledState.current = state
-        if (state.success !== null) {
+    useActionChanged(state, (next) => {
+        if (next.success !== null) {
             onInvited?.()
         }
-    }, [state, onInvited])
+    })
 
     return (
         <Card aria-labelledby="invite-platform-admin-heading" role="region">

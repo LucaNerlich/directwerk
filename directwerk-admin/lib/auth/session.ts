@@ -24,7 +24,3 @@ export const refreshAccessToken = session.refreshAccessToken
 export const invalidatePendingRefresh = session.invalidatePendingRefresh
 /** Clears tokens and invalidates any refresh that is currently in flight. */
 export const clearSessionTokens = session.clearTokens
-
-export async function ensureAuthenticated(): Promise<string> {
-    return getValidAccessToken()
-}

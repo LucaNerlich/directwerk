@@ -34,7 +34,7 @@ interface PlatformApiFailure {
     message?: string
 }
 
-export type PlatformApiResult<T> = PlatformApiSuccess<T> | PlatformApiFailure
+type PlatformApiResult<T> = PlatformApiSuccess<T> | PlatformApiFailure
 
 type PlatformAuthorization =
     | {ok: true; authorization: string}

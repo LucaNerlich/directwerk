@@ -657,7 +657,7 @@ export default function TenantProductsPanel({
             </form>
 
             <SectionHeader
-                description={products.length > 0 ? `${products.filter((product) => product.active).length} of ${products.length} active.` : undefined}
+                description={products.length > 0 ? `${activeProducts.length} of ${products.length} active.` : undefined}
                 title="Products"
             />
             {products.length === 0 ? (
@@ -822,13 +822,11 @@ export default function TenantProductsPanel({
                         required
                         value={grantProductId}
                     >
-                        {products
-                            .filter((product) => product.active)
-                            .map((product) => (
-                                <option key={product.id} value={product.id}>
-                                    {product.title}
-                                </option>
-                            ))}
+                        {activeProducts.map((product) => (
+                            <option key={product.id} value={product.id}>
+                                {product.title}
+                            </option>
+                        ))}
                     </select>
                 </div>
                 <Button className={style({width: 'fit', gridColumnStart: {default: 'auto', sm: 'span 2'}, gridColumnEnd: {default: 'auto', sm: 'span 2'}})} disabled={activeProducts.length === 0} title={activeProducts.length === 0 ? 'Create an active product first.' : undefined} type="submit">Grant</Button>

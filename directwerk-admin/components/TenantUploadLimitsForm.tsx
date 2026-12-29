@@ -2,7 +2,7 @@
 import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import Form from 'next/form'
-import {useActionState, useEffect, useRef} from 'react'
+import {useActionState} from 'react'
 
 import {Alert, AlertDescription} from '@directwerk/ui/components/alert'
 import {Button} from '@directwerk/ui/components/button'
@@ -14,6 +14,7 @@ import type {TenantUploadLimits} from '@directwerk/api/types'
 
 import {updateUploadLimitsAction} from '@/app/tenants/actions'
 import {INITIAL_UPLOAD_LIMITS_STATE} from '@/app/tenants/actionState'
+import {useActionChanged} from '@/lib/hooks/useActionChanged'
 
 const MB = 1024 * 1024
 
@@ -57,16 +58,11 @@ export default function TenantUploadLimitsForm({
         INITIAL_UPLOAD_LIMITS_STATE
     )
 
-    const handledState = useRef(state)
-    useEffect(() => {
-        if (state === handledState.current) {
-            return
-        }
-        handledState.current = state
-        if (state.error === null && state.limits !== null) {
+    useActionChanged(state, (next) => {
+        if (next.error === null && next.limits !== null) {
             onSaved?.()
         }
-    }, [state, onSaved])
+    })
 
     const formKey = FIELDS.map(
         (field) => bytesToMegabytes(limits?.[field.name]),

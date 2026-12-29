@@ -21,7 +21,7 @@ const STORAGE_PUT_TIMEOUT_MS = 60_000
 const ASSET_TYPE_VALUES = new Set<string>(ASSET_TYPES)
 const ASSET_VISIBILITY_VALUES = new Set<string>(ASSET_VISIBILITIES)
 
-export type MediaUploadOutcome =
+type MediaUploadOutcome =
     | {ok: true; asset: MediaAsset}
     | {
           ok: false

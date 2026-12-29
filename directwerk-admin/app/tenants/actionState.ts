@@ -1,6 +1,6 @@
 import type {MediaAsset, TenantDetail, TenantUploadLimits} from '@directwerk/api/types'
 
-export type ActionState<TExtra extends object = object> = {
+type ActionState<TExtra extends object = object> = {
     error: string | null
     success?: string | null
 } & TExtra

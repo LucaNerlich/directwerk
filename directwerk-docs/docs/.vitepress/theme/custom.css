@@ -255,12 +255,6 @@ div[class*='language-'] {
   border-left-color: var(--vp-c-divider);
 }
 
-/* Local search trigger + modal match the theme radius. */
-.VPNavBarSearch .DocSearch-Button,
-.VPLocalSearchBox .search-button {
-  border-radius: 10px;
-}
-
 /* Mermaid diagrams (vitepress-plugin-mermaid-diagram) */
 .vp-diagram {
   margin: 1.5rem 0;

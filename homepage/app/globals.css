@@ -1,6 +1,5 @@
 @import '@directwerk/ui/base.css';
 
-.mw-page-container { margin-inline: auto; width: 100%; max-width: 1280px; padding-inline: 20px; }
 .marketing-container { margin-inline: auto; width: 100%; max-width: 1280px; padding-inline: 20px; }
 .marketing-container-4xl { max-width: 896px; }
 .marketing-container-3xl { max-width: 768px; }
@@ -79,13 +78,6 @@ html { scroll-padding-top: 7.5rem; }
     to { opacity: 1; transform: translateY(0); }
 }
 
-@media (prefers-reduced-motion: reduce) {
-    .dw-home-hero::before { animation: none !important; }
-    .dw-home-hero .dw-glass { animation: none !important; }
-    .marketing-mobile-panel { animation: none; }
-    .marketing-header { transition: none; }
-}
-
 .contact-input-light { border-radius: 8px; }
 .contact-input-light input, .contact-input-light textarea { background: light-dark(#fff, #f4f1ec); color: light-dark(#1c1712, #111); border-radius: 8px; }
 .contact-altcha { border-radius: 8px; border: 1px solid color-mix(in oklab, white 20%, transparent); background: color-mix(in oklab, white 95%, transparent); color: light-dark(#1c1712, #111); padding: 12px; }
@@ -94,11 +86,15 @@ html { scroll-padding-top: 7.5rem; }
 .marketing-faq-icon { transition: transform 0.15s ease; }
 .marketing-faq-item[open] .marketing-faq-icon { transform: rotate(45deg); }
 
+@media (prefers-reduced-motion: reduce) {
+    .dw-home-hero::before { animation: none !important; }
+    .dw-home-hero .dw-glass { animation: none !important; }
+    .marketing-mobile-panel { animation: none; }
+    .marketing-header { transition: none; }
+    .marketing-faq-icon { transition: none; }
+}
+
 .dw-api-table tbody tr + tr td { border-top: 1px solid var(--border); }
 
 .dw-desktop-cell { display: none; }
 @media (min-width: 640px) { .dw-desktop-cell { display: table-cell; } }
-
-@media (prefers-reduced-motion: reduce) {
-    .marketing-faq-icon { transition: none; }
-}
