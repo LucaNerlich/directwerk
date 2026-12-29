@@ -4,6 +4,15 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.10.2] - 2026-12-29
+
+### Changed
+
+- Web: collapsed duplicated podcast and article feed UI, consolidated public content fetcher plumbing, and shared test fixtures.
+- Admin, homepage and docs: removed single-use auth and validation wrappers, shared form action-state handling and test fixtures, and trimmed duplicate homepage and VitePress CSS/config.
+- Studio: flattened content-editor and RSS-import helpers, pruned unused exports and i18n keys, and shared test fixtures.
+- Backend tests: compacted repeated test setup, introduced shared full-stack API test support, and removed duplicate test scaffolding without dropping cases or security assertions.
+
 ## [0.10.1] - 2026-12-29
 
 ### Changed

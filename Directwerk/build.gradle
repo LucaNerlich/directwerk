@@ -14,7 +14,7 @@ plugins {
 }
 
 group = 'de.pnnit'
-version = '0.10.1'
+version = '0.10.2'
 description = 'Directwerk'
 
 repositories {
