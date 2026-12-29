@@ -12,6 +12,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import de.pnnit.directwerk.modules.core.entity.Tenant;
 import de.pnnit.directwerk.modules.digital.api.MediaAssetLifecycleApi;
+import de.pnnit.directwerk.modules.digital.api.RemoteAssetIngestApi;
 import de.pnnit.directwerk.modules.digital.service.MediaAssetQueryService;
 import de.pnnit.directwerk.modules.digital.api.UploadApi;
 import de.pnnit.directwerk.modules.digital.entity.AssetScope;
@@ -47,6 +48,10 @@ class PlatformTenantMediaControllerTest extends PlatformAdminApiTestSupport {
 
     @MockitoBean
     private MediaAssetLifecycleApi mediaAssetLifecycleApi;
+
+    // The storage-disabled fallback bean implements all three storage APIs.
+    @MockitoBean
+    private RemoteAssetIngestApi remoteAssetIngestApi;
 
     @MockitoBean
     private MediaAssetRepository mediaAssetRepository;
