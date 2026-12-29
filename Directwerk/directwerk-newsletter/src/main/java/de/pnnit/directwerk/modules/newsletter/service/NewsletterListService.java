@@ -5,6 +5,7 @@ import de.pnnit.directwerk.modules.core.exception.ConflictCodes;
 import de.pnnit.directwerk.modules.core.exception.ConflictException;
 import de.pnnit.directwerk.modules.core.repository.TenantRepository;
 import de.pnnit.directwerk.modules.core.util.SlugNormalizer;
+import de.pnnit.directwerk.modules.core.util.TitleNormalizer;
 import de.pnnit.directwerk.modules.newsletter.entity.NewsletterList;
 import de.pnnit.directwerk.modules.newsletter.entity.NewsletterListStatus;
 import de.pnnit.directwerk.modules.newsletter.entity.NewsletterSubscriptionStatus;
@@ -26,7 +27,6 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class NewsletterListService {
 
-    private static final int MAX_NAME_LENGTH = 255;
     private static final int MAX_DESCRIPTION_LENGTH = 4000;
 
     private final NewsletterListRepository newsletterListRepository;
@@ -116,7 +116,7 @@ public class NewsletterListService {
         NewsletterList list = new NewsletterList();
         list.setTenant(tenantRepository.getReferenceById(tenantId));
         list.setSlug(slug);
-        list.setName(normalizeName(name));
+        list.setName(TitleNormalizer.normalize(name, "Newsletter list name"));
         list.setDescription(normalizeDescription(description));
         list.setStatus(NewsletterListStatus.ACTIVE);
         list.setCreatedBy(SecurityUtils.currentUserId());
@@ -144,7 +144,7 @@ public class NewsletterListService {
             list.setSlug(slug);
         }
         if (name != null) {
-            list.setName(normalizeName(name));
+            list.setName(TitleNormalizer.normalize(name, "Newsletter list name"));
         }
         if (description != null) {
             list.setDescription(normalizeDescription(description));
@@ -183,17 +183,6 @@ public class NewsletterListService {
                 "/newsletter/" + list.getSlug(),
                 "FREE"
         ));
-    }
-
-    private static String normalizeName(String name) {
-        if (name == null || name.isBlank()) {
-            throw new IllegalArgumentException("Newsletter list name is required");
-        }
-        String normalized = name.trim();
-        if (normalized.length() > MAX_NAME_LENGTH) {
-            throw new IllegalArgumentException("Newsletter list name must be at most 255 characters");
-        }
-        return normalized;
     }
 
     private static String normalizeDescription(String description) {

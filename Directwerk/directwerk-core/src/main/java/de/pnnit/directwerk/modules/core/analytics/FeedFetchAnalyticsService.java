@@ -30,25 +30,6 @@ public class FeedFetchAnalyticsService {
             Long tenantId,
             String feedKind,
             String visibility,
-            String hostname
-    ) {
-        trackFeedFetch(tenantId, feedKind, visibility, hostname, null);
-    }
-
-    public void trackFeedFetch(
-            Long tenantId,
-            String feedKind,
-            String visibility,
-            String hostname,
-            String clientUserAgent
-    ) {
-        trackFeedFetch(tenantId, feedKind, visibility, hostname, clientUserAgent, null);
-    }
-
-    public void trackFeedFetch(
-            Long tenantId,
-            String feedKind,
-            String visibility,
             String hostname,
             String clientUserAgent,
             String clientIp

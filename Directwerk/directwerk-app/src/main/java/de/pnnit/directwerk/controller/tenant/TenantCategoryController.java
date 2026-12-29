@@ -1,9 +1,9 @@
 package de.pnnit.directwerk.controller.tenant;
 
 import de.pnnit.directwerk.api.response.Response;
+import de.pnnit.directwerk.modules.core.FeatureModuleKeys;
 import de.pnnit.directwerk.modules.core.RequiresModule;
 import de.pnnit.directwerk.modules.core.util.SlugNormalizer;
-import de.pnnit.directwerk.modules.digital.DigitalContentModule;
 import de.pnnit.directwerk.modules.digital.entity.Category;
 import de.pnnit.directwerk.modules.digital.service.CategoryService;
 import de.pnnit.directwerk.multitenancy.TenantContext;
@@ -29,7 +29,7 @@ import org.springframework.web.bind.annotation.RestController;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 
 @RestController
-@RequiresModule(DigitalContentModule.KEY)
+@RequiresModule(FeatureModuleKeys.DIGITAL_CONTENT)
 @PreAuthorize("hasRole('TENANT_ADMIN') or hasAuthority('API_KEY_CONTENT_WRITE')")
 @RequestMapping("/api/v1/categories")
 @RequiredArgsConstructor

@@ -1,5 +1,6 @@
 package de.pnnit.directwerk.modules.stripebilling;
 
+import de.pnnit.directwerk.modules.core.FeatureModuleKeys;
 import de.pnnit.directwerk.modules.core.RequiresModule;
 import de.pnnit.directwerk.modules.core.entity.User;
 import de.pnnit.directwerk.modules.core.repository.TenantRepository;
@@ -43,22 +44,11 @@ public class StripeCheckoutService {
     // connection across them exhausts Hikari under concurrent checkout load. Each
     // collaborator (requireChargeableAccount, syncProduct, repository saves) opens its
     // own short transaction instead.
-    @RequiresModule(StripeBillingModule.KEY)
-    public String createCheckoutSession(
-            Long tenantId,
-            Long userId,
-            String productSlug,
-            String successUrl,
-            String cancelUrl
-    ) {
-        return createCheckoutSession(tenantId, userId, productSlug, successUrl, cancelUrl, null);
-    }
-
     /**
      * @param checkoutIntent client-generated token that stays stable across retries of the same
      *     checkout intent, so a double click collapses to one Stripe session (#1397)
      */
-    @RequiresModule(StripeBillingModule.KEY)
+    @RequiresModule(FeatureModuleKeys.STRIPE_BILLING)
     public String createCheckoutSession(
             Long tenantId,
             Long userId,
@@ -96,7 +86,7 @@ public class StripeCheckoutService {
         }
         String safeCancel = resolveRedirect(tenantId, cancelUrl, "/checkout/cancel");
         String customerId = ensureCustomer(tenantId, userId, account.getStripeAccountId());
-        StripeOperations.CheckoutSessionResult session = stripeOperations.createCheckoutSession(
+        return stripeOperations.createCheckoutSession(
                 new StripeOperations.CheckoutSessionCommand(
                         account.getStripeAccountId(),
                         customerId,
@@ -118,7 +108,6 @@ public class StripeCheckoutService {
                                 tenantId, userId, product.getId(), safeSuccess, safeCancel, checkoutIntent)
                 )
         );
-        return session.url();
     }
 
     private static String checkoutIdempotencyKey(

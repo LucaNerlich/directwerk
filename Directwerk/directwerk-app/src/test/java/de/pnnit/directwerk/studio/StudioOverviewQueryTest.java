@@ -5,6 +5,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import de.pnnit.directwerk.api.dto.StudioOverviewView;
+import de.pnnit.directwerk.modules.core.FeatureModuleKeys;
 import de.pnnit.directwerk.modules.core.entity.Tenant;
 import de.pnnit.directwerk.modules.core.entity.TenantStatus;
 import de.pnnit.directwerk.modules.core.repository.TenantRepository;
@@ -13,7 +14,6 @@ import de.pnnit.directwerk.modules.digital.entity.AccessPolicy;
 import de.pnnit.directwerk.modules.newsletter.entity.Article;
 import de.pnnit.directwerk.modules.newsletter.entity.ArticleStatus;
 import de.pnnit.directwerk.modules.newsletter.repository.ArticleRepository;
-import de.pnnit.directwerk.modules.podcast.PodcastModule;
 import de.pnnit.directwerk.modules.podcast.entity.Episode;
 import de.pnnit.directwerk.modules.podcast.entity.EpisodeStatus;
 import de.pnnit.directwerk.modules.podcast.entity.PodcastSeries;
@@ -72,8 +72,8 @@ class StudioOverviewQueryTest {
         entityManager.clear();
 
         ModuleGateService moduleGateService = mock(ModuleGateService.class);
-        when(moduleGateService.isModuleActive(tenantA.getId(), PodcastModule.KEY)).thenReturn(true);
-        when(moduleGateService.isModuleActive(tenantB.getId(), PodcastModule.KEY)).thenReturn(true);
+        when(moduleGateService.isModuleActive(tenantA.getId(), FeatureModuleKeys.PODCAST)).thenReturn(true);
+        when(moduleGateService.isModuleActive(tenantB.getId(), FeatureModuleKeys.PODCAST)).thenReturn(true);
         StudioOverviewService service = new StudioOverviewService(
                 articleRepository, episodeRepository, podcastSeriesRepository, moduleGateService);
 

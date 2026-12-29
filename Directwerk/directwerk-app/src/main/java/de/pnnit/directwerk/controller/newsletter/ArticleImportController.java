@@ -9,16 +9,16 @@ import de.pnnit.directwerk.api.dto.MediaAssetView;
 import de.pnnit.directwerk.api.response.Response;
 import de.pnnit.directwerk.controller.support.ImportControllerSupport;
 import de.pnnit.directwerk.job.ArticleRssBulkImportPayload;
+import de.pnnit.directwerk.modules.core.FeatureModuleKeys;
 import de.pnnit.directwerk.modules.core.RequiresModule;
 import de.pnnit.directwerk.modules.core.service.UserAccountService;
 import de.pnnit.directwerk.modules.core.util.SlugNormalizer;
-import de.pnnit.directwerk.modules.digital.api.MediaAssetQueryApi;
+import de.pnnit.directwerk.modules.digital.service.MediaAssetQueryService;
 import de.pnnit.directwerk.modules.digital.entity.AccessPolicy;
 import de.pnnit.directwerk.modules.digital.entity.AssetType;
 import de.pnnit.directwerk.modules.digital.entity.AssetVisibility;
 import de.pnnit.directwerk.modules.digital.entity.MediaAsset;
 import de.pnnit.directwerk.modules.digital.exception.MediaAssetNotFoundException;
-import de.pnnit.directwerk.modules.newsletter.ArticlesModule;
 import de.pnnit.directwerk.modules.newsletter.exception.ArticleRssImportException;
 import de.pnnit.directwerk.modules.newsletter.service.ArticleImportService;
 import de.pnnit.directwerk.modules.queue.JobEnqueueMetadata;
@@ -49,7 +49,7 @@ import tools.jackson.databind.ObjectMapper;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 
 @RestController
-@RequiresModule(ArticlesModule.KEY)
+@RequiresModule(FeatureModuleKeys.ARTICLES)
 @PreAuthorize("hasAnyRole('EDITOR', 'TENANT_ADMIN')")
 @RequestMapping("/api/v1/articles/import")
 public class ArticleImportController {
@@ -57,7 +57,7 @@ public class ArticleImportController {
     private final ArticleImportService articleImportService;
     private final MediaAssetViewMapper mediaAssetViewMapper;
     private final PublicArticleViewMapper publicArticleViewMapper;
-    private final MediaAssetQueryApi mediaAssetQueryApi;
+    private final MediaAssetQueryService mediaAssetQueryApi;
     private final QueueService queueService;
     private final ObjectMapper objectMapper;
     private final UserAccountService userAccountService;
@@ -66,7 +66,7 @@ public class ArticleImportController {
             ArticleImportService articleImportService,
             MediaAssetViewMapper mediaAssetViewMapper,
             PublicArticleViewMapper publicArticleViewMapper,
-            MediaAssetQueryApi mediaAssetQueryApi,
+            MediaAssetQueryService mediaAssetQueryApi,
             QueueService queueService,
             ObjectMapper objectMapper,
             UserAccountService userAccountService

@@ -1,8 +1,8 @@
 package de.pnnit.directwerk.controller.tenant;
 
 import de.pnnit.directwerk.api.response.Response;
+import de.pnnit.directwerk.modules.core.FeatureModuleKeys;
 import de.pnnit.directwerk.modules.core.RequiresModule;
-import de.pnnit.directwerk.modules.subscription.SubscriptionModule;
 import de.pnnit.directwerk.modules.subscription.entity.AccessCode;
 import de.pnnit.directwerk.modules.subscription.service.AccessCodeService;
 import de.pnnit.directwerk.multitenancy.TenantContext;
@@ -31,7 +31,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @Validated
-@RequiresModule(SubscriptionModule.MODULE_KEY)
+@RequiresModule(FeatureModuleKeys.SUBSCRIPTION)
 @PreAuthorize("hasRole('TENANT_ADMIN')")
 @RequestMapping("/api/v1/tenant/access-codes")
 @RequiredArgsConstructor

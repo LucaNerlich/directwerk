@@ -35,7 +35,7 @@ class JdkRemoteContentClientTest {
                 response(200, Map.of("Content-Type", List.of("application/rss+xml")))
         ));
 
-        try (RemoteContentClient.RemoteResponse response = new JdkRemoteContentClient(httpClient).get(
+        try (JdkRemoteContentClient.RemoteResponse response = new JdkRemoteContentClient(httpClient).get(
                 URI.create("https://1.1.1.1/start/path/feed.xml"),
                 Duration.ofSeconds(5)
         )) {

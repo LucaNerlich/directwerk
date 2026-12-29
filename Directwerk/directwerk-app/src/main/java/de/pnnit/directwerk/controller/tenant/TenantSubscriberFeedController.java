@@ -3,12 +3,11 @@ package de.pnnit.directwerk.controller.tenant;
 import de.pnnit.directwerk.api.dto.FeedEnabledRequest;
 import de.pnnit.directwerk.api.dto.FormatView;
 import de.pnnit.directwerk.api.response.Response;
+import de.pnnit.directwerk.modules.core.FeatureModuleKeys;
 import de.pnnit.directwerk.modules.core.RequiresModule;
-import de.pnnit.directwerk.modules.podcast.PodcastRssModule;
 import de.pnnit.directwerk.modules.podcast.entity.Format;
 import de.pnnit.directwerk.modules.podcast.feed.SubscriberFeed;
 import de.pnnit.directwerk.modules.podcast.service.SubscriberFeedService;
-import de.pnnit.directwerk.modules.subscription.SubscriptionModule;
 import de.pnnit.directwerk.multitenancy.TenantContext;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
@@ -28,7 +27,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequiresModule(PodcastRssModule.KEY)
+@RequiresModule(FeatureModuleKeys.PODCAST_RSS)
 @PreAuthorize("hasRole('TENANT_ADMIN')")
 @RequestMapping("/api/v1/tenant/subscriber-feeds")
 public class TenantSubscriberFeedController {
@@ -49,7 +48,7 @@ public class TenantSubscriberFeedController {
      * @return the tenant's subscriber feeds for that page
      */
     @GetMapping
-    @RequiresModule({PodcastRssModule.KEY, SubscriptionModule.MODULE_KEY})
+    @RequiresModule({FeatureModuleKeys.PODCAST_RSS, FeatureModuleKeys.SUBSCRIPTION})
     ResponseEntity<Response<List<SubscriberFeedAdminView>>> listFeeds(
             @RequestParam(defaultValue = "0") @Min(0) int page,
             @RequestParam(defaultValue = "50") @Min(1) @Max(200) int size
@@ -69,7 +68,7 @@ public class TenantSubscriberFeedController {
     }
 
     @PutMapping("/{feedId}/enabled")
-    @RequiresModule({PodcastRssModule.KEY, SubscriptionModule.MODULE_KEY})
+    @RequiresModule({FeatureModuleKeys.PODCAST_RSS, FeatureModuleKeys.SUBSCRIPTION})
     ResponseEntity<Response<SubscriberFeedAdminView>> setEnabled(
             @PathVariable Long feedId,
             @Valid @RequestBody FeedEnabledRequest body

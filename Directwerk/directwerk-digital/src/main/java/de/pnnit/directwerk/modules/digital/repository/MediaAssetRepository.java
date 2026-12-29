@@ -19,8 +19,8 @@ import jakarta.persistence.LockModeType;
 
 public interface MediaAssetRepository extends JpaRepository<MediaAsset, Long> {
 
-    // Overrides the inherited findById to eagerly fetch tenant: MediaAssetQueryApi returns this
-    // entity across the service boundary to AssetAccessApi, which reads tenant.slug after this
+    // Overrides the inherited findById to eagerly fetch tenant: MediaAssetQueryService returns this
+    // entity across the service boundary to AssetAccessService, which reads tenant.slug after this
     // read-only transaction has already closed — a lazy proxy there throws
     // LazyInitializationException.
     @EntityGraph(attributePaths = "tenant")
@@ -54,18 +54,7 @@ public interface MediaAssetRepository extends JpaRepository<MediaAsset, Long> {
     @Query(value = MediaAssetReferenceSql.FIND_ATTACHED_REFERENCES_BY_ASSET_IDS, nativeQuery = true)
     List<Object[]> findAttachedReferencesByAssetIds(@Param("assetIds") Collection<Long> assetIds);
 
-    /**
-     * True when another series' episode draft, or any article draft, still names this asset.
-     * Live foreign keys are covered by {@link #hasAttachedReferences}.
-     */
-    @Query(value = MediaAssetReferenceSql.HAS_WORKING_DRAFT_REFERENCE_OUTSIDE_SERIES, nativeQuery = true)
-    boolean hasWorkingDraftReferenceOutsideSeries(
-            @Param("tenantId") Long tenantId,
-            @Param("seriesId") Long seriesId,
-            @Param("assetId") Long assetId
-    );
-
-    /** Bulk variant of {@link #hasWorkingDraftReferenceOutsideSeries}: ids that are still named. */
+    /** Ids still named by another series' episode draft or any article draft. */
     @Query(value = MediaAssetReferenceSql.FIND_WORKING_DRAFT_REFERENCED_IDS_OUTSIDE_SERIES, nativeQuery = true)
     List<Long> findWorkingDraftReferencedIdsOutsideSeries(
             @Param("tenantId") Long tenantId,

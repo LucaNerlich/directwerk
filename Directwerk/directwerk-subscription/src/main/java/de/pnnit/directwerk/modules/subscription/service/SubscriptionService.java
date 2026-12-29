@@ -1,5 +1,6 @@
 package de.pnnit.directwerk.modules.subscription.service;
 
+import de.pnnit.directwerk.modules.core.FeatureModuleKeys;
 import de.pnnit.directwerk.modules.core.entity.MembershipStatus;
 import de.pnnit.directwerk.modules.core.entity.TenantMembership;
 import de.pnnit.directwerk.modules.core.entity.User;
@@ -10,7 +11,6 @@ import de.pnnit.directwerk.modules.core.repository.UserRepository;
 import de.pnnit.directwerk.modules.core.util.EmailNormalizer;
 import de.pnnit.directwerk.modules.core.util.OffsetLimitPageRequest;
 import de.pnnit.directwerk.modules.content.TenantEntitlementsChangedEvent;
-import de.pnnit.directwerk.modules.subscription.SubscriptionModule;
 import de.pnnit.directwerk.modules.subscription.billing.ExternalSubscriptionBillingGateway;
 import de.pnnit.directwerk.modules.subscription.entity.Subscription;
 import de.pnnit.directwerk.modules.subscription.entity.SubscriptionProduct;
@@ -29,7 +29,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
-@RequiresModule(SubscriptionModule.MODULE_KEY)
+@RequiresModule(FeatureModuleKeys.SUBSCRIPTION)
 public class SubscriptionService {
 
     /** Statuses the grants view can still revoke (#893); the API filters on these. */

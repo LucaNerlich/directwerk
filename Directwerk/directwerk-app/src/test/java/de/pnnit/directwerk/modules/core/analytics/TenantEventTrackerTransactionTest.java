@@ -5,7 +5,7 @@ import static org.mockito.Mockito.mock;
 
 import de.pnnit.directwerk.config.DirectwerkConfig;
 import de.pnnit.directwerk.config.DirectwerkProperties;
-import de.pnnit.directwerk.modules.core.AnalyticsModule;
+import de.pnnit.directwerk.modules.core.FeatureModuleKeys;
 import de.pnnit.directwerk.modules.core.entity.TenantBranding;
 import de.pnnit.directwerk.modules.core.service.ModuleGateService;
 import de.pnnit.directwerk.modules.core.service.TenantBrandingService;
@@ -36,7 +36,7 @@ class TenantEventTrackerTransactionTest {
 
         @Override
         public Set<String> enabledModuleKeys(Long tenantId) {
-            return Set.of(AnalyticsModule.KEY);
+            return Set.of(FeatureModuleKeys.ANALYTICS);
         }
     }
 
@@ -122,7 +122,7 @@ class TenantEventTrackerTransactionTest {
                 new DirectwerkConfig(new DirectwerkProperties(
                         null, null, null, null, null, null, null,
                         new DirectwerkProperties.Analytics(
-                                true, "https://umami.example.test", "Directwerk-Test/1.0"),
+                                true, "https://umami.example.test", "Directwerk-Test/1.0", null, null, null, null),
                         null)),
                 moduleGateService,
                 brandingService,

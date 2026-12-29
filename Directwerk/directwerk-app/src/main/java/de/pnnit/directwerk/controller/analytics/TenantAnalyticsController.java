@@ -4,7 +4,7 @@ import de.pnnit.directwerk.analytics.AnalyticsQueryException;
 import de.pnnit.directwerk.analytics.AnalyticsQueryService;
 import de.pnnit.directwerk.analytics.AnalyticsRange;
 import de.pnnit.directwerk.api.response.Response;
-import de.pnnit.directwerk.modules.core.AnalyticsModule;
+import de.pnnit.directwerk.modules.core.FeatureModuleKeys;
 import de.pnnit.directwerk.modules.core.RequiresModule;
 import de.pnnit.directwerk.multitenancy.TenantContext;
 import lombok.RequiredArgsConstructor;
@@ -19,7 +19,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @Validated
-@RequiresModule(AnalyticsModule.KEY)
+@RequiresModule(FeatureModuleKeys.ANALYTICS)
 @PreAuthorize("hasRole('TENANT_ADMIN')")
 @RequestMapping("/api/v1/tenant/analytics")
 @RequiredArgsConstructor

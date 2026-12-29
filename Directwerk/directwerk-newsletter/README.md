@@ -26,11 +26,11 @@ Tenant-scoped mailing lists (many per tenant), managed in studio Write desk → 
 | Concern | Module / gate |
 |---------|----------------|
 | Article CRUD + publish workflow | This module |
-| Feature flag for write ops | `ARTICLES` (`ArticlesModule.KEY`) |
+| Feature flag for write ops | `ARTICLES` (`FeatureModuleKeys.ARTICLES`) |
 | Shared taxonomy | `Category` in `directwerk-digital` |
 | Send to list subscribers on publish | `EMAIL_NOTIFY` (transport in `directwerk-email`) |
-| RSS distribution | `ARTICLE_RSS` (`ArticleRssModule.KEY`) |
-| Subscriber-built private feeds filtered by Category | `ARTICLE_FEED_BUILDER` (`ArticleFeedBuilderModule.KEY`, needs `ARTICLE_RSS` + `SUBSCRIPTION`) |
+| RSS distribution | `ARTICLE_RSS` (`FeatureModuleKeys.ARTICLE_RSS`) |
+| Subscriber-built private feeds filtered by Category | `ARTICLE_FEED_BUILDER` (`FeatureModuleKeys.ARTICLE_FEED_BUILDER`, needs `ARTICLE_RSS` + `SUBSCRIPTION`) |
 
 ## Article feeds
 

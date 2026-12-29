@@ -42,7 +42,7 @@ class MeDownloadsControllerTest {
                 new SubscriberPortalAccessService.DownloadPage(List.of(
                         new SubscriberPortalAccessService.AssetDownload(
                                 ready,
-                                URI.create("https://cdn.example.test/bonus.pdf").toURL())),
+                                URI.create("https://cdn.example.test/bonus.pdf").toURL(), null)),
                         true));
 
         ResponseEntity<Response<List<DownloadView>>> response = controller.listDownloads(principal, 0, 50);

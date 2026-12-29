@@ -1,12 +1,13 @@
 package de.pnnit.directwerk.modules.digital.service;
 
 import de.pnnit.directwerk.modules.content.ArticleRssSnapshotStaleEvent;
+import de.pnnit.directwerk.modules.core.FeatureModuleKeys;
 import de.pnnit.directwerk.modules.core.RequiresModule;
 import de.pnnit.directwerk.modules.core.exception.ConflictCodes;
 import de.pnnit.directwerk.modules.core.exception.ConflictException;
 import de.pnnit.directwerk.modules.core.repository.TenantRepository;
 import de.pnnit.directwerk.modules.core.util.SlugNormalizer;
-import de.pnnit.directwerk.modules.digital.DigitalContentModule;
+import de.pnnit.directwerk.modules.core.util.TitleNormalizer;
 import de.pnnit.directwerk.modules.digital.entity.Category;
 import de.pnnit.directwerk.modules.digital.exception.CategoryNotFoundException;
 import de.pnnit.directwerk.modules.digital.repository.CategoryRepository;
@@ -24,7 +25,6 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class CategoryService {
 
-    private static final int MAX_NAME_LENGTH = 255;
     private static final int CATEGORY_REPARENT_LOCK_NAMESPACE = 0x43415447; // "CATG"
 
     private final CategoryRepository categoryRepository;
@@ -47,7 +47,7 @@ public class CategoryService {
     }
 
     @Transactional
-    @RequiresModule(DigitalContentModule.KEY)
+    @RequiresModule(FeatureModuleKeys.DIGITAL_CONTENT)
     public Category createCategory(
             Long tenantId,
             String rawSlug,
@@ -62,14 +62,14 @@ public class CategoryService {
         Category category = new Category();
         category.setTenant(tenantRepository.getReferenceById(tenantId));
         category.setSlug(slug);
-        category.setName(normalizeName(name));
+        category.setName(TitleNormalizer.normalize(name, "Category name"));
         category.setParent(resolveParent(tenantId, parentId));
         category.setActive(true);
         return categoryRepository.save(category);
     }
 
     @Transactional
-    @RequiresModule(DigitalContentModule.KEY)
+    @RequiresModule(FeatureModuleKeys.DIGITAL_CONTENT)
     public Category updateCategory(
             Long tenantId,
             Long categoryId,
@@ -88,7 +88,7 @@ public class CategoryService {
             category.setSlug(slug);
         }
         if (name != null) {
-            category.setName(normalizeName(name));
+            category.setName(TitleNormalizer.normalize(name, "Category name"));
         }
         if (Boolean.TRUE.equals(clearParentId)) {
             // #530: an omitted parentId means "leave unchanged", so lifting the parent needs an
@@ -117,7 +117,7 @@ public class CategoryService {
     }
 
     @Transactional
-    @RequiresModule(DigitalContentModule.KEY)
+    @RequiresModule(FeatureModuleKeys.DIGITAL_CONTENT)
     public Category deactivateCategory(Long tenantId, Long categoryId) {
         return updateCategory(tenantId, categoryId, null, null, null, null, false);
     }
@@ -166,16 +166,5 @@ public class CategoryService {
             }
             current = current.getParent();
         }
-    }
-
-    private static String normalizeName(String name) {
-        if (name == null || name.isBlank()) {
-            throw new IllegalArgumentException("Category name is required");
-        }
-        String normalized = name.trim();
-        if (normalized.length() > MAX_NAME_LENGTH) {
-            throw new IllegalArgumentException("Category name must be at most 255 characters");
-        }
-        return normalized;
     }
 }

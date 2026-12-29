@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import de.pnnit.directwerk.modules.core.entity.Tenant;
-import de.pnnit.directwerk.modules.digital.api.MediaFolderApi;
 import de.pnnit.directwerk.modules.digital.entity.MediaAsset;
 import de.pnnit.directwerk.multitenancy.TenantContext;
 import de.pnnit.directwerk.security.DirectwerkUserPrincipal;
@@ -47,7 +46,7 @@ class MediaFolderServiceConcurrencyIT {
             new PostgreSQLContainer<>("postgres:19beta2-alpine");
 
     @Autowired
-    private MediaFolderApi mediaFolderApi;
+    private MediaFolderService mediaFolderApi;
 
     @Autowired
     private JdbcTemplate jdbcTemplate;

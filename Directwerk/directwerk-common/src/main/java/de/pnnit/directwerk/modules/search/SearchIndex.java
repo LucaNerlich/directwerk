@@ -6,16 +6,6 @@ package de.pnnit.directwerk.modules.search;
  */
 public interface SearchIndex {
 
-    SearchIndex NOOP = new SearchIndex() {
-        @Override
-        public void sync(SearchIndexDraft draft) {
-        }
-
-        @Override
-        public void remove(long tenantId, String kind, long sourceId) {
-        }
-    };
-
     void sync(SearchIndexDraft draft);
 
     void remove(long tenantId, String kind, long sourceId);

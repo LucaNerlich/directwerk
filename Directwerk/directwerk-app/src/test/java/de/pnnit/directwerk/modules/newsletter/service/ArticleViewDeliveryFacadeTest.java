@@ -39,10 +39,10 @@ class ArticleViewDeliveryFacadeTest {
     void publicViewTracksClickAndRedirectsNoStore() {
         Article article = article(10L, "hello-world", AccessPolicy.FREE);
         when(publicArticleQueryService.requirePublishedArticle(10L, "hello-world")).thenReturn(article);
-        when(tenantPublicHostResolver.resolve(10L, "alpha.example.test", TenantPublicHostResolver.HostPolicy.TRUST_REQUEST))
+        when(tenantPublicHostResolver.resolve(10L, "alpha.example.test"))
                 .thenReturn("alpha.example.test");
 
-        var tracked = facade().publicView(10L, "hello-world", "alpha.example.test", "Reader/1.0");
+        var tracked = facade().publicView(10L, "hello-world", "https", "alpha.example.test", 443, "Reader/1.0", null);
 
         assertThat(tracked.response().getStatusCode()).isEqualTo(HttpStatus.FOUND);
         assertThat(tracked.response().getHeaders().getCacheControl()).isEqualTo("no-store");
@@ -56,7 +56,7 @@ class ArticleViewDeliveryFacadeTest {
         Article article = article(10L, "paid-post", AccessPolicy.PAID);
         when(publicArticleQueryService.requirePublishedArticle(10L, "paid-post")).thenReturn(article);
 
-        assertThatThrownBy(() -> facade().publicView(10L, "paid-post", "alpha.example.test", null))
+        assertThatThrownBy(() -> facade().publicView(10L, "paid-post", "https", "alpha.example.test", 443, null, null))
                 .isInstanceOf(ArticleNotFoundException.class);
     }
 
@@ -74,7 +74,7 @@ class ArticleViewDeliveryFacadeTest {
         when(publicArticleQueryService.requirePublishedArticle(10L, "paid-post")).thenReturn(article);
         when(articleFeedAccess.hasArticleAccess(10L, 20L, feed, article)).thenReturn(false);
 
-        assertThatThrownBy(() -> facade().privateView(feed, "paid-post", "alpha.example.test", null))
+        assertThatThrownBy(() -> facade().privateView(feed, "paid-post", "https", "alpha.example.test", 443, null, null))
                 .isInstanceOf(ArticleNotFoundException.class);
     }
 

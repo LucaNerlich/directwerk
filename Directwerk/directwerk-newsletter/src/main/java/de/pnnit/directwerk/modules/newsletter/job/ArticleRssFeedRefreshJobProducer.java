@@ -21,14 +21,7 @@ public class ArticleRssFeedRefreshJobProducer extends FeedRefreshJobProducerSupp
             DirectwerkConfig directwerkConfig,
             FeedSnapshotStateStore snapshotStateStore
     ) {
-        super(
-                queueService,
-                objectMapper,
-                directwerkConfig,
-                snapshotStateStore,
-                QueueNames.ARTICLE_RSS_FEED_REFRESH,
-                ArticleRssFeedRefreshJobPayload::new
-        );
+        super(queueService, objectMapper, directwerkConfig, snapshotStateStore, QueueNames.ARTICLE_RSS_FEED_REFRESH);
     }
 
     /** Rebuilds article snapshots only; category changes do not affect podcast feeds. */

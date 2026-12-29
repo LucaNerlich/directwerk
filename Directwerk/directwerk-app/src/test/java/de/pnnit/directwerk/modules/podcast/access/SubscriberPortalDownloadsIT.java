@@ -2,6 +2,7 @@ package de.pnnit.directwerk.modules.podcast.access;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import de.pnnit.directwerk.modules.core.FeatureModuleKeys;
 import de.pnnit.directwerk.modules.core.entity.MembershipStatus;
 import de.pnnit.directwerk.modules.core.entity.Role;
 import de.pnnit.directwerk.modules.core.entity.Tenant;
@@ -14,8 +15,6 @@ import de.pnnit.directwerk.modules.core.repository.TenantMembershipRepository;
 import de.pnnit.directwerk.modules.core.repository.TenantModuleActivationRepository;
 import de.pnnit.directwerk.modules.core.repository.TenantRepository;
 import de.pnnit.directwerk.modules.core.repository.UserRepository;
-import de.pnnit.directwerk.modules.digital.BonusContentModule;
-import de.pnnit.directwerk.modules.digital.DigitalContentModule;
 import de.pnnit.directwerk.modules.digital.entity.AccessPolicy;
 import de.pnnit.directwerk.modules.digital.entity.AssetScope;
 import de.pnnit.directwerk.modules.digital.entity.AssetStatus;
@@ -26,7 +25,6 @@ import de.pnnit.directwerk.modules.digital.entity.DigitalPublicationStatus;
 import de.pnnit.directwerk.modules.digital.entity.MediaAsset;
 import de.pnnit.directwerk.modules.digital.repository.DigitalPublicationRepository;
 import de.pnnit.directwerk.modules.digital.repository.MediaAssetRepository;
-import de.pnnit.directwerk.modules.subscription.SubscriptionModule;
 import de.pnnit.directwerk.modules.subscription.entity.OfferingType;
 import de.pnnit.directwerk.modules.subscription.entity.Subscription;
 import de.pnnit.directwerk.modules.subscription.entity.SubscriptionProduct;
@@ -227,9 +225,9 @@ class SubscriberPortalDownloadsIT {
         transactionTemplate.executeWithoutResult(status -> {
             TenantContext.setTenantId(tenant.getId());
             for (String moduleKey : List.of(
-                    DigitalContentModule.KEY,
-                    BonusContentModule.KEY,
-                    SubscriptionModule.MODULE_KEY
+                    FeatureModuleKeys.DIGITAL_CONTENT,
+                    FeatureModuleKeys.BONUS_CONTENT,
+                    FeatureModuleKeys.SUBSCRIPTION
             )) {
                 TenantModuleActivation activation = new TenantModuleActivation();
                 activation.setTenant(tenant);

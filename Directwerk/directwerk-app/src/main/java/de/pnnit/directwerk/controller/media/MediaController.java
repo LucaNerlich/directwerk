@@ -12,14 +12,14 @@ import de.pnnit.directwerk.api.dto.RenameMediaAssetRequest;
 import de.pnnit.directwerk.api.dto.RenameMediaFolderRequest;
 import de.pnnit.directwerk.api.dto.UploadUrlResponse;
 import de.pnnit.directwerk.api.response.Response;
+import de.pnnit.directwerk.modules.core.FeatureModuleKeys;
 import de.pnnit.directwerk.modules.core.RequiresModule;
-import de.pnnit.directwerk.modules.digital.DigitalContentModule;
-import de.pnnit.directwerk.modules.digital.api.AssetAccessApi;
+import de.pnnit.directwerk.modules.digital.service.AssetAccessService;
 import de.pnnit.directwerk.modules.digital.api.EffectiveUploadLimits;
 import de.pnnit.directwerk.modules.digital.api.FolderDeleteMode;
 import de.pnnit.directwerk.modules.digital.api.MediaAssetLifecycleApi;
-import de.pnnit.directwerk.modules.digital.api.MediaAssetQueryApi;
-import de.pnnit.directwerk.modules.digital.api.MediaFolderApi;
+import de.pnnit.directwerk.modules.digital.service.MediaAssetQueryService;
+import de.pnnit.directwerk.modules.digital.service.MediaFolderService;
 import de.pnnit.directwerk.modules.digital.api.UploadApi;
 import de.pnnit.directwerk.modules.digital.entity.AssetStatus;
 import de.pnnit.directwerk.modules.digital.entity.AssetType;
@@ -55,17 +55,17 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 
 @RestController
-@RequiresModule(DigitalContentModule.KEY)
+@RequiresModule(FeatureModuleKeys.DIGITAL_CONTENT)
 @PreAuthorize("hasAnyRole('EDITOR', 'TENANT_ADMIN')")
 @RequestMapping("/api/v1/media")
 @RequiredArgsConstructor
 public class MediaController {
 
     private final UploadApi uploadApi;
-    private final MediaAssetQueryApi mediaAssetQueryApi;
-    private final AssetAccessApi assetAccessApi;
+    private final MediaAssetQueryService mediaAssetQueryApi;
+    private final AssetAccessService assetAccessApi;
     private final MediaAssetLifecycleApi mediaAssetLifecycleApi;
-    private final MediaFolderApi mediaFolderApi;
+    private final MediaFolderService mediaFolderApi;
     private final MediaAssetViewMapper mediaAssetViewMapper;
     private final MediaUploadCommandMapper mediaUploadCommandMapper;
 
@@ -125,7 +125,7 @@ public class MediaController {
     }
 
     @GetMapping("/storage-summary")
-    ResponseEntity<Response<MediaAssetQueryApi.MediaStorageSummary>> storageSummary() {
+    ResponseEntity<Response<MediaAssetQueryService.MediaStorageSummary>> storageSummary() {
         return ResponseEntity.ok(Response.ok(
                 mediaAssetQueryApi.storageSummary(TenantContext.requireTenantId())));
     }

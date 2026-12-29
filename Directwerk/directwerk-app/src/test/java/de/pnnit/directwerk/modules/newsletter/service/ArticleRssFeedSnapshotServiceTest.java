@@ -15,7 +15,7 @@ import de.pnnit.directwerk.modules.core.entity.Tenant;
 import de.pnnit.directwerk.modules.core.service.TenantPublicHostResolver;
 import de.pnnit.directwerk.modules.core.repository.TenantRepository;
 import de.pnnit.directwerk.modules.core.service.ModuleGateService;
-import de.pnnit.directwerk.modules.digital.api.CdnPurgeClient;
+import de.pnnit.directwerk.modules.digital.storage.BunnyCdnPurgeClient;
 import de.pnnit.directwerk.modules.digital.storage.FeedSnapshotStateStore;
 import de.pnnit.directwerk.modules.digital.storage.GeneratedFeedSnapshotStore;
 import de.pnnit.directwerk.modules.digital.storage.S3PublicUrlBuilder;
@@ -161,10 +161,10 @@ class ArticleRssFeedSnapshotServiceTest {
         ArticleFeedRepository articleFeedRepository = mock(ArticleFeedRepository.class);
         FeedSnapshotStateStore stateStore = mock(FeedSnapshotStateStore.class);
         S3Client s3Client = mock(S3Client.class);
-        CdnPurgeClient cdnPurgeClient = mock(CdnPurgeClient.class);
+        BunnyCdnPurgeClient cdnPurgeClient = mock(BunnyCdnPurgeClient.class);
         ObjectProvider<S3Client> s3ClientProvider = TestObjectProviders.returning(s3Client);
         ObjectProvider<S3Presigner> s3PresignerProvider = TestObjectProviders.empty();
-        ObjectProvider<CdnPurgeClient> cdnPurgeProvider = TestObjectProviders.returning(cdnPurgeClient);
+        ObjectProvider<BunnyCdnPurgeClient> cdnPurgeProvider = TestObjectProviders.returning(cdnPurgeClient);
         DirectwerkConfig directwerkConfig = mock(DirectwerkConfig.class);
         DirectwerkProperties.Storage storage = mock(DirectwerkProperties.Storage.class);
         when(directwerkConfig.isStorageEnabled()).thenReturn(true);
@@ -221,7 +221,7 @@ class ArticleRssFeedSnapshotServiceTest {
             ArticleRssFeedSnapshotService service,
             ArticleRssFeedService articleRssFeedService,
             S3Client s3Client,
-            CdnPurgeClient cdnPurgeClient,
+            BunnyCdnPurgeClient cdnPurgeClient,
             Tenant tenant,
             TenantRepository tenantRepository,
             TenantPublicHostResolver tenantPublicHostResolver,

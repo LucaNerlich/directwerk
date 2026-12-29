@@ -150,6 +150,8 @@ class TenantHibernateFilterIT {
             TenantContext.setTenantId(tenantA.getId());
             return subscriptionProductRepository.findById(foreignId).isPresent();
         });
+
+        assertThat(leaked).isFalse();
     }
 
     /**

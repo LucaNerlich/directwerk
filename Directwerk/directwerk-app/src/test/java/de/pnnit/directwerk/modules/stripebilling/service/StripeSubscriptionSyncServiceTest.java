@@ -76,7 +76,7 @@ class StripeSubscriptionSyncServiceTest {
                 "cus_1",
                 SubscriptionStatus.CANCELED,
                 null,
-                null
+                null, false, false, false
         );
 
         // The manual grant is preserved, but the Stripe relationship is recorded so later
@@ -112,7 +112,7 @@ class StripeSubscriptionSyncServiceTest {
                 "cus_old",
                 SubscriptionStatus.CANCELED,
                 Instant.parse("2026-01-15T00:00:00Z"),
-                "in_old"
+                "in_old", false, false, false
         );
 
         assertThat(result).isSameAs(accessCode);
@@ -143,7 +143,7 @@ class StripeSubscriptionSyncServiceTest {
                 "cus_1",
                 SubscriptionStatus.CANCELED,
                 null,
-                null
+                null, false, false, false
         );
 
         assertThat(result).isSameAs(accessCode);
@@ -173,7 +173,7 @@ class StripeSubscriptionSyncServiceTest {
                 "cus_1",
                 SubscriptionStatus.ACTIVE,
                 null,
-                null
+                null, false, false, false
         );
 
         assertThat(result.getSource()).isEqualTo(SubscriptionSource.STRIPE);
@@ -205,7 +205,7 @@ class StripeSubscriptionSyncServiceTest {
                 "cus_1",
                 SubscriptionStatus.ACTIVE,
                 null,
-                null
+                null, false, false, false
         ))
                 .isInstanceOf(StripeSubscriptionRebindRefusedException.class)
                 .hasMessageContaining("Refusing to rebind")
@@ -243,7 +243,7 @@ class StripeSubscriptionSyncServiceTest {
                 "cus_1",
                 SubscriptionStatus.ACTIVE,
                 Instant.parse("2027-01-01T00:00:00Z"),
-                null
+                null, false, false, false
         )).isInstanceOf(StripeSubscriptionRebindRefusedException.class);
 
         assertThat(existing.getStatus()).isEqualTo(SubscriptionStatus.PAST_DUE);
@@ -271,7 +271,7 @@ class StripeSubscriptionSyncServiceTest {
                 "cus_1",
                 SubscriptionStatus.PAST_DUE,
                 null,
-                null
+                null, false, false, false
         );
 
         assertThat(result).isSameAs(manual);
@@ -294,7 +294,7 @@ class StripeSubscriptionSyncServiceTest {
 
         Subscription refused = service.upsertStripeSubscription(
                 TENANT_ID, USER_ID, PRODUCT_ID, "sub_recorded", "cus_1",
-                SubscriptionStatus.ACTIVE, null, null);
+                SubscriptionStatus.ACTIVE, null, null, false, false, false);
         assertThat(refused.getStatus()).isEqualTo(SubscriptionStatus.CANCELED);
 
         Subscription confirmed = service.upsertStripeSubscription(
@@ -317,7 +317,7 @@ class StripeSubscriptionSyncServiceTest {
 
         Subscription result = service.upsertStripeSubscription(
                 TENANT_ID, USER_ID, PRODUCT_ID, "sub_first", "cus_1",
-                SubscriptionStatus.ACTIVE, null, null);
+                SubscriptionStatus.ACTIVE, null, null, false, false, false);
 
         assertThat(result.getStatus()).isEqualTo(SubscriptionStatus.ACTIVE);
         verify(eventPublisher).publishEvent(any(TenantEntitlementsChangedEvent.class));
@@ -338,7 +338,7 @@ class StripeSubscriptionSyncServiceTest {
 
         Subscription result = service.upsertStripeSubscription(
                 TENANT_ID, USER_ID, PRODUCT_ID, null, "cus_1",
-                SubscriptionStatus.ACTIVE, null, null);
+                SubscriptionStatus.ACTIVE, null, null, false, false, false);
 
         assertThat(result.getStatus()).isEqualTo(SubscriptionStatus.ACTIVE);
     }
@@ -369,7 +369,7 @@ class StripeSubscriptionSyncServiceTest {
                 "cus_1",
                 SubscriptionStatus.ACTIVE,
                 null,
-                null
+                null, false, false, false
         );
 
         assertThat(result.getExternalSubscriptionId()).isEqualTo("sub_new");
@@ -392,7 +392,7 @@ class StripeSubscriptionSyncServiceTest {
 
         Subscription result = service.upsertStripeSubscription(
                 TENANT_ID, USER_ID, PRODUCT_ID, null, "cus_1",
-                SubscriptionStatus.ACTIVE, null, "pi_new", false, true);
+                SubscriptionStatus.ACTIVE, null, "pi_new", false, true, false);
 
         assertThat(result.getExternalSubscriptionId()).isNull();
         assertThat(result.getExternalPaymentId()).isEqualTo("pi_new");
@@ -412,7 +412,7 @@ class StripeSubscriptionSyncServiceTest {
 
         Subscription result = service.upsertStripeSubscription(
                 TENANT_ID, USER_ID, PRODUCT_ID, "sub_old", "cus_1",
-                SubscriptionStatus.ACTIVE, null, null);
+                SubscriptionStatus.ACTIVE, null, null, false, false, false);
 
         assertThat(result.getExternalSubscriptionId()).isNull();
         assertThat(result.getExternalPaymentId()).isEqualTo("pi_old");
@@ -493,7 +493,7 @@ class StripeSubscriptionSyncServiceTest {
 
         Subscription result = service.upsertStripeSubscription(
                 TENANT_ID, USER_ID, 8L, "sub_a", "cus_1", SubscriptionStatus.ACTIVE,
-                Instant.parse("2027-01-01T00:00:00Z"), null);
+                Instant.parse("2027-01-01T00:00:00Z"), null, false, false, false);
 
         assertThat(result).isSameAs(canceledTarget);
         assertThat(result.getStatus()).isEqualTo(SubscriptionStatus.ACTIVE);
@@ -523,7 +523,7 @@ class StripeSubscriptionSyncServiceTest {
                 "cus_1",
                 SubscriptionStatus.ACTIVE,
                 null,
-                null
+                null, false, false, false
         );
 
         assertThat(result.getSource()).isEqualTo(SubscriptionSource.STRIPE);
@@ -567,7 +567,7 @@ class StripeSubscriptionSyncServiceTest {
                 "cus_1",
                 SubscriptionStatus.INCOMPLETE,
                 null,
-                null
+                null, false, false, false
         );
 
         assertThat(result.getStatus()).isEqualTo(SubscriptionStatus.CANCELED);
@@ -697,7 +697,10 @@ class StripeSubscriptionSyncServiceTest {
                 String.class,
                 SubscriptionStatus.class,
                 Instant.class,
-                String.class);
+                String.class,
+                boolean.class,
+                boolean.class,
+                boolean.class);
         Transactional transactional = method.getAnnotation(Transactional.class);
         assertThat(transactional).isNotNull();
         assertThat(transactional.noRollbackFor())

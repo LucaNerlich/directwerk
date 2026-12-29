@@ -1,6 +1,7 @@
 package de.pnnit.directwerk.modules.podcast.service;
 
 import de.pnnit.directwerk.modules.content.WorkingDraftMaps;
+import de.pnnit.directwerk.modules.core.FeatureModuleKeys;
 import de.pnnit.directwerk.modules.core.RequiresModule;
 import de.pnnit.directwerk.modules.core.authorization.ContentOperation;
 import de.pnnit.directwerk.modules.core.service.MembershipPermissionService;
@@ -8,7 +9,6 @@ import de.pnnit.directwerk.modules.digital.api.MediaAssetLifecycleApi;
 import de.pnnit.directwerk.modules.digital.entity.AssetStatus;
 import de.pnnit.directwerk.modules.digital.entity.MediaAsset;
 import de.pnnit.directwerk.modules.digital.repository.MediaAssetRepository;
-import de.pnnit.directwerk.modules.podcast.PodcastModule;
 import de.pnnit.directwerk.modules.podcast.entity.Episode;
 import de.pnnit.directwerk.modules.podcast.entity.PodcastSeries;
 import de.pnnit.directwerk.modules.podcast.exception.SeriesNotFoundException;
@@ -53,7 +53,7 @@ public class SeriesPurgeService {
     private final EntityManager entityManager;
 
     @Transactional(readOnly = true)
-    @RequiresModule(PodcastModule.KEY)
+    @RequiresModule(FeatureModuleKeys.PODCAST)
     public SeriesPurgePreview preview(Long tenantId, Long seriesId) {
         PodcastSeries series = requireOwnedSeries(tenantId, seriesId);
         permissionService.requireSeriesAccess(ContentOperation.DELETE, series.getCreatedBy());
@@ -65,7 +65,7 @@ public class SeriesPurgeService {
      * queued job performs the deletion in the background.
      */
     @Transactional(readOnly = true)
-    @RequiresModule(PodcastModule.KEY)
+    @RequiresModule(FeatureModuleKeys.PODCAST)
     public void validatePurge(Long tenantId, Long seriesId, String confirmSlug) {
         PodcastSeries series = requireOwnedSeries(tenantId, seriesId);
         permissionService.requireSeriesAccess(ContentOperation.DELETE, series.getCreatedBy());
@@ -73,7 +73,7 @@ public class SeriesPurgeService {
     }
 
     @Transactional
-    @RequiresModule(PodcastModule.KEY)
+    @RequiresModule(FeatureModuleKeys.PODCAST)
     public SeriesPurgeResult purge(Long tenantId, Long seriesId, String confirmSlug) {
         PodcastSeries series = requireOwnedSeries(tenantId, seriesId);
         permissionService.requireSeriesAccess(ContentOperation.DELETE, series.getCreatedBy());

@@ -16,7 +16,7 @@ import de.pnnit.directwerk.config.DirectwerkConfig;
 import de.pnnit.directwerk.config.DirectwerkProperties;
 import de.pnnit.directwerk.modules.core.entity.Tenant;
 import de.pnnit.directwerk.modules.core.repository.TenantRepository;
-import de.pnnit.directwerk.modules.digital.api.CdnPurgeClient;
+import de.pnnit.directwerk.modules.digital.storage.BunnyCdnPurgeClient;
 import de.pnnit.directwerk.modules.digital.repository.MediaAssetRepository;
 import de.pnnit.directwerk.modules.digital.storage.S3BulkObjectDeleter;
 import de.pnnit.directwerk.modules.digital.storage.S3PublicUrlBuilder;
@@ -55,7 +55,7 @@ class MediaOrphanCleanupServiceTest {
     @Mock
     private MediaAssetRepository mediaAssetRepository;
     @Mock
-    private CdnPurgeClient cdnPurgeClient;
+    private BunnyCdnPurgeClient cdnPurgeClient;
 
     private final S3PublicUrlBuilder publicUrlBuilder =
             new S3PublicUrlBuilder("https://cdn.example.test");

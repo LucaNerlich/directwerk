@@ -1,8 +1,8 @@
 package de.pnnit.directwerk.controller.publicapi;
 
 import de.pnnit.directwerk.api.response.Response;
+import de.pnnit.directwerk.modules.core.FeatureModuleKeys;
 import de.pnnit.directwerk.modules.core.RequiresModule;
-import de.pnnit.directwerk.modules.subscription.SubscriptionModule;
 import de.pnnit.directwerk.modules.subscription.entity.SubscriptionProduct;
 import de.pnnit.directwerk.modules.subscription.service.SubscriptionProductService;
 import de.pnnit.directwerk.multitenancy.TenantContext;
@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/v1/public/products")
-@RequiresModule(SubscriptionModule.MODULE_KEY)
+@RequiresModule(FeatureModuleKeys.SUBSCRIPTION)
 @RequiredArgsConstructor
 public class PublicSubscriptionProductController {
 

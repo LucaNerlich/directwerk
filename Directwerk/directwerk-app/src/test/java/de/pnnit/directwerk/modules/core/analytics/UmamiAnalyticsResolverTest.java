@@ -32,7 +32,7 @@ class UmamiAnalyticsResolverTest {
         branding.setUmamiHostUrl("https://127.0.0.1");
         when(directwerkConfig.isAnalyticsEnabled()).thenReturn(true);
         when(directwerkConfig.analytics()).thenReturn(new DirectwerkProperties.Analytics(
-                true, "https://umami.example.test", "Directwerk-Test/1.0"));
+                true, "https://umami.example.test", "Directwerk-Test/1.0", null, null, null, null));
 
         assertThat(UmamiAnalyticsResolver.resolveHostUrl(branding, directwerkConfig))
                 .isEqualTo("https://umami.example.test");

@@ -1,5 +1,6 @@
 package de.pnnit.directwerk.modules.digital.service;
 
+import de.pnnit.directwerk.modules.core.FeatureModuleKeys;
 import de.pnnit.directwerk.modules.core.RequiresModule;
 import de.pnnit.directwerk.modules.core.authorization.ContentOperation;
 import de.pnnit.directwerk.modules.core.exception.ConflictCodes;
@@ -9,8 +10,6 @@ import de.pnnit.directwerk.modules.core.service.MembershipPermissionService;
 import de.pnnit.directwerk.modules.core.util.FieldConstraints;
 import de.pnnit.directwerk.modules.core.util.SlugNormalizer;
 import de.pnnit.directwerk.modules.core.util.TitleNormalizer;
-import de.pnnit.directwerk.modules.digital.BonusContentModule;
-import de.pnnit.directwerk.modules.digital.api.MediaAssetQueryApi;
 import de.pnnit.directwerk.modules.digital.entity.AccessPolicy;
 import de.pnnit.directwerk.modules.digital.entity.AssetStatus;
 import de.pnnit.directwerk.modules.digital.entity.AssetType;
@@ -27,7 +26,6 @@ import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.util.StringUtils;
 
 @Service
 @RequiredArgsConstructor
@@ -35,7 +33,7 @@ public class DigitalPublicationService {
 
     private final DigitalPublicationRepository digitalPublicationRepository;
     private final TenantRepository tenantRepository;
-    private final MediaAssetQueryApi mediaAssetQueryApi;
+    private final MediaAssetQueryService mediaAssetQueryApi;
     private final MembershipPermissionService permissionService;
 
     @Transactional(readOnly = true)
@@ -55,7 +53,7 @@ public class DigitalPublicationService {
     }
 
     @Transactional
-    @RequiresModule(BonusContentModule.KEY)
+    @RequiresModule(FeatureModuleKeys.BONUS_CONTENT)
     public DigitalPublication createDraft(
             Long tenantId,
             String rawSlug,
@@ -78,8 +76,8 @@ public class DigitalPublicationService {
         publication.setTenant(tenantRepository.getReferenceById(tenantId));
         publication.setCreatedBy(SecurityUtils.currentUserId());
         publication.setSlug(slug);
-        publication.setTitle(TitleNormalizer.normalize(title, "Bonusdatei"));
-        publication.setDescription(normalizeOptionalText(description));
+        publication.setTitle(TitleNormalizer.normalize(title, "Bonusdatei title"));
+        publication.setDescription(TitleNormalizer.normalizeOptional(description));
         publication.setAsset(requireReadyDocument(tenantId, assetId));
         publication.setAccessPolicy(accessPolicy == null ? AccessPolicy.FREE : accessPolicy);
         publication.setRequiredLevelSortOrder(
@@ -90,7 +88,7 @@ public class DigitalPublicationService {
     }
 
     @Transactional
-    @RequiresModule(BonusContentModule.KEY)
+    @RequiresModule(FeatureModuleKeys.BONUS_CONTENT)
     public DigitalPublication updateDraft(
             Long tenantId,
             Long publicationId,
@@ -117,10 +115,10 @@ public class DigitalPublicationService {
             publication.setSlug(slug);
         }
         if (title != null) {
-            publication.setTitle(TitleNormalizer.normalize(title, "Bonusdatei"));
+            publication.setTitle(TitleNormalizer.normalize(title, "Bonusdatei title"));
         }
         if (description != null) {
-            publication.setDescription(normalizeOptionalText(description));
+            publication.setDescription(TitleNormalizer.normalizeOptional(description));
         }
         if (assetId != null) {
             publication.setAsset(requireReadyDocument(tenantId, assetId));
@@ -137,7 +135,7 @@ public class DigitalPublicationService {
     }
 
     @Transactional
-    @RequiresModule(BonusContentModule.KEY)
+    @RequiresModule(FeatureModuleKeys.BONUS_CONTENT)
     public DigitalPublication publish(Long tenantId, Long publicationId) {
         DigitalPublication publication = require(tenantId, publicationId);
         permissionService.requireMediaAssetAccess(ContentOperation.PUBLISH, publication.getCreatedBy());
@@ -167,7 +165,7 @@ public class DigitalPublicationService {
     }
 
     @Transactional
-    @RequiresModule(BonusContentModule.KEY)
+    @RequiresModule(FeatureModuleKeys.BONUS_CONTENT)
     public DigitalPublication unpublish(Long tenantId, Long publicationId) {
         DigitalPublication publication = require(tenantId, publicationId);
         permissionService.requireMediaAssetAccess(ContentOperation.UNPUBLISH, publication.getCreatedBy());
@@ -180,7 +178,7 @@ public class DigitalPublicationService {
     }
 
     @Transactional
-    @RequiresModule(BonusContentModule.KEY)
+    @RequiresModule(FeatureModuleKeys.BONUS_CONTENT)
     public DigitalPublication archive(Long tenantId, Long publicationId) {
         DigitalPublication publication = require(tenantId, publicationId);
         permissionService.requireMediaAssetAccess(ContentOperation.ARCHIVE, publication.getCreatedBy());
@@ -192,7 +190,7 @@ public class DigitalPublicationService {
     }
 
     @Transactional
-    @RequiresModule(BonusContentModule.KEY)
+    @RequiresModule(FeatureModuleKeys.BONUS_CONTENT)
     public DigitalPublication unarchive(Long tenantId, Long publicationId) {
         DigitalPublication publication = require(tenantId, publicationId);
         permissionService.requireMediaAssetAccess(ContentOperation.UPDATE, publication.getCreatedBy());
@@ -205,7 +203,7 @@ public class DigitalPublicationService {
     }
 
     @Transactional
-    @RequiresModule(BonusContentModule.KEY)
+    @RequiresModule(FeatureModuleKeys.BONUS_CONTENT)
     public void delete(Long tenantId, Long publicationId) {
         DigitalPublication publication = require(tenantId, publicationId);
         permissionService.requireMediaAssetAccess(ContentOperation.DELETE, publication.getCreatedBy());
@@ -231,12 +229,5 @@ public class DigitalPublicationService {
             throw new IllegalArgumentException("Bonus files require a READY document asset");
         }
         return asset;
-    }
-
-    private static String normalizeOptionalText(String value) {
-        if (!StringUtils.hasText(value)) {
-            return null;
-        }
-        return value.trim();
     }
 }

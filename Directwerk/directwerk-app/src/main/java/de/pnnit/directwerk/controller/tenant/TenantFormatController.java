@@ -2,9 +2,9 @@ package de.pnnit.directwerk.controller.tenant;
 
 import de.pnnit.directwerk.api.dto.ContentTextLimits;
 import de.pnnit.directwerk.api.response.Response;
+import de.pnnit.directwerk.modules.core.FeatureModuleKeys;
 import de.pnnit.directwerk.modules.core.RequiresModule;
 import de.pnnit.directwerk.modules.core.util.SlugNormalizer;
-import de.pnnit.directwerk.modules.podcast.PodcastModule;
 import de.pnnit.directwerk.modules.podcast.entity.Format;
 import de.pnnit.directwerk.modules.podcast.service.FormatService;
 import de.pnnit.directwerk.multitenancy.TenantContext;
@@ -30,7 +30,7 @@ import org.springframework.web.bind.annotation.RestController;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 
 @RestController
-@RequiresModule(PodcastModule.KEY)
+@RequiresModule(FeatureModuleKeys.PODCAST)
 @PreAuthorize("hasRole('TENANT_ADMIN') or hasAuthority('API_KEY_CONTENT_WRITE')")
 @RequestMapping("/api/v1/formats")
 @RequiredArgsConstructor

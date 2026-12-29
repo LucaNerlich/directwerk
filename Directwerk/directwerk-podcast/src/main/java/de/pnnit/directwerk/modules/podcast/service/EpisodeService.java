@@ -1,5 +1,6 @@
 package de.pnnit.directwerk.modules.podcast.service;
 
+import de.pnnit.directwerk.modules.core.FeatureModuleKeys;
 import de.pnnit.directwerk.modules.core.exception.ConflictException;
 import de.pnnit.directwerk.modules.core.exception.ConflictCodes;
 import de.pnnit.directwerk.modules.core.RequiresModule;
@@ -12,13 +13,12 @@ import de.pnnit.directwerk.modules.content.WorkingDraftMaps;
 import de.pnnit.directwerk.modules.core.util.FieldConstraints;
 import de.pnnit.directwerk.modules.core.util.SlugNormalizer;
 import de.pnnit.directwerk.modules.core.util.TitleNormalizer;
-import de.pnnit.directwerk.modules.digital.api.EpisodeMediaApi;
+import de.pnnit.directwerk.modules.digital.service.EpisodeMediaService;
 import de.pnnit.directwerk.modules.digital.entity.AssetVisibility;
 import de.pnnit.directwerk.modules.digital.entity.Category;
 import de.pnnit.directwerk.modules.digital.entity.MediaAsset;
 import de.pnnit.directwerk.modules.digital.exception.MediaAssetNotFoundException;
 import de.pnnit.directwerk.modules.digital.exception.UploadValidationException;
-import de.pnnit.directwerk.modules.podcast.PodcastModule;
 import de.pnnit.directwerk.modules.digital.entity.AccessPolicy;
 import de.pnnit.directwerk.modules.podcast.job.RssFeedRefreshJobProducer;
 import de.pnnit.directwerk.modules.podcast.entity.Episode;
@@ -55,7 +55,7 @@ public class EpisodeService {
     private final FormatRepository formatRepository;
     private final CategoryService categoryService;
     private final TenantRepository tenantRepository;
-    private final EpisodeMediaApi episodeMediaApi;
+    private final EpisodeMediaService episodeMediaApi;
     private final HtmlSanitizer htmlSanitizer;
     private final PodcastCoverAssetResolver podcastCoverAssetResolver;
     private final RssFeedRefreshJobProducer rssFeedRefreshScheduler;
@@ -65,20 +65,9 @@ public class EpisodeService {
     /**
      * Studio list with optional series scope and title/slug search, so clients do not
      * have to page through the whole tenant to find one show or one episode.
+     *
+     * @param summary skip show notes and association graphs for list-metadata callers
      */
-    @Transactional(readOnly = true)
-    public List<Episode> listEpisodes(
-            Long tenantId,
-            Long seriesId,
-            String q,
-            int limit,
-            int offset,
-            PublicationSort sort
-    ) {
-        return listEpisodes(tenantId, seriesId, q, limit, offset, sort, false);
-    }
-
-    /** @param summary skip show notes and association graphs for list-metadata callers */
     @Transactional(readOnly = true)
     public List<Episode> listEpisodes(
             Long tenantId,
@@ -117,19 +106,18 @@ public class EpisodeService {
     }
 
     @Transactional(readOnly = true)
+    public long countEpisodes(Long tenantId) {
+        return episodeRepository.countByTenantId(tenantId);
+    }
+
+    @Transactional(readOnly = true)
     public Episode requireEpisode(Long tenantId, Long episodeId) {
         return episodeRepository.findByIdAndTenantId(episodeId, tenantId)
                 .orElseThrow(() -> new EpisodeNotFoundException(episodeId));
     }
 
-    /** Whether the recorded owner still points at the asset (re-link is safe when it does not). */
-    @Transactional(readOnly = true)
-    public boolean episodeReferencesAudioAsset(Long tenantId, Long episodeId, Long audioAssetId) {
-        return episodeRepository.existsByTenantIdAndIdAndAudioAssetId(tenantId, episodeId, audioAssetId);
-    }
-
     @Transactional
-    @RequiresModule(PodcastModule.KEY)
+    @RequiresModule(FeatureModuleKeys.PODCAST)
     public Episode createDraft(
             Long tenantId,
             Long seriesId,
@@ -173,7 +161,7 @@ public class EpisodeService {
      * @throws EpisodeValidationException if {@code importIdentity} is not a lowercase SHA-256 digest
      */
     @Transactional
-    @RequiresModule(PodcastModule.KEY)
+    @RequiresModule(FeatureModuleKeys.PODCAST)
     public Episode createImportedDraft(
             Long tenantId,
             Long seriesId,
@@ -255,7 +243,7 @@ public class EpisodeService {
         episode.setEpisodeNumber(FieldConstraints.requirePositive(episodeNumber, "episodeNumber"));
         episode.setSlug(slug);
         episode.setImportIdentity(importIdentity);
-        episode.setTitle(TitleNormalizer.normalize(title, "Episode"));
+        episode.setTitle(TitleNormalizer.normalize(title, "Episode title"));
         episode.setDescription(htmlSanitizer.sanitize(description));
         episode.setCoverAsset(podcastCoverAssetResolver.resolveCoverAsset(tenantId, coverAssetId));
         episode.setDurationSeconds(FieldConstraints.requirePositive(durationSeconds, "durationSeconds"));
@@ -282,7 +270,7 @@ public class EpisodeService {
     }
 
     @Transactional
-    @RequiresModule(PodcastModule.KEY)
+    @RequiresModule(FeatureModuleKeys.PODCAST)
     public Episode updateDraft(
             Long tenantId,
             Long episodeId,
@@ -335,7 +323,7 @@ public class EpisodeService {
     }
 
     @Transactional
-    @RequiresModule(PodcastModule.KEY)
+    @RequiresModule(FeatureModuleKeys.PODCAST)
     public Episode replaceFormats(Long tenantId, Long episodeId, Set<Long> formatIds) {
         Episode episode = requireEditableEpisode(tenantId, episodeId);
         permissionService.requireEpisodeAccess(ContentOperation.UPDATE, episode.getCreatedBy());
@@ -352,7 +340,7 @@ public class EpisodeService {
     }
 
     @Transactional
-    @RequiresModule(PodcastModule.KEY)
+    @RequiresModule(FeatureModuleKeys.PODCAST)
     public Episode replaceCategories(Long tenantId, Long episodeId, Set<Long> categoryIds) {
         Episode episode = requireEditableEpisode(tenantId, episodeId);
         permissionService.requireEpisodeAccess(ContentOperation.UPDATE, episode.getCreatedBy());
@@ -374,7 +362,7 @@ public class EpisodeService {
     }
 
     @Transactional
-    @RequiresModule(PodcastModule.KEY)
+    @RequiresModule(FeatureModuleKeys.PODCAST)
     public Episode attachAudio(Long tenantId, Long episodeId, Long audioAssetId) {
         Episode episode = requireEditableEpisode(tenantId, episodeId);
         permissionService.requireEpisodeAccess(ContentOperation.UPDATE, episode.getCreatedBy());
@@ -412,7 +400,7 @@ public class EpisodeService {
      * already private. FREE episodes are rejected — their audio has to stay public.</p>
      */
     @Transactional
-    @RequiresModule(PodcastModule.KEY)
+    @RequiresModule(FeatureModuleKeys.PODCAST)
     public Episode demoteAudio(Long tenantId, Long episodeId) {
         Episode episode = requireEpisode(tenantId, episodeId);
         permissionService.requireEpisodeAccess(ContentOperation.UPDATE, episode.getCreatedBy());
@@ -435,7 +423,7 @@ public class EpisodeService {
      * Applies a working-draft overlay onto live columns and join tables (over-publish / unpublish).
      */
     @Transactional
-    @RequiresModule(PodcastModule.KEY)
+    @RequiresModule(FeatureModuleKeys.PODCAST)
     public void applyWorkingDraft(Long tenantId, Episode episode) {
         applyWorkingDraft(tenantId, episode, true);
     }
@@ -445,7 +433,7 @@ public class EpisodeService {
      * after the draft was seeded: unavailable references are dropped or keep the live value.
      */
     @Transactional
-    @RequiresModule(PodcastModule.KEY)
+    @RequiresModule(FeatureModuleKeys.PODCAST)
     public void applyWorkingDraftForUnpublish(Long tenantId, Episode episode) {
         applyWorkingDraft(tenantId, episode, false);
     }
@@ -473,7 +461,7 @@ public class EpisodeService {
         }
         if (WorkingDraftMaps.containsKey(draft, WorkingDraftMaps.TITLE)) {
             episode.setTitle(TitleNormalizer.normalize(
-                    WorkingDraftMaps.getString(draft, WorkingDraftMaps.TITLE), "Episode"));
+                    WorkingDraftMaps.getString(draft, WorkingDraftMaps.TITLE), "Episode title"));
         }
         if (WorkingDraftMaps.containsKey(draft, WorkingDraftMaps.DESCRIPTION)) {
             episode.setDescription(htmlSanitizer.sanitize(
@@ -558,7 +546,7 @@ public class EpisodeService {
 
     /** Toggle stable enclosure proxy URLs for published or draft episodes. */
     @Transactional
-    @RequiresModule(PodcastModule.KEY)
+    @RequiresModule(FeatureModuleKeys.PODCAST)
     public Episode setEnclosureEnabled(Long tenantId, Long episodeId, boolean enclosureEnabled) {
         Episode episode = requireEpisode(tenantId, episodeId);
         permissionService.requireEpisodeAccess(ContentOperation.UPDATE, episode.getCreatedBy());
@@ -581,7 +569,7 @@ public class EpisodeService {
      * snapshots when the deleted episode was visible.
      */
     @Transactional
-    @RequiresModule(PodcastModule.KEY)
+    @RequiresModule(FeatureModuleKeys.PODCAST)
     public void deleteEpisode(Long tenantId, Long episodeId) {
         Episode episode = requireEpisode(tenantId, episodeId);
         if (episode.getTenant() == null || !tenantId.equals(episode.getTenant().getId())) {
@@ -619,7 +607,7 @@ public class EpisodeService {
      * (duplicates removed).
      */
     @Transactional
-    @RequiresModule(PodcastModule.KEY)
+    @RequiresModule(FeatureModuleKeys.PODCAST)
     public List<Long> bulkDelete(Long tenantId, List<Long> episodeIds) {
         // Two phases: validate every id before the first side effect. Demoting audio deletes the
         // public S3 object immediately and is only undone by the rollback's metadata, so a later
@@ -703,7 +691,7 @@ public class EpisodeService {
         }
         if (title != null) {
             WorkingDraftMaps.putString(
-                    draft, WorkingDraftMaps.TITLE, TitleNormalizer.normalize(title, "Episode"));
+                    draft, WorkingDraftMaps.TITLE, TitleNormalizer.normalize(title, "Episode title"));
         }
         if (description != null) {
             WorkingDraftMaps.putString(
@@ -804,7 +792,7 @@ public class EpisodeService {
             episode.setSlug(slug);
         }
         if (title != null) {
-            episode.setTitle(TitleNormalizer.normalize(title, "Episode"));
+            episode.setTitle(TitleNormalizer.normalize(title, "Episode title"));
         }
         if (description != null) {
             episode.setDescription(htmlSanitizer.sanitize(description));

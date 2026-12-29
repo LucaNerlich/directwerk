@@ -6,7 +6,7 @@ import static org.mockito.Mockito.when;
 
 import de.pnnit.directwerk.modules.core.entity.Tenant;
 import de.pnnit.directwerk.modules.core.entity.User;
-import de.pnnit.directwerk.modules.digital.api.EpisodeMediaApi;
+import de.pnnit.directwerk.modules.digital.service.EpisodeMediaService;
 import de.pnnit.directwerk.modules.digital.entity.AccessPolicy;
 import de.pnnit.directwerk.modules.digital.entity.AssetScope;
 import de.pnnit.directwerk.modules.digital.entity.AssetStatus;
@@ -40,7 +40,7 @@ class EpisodeEnclosureServiceTest {
     private PublishedPlayableEpisodeGuard publishedPlayableEpisodeGuard;
 
     @Mock
-    private EpisodeMediaApi episodeMediaApi;
+    private EpisodeMediaService episodeMediaApi;
 
     @Mock
     private SubscriberPlaybackService subscriberPlaybackService;

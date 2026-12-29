@@ -1,6 +1,6 @@
 package de.pnnit.directwerk.modules.newsletter.access;
 
-import de.pnnit.directwerk.modules.digital.DigitalContentModule;
+import de.pnnit.directwerk.modules.core.FeatureModuleKeys;
 import de.pnnit.directwerk.modules.newsletter.api.ArticleAccessApi;
 import de.pnnit.directwerk.modules.newsletter.entity.Article;
 import de.pnnit.directwerk.modules.newsletter.service.PublicArticleQueryService;
@@ -29,7 +29,7 @@ public class SubscriberPortalArticleAccessService {
     @Transactional(readOnly = true)
     public List<Article> listMyArticles(DirectwerkUserPrincipal user) {
         Long tenantId = TenantContext.requireTenantId();
-        moduleGateService.requireModule(DigitalContentModule.KEY);
+        moduleGateService.requireModule(FeatureModuleKeys.DIGITAL_CONTENT);
 
         return RoleConstants.isEditorOrTenantAdmin(user)
                 ? subscriberArticleService.listPublishedArticles(tenantId)
@@ -39,7 +39,7 @@ public class SubscriberPortalArticleAccessService {
     @Transactional(readOnly = true)
     public Article requireEntitledArticle(DirectwerkUserPrincipal user, String slug) {
         Long tenantId = TenantContext.requireTenantId();
-        moduleGateService.requireModule(DigitalContentModule.KEY);
+        moduleGateService.requireModule(FeatureModuleKeys.DIGITAL_CONTENT);
         Article article = publicArticleQueryService.requirePublishedArticle(tenantId, slug);
         if (RoleConstants.isEditorOrTenantAdmin(user)) {
             return article;

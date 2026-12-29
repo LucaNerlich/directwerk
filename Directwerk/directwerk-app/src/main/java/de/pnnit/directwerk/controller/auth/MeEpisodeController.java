@@ -4,8 +4,8 @@ import de.pnnit.directwerk.api.PublicEpisodeViewMapper;
 import de.pnnit.directwerk.api.dto.MeEpisodeView;
 import de.pnnit.directwerk.api.response.Response;
 import de.pnnit.directwerk.controller.AnalyticsClientIpResolver;
+import de.pnnit.directwerk.modules.core.FeatureModuleKeys;
 import de.pnnit.directwerk.modules.core.RequiresModule;
-import de.pnnit.directwerk.modules.podcast.PodcastModule;
 import de.pnnit.directwerk.modules.podcast.access.SubscriberPortalAccessService;
 import de.pnnit.directwerk.modules.podcast.service.PortalStreamDeliveryFacade;
 import de.pnnit.directwerk.security.DirectwerkUserPrincipal;
@@ -43,7 +43,7 @@ public class MeEpisodeController {
     }
 
     @GetMapping
-    @RequiresModule(PodcastModule.KEY)
+    @RequiresModule(FeatureModuleKeys.PODCAST)
     ResponseEntity<Response<List<MeEpisodeView>>> listEpisodes(
             @AuthenticationPrincipal DirectwerkUserPrincipal principal
     ) {
@@ -64,7 +64,7 @@ public class MeEpisodeController {
      * @return the HTTP response for the streaming request
      */
     @GetMapping("/{slug}/stream")
-    @RequiresModule(PodcastModule.KEY)
+    @RequiresModule(FeatureModuleKeys.PODCAST)
     ResponseEntity<Void> streamEpisode(
             @PathVariable String slug,
             @AuthenticationPrincipal DirectwerkUserPrincipal principal,

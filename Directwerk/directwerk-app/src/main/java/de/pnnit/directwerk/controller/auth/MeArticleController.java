@@ -4,8 +4,8 @@ import de.pnnit.directwerk.api.PublicArticleViewMapper;
 import de.pnnit.directwerk.api.dto.MeArticleView;
 import de.pnnit.directwerk.api.response.Response;
 import de.pnnit.directwerk.controller.AnalyticsClientIpResolver;
+import de.pnnit.directwerk.modules.core.FeatureModuleKeys;
 import de.pnnit.directwerk.modules.core.RequiresModule;
-import de.pnnit.directwerk.modules.digital.DigitalContentModule;
 import de.pnnit.directwerk.modules.newsletter.access.SubscriberPortalArticleAccessService;
 import de.pnnit.directwerk.modules.newsletter.entity.Article;
 import de.pnnit.directwerk.modules.newsletter.service.ArticleViewAnalyticsService;
@@ -25,7 +25,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @PreAuthorize("isAuthenticated()")
 @RequestMapping("/api/v1/me/articles")
-@RequiresModule(DigitalContentModule.KEY)
+@RequiresModule(FeatureModuleKeys.DIGITAL_CONTENT)
 public class MeArticleController {
 
     private final SubscriberPortalArticleAccessService subscriberPortalArticleAccessService;

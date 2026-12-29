@@ -9,7 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import de.pnnit.directwerk.analytics.AnalyticsQueryService;
 import de.pnnit.directwerk.analytics.AnalyticsRange;
-import de.pnnit.directwerk.modules.core.AnalyticsModule;
+import de.pnnit.directwerk.modules.core.FeatureModuleKeys;
 import de.pnnit.directwerk.modules.core.service.ModuleGateService;
 import de.pnnit.directwerk.multitenancy.TenantContext;
 import java.util.List;
@@ -68,7 +68,7 @@ class TenantAnalyticsControllerTest {
                 .andExpect(jsonPath("$.data.range").value("7d"))
                 .andExpect(jsonPath("$.data.stats.pageviews").value(5));
 
-        verify(moduleGateService).requireModules(List.of(AnalyticsModule.KEY));
+        verify(moduleGateService).requireModules(List.of(FeatureModuleKeys.ANALYTICS));
     }
 
     @Test

@@ -34,22 +34,6 @@ public class StripeSubscriptionSyncService {
     // noRollbackFor: callers (webhook write TX) catch rebind-refuse and still commit the
     // processed-event insert, then cancel the orphan outside the TX (#944 review). Without this,
     // REQUIRED nested @Transactional marks the shared TX rollback-only before rethrowing.
-    @Transactional(noRollbackFor = StripeSubscriptionRebindRefusedException.class)
-    public Subscription upsertStripeSubscription(
-            Long tenantId,
-            Long userId,
-            Long productId,
-            String externalSubscriptionId,
-            String stripeCustomerId,
-            SubscriptionStatus status,
-            Instant endsAt,
-            String externalPaymentId
-    ) {
-        return upsertStripeSubscription(
-                tenantId, userId, productId, externalSubscriptionId, stripeCustomerId,
-                status, endsAt, externalPaymentId, false, false);
-    }
-
     /**
      * @param reactivationLiveConfirmed the caller already confirmed with Stripe that a CANCELED row
      *     may be rewritten to ACTIVE (webhook reactivation guard)
@@ -68,32 +52,12 @@ public class StripeSubscriptionSyncService {
     ) {
         return upsertStripeSubscription(
                 tenantId, userId, productId, externalSubscriptionId, stripeCustomerId,
-                status, endsAt, externalPaymentId, reactivationLiveConfirmed, false);
+                status, endsAt, externalPaymentId, reactivationLiveConfirmed, false, false);
     }
 
     /**
      * @param oneTimeCheckout the event is a one-time checkout with no subscription id, so a reused
      *     row must drop its stale recurring id
-     */
-    @Transactional(noRollbackFor = StripeSubscriptionRebindRefusedException.class)
-    public Subscription upsertStripeSubscription(
-            Long tenantId,
-            Long userId,
-            Long productId,
-            String externalSubscriptionId,
-            String stripeCustomerId,
-            SubscriptionStatus status,
-            Instant endsAt,
-            String externalPaymentId,
-            boolean reactivationLiveConfirmed,
-            boolean oneTimeCheckout
-    ) {
-        return upsertStripeSubscription(
-                tenantId, userId, productId, externalSubscriptionId, stripeCustomerId,
-                status, endsAt, externalPaymentId, reactivationLiveConfirmed, oneTimeCheckout, false);
-    }
-
-    /**
      * @param checkoutCompleted the event is a checkout completion, so a fresh purchase may
      *     rebind a one-time row instead of being refused as a late lifecycle event
      */

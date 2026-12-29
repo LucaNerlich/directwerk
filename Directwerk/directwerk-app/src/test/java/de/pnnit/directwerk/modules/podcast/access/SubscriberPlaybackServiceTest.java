@@ -5,8 +5,8 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import de.pnnit.directwerk.modules.digital.api.AssetAccessApi;
-import de.pnnit.directwerk.modules.digital.api.EpisodeMediaApi;
+import de.pnnit.directwerk.modules.digital.service.AssetAccessService;
+import de.pnnit.directwerk.modules.digital.service.EpisodeMediaService;
 import de.pnnit.directwerk.modules.digital.entity.AccessPolicy;
 import de.pnnit.directwerk.modules.digital.entity.MediaAsset;
 import de.pnnit.directwerk.modules.podcast.entity.Episode;
@@ -27,10 +27,10 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 class SubscriberPlaybackServiceTest {
 
     @Mock
-    private AssetAccessApi assetAccessApi;
+    private AssetAccessService assetAccessApi;
 
     @Mock
-    private EpisodeMediaApi episodeMediaApi;
+    private EpisodeMediaService episodeMediaApi;
 
     @Mock
     private MediaAsset audioAsset;

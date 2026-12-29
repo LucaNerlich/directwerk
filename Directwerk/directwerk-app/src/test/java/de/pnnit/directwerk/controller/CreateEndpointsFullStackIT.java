@@ -4,6 +4,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import de.pnnit.directwerk.modules.core.FeatureModuleKeys;
 import de.pnnit.directwerk.modules.core.entity.MembershipStatus;
 import de.pnnit.directwerk.modules.core.entity.Role;
 import de.pnnit.directwerk.modules.core.entity.Tenant;
@@ -17,9 +18,6 @@ import de.pnnit.directwerk.modules.core.repository.TenantMembershipRepository;
 import de.pnnit.directwerk.modules.core.repository.TenantModuleActivationRepository;
 import de.pnnit.directwerk.modules.core.repository.TenantRepository;
 import de.pnnit.directwerk.modules.core.repository.UserRepository;
-import de.pnnit.directwerk.modules.digital.DigitalContentModule;
-import de.pnnit.directwerk.modules.podcast.PodcastModule;
-import de.pnnit.directwerk.modules.subscription.SubscriptionModule;
 import de.pnnit.directwerk.multitenancy.TenantContext;
 import java.time.Instant;
 import java.util.EnumSet;
@@ -112,7 +110,7 @@ class CreateEndpointsFullStackIT {
 
     @Test
     void createFormatSucceedsThroughFullStack() throws Exception {
-        Fixture fixture = seedTenantAdmin("formats", PodcastModule.KEY);
+        Fixture fixture = seedTenantAdmin("formats", FeatureModuleKeys.PODCAST);
         String slug = "fmt-" + suffix();
 
         mockMvc.perform(post("/api/v1/formats")
@@ -126,7 +124,7 @@ class CreateEndpointsFullStackIT {
 
     @Test
     void createSubscriptionProductSucceedsThroughFullStack() throws Exception {
-        Fixture fixture = seedTenantAdmin("products", SubscriptionModule.MODULE_KEY);
+        Fixture fixture = seedTenantAdmin("products", FeatureModuleKeys.SUBSCRIPTION);
         String slug = "prod-" + suffix();
 
         mockMvc.perform(post("/api/v1/tenant/products")
@@ -140,7 +138,7 @@ class CreateEndpointsFullStackIT {
 
     @Test
     void createCategorySucceedsThroughFullStack() throws Exception {
-        Fixture fixture = seedTenantAdmin("categories", DigitalContentModule.KEY);
+        Fixture fixture = seedTenantAdmin("categories", FeatureModuleKeys.DIGITAL_CONTENT);
         String slug = "cat-" + suffix();
 
         mockMvc.perform(post("/api/v1/categories")
@@ -154,7 +152,7 @@ class CreateEndpointsFullStackIT {
 
     @Test
     void createSeriesSucceedsThroughFullStack() throws Exception {
-        Fixture fixture = seedTenantAdmin("series", PodcastModule.KEY);
+        Fixture fixture = seedTenantAdmin("series", FeatureModuleKeys.PODCAST);
         String slug = "series-" + suffix();
 
         mockMvc.perform(post("/api/v1/series")

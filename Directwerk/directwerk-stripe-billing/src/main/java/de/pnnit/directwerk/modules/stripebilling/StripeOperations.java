@@ -36,7 +36,7 @@ public interface StripeOperations {
 
     String createCustomer(String accountId, String email, Map<String, String> metadata);
 
-    CheckoutSessionResult createCheckoutSession(CheckoutSessionCommand command);
+    String createCheckoutSession(CheckoutSessionCommand command);
 
     String createPortalSession(String accountId, String customerId, String returnUrl);
 
@@ -61,9 +61,6 @@ public interface StripeOperations {
     }
 
     record CatalogIds(String productId, String priceId) {
-    }
-
-    record CheckoutSessionResult(String sessionId, String url) {
     }
 
     record CheckoutSessionCommand(

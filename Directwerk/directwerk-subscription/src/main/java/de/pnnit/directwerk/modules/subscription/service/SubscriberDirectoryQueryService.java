@@ -1,10 +1,10 @@
 package de.pnnit.directwerk.modules.subscription.service;
 
+import de.pnnit.directwerk.modules.core.FeatureModuleKeys;
 import de.pnnit.directwerk.modules.core.entity.TenantMembership;
 import de.pnnit.directwerk.modules.core.repository.TenantMembershipRepository;
 import de.pnnit.directwerk.modules.core.repository.TenantRepository;
 import de.pnnit.directwerk.modules.core.service.ModuleGateService;
-import de.pnnit.directwerk.modules.subscription.SubscriptionModule;
 import de.pnnit.directwerk.modules.subscription.entity.Subscription;
 import de.pnnit.directwerk.modules.subscription.entity.SubscriptionProduct;
 import de.pnnit.directwerk.modules.subscription.repository.SubscriberDirectoryRepository;
@@ -49,7 +49,7 @@ public class SubscriberDirectoryQueryService {
     public long countSubscribers(Long tenantId) {
         tenantRepository.requireById(tenantId);
         boolean includeSubscriptions =
-                moduleGateService.isModuleActive(tenantId, SubscriptionModule.MODULE_KEY);
+                moduleGateService.isModuleActive(tenantId, FeatureModuleKeys.SUBSCRIPTION);
         return subscriberDirectoryRepository.countSubscriberUserIds(
                 tenantId,
                 includeSubscriptions,
@@ -75,7 +75,7 @@ public class SubscriberDirectoryQueryService {
         // Same unescaped LIKE pattern style as TenantManagementService.search (#551).
         String pattern = queryBlank ? "%" : "%" + trimmed.toLowerCase(Locale.ROOT) + "%";
         boolean includeSubscriptions =
-                moduleGateService.isModuleActive(tenantId, SubscriptionModule.MODULE_KEY);
+                moduleGateService.isModuleActive(tenantId, FeatureModuleKeys.SUBSCRIPTION);
 
         long total = subscriberDirectoryRepository.countSubscriberUserIds(
                 tenantId,

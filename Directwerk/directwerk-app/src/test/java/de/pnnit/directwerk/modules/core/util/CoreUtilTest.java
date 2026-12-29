@@ -28,11 +28,11 @@ class CoreUtilTest {
 
     @Test
     void titleNormalizerTrimsAndLabelsErrors() {
-        assertThat(TitleNormalizer.normalize("  Hello world  ", "Series")).isEqualTo("Hello world");
-        assertThatThrownBy(() -> TitleNormalizer.normalize(" ", "Series"))
+        assertThat(TitleNormalizer.normalize("  Hello world  ", "Series title")).isEqualTo("Hello world");
+        assertThatThrownBy(() -> TitleNormalizer.normalize(" ", "Series title"))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("Series title is required");
-        assertThatThrownBy(() -> TitleNormalizer.normalize("a".repeat(256), "Episode"))
+        assertThatThrownBy(() -> TitleNormalizer.normalize("a".repeat(256), "Episode title"))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("Episode title must be at most 255 characters");
     }

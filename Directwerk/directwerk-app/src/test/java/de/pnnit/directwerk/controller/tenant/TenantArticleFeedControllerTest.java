@@ -6,13 +6,12 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import de.pnnit.directwerk.modules.core.FeatureModuleKeys;
 import de.pnnit.directwerk.modules.core.entity.Tenant;
 import de.pnnit.directwerk.modules.core.entity.User;
 import de.pnnit.directwerk.modules.core.service.ModuleGateService;
-import de.pnnit.directwerk.modules.newsletter.ArticleRssModule;
 import de.pnnit.directwerk.modules.newsletter.feed.ArticleFeed;
 import de.pnnit.directwerk.modules.newsletter.service.ArticleFeedService;
-import de.pnnit.directwerk.modules.subscription.SubscriptionModule;
 import de.pnnit.directwerk.multitenancy.TenantContext;
 import java.time.Instant;
 import java.util.List;
@@ -71,7 +70,7 @@ class TenantArticleFeedControllerTest {
         verify(articleFeedService).listTenantFeeds(10L, 1, 25);
         verify(articleFeedService).countTenantFeeds(10L);
         verify(moduleGateService).requireModules(
-                List.of(ArticleRssModule.KEY, SubscriptionModule.MODULE_KEY));
+                List.of(FeatureModuleKeys.ARTICLE_RSS, FeatureModuleKeys.SUBSCRIPTION));
     }
 
     @Test

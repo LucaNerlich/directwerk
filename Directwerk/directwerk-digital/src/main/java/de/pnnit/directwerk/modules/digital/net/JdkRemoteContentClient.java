@@ -33,7 +33,26 @@ import org.springframework.stereotype.Component;
  * JDK {@link HttpClient} that follows a small number of redirects and re-validates each hop.
  */
 @Component
-public class JdkRemoteContentClient implements RemoteContentClient {
+public class JdkRemoteContentClient {
+
+    public record RemoteResponse(
+            URI finalUri,
+            int statusCode,
+            String contentType,
+            Long contentLength,
+            InputStream body
+    ) implements AutoCloseable {
+
+        /**
+         * Closes the response body stream when one is present.
+         */
+        @Override
+        public void close() throws IOException {
+            if (body != null) {
+                body.close();
+            }
+        }
+    }
 
     private static final int MAX_REDIRECTS = 4;
     private static final int BODY_DEADLINE_THREADS = 4;
@@ -63,7 +82,6 @@ public class JdkRemoteContentClient implements RemoteContentClient {
      * Downloads a public HTTP(S) resource and follows validated redirects within the request
      * timeout ({@code timeout}, or 15 minutes if {@code null}).
      */
-    @Override
     public RemoteResponse get(URI uri, Duration timeout) throws IOException, InterruptedException {
         URI current = RemoteUrlValidator.requirePublicHttpUrl(uri);
         Duration requestTimeout = timeout == null ? Duration.ofMinutes(15) : timeout;

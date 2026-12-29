@@ -13,7 +13,7 @@ import de.pnnit.directwerk.modules.digital.entity.AccessPolicy;
 import de.pnnit.directwerk.modules.digital.entity.AssetType;
 import de.pnnit.directwerk.modules.digital.entity.AssetVisibility;
 import de.pnnit.directwerk.modules.digital.entity.MediaAsset;
-import de.pnnit.directwerk.modules.digital.net.RemoteContentClient;
+import de.pnnit.directwerk.modules.digital.net.JdkRemoteContentClient;
 import de.pnnit.directwerk.modules.podcast.entity.Episode;
 import de.pnnit.directwerk.modules.podcast.importrss.RssFeedParser;
 import de.pnnit.directwerk.modules.podcast.repository.EpisodeRepository;
@@ -35,7 +35,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 class PodcastImportServiceTest {
 
     @Mock
-    private RemoteContentClient remoteContentClient;
+    private JdkRemoteContentClient remoteContentClient;
     @Mock
     private RemoteAssetIngestApi remoteAssetIngestApi;
     @Mock
@@ -90,7 +90,7 @@ class PodcastImportServiceTest {
         String feedUrl = "https://example.com/feed.xml";
         byte[] xml = "<rss/>".getBytes(java.nio.charset.StandardCharsets.UTF_8);
         when(remoteContentClient.get(any(java.net.URI.class), any())).thenReturn(
-                new RemoteContentClient.RemoteResponse(
+                new JdkRemoteContentClient.RemoteResponse(
                         java.net.URI.create(feedUrl),
                         200,
                         "application/rss+xml",

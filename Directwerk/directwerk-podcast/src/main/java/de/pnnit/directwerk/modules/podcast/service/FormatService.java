@@ -1,5 +1,6 @@
 package de.pnnit.directwerk.modules.podcast.service;
 
+import de.pnnit.directwerk.modules.core.FeatureModuleKeys;
 import de.pnnit.directwerk.modules.core.exception.ConflictException;
 import de.pnnit.directwerk.modules.core.exception.ConflictCodes;
 import de.pnnit.directwerk.modules.core.RequiresModule;
@@ -7,8 +8,8 @@ import de.pnnit.directwerk.modules.core.repository.TenantRepository;
 import de.pnnit.directwerk.modules.core.util.FieldConstraints;
 import de.pnnit.directwerk.modules.core.util.OffsetLimitPageRequest;
 import de.pnnit.directwerk.modules.core.util.SlugNormalizer;
+import de.pnnit.directwerk.modules.core.util.TitleNormalizer;
 import de.pnnit.directwerk.modules.digital.entity.MediaAsset;
-import de.pnnit.directwerk.modules.podcast.PodcastModule;
 import de.pnnit.directwerk.modules.podcast.entity.EpisodeStatus;
 import de.pnnit.directwerk.modules.podcast.entity.Format;
 import de.pnnit.directwerk.modules.podcast.entity.SeriesStatus;
@@ -26,8 +27,6 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @RequiredArgsConstructor
 public class FormatService {
-
-    private static final int MAX_NAME_LENGTH = 255;
 
     private final FormatRepository formatRepository;
     private final EpisodeRepository episodeRepository;
@@ -59,18 +58,12 @@ public class FormatService {
     }
 
     @Transactional(readOnly = true)
-    public Format requireFormat(Long tenantId, Long formatId) {
-        return formatRepository.findByIdAndTenantId(formatId, tenantId)
-                .orElseThrow(() -> new FormatNotFoundException(formatId));
-    }
-
-    @Transactional(readOnly = true)
     public boolean hasActiveFormats(Long tenantId) {
         return formatRepository.countByTenantIdAndActiveTrue(tenantId) > 0;
     }
 
     @Transactional
-    @RequiresModule(PodcastModule.KEY)
+    @RequiresModule(FeatureModuleKeys.PODCAST)
     public Format createFormat(
             Long tenantId,
             String rawSlug,
@@ -89,8 +82,8 @@ public class FormatService {
         Format format = new Format();
         format.setTenant(tenantRepository.getReferenceById(tenantId));
         format.setSlug(slug);
-        format.setName(normalizeName(name));
-        format.setDescription(normalizeText(description));
+        format.setName(TitleNormalizer.normalize(name, "Format name"));
+        format.setDescription(TitleNormalizer.normalizeOptional(description));
         format.setRequiredLevelSortOrder(FieldConstraints.requireNonNegative(requiredLevelSortOrder, "requiredLevelSortOrder"));
         format.setSortOrder(sortOrder != null ? FieldConstraints.requireNonNegative(sortOrder, "sortOrder") : 0);
         format.setActive(true);
@@ -99,7 +92,7 @@ public class FormatService {
     }
 
     @Transactional
-    @RequiresModule(PodcastModule.KEY)
+    @RequiresModule(FeatureModuleKeys.PODCAST)
     public Format updateFormat(
             Long tenantId,
             Long formatId,
@@ -133,10 +126,10 @@ public class FormatService {
             format.setSlug(slug);
         }
         if (name != null) {
-            format.setName(normalizeName(name));
+            format.setName(TitleNormalizer.normalize(name, "Format name"));
         }
         if (description != null) {
-            format.setDescription(normalizeText(description));
+            format.setDescription(TitleNormalizer.normalizeOptional(description));
         }
         if (requiredLevelSortOrder != null) {
             format.setRequiredLevelSortOrder(FieldConstraints.requireNonNegative(requiredLevelSortOrder, "requiredLevelSortOrder"));
@@ -165,7 +158,7 @@ public class FormatService {
     }
 
     @Transactional
-    @RequiresModule(PodcastModule.KEY)
+    @RequiresModule(FeatureModuleKeys.PODCAST)
     public Format deactivateFormat(Long tenantId, Long formatId) {
         return updateFormat(tenantId, formatId, null, null, null, null, null, false, null);
     }
@@ -179,23 +172,5 @@ public class FormatService {
             throw new IllegalArgumentException(
                     "Cannot activate a format while scheduled episodes have no format assigned");
         }
-    }
-
-    private static String normalizeName(String name) {
-        if (name == null || name.isBlank()) {
-            throw new IllegalArgumentException("Format name is required");
-        }
-        String normalized = name.trim();
-        if (normalized.length() > MAX_NAME_LENGTH) {
-            throw new IllegalArgumentException("Format name must be at most 255 characters");
-        }
-        return normalized;
-    }
-
-    private static String normalizeText(String value) {
-        if (value == null || value.isBlank()) {
-            return null;
-        }
-        return value.trim();
     }
 }

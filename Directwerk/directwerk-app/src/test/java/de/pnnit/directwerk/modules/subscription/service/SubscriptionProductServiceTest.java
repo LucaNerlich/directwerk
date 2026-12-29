@@ -52,7 +52,7 @@ class SubscriptionProductServiceTest {
                 tenantRepository,
                 cacheEviction,
                 eventPublisher,
-                SearchIndex.NOOP
+                org.mockito.Mockito.mock(SearchIndex.class)
         );
     }
 

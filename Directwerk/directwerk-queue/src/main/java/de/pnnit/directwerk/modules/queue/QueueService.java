@@ -22,17 +22,6 @@ public class QueueService {
     private final DirectwerkConfig directwerkConfig;
     private final JobHandlerRegistry handlerRegistry;
 
-    @Transactional
-    public QueueJob enqueue(
-            String queue,
-            JsonNode payload,
-            int priority,
-            Instant availableAt,
-            Integer maxAttempts
-    ) {
-        return enqueue(queue, payload, priority, availableAt, maxAttempts, JobEnqueueMetadata.empty());
-    }
-
     /**
      * Enqueues in a fresh, independent transaction (issue #300).
      * <p>

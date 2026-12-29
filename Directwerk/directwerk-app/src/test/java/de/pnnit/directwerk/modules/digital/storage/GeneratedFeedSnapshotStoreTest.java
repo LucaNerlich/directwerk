@@ -9,7 +9,6 @@ import static org.mockito.Mockito.when;
 
 import de.pnnit.directwerk.config.DirectwerkConfig;
 import de.pnnit.directwerk.config.DirectwerkProperties;
-import de.pnnit.directwerk.modules.digital.api.CdnPurgeClient;
 import java.net.URI;
 import java.time.Duration;
 import org.junit.jupiter.api.BeforeEach;
@@ -47,7 +46,7 @@ class GeneratedFeedSnapshotStoreTest {
     private PrivateObjectUrlSigner privateObjectUrlSigner;
 
     @Mock
-    private ObjectProvider<CdnPurgeClient> cdnPurgeProvider;
+    private ObjectProvider<BunnyCdnPurgeClient> cdnPurgeProvider;
 
     @Mock
     private S3PublicUrlBuilder publicUrlBuilder;

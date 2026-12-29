@@ -95,7 +95,7 @@ Platform must support **A indefinitely** — some creators never leave Patreon c
 
 | Area | Status |
 |------|--------|
-| `PatreonSyncModule` / `SteadySyncModule` Java constants | Absent (mirror `StripeBillingModule`) |
+| `PatreonSyncModule` / `SteadySyncModule` Java constants | Absent (use `FeatureModuleKeys.PATREON_SYNC` / `FeatureModuleKeys.STEADY_SYNC`) |
 | OAuth token tables (`tenant_patreon_connections`, …) | Absent |
 | `SubscriptionProduct.external_product_id` | Absent in schema |
 | `User.status` / shadow-user flag | Design in README; verify shipped `User` entity |

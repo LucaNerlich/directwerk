@@ -5,6 +5,7 @@ import de.pnnit.directwerk.modules.content.ContentType;
 import de.pnnit.directwerk.modules.content.PublicationPhase;
 import de.pnnit.directwerk.modules.content.PublicSurfacePolicy;
 import de.pnnit.directwerk.modules.content.PublicationTexts;
+import de.pnnit.directwerk.modules.core.FeatureModuleKeys;
 import de.pnnit.directwerk.modules.core.RequiresModule;
 import de.pnnit.directwerk.modules.core.authorization.ContentEntityType;
 import de.pnnit.directwerk.modules.core.authorization.ContentOperation;
@@ -14,7 +15,6 @@ import de.pnnit.directwerk.modules.core.notification.SubscriberNotificationGate;
 import de.pnnit.directwerk.modules.core.service.MembershipPermissionService;
 import de.pnnit.directwerk.modules.core.service.ScheduledPublicationExecutor;
 import de.pnnit.directwerk.modules.digital.service.HtmlSanitizer;
-import de.pnnit.directwerk.modules.newsletter.ArticlesModule;
 import de.pnnit.directwerk.modules.newsletter.entity.Article;
 import de.pnnit.directwerk.modules.newsletter.entity.ArticleStatus;
 import de.pnnit.directwerk.modules.newsletter.exception.ArticleValidationException;
@@ -64,19 +64,7 @@ public class ArticlePublicationWorkflowService extends PublicationWorkflow<Artic
     }
 
     @Transactional
-    @RequiresModule(ArticlesModule.KEY)
-    public Article publish(Long tenantId, Long articleId) {
-        return publish(tenantId, articleId, false);
-    }
-
-    @Transactional
-    @RequiresModule(ArticlesModule.KEY)
-    public Article publish(Long tenantId, Long articleId, boolean notifySubscribers) {
-        return publish(tenantId, articleId, notifySubscribers, null);
-    }
-
-    @Transactional
-    @RequiresModule(ArticlesModule.KEY)
+    @RequiresModule(FeatureModuleKeys.ARTICLES)
     public Article publish(Long tenantId, Long articleId, boolean notifySubscribers, Instant publishedAt) {
         Article article = publishContent(tenantId, articleId, notifySubscribers, publishedAt);
         ArticleSearchIndex.mirror(searchIndex, article);
@@ -84,25 +72,19 @@ public class ArticlePublicationWorkflowService extends PublicationWorkflow<Artic
     }
 
     @Transactional
-    @RequiresModule(ArticlesModule.KEY)
-    public Article schedule(Long tenantId, Long articleId, Instant scheduledAt) {
-        return schedule(tenantId, articleId, scheduledAt, false);
-    }
-
-    @Transactional
-    @RequiresModule(ArticlesModule.KEY)
+    @RequiresModule(FeatureModuleKeys.ARTICLES)
     public Article schedule(Long tenantId, Long articleId, Instant scheduledAt, boolean notifySubscribers) {
         return scheduleContent(tenantId, articleId, scheduledAt, notifySubscribers);
     }
 
     @Transactional
-    @RequiresModule(ArticlesModule.KEY)
+    @RequiresModule(FeatureModuleKeys.ARTICLES)
     public Article cancelSchedule(Long tenantId, Long articleId) {
         return cancelScheduleContent(tenantId, articleId);
     }
 
     @Transactional
-    @RequiresModule(ArticlesModule.KEY)
+    @RequiresModule(FeatureModuleKeys.ARTICLES)
     public Article unpublish(Long tenantId, Long articleId) {
         Article article = unpublishContent(tenantId, articleId, true);
         ArticleSearchIndex.mirror(searchIndex, article);
@@ -110,7 +92,7 @@ public class ArticlePublicationWorkflowService extends PublicationWorkflow<Artic
     }
 
     @Transactional
-    @RequiresModule(ArticlesModule.KEY)
+    @RequiresModule(FeatureModuleKeys.ARTICLES)
     public Article archive(Long tenantId, Long articleId) {
         Article article = archiveContent(tenantId, articleId);
         ArticleSearchIndex.mirror(searchIndex, article);
@@ -118,7 +100,7 @@ public class ArticlePublicationWorkflowService extends PublicationWorkflow<Artic
     }
 
     @Transactional
-    @RequiresModule(ArticlesModule.KEY)
+    @RequiresModule(FeatureModuleKeys.ARTICLES)
     public Article unarchive(Long tenantId, Long articleId) {
         Article article = unarchiveContent(tenantId, articleId);
         ArticleSearchIndex.mirror(searchIndex, article);
@@ -126,7 +108,7 @@ public class ArticlePublicationWorkflowService extends PublicationWorkflow<Artic
     }
 
     @Transactional
-    @RequiresModule(ArticlesModule.KEY)
+    @RequiresModule(FeatureModuleKeys.ARTICLES)
     public Article discardWorkingDraft(Long tenantId, Long articleId) {
         return discardWorkingDraftContent(tenantId, articleId);
     }
@@ -136,7 +118,7 @@ public class ArticlePublicationWorkflowService extends PublicationWorkflow<Artic
     }
 
     @Transactional
-    @RequiresModule(ArticlesModule.KEY)
+    @RequiresModule(FeatureModuleKeys.ARTICLES)
     public void publishScheduledArticle(Long tenantId, Long articleId) {
         publishScheduledContent(tenantId, articleId);
         articleRepository.findById(articleId).ifPresent(article -> ArticleSearchIndex.mirror(searchIndex, article));
@@ -148,7 +130,7 @@ public class ArticlePublicationWorkflowService extends PublicationWorkflow<Artic
      * validation) rolls back all changes and surfaces that item's error.
      */
     @Transactional
-    @RequiresModule(ArticlesModule.KEY)
+    @RequiresModule(FeatureModuleKeys.ARTICLES)
     public List<Article> bulkPublish(
             Long tenantId,
             List<Long> articleIds,
@@ -165,7 +147,7 @@ public class ArticlePublicationWorkflowService extends PublicationWorkflow<Artic
      * Atomic like {@link #bulkPublish(Long, List, boolean, Instant)}.
      */
     @Transactional
-    @RequiresModule(ArticlesModule.KEY)
+    @RequiresModule(FeatureModuleKeys.ARTICLES)
     public List<Article> bulkUnpublish(Long tenantId, List<Long> articleIds) {
         List<Article> unpublished = bulkUnpublishContent(tenantId, articleIds);
         unpublished.forEach(article -> ArticleSearchIndex.mirror(searchIndex, article));
@@ -264,7 +246,7 @@ public class ArticlePublicationWorkflowService extends PublicationWorkflow<Artic
     }
 
     @Transactional
-    @RequiresModule(ArticlesModule.KEY)
+    @RequiresModule(FeatureModuleKeys.ARTICLES)
     public Article notifySubscribersNow(Long tenantId, Long articleId) {
         return notifyContentNow(tenantId, articleId);
     }
@@ -286,7 +268,7 @@ public class ArticlePublicationWorkflowService extends PublicationWorkflow<Artic
 
     @Override
     protected String moduleKey() {
-        return ArticlesModule.KEY;
+        return FeatureModuleKeys.ARTICLES;
     }
 
     @Override

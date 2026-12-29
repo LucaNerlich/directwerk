@@ -9,32 +9,32 @@ class TitleNormalizerTest {
 
     @Test
     void trims() {
-        assertThat(TitleNormalizer.normalize("  Hello World  ", "Episode")).isEqualTo("Hello World");
+        assertThat(TitleNormalizer.normalize("  Hello World  ", "Episode title")).isEqualTo("Hello World");
     }
 
     @Test
     void rejectsNull() {
-        assertThatThrownBy(() -> TitleNormalizer.normalize(null, "Episode"))
+        assertThatThrownBy(() -> TitleNormalizer.normalize(null, "Episode title"))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("Episode");
     }
 
     @Test
     void rejectsBlank() {
-        assertThatThrownBy(() -> TitleNormalizer.normalize("   ", "Article"))
+        assertThatThrownBy(() -> TitleNormalizer.normalize("   ", "Article title"))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("Article");
     }
 
     @Test
     void rejectsOverlongTitle() {
-        assertThatThrownBy(() -> TitleNormalizer.normalize("a".repeat(TitleNormalizer.MAX_TITLE_LENGTH + 1), "Episode"))
+        assertThatThrownBy(() -> TitleNormalizer.normalize("a".repeat(TitleNormalizer.MAX_TITLE_LENGTH + 1), "Episode title"))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
     void acceptsBoundaryLength() {
         String title = "a".repeat(TitleNormalizer.MAX_TITLE_LENGTH);
-        assertThat(TitleNormalizer.normalize(title, "Episode")).isEqualTo(title);
+        assertThat(TitleNormalizer.normalize(title, "Episode title")).isEqualTo(title);
     }
 }

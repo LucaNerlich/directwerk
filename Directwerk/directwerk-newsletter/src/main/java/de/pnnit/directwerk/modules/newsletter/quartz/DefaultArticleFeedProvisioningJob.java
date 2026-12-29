@@ -1,13 +1,13 @@
 package de.pnnit.directwerk.modules.newsletter.quartz;
 
 import de.pnnit.directwerk.modules.newsletter.service.ArticleFeedProvisioningService;
-import de.pnnit.directwerk.modules.queue.quartz.AbstractDefaultFeedProvisioningJob;
+import de.pnnit.directwerk.modules.queue.quartz.AbstractLoggedJob;
 import org.quartz.DisallowConcurrentExecution;
 import org.springframework.beans.factory.annotation.Autowired;
 
 @DisallowConcurrentExecution
 @SuppressWarnings("SpringJavaAutowiredMembersInspection")
-public class DefaultArticleFeedProvisioningJob extends AbstractDefaultFeedProvisioningJob {
+public class DefaultArticleFeedProvisioningJob extends AbstractLoggedJob {
 
     private ArticleFeedProvisioningService articleFeedProvisioningService;
 
@@ -19,8 +19,8 @@ public class DefaultArticleFeedProvisioningJob extends AbstractDefaultFeedProvis
     }
 
     @Override
-    protected int provisionMissingDefaultFeeds() {
-        return articleFeedProvisioningService.provisionMissingDefaultFeeds();
+    protected void runBatch() {
+        articleFeedProvisioningService.provisionMissingDefaultFeeds();
     }
 
     @Override

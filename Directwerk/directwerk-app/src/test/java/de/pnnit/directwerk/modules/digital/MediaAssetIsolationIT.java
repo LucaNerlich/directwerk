@@ -2,14 +2,16 @@ package de.pnnit.directwerk.modules.digital;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import de.pnnit.directwerk.modules.core.FeatureModuleKeys;
+import de.pnnit.directwerk.modules.core.RequiresModuleAspect;
 import de.pnnit.directwerk.modules.core.entity.Tenant;
 import de.pnnit.directwerk.modules.core.entity.TenantModuleActivation;
 import de.pnnit.directwerk.modules.core.entity.TenantStatus;
 import de.pnnit.directwerk.modules.core.repository.TenantModuleActivationRepository;
 import de.pnnit.directwerk.modules.core.repository.TenantRepository;
-import de.pnnit.directwerk.modules.digital.DigitalContentModule;
-import de.pnnit.directwerk.modules.digital.api.AssetAccessApi;
-import de.pnnit.directwerk.modules.digital.api.MediaAssetQueryApi;
+import de.pnnit.directwerk.modules.digital.service.AssetAccessService;
+import de.pnnit.directwerk.modules.digital.service.EpisodeMediaService;
+import de.pnnit.directwerk.modules.digital.service.MediaAssetQueryService;
 import de.pnnit.directwerk.modules.digital.entity.AssetScope;
 import de.pnnit.directwerk.modules.digital.entity.AssetStatus;
 import de.pnnit.directwerk.modules.digital.entity.AssetType;
@@ -18,6 +20,7 @@ import de.pnnit.directwerk.modules.digital.entity.MediaAsset;
 import de.pnnit.directwerk.modules.digital.exception.EntitlementDeniedException;
 import de.pnnit.directwerk.modules.digital.exception.MediaAssetNotFoundException;
 import de.pnnit.directwerk.modules.digital.repository.MediaAssetRepository;
+import de.pnnit.directwerk.modules.digital.service.MediaFolderService;
 import de.pnnit.directwerk.multitenancy.TenantContext;
 import de.pnnit.directwerk.multitenancy.TenantFilters;
 import de.pnnit.directwerk.multitenancy.TenantMismatchException;
@@ -33,6 +36,8 @@ import java.util.UUID;
 import org.hibernate.Session;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.aop.aspectj.AbstractAspectJAdvice;
+import org.springframework.aop.framework.Advised;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
@@ -40,6 +45,7 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.transaction.interceptor.TransactionInterceptor;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
@@ -64,10 +70,16 @@ class MediaAssetIsolationIT {
     private MediaAssetRepository mediaAssetRepository;
 
     @Autowired
-    private MediaAssetQueryApi mediaAssetQueryApi;
+    private MediaAssetQueryService mediaAssetQueryApi;
 
     @Autowired
-    private AssetAccessApi assetAccessApi;
+    private AssetAccessService assetAccessApi;
+
+    @Autowired
+    private EpisodeMediaService episodeMediaService;
+
+    @Autowired
+    private MediaFolderService mediaFolderService;
 
     @Autowired
     private EntityManager entityManager;
@@ -84,6 +96,17 @@ class MediaAssetIsolationIT {
     @AfterEach
     void clearContext() {
         TenantContext.clear();
+    }
+
+    @Test
+    void concreteMediaServicesKeepTheirAopAdvisors() {
+        for (Object service : List.of(assetAccessApi, mediaAssetQueryApi, episodeMediaService, mediaFolderService)) {
+            assertThat(((Advised) service).getAdvisors())
+                    .anyMatch(advisor -> advisor.getAdvice() instanceof TransactionInterceptor);
+        }
+        assertThat(((Advised) mediaFolderService).getAdvisors())
+                .anyMatch(advisor -> advisor.getAdvice() instanceof AbstractAspectJAdvice advice
+                        && advice.getAspectJAdviceMethod().getDeclaringClass() == RequiresModuleAspect.class);
     }
 
     @Test
@@ -222,11 +245,11 @@ class MediaAssetIsolationIT {
 
         try {
             TenantContext.setTenantId(tenant.getId());
-            assertThat(mediaAssetQueryApi.list(null, null, 50))
+            assertThat(mediaAssetQueryApi.listInFolder(null, null, null, false, false, false, 50, 0))
                     .extracting(MediaAsset::getStatus)
                     .containsOnly(AssetStatus.READY);
 
-            assertThat(mediaAssetQueryApi.list(null, AssetStatus.ARCHIVED, 50))
+            assertThat(mediaAssetQueryApi.listInFolder(null, AssetStatus.ARCHIVED, null, false, false, false, 50, 0))
                     .extracting(MediaAsset::getStatus)
                     .containsOnly(AssetStatus.ARCHIVED);
         } finally {
@@ -239,7 +262,7 @@ class MediaAssetIsolationIT {
             TenantContext.setTenantId(tenant.getId());
             TenantModuleActivation activation = new TenantModuleActivation();
             activation.setTenant(tenant);
-            activation.setModuleKey(DigitalContentModule.KEY);
+            activation.setModuleKey(FeatureModuleKeys.DIGITAL_CONTENT);
             activation.setActive(true);
             activation.setSource("TEST");
             tenantModuleActivationRepository.saveAndFlush(activation);
@@ -280,13 +303,13 @@ class MediaAssetIsolationIT {
 
         try {
             TenantContext.setTenantId(tenant.getId());
-            MediaAssetQueryApi.MediaStorageSummary summary =
+            MediaAssetQueryService.MediaStorageSummary summary =
                     mediaAssetQueryApi.storageSummary(tenant.getId());
 
             assertThat(summary.totalAssets()).isEqualTo(1);
             assertThat(summary.totalBytes()).isEqualTo(100);
             assertThat(summary.buckets())
-                    .extracting(MediaAssetQueryApi.MediaStorageBucket::status)
+                    .extracting(MediaAssetQueryService.MediaStorageBucket::status)
                     .containsOnly(AssetStatus.READY);
         } finally {
             TenantContext.clear();

@@ -19,11 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class InvitationTokenService {
 
-    private static final Duration TOKEN_LIFETIME = Duration.ofHours(24);
-
-    public static Duration tokenLifetime() {
-        return TOKEN_LIFETIME;
-    }
+    public static final Duration TOKEN_LIFETIME = Duration.ofHours(24);
 
     private final InvitationTokenRepository invitationTokenRepository;
     private final UserRepository userRepository;
@@ -57,10 +53,6 @@ public class InvitationTokenService {
         token.setExpiresAt(clock.instant().plus(TOKEN_LIFETIME));
         invitationTokenRepository.save(token);
         return rawToken;
-    }
-
-    static String hashToken(String token) {
-        return TokenHashUtil.sha256Hex(token);
     }
 
     private void invalidateActiveTokens(Long userId, InvitationType type, Long tenantMembershipId) {

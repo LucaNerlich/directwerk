@@ -52,10 +52,6 @@ public class QueueWorker {
                 : resolveWorkerId(null);
     }
 
-    public String workerId() {
-        return workerId;
-    }
-
     @PreDestroy
     void shutdownHeartbeat() {
         leaseHeartbeat.shutdownNow();

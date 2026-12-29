@@ -12,7 +12,6 @@ import de.pnnit.directwerk.api.response.Response;
 import de.pnnit.directwerk.controller.auth.MeFeedController.SubscriberFeedView;
 import de.pnnit.directwerk.modules.core.entity.Tenant;
 import de.pnnit.directwerk.modules.core.service.TenantPublicHostResolver;
-import de.pnnit.directwerk.modules.core.service.TenantPublicHostResolver.HostPolicy;
 import de.pnnit.directwerk.modules.core.util.FeedUrlResolver;
 import de.pnnit.directwerk.modules.podcast.entity.Format;
 import de.pnnit.directwerk.modules.podcast.feed.SubscriberFeed;
@@ -61,7 +60,7 @@ class MeFeedControllerTest {
         when(request.getScheme()).thenReturn("https");
         when(request.getServerName()).thenReturn("alias.example.test");
         when(request.getServerPort()).thenReturn(443);
-        when(tenantPublicHostResolver.resolve(5L, "alias.example.test", HostPolicy.TRUST_REQUEST))
+        when(tenantPublicHostResolver.resolve(5L, "alias.example.test"))
                 .thenReturn("alpha.example.test");
         when(subscriberFeedService.listFeeds(5L, 1L)).thenReturn(List.of(feed));
 
@@ -83,7 +82,7 @@ class MeFeedControllerTest {
         when(request.getScheme()).thenReturn("http");
         when(request.getServerName()).thenReturn("alpha-a.localhost");
         when(request.getServerPort()).thenReturn(8080);
-        when(tenantPublicHostResolver.resolve(5L, "alpha-a.localhost", HostPolicy.TRUST_REQUEST))
+        when(tenantPublicHostResolver.resolve(5L, "alpha-a.localhost"))
                 .thenReturn("alpha-a.localhost");
         when(subscriberFeedService.listFeeds(5L, 1L)).thenReturn(List.of(feed));
 
@@ -112,7 +111,7 @@ class MeFeedControllerTest {
         when(request.getScheme()).thenReturn("https");
         when(request.getServerName()).thenReturn("alpha.example.test");
         when(request.getServerPort()).thenReturn(443);
-        when(tenantPublicHostResolver.resolve(5L, "alpha.example.test", HostPolicy.TRUST_REQUEST))
+        when(tenantPublicHostResolver.resolve(5L, "alpha.example.test"))
                 .thenReturn("alpha.example.test");
         when(subscriberFeedService.rotateDefaultFeedToken(5L, 1L)).thenReturn(feed);
 
@@ -130,7 +129,7 @@ class MeFeedControllerTest {
         when(request.getScheme()).thenReturn("https");
         when(request.getServerName()).thenReturn("alpha.example.test");
         when(request.getServerPort()).thenReturn(443);
-        when(tenantPublicHostResolver.resolve(5L, "alpha.example.test", HostPolicy.TRUST_REQUEST))
+        when(tenantPublicHostResolver.resolve(5L, "alpha.example.test"))
                 .thenReturn("alpha.example.test");
         when(subscriberFeedService.setDefaultFeedEnabled(5L, 1L, false)).thenReturn(feed);
 
@@ -151,7 +150,7 @@ class MeFeedControllerTest {
         when(request.getScheme()).thenReturn("https");
         when(request.getServerName()).thenReturn("alpha.example.test");
         when(request.getServerPort()).thenReturn(443);
-        when(tenantPublicHostResolver.resolve(5L, "alpha.example.test", HostPolicy.TRUST_REQUEST))
+        when(tenantPublicHostResolver.resolve(5L, "alpha.example.test"))
                 .thenReturn("alpha.example.test");
         when(subscriberFeedService.createCustomFeed(5L, 1L, "Nur Bonus", List.of(3L))).thenReturn(feed);
 
@@ -181,7 +180,7 @@ class MeFeedControllerTest {
         when(request.getScheme()).thenReturn("https");
         when(request.getServerName()).thenReturn("alpha.example.test");
         when(request.getServerPort()).thenReturn(443);
-        when(tenantPublicHostResolver.resolve(5L, "alpha.example.test", HostPolicy.TRUST_REQUEST))
+        when(tenantPublicHostResolver.resolve(5L, "alpha.example.test"))
                 .thenReturn("alpha.example.test");
         when(subscriberFeedService.deleteCustomFeed(5L, 1L, 12L)).thenReturn(feed);
 

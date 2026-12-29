@@ -113,7 +113,7 @@ public class PlatformAdminManagementService {
                 user.getEmail(),
                 user.getName(),
                 inviteToken,
-                InvitationTokenService.tokenLifetime()
+                InvitationTokenService.TOKEN_LIFETIME
         );
         return new PlatformAdminInvitation(viewWithLastLogin(user), user.getStatus().name(), inviteToken);
     }

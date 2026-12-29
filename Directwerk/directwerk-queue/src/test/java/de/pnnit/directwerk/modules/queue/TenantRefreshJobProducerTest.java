@@ -10,7 +10,6 @@ import static org.mockito.Mockito.when;
 
 import de.pnnit.directwerk.config.DirectwerkConfig;
 import java.util.List;
-import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.ObjectProvider;
@@ -68,8 +67,7 @@ class TenantRefreshJobProducerTest {
                 provider,
                 new ObjectMapper(),
                 config,
-                "rss-refresh",
-                tenantId -> Map.of("tenantId", tenantId));
+                "rss-refresh");
     }
 
     @SuppressWarnings("unchecked")

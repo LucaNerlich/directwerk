@@ -39,7 +39,7 @@ class MediaStagingCleanupJobTest {
         MediaStagingCleanupJob job = new MediaStagingCleanupJob();
         job.setStagingCleanupService(stagingCleanupService);
 
-        job.executeInternal(context);
+        job.execute(context);
 
         verify(stagingCleanupService).cleanupExpiredStaging();
     }
@@ -57,7 +57,7 @@ class MediaStagingCleanupJobTest {
         job.setStagingCleanupService(stagingCleanupService);
 
         JobExecutionException thrown =
-                assertThrows(JobExecutionException.class, () -> job.executeInternal(context));
+                assertThrows(JobExecutionException.class, () -> job.execute(context));
 
         verify(stagingCleanupService).cleanupExpiredStaging();
         org.assertj.core.api.Assertions.assertThat(thrown.getCause())

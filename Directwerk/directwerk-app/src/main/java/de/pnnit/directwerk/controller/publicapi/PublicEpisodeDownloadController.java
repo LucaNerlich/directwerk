@@ -1,8 +1,8 @@
 package de.pnnit.directwerk.controller.publicapi;
 
 import de.pnnit.directwerk.controller.AnalyticsClientIpResolver;
+import de.pnnit.directwerk.modules.core.FeatureModuleKeys;
 import de.pnnit.directwerk.modules.core.RequiresModule;
-import de.pnnit.directwerk.modules.podcast.PodcastModule;
 import de.pnnit.directwerk.modules.podcast.service.RssFeedDeliveryFacade;
 import de.pnnit.directwerk.multitenancy.TenantContext;
 import jakarta.servlet.http.HttpServletRequest;
@@ -25,7 +25,7 @@ public class PublicEpisodeDownloadController {
     private final AnalyticsClientIpResolver analyticsClientIpResolver;
 
     @GetMapping("/{slug}/download")
-    @RequiresModule(PodcastModule.KEY)
+    @RequiresModule(FeatureModuleKeys.PODCAST)
     ResponseEntity<Void> downloadEpisode(@PathVariable String slug, HttpServletRequest request) {
         // Issue #379: fail closed on an unmatched Host instead of running tenant-less queries.
         Long tenantId = TenantContext.requireTenantId();

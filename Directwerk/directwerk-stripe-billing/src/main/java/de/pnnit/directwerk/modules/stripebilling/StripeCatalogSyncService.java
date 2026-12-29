@@ -1,5 +1,6 @@
 package de.pnnit.directwerk.modules.stripebilling;
 
+import de.pnnit.directwerk.modules.core.FeatureModuleKeys;
 import de.pnnit.directwerk.modules.core.RequiresModule;
 import de.pnnit.directwerk.modules.subscription.entity.BillingInterval;
 import de.pnnit.directwerk.modules.subscription.entity.SubscriptionProduct;
@@ -20,7 +21,7 @@ public class StripeCatalogSyncService {
 
     // Not @Transactional (issue #307): upsertProductAndPrice is a remote Stripe HTTP call.
     // requireProduct and assignStripeIds each open their own short transaction instead.
-    @RequiresModule(StripeBillingModule.KEY)
+    @RequiresModule(FeatureModuleKeys.STRIPE_BILLING)
     public SubscriptionProduct syncProduct(Long tenantId, Long productId) {
         SubscriptionProduct product = subscriptionProductService.requireProduct(tenantId, productId);
         if (product.getPriceCents() == null || product.getPriceCents() <= 0) {

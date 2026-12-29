@@ -15,14 +15,9 @@ import org.springframework.context.annotation.Configuration;
 @ConditionalOnProperty(prefix = "directwerk.queue", name = "enabled", havingValue = "true", matchIfMissing = true)
 public class NewsletterQuartzConfig {
 
-    public static final String JOB_IDENTITY = "scheduledArticlePublishJob";
-    public static final String TRIGGER_IDENTITY = "scheduledArticlePublishTrigger";
-    public static final String DEFAULT_FEED_JOB_IDENTITY = "defaultArticleFeedProvisioningJob";
-    public static final String DEFAULT_FEED_TRIGGER_IDENTITY = "defaultArticleFeedProvisioningTrigger";
-
     @Bean
     JobDetail scheduledArticlePublishJobDetail() {
-        return QuartzJobDefinitions.durableJob(ScheduledArticlePublishJob.class, JOB_IDENTITY);
+        return QuartzJobDefinitions.durableJob(ScheduledArticlePublishJob.class, "scheduledArticlePublishJob");
     }
 
     @Bean
@@ -30,16 +25,12 @@ public class NewsletterQuartzConfig {
             @Qualifier("scheduledArticlePublishJobDetail") JobDetail scheduledArticlePublishJobDetail,
             @Value("${directwerk.newsletter.scheduled-publish-interval-seconds:60}") int intervalSeconds
     ) {
-        return QuartzJobDefinitions.repeatingTrigger(
-                scheduledArticlePublishJobDetail,
-                TRIGGER_IDENTITY,
-                intervalSeconds
-        );
+        return QuartzJobDefinitions.repeatingTrigger(scheduledArticlePublishJobDetail, "scheduledArticlePublishTrigger", intervalSeconds);
     }
 
     @Bean
     JobDetail defaultArticleFeedProvisioningJobDetail() {
-        return QuartzJobDefinitions.durableJob(DefaultArticleFeedProvisioningJob.class, DEFAULT_FEED_JOB_IDENTITY);
+        return QuartzJobDefinitions.durableJob(DefaultArticleFeedProvisioningJob.class, "defaultArticleFeedProvisioningJob");
     }
 
     @Bean
@@ -47,10 +38,6 @@ public class NewsletterQuartzConfig {
             @Qualifier("defaultArticleFeedProvisioningJobDetail") JobDetail defaultArticleFeedProvisioningJobDetail,
             @Value("${directwerk.newsletter.default-feed-provisioning-interval-seconds:300}") int intervalSeconds
     ) {
-        return QuartzJobDefinitions.repeatingTrigger(
-                defaultArticleFeedProvisioningJobDetail,
-                DEFAULT_FEED_TRIGGER_IDENTITY,
-                intervalSeconds
-        );
+        return QuartzJobDefinitions.repeatingTrigger(defaultArticleFeedProvisioningJobDetail, "defaultArticleFeedProvisioningTrigger", intervalSeconds);
     }
 }

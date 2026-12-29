@@ -104,7 +104,6 @@ class TenantApiKeyServiceTest {
         Optional<TenantApiKeyService.AuthenticatedApiKey> auth = service.authenticate(raw);
 
         assertThat(auth).isPresent();
-        assertThat(auth.get().keyId()).isEqualTo(7L);
         assertThat(auth.get().tenantId()).isEqualTo(10L);
         assertThat(auth.get().createdByUserId()).isEqualTo(5L);
         assertThat(key.getLastUsedAt()).isEqualTo(clock.instant());

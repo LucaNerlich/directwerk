@@ -7,6 +7,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import de.pnnit.directwerk.api.dto.StudioOverviewView;
+import de.pnnit.directwerk.modules.core.FeatureModuleKeys;
 import de.pnnit.directwerk.studio.StudioOverviewService;
 import de.pnnit.directwerk.modules.content.WorkingDraftMaps;
 import de.pnnit.directwerk.modules.core.service.ModuleGateService;
@@ -15,7 +16,6 @@ import de.pnnit.directwerk.modules.newsletter.entity.Article;
 import de.pnnit.directwerk.modules.newsletter.entity.ArticleStatus;
 import de.pnnit.directwerk.modules.newsletter.repository.ArticleRepository;
 import de.pnnit.directwerk.modules.podcast.entity.Episode;
-import de.pnnit.directwerk.modules.podcast.PodcastModule;
 import de.pnnit.directwerk.modules.podcast.entity.EpisodeStatus;
 import de.pnnit.directwerk.modules.podcast.entity.PodcastSeries;
 import de.pnnit.directwerk.modules.podcast.entity.SeriesStatus;
@@ -52,7 +52,7 @@ class StudioOverviewServiceTest {
 
     @Test
     void countsStatusesAndBuildsTheBoundedQueue() {
-        when(moduleGateService.isModuleActive(TENANT_ID, PodcastModule.KEY)).thenReturn(true);
+        when(moduleGateService.isModuleActive(TENANT_ID, FeatureModuleKeys.PODCAST)).thenReturn(true);
         when(articleRepository.countByStatus(TENANT_ID)).thenReturn(List.<Object[]>of(
                 new Object[]{ArticleStatus.DRAFT, 2L},
                 new Object[]{ArticleStatus.SCHEDULED, 1L},
@@ -93,7 +93,7 @@ class StudioOverviewServiceTest {
 
     @Test
     void noPublishedContentWhenOnlyDraftsExist() {
-        when(moduleGateService.isModuleActive(TENANT_ID, PodcastModule.KEY)).thenReturn(true);
+        when(moduleGateService.isModuleActive(TENANT_ID, FeatureModuleKeys.PODCAST)).thenReturn(true);
         when(articleRepository.countByStatus(TENANT_ID)).thenReturn(List.<Object[]>of(
                 new Object[]{ArticleStatus.DRAFT, 1L}
         ));
@@ -114,7 +114,7 @@ class StudioOverviewServiceTest {
 
     @Test
     void podcastSectionsAreEmptyWhenTheModuleIsInactive() {
-        when(moduleGateService.isModuleActive(TENANT_ID, PodcastModule.KEY)).thenReturn(false);
+        when(moduleGateService.isModuleActive(TENANT_ID, FeatureModuleKeys.PODCAST)).thenReturn(false);
         when(articleRepository.countByStatus(TENANT_ID)).thenReturn(List.<Object[]>of(
                 new Object[]{ArticleStatus.DRAFT, 1L}
         ));
@@ -132,7 +132,7 @@ class StudioOverviewServiceTest {
 
     @Test
     void usesTheWorkingDraftTitleInTheQueue() {
-        when(moduleGateService.isModuleActive(TENANT_ID, PodcastModule.KEY)).thenReturn(false);
+        when(moduleGateService.isModuleActive(TENANT_ID, FeatureModuleKeys.PODCAST)).thenReturn(false);
         when(articleRepository.countByStatus(TENANT_ID)).thenReturn(List.<Object[]>of(
                 new Object[]{ArticleStatus.DRAFT, 1L}
         ));

@@ -1,19 +1,16 @@
 package de.pnnit.directwerk.modules.digital.job;
 
-import lombok.extern.slf4j.Slf4j;
+import de.pnnit.directwerk.modules.queue.quartz.AbstractLoggedJob;
 import org.quartz.DisallowConcurrentExecution;
-import org.quartz.JobExecutionContext;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.scheduling.quartz.QuartzJobBean;
 
 /**
  * Recurring trigger that purges expired staging objects. Replaces the non-functional bucket
  * lifecycle rule (Bunny S3 does not support lifecycle policies).
  */
-@Slf4j
 @DisallowConcurrentExecution
 @SuppressWarnings("SpringJavaAutowiredMembersInspection")
-public class MediaStagingCleanupJob extends QuartzJobBean {
+public class MediaStagingCleanupJob extends AbstractLoggedJob {
 
     private StagingCleanupService stagingCleanupService;
 
@@ -23,18 +20,12 @@ public class MediaStagingCleanupJob extends QuartzJobBean {
     }
 
     @Override
-    protected void executeInternal(JobExecutionContext context) throws org.quartz.JobExecutionException {
-        try {
-            stagingCleanupService.cleanupExpiredStaging();
-        } catch (Exception ex) {
-            log.error(
-                    "Staging cleanup job failed job={} trigger={} fireTime={}",
-                    context.getJobDetail().getKey(),
-                    context.getTrigger().getKey(),
-                    context.getFireTime(),
-                    ex
-            );
-            throw new org.quartz.JobExecutionException("Staging cleanup batch failed", ex);
-        }
+    protected void runBatch() {
+        stagingCleanupService.cleanupExpiredStaging();
+    }
+
+    @Override
+    protected String jobLabel() {
+        return "Staging cleanup";
     }
 }

@@ -4,14 +4,12 @@ import de.pnnit.directwerk.api.dto.FeedEnabledRequest;
 import de.pnnit.directwerk.api.dto.PublicCategoryView;
 import de.pnnit.directwerk.api.response.Response;
 import de.pnnit.directwerk.controller.support.ContentEndpointSupport;
+import de.pnnit.directwerk.modules.core.FeatureModuleKeys;
 import de.pnnit.directwerk.modules.core.RequiresModule;
 import de.pnnit.directwerk.modules.core.util.FeedUrlResolver;
 import de.pnnit.directwerk.modules.digital.entity.Category;
-import de.pnnit.directwerk.modules.newsletter.ArticleFeedBuilderModule;
-import de.pnnit.directwerk.modules.newsletter.ArticleRssModule;
 import de.pnnit.directwerk.modules.newsletter.feed.ArticleFeed;
 import de.pnnit.directwerk.modules.newsletter.service.ArticleFeedService;
-import de.pnnit.directwerk.modules.subscription.SubscriptionModule;
 import de.pnnit.directwerk.security.DirectwerkUserPrincipal;
 import de.pnnit.directwerk.security.SecurityUtils;
 import jakarta.servlet.http.HttpServletRequest;
@@ -40,7 +38,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 @RestController
 @PreAuthorize("isAuthenticated()")
 @RequestMapping("/api/v1/me/article-feeds")
-@RequiresModule({ArticleRssModule.KEY, SubscriptionModule.MODULE_KEY})
+@RequiresModule({FeatureModuleKeys.ARTICLE_RSS, FeatureModuleKeys.SUBSCRIPTION})
 public class MeArticleFeedController {
 
     private final ArticleFeedService articleFeedService;
@@ -70,7 +68,7 @@ public class MeArticleFeedController {
 
     @ApiResponse(responseCode = "201", description = "Created")
     @PostMapping
-    @RequiresModule({ArticleRssModule.KEY, SubscriptionModule.MODULE_KEY, ArticleFeedBuilderModule.KEY})
+    @RequiresModule({FeatureModuleKeys.ARTICLE_RSS, FeatureModuleKeys.SUBSCRIPTION, FeatureModuleKeys.ARTICLE_FEED_BUILDER})
     ResponseEntity<Response<ArticleFeedView>> createCustomFeed(
             @AuthenticationPrincipal DirectwerkUserPrincipal principal,
             @Valid @RequestBody CreateCustomFeedRequest body,
@@ -88,7 +86,7 @@ public class MeArticleFeedController {
     }
 
     @PutMapping("/{feedId}")
-    @RequiresModule({ArticleRssModule.KEY, SubscriptionModule.MODULE_KEY, ArticleFeedBuilderModule.KEY})
+    @RequiresModule({FeatureModuleKeys.ARTICLE_RSS, FeatureModuleKeys.SUBSCRIPTION, FeatureModuleKeys.ARTICLE_FEED_BUILDER})
     ResponseEntity<Response<ArticleFeedView>> updateCustomFeed(
             @AuthenticationPrincipal DirectwerkUserPrincipal principal,
             @PathVariable Long feedId,
@@ -108,7 +106,7 @@ public class MeArticleFeedController {
     }
 
     @GetMapping("/preview")
-    @RequiresModule({ArticleRssModule.KEY, SubscriptionModule.MODULE_KEY, ArticleFeedBuilderModule.KEY})
+    @RequiresModule({FeatureModuleKeys.ARTICLE_RSS, FeatureModuleKeys.SUBSCRIPTION, FeatureModuleKeys.ARTICLE_FEED_BUILDER})
     ResponseEntity<Response<FeedPreviewView>> previewCategories(
             @AuthenticationPrincipal DirectwerkUserPrincipal principal,
             @RequestParam @Size(max = BulkIdsRequest.MAX_IDS) List<Long> categoryIds
@@ -124,7 +122,7 @@ public class MeArticleFeedController {
     }
 
     @GetMapping("/{feedId}/preview")
-    @RequiresModule({ArticleRssModule.KEY, SubscriptionModule.MODULE_KEY, ArticleFeedBuilderModule.KEY})
+    @RequiresModule({FeatureModuleKeys.ARTICLE_RSS, FeatureModuleKeys.SUBSCRIPTION, FeatureModuleKeys.ARTICLE_FEED_BUILDER})
     ResponseEntity<Response<FeedPreviewView>> previewFeed(
             @AuthenticationPrincipal DirectwerkUserPrincipal principal,
             @PathVariable Long feedId

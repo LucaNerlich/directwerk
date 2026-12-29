@@ -1,7 +1,7 @@
 package de.pnnit.directwerk.modules.core.analytics;
 
 import de.pnnit.directwerk.config.DirectwerkConfig;
-import de.pnnit.directwerk.modules.core.AnalyticsModule;
+import de.pnnit.directwerk.modules.core.FeatureModuleKeys;
 import de.pnnit.directwerk.modules.core.entity.TenantBranding;
 import de.pnnit.directwerk.modules.core.service.ModuleGateService;
 import de.pnnit.directwerk.modules.core.service.TenantBrandingService;
@@ -81,7 +81,7 @@ public class TenantEventTracker {
             if (tenantId == null || hostname == null || hostname.isBlank()) {
                 return false;
             }
-            if (!moduleGateService.enabledModuleKeys(tenantId).contains(AnalyticsModule.KEY)) {
+            if (!moduleGateService.enabledModuleKeys(tenantId).contains(FeatureModuleKeys.ANALYTICS)) {
                 if (logSubject != null) {
                     log.info(
                             "Skipping {} event for tenant {} {}: ANALYTICS module is not enabled",

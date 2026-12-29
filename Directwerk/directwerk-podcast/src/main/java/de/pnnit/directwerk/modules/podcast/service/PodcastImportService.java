@@ -1,5 +1,6 @@
 package de.pnnit.directwerk.modules.podcast.service;
 
+import de.pnnit.directwerk.modules.core.FeatureModuleKeys;
 import de.pnnit.directwerk.modules.core.RequiresModule;
 import de.pnnit.directwerk.modules.digital.api.RemoteAssetIngestApi;
 import de.pnnit.directwerk.modules.digital.entity.AccessPolicy;
@@ -7,8 +8,7 @@ import de.pnnit.directwerk.modules.digital.entity.AssetType;
 import de.pnnit.directwerk.modules.digital.entity.AssetVisibility;
 import de.pnnit.directwerk.modules.digital.entity.MediaAsset;
 import de.pnnit.directwerk.modules.digital.importing.FeedImportSupport;
-import de.pnnit.directwerk.modules.digital.net.RemoteContentClient;
-import de.pnnit.directwerk.modules.podcast.PodcastModule;
+import de.pnnit.directwerk.modules.digital.net.JdkRemoteContentClient;
 import de.pnnit.directwerk.modules.podcast.entity.Episode;
 import de.pnnit.directwerk.modules.podcast.exception.RssImportException;
 import de.pnnit.directwerk.modules.podcast.importrss.ParsedRssFeed;
@@ -44,7 +44,7 @@ public class PodcastImportService {
                     ? new RssImportException(status, code, message)
                     : new RssImportException(status, code, message, cause);
 
-    private final RemoteContentClient remoteContentClient;
+    private final JdkRemoteContentClient remoteContentClient;
     private final RemoteAssetIngestApi remoteAssetIngestApi;
     private final RssFeedParser rssFeedParser;
     private final EpisodeService episodeService;
@@ -56,7 +56,7 @@ public class PodcastImportService {
      * @param feedUrl the RSS feed URL to preview
      * @return the parsed feed metadata and episode previews, including identifiers for episodes already imported by the tenant
      */
-    @RequiresModule(PodcastModule.KEY)
+    @RequiresModule(FeatureModuleKeys.PODCAST)
     public Preview preview(String feedUrl) {
         return buildPreview(feedUrl, MAX_PREVIEW_ITEMS);
     }
@@ -65,7 +65,7 @@ public class PodcastImportService {
      * Full-feed enumeration for bulk import: the interactive preview is capped, but a normal
      * multi-hundred-episode show must still import completely (#1033 review).
      */
-    @RequiresModule(PodcastModule.KEY)
+    @RequiresModule(FeatureModuleKeys.PODCAST)
     public Preview previewForBulk(String feedUrl) {
         return buildPreview(feedUrl, MAX_BULK_ITEMS);
     }
@@ -136,7 +136,7 @@ public class PodcastImportService {
      * @param filenameHint the suggested filename for the asset
      * @return the ingested media asset
      */
-    @RequiresModule(PodcastModule.KEY)
+    @RequiresModule(FeatureModuleKeys.PODCAST)
     public MediaAsset ingestAsset(String sourceUrl, AssetType assetType, AssetVisibility visibility, String filenameHint) {
         return remoteAssetIngestApi.ingestFromUrl(new RemoteAssetIngestApi.IngestCommand(
                 sourceUrl,
@@ -149,7 +149,7 @@ public class PodcastImportService {
     /**
      * Starts ingesting a remote asset asynchronously and returns the pending asset immediately.
      */
-    @RequiresModule(PodcastModule.KEY)
+    @RequiresModule(FeatureModuleKeys.PODCAST)
     public MediaAsset startIngestAsset(
             String sourceUrl,
             AssetType assetType,
@@ -188,7 +188,7 @@ public class PodcastImportService {
      * @param command the episode details and import settings
      * @return the imported episode and whether it was already imported
      */
-    @RequiresModule(PodcastModule.KEY)
+    @RequiresModule(FeatureModuleKeys.PODCAST)
     public ImportedEpisode importEpisode(ImportEpisodeCommand command) {
         Long tenantId = TenantContext.requireTenantId();
         String importIdentity = importIdentity(command.feedUrl(), command.guid());

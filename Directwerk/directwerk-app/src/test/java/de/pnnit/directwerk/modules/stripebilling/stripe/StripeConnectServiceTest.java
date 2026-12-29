@@ -8,12 +8,12 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import de.pnnit.directwerk.modules.core.FeatureModuleKeys;
 import de.pnnit.directwerk.modules.core.entity.Tenant;
 import de.pnnit.directwerk.modules.core.repository.TenantRepository;
 import de.pnnit.directwerk.modules.core.service.ModuleGateService;
 import de.pnnit.directwerk.modules.stripebilling.BillingRedirectUrlValidator;
 import de.pnnit.directwerk.modules.stripebilling.StripeConnectService;
-import de.pnnit.directwerk.modules.stripebilling.StripeBillingModule;
 import de.pnnit.directwerk.modules.stripebilling.StripeOperations;
 import de.pnnit.directwerk.modules.stripebilling.entity.TenantStripeAccount;
 import de.pnnit.directwerk.modules.stripebilling.exception.StripeNotConfiguredException;
@@ -63,7 +63,7 @@ class StripeConnectServiceTest {
 
     @Test
     void statusIsNotConnectedWhenPlatformKeysMissing() {
-        when(moduleGateService.enabledModuleKeys(7L)).thenReturn(Set.of(StripeBillingModule.KEY));
+        when(moduleGateService.enabledModuleKeys(7L)).thenReturn(Set.of(FeatureModuleKeys.STRIPE_BILLING));
         when(stripeOperations.isConfigured()).thenReturn(false);
 
         StripeConnectService.StripeStatusSnapshot snapshot = service.status(7L);

@@ -1,5 +1,6 @@
 package de.pnnit.directwerk.modules.stripebilling;
 
+import de.pnnit.directwerk.modules.core.FeatureModuleKeys;
 import de.pnnit.directwerk.modules.core.RequiresModule;
 import de.pnnit.directwerk.modules.core.repository.TenantRepository;
 import de.pnnit.directwerk.modules.core.service.ModuleGateService;
@@ -25,7 +26,7 @@ public class StripeConnectService {
 
     @Transactional(readOnly = true)
     public StripeStatusSnapshot status(Long tenantId) {
-        boolean moduleEnabled = moduleGateService.enabledModuleKeys(tenantId).contains(StripeBillingModule.KEY);
+        boolean moduleEnabled = moduleGateService.enabledModuleKeys(tenantId).contains(FeatureModuleKeys.STRIPE_BILLING);
         TenantStripeAccount stored = tenantStripeAccountRepository.findByTenantId(tenantId).orElse(null);
         if (!stripeOperations.isConfigured()) {
             return new StripeStatusSnapshot(
@@ -54,7 +55,7 @@ public class StripeConnectService {
     // spans Stripe HTTP (createExpressAccount, createAccountLink). An outer TX would also abort
     // on unique-violation during concurrent first onboard, so the findByTenantId recovery below
     // could not run on Postgres. Repository save/find each open their own short transaction.
-    @RequiresModule(StripeBillingModule.KEY)
+    @RequiresModule(FeatureModuleKeys.STRIPE_BILLING)
     public String createOnboardLink(Long tenantId, String returnUrl, String refreshUrl) {
         if (!stripeOperations.isConfigured()) {
             throw new StripeNotConfiguredException("Stripe Connect onboarding is not implemented yet.");

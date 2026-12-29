@@ -2,7 +2,6 @@ package de.pnnit.directwerk.modules.digital.storage;
 
 import de.pnnit.directwerk.config.DirectwerkConfig;
 import de.pnnit.directwerk.config.DirectwerkProperties;
-import de.pnnit.directwerk.modules.digital.api.CdnPurgeClient;
 import java.io.IOException;
 import java.net.URI;
 import java.net.URL;
@@ -24,7 +23,7 @@ import org.springframework.stereotype.Component;
  */
 @Component
 @ConditionalOnProperty(prefix = "directwerk.storage", name = "enabled", havingValue = "true")
-public class BunnyCdnPurgeClient implements CdnPurgeClient {
+public class BunnyCdnPurgeClient {
 
     private static final Logger log = LoggerFactory.getLogger(BunnyCdnPurgeClient.class);
     private static final String DEFAULT_API_BASE = "https://api.bunny.net";
@@ -54,7 +53,12 @@ public class BunnyCdnPurgeClient implements CdnPurgeClient {
         this.httpClient = httpClient;
     }
 
-    @Override
+    /**
+     * Requests purge of {@code cdnUrl}. Failures are logged by the implementation;
+     * callers treat purge as best-effort.
+     *
+     * @param cdnUrl absolute HTTPS CDN URL built by the application (never client input)
+     */
     public void purgeUrl(URL cdnUrl) {
         if (cdnUrl == null) {
             return;

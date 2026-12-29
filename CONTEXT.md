@@ -273,7 +273,7 @@ Domain glossary and deepening modules for AI navigation. Terms here name **seams
 **Interface:** `hasAccess(tenantId, userId, episodeId)` with PUBLISHED guard.  
 **Seam:** `EntitlementApiAdapter` and `EpisodeAccessAdapter` delegate here — no duplicate guards.
 
-### 50. Episode portal asset access (`AssetAccessApi.resolveEpisodePortalUrl`)
+### 50. Episode portal asset access (`AssetAccessService.resolveEpisodePortalUrl`)
 
 **Interface:** PAID module gate + `resolveDownloadUrl` for subscriber portal streams.  
 **Seam:** `SubscriberPlaybackService` no longer pre-gates PAID episodes at call sites.

@@ -13,7 +13,7 @@ import de.pnnit.directwerk.modules.digital.api.RemoteAssetIngestApi;
 import de.pnnit.directwerk.modules.digital.entity.AccessPolicy;
 import de.pnnit.directwerk.modules.digital.importing.ImportedTextLimits;
 import de.pnnit.directwerk.modules.digital.entity.MediaAsset;
-import de.pnnit.directwerk.modules.digital.net.RemoteContentClient;
+import de.pnnit.directwerk.modules.digital.net.JdkRemoteContentClient;
 import de.pnnit.directwerk.modules.digital.service.PublicCdnUrlResolver;
 import de.pnnit.directwerk.modules.newsletter.entity.Article;
 import de.pnnit.directwerk.modules.newsletter.importrss.ArticleRssFeedParser;
@@ -36,7 +36,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 class ArticleImportServiceTest {
 
     @Mock
-    private RemoteContentClient remoteContentClient;
+    private JdkRemoteContentClient remoteContentClient;
     @Mock
     private RemoteAssetIngestApi remoteAssetIngestApi;
     @Mock
@@ -119,7 +119,7 @@ class ArticleImportServiceTest {
         String feedUrl = "https://example.com/feed.xml";
         byte[] xml = "<rss/>".getBytes(java.nio.charset.StandardCharsets.UTF_8);
         when(remoteContentClient.get(any(java.net.URI.class), any())).thenReturn(
-                new RemoteContentClient.RemoteResponse(
+                new JdkRemoteContentClient.RemoteResponse(
                         java.net.URI.create(feedUrl),
                         200,
                         "application/rss+xml",

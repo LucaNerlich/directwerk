@@ -32,26 +32,6 @@ public interface EpisodeRepository extends JpaRepository<Episode, Long> {
     // Keep graphs complete for open-in-view=false: controllers map series.slug, formats,
     // categories.parent, cover fallback (episode/format/series), and publicCdnUrl needs audioAsset.tenant.slug.
 
-    @EntityGraph(attributePaths = {
-            "tenant", "series", "series.coverAsset", "series.coverAsset.tenant", "coverAsset", "coverAsset.tenant",
-            "audioAsset", "audioAsset.tenant", "formats", "formats.coverAsset", "formats.coverAsset.tenant",
-            "categories", "categories.parent"
-    })
-    List<Episode> findByTenantIdOrderByCreatedAtDescIdDesc(Long tenantId);
-
-    /**
-     * Paged variant (#310) — bounds the response instead of materialising every row.
-     * The graph must match the unpaged sibling: the controller maps series.slug, formats and
-     * categories outside the transaction (open-in-view=false) and throws without it (#531).
-     * Ordering comes from the pageable so studio can pick a sort.
-     */
-    @EntityGraph(attributePaths = {
-            "tenant", "series", "series.coverAsset", "series.coverAsset.tenant", "coverAsset", "coverAsset.tenant",
-            "audioAsset", "audioAsset.tenant", "formats", "formats.coverAsset", "formats.coverAsset.tenant",
-            "categories", "categories.parent"
-    })
-    List<Episode> findByTenantId(Long tenantId, Pageable pageable);
-
     /**
      * Studio list with optional series scope and title/slug search. Both filters are
      * optional so the plain list call keeps its shape; the caller passes a

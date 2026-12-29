@@ -24,7 +24,7 @@ import de.pnnit.directwerk.modules.core.repository.TenantMembershipRepository;
 import de.pnnit.directwerk.modules.core.repository.TenantRepository;
 import de.pnnit.directwerk.modules.core.service.MembershipPermissionService;
 import de.pnnit.directwerk.modules.core.repository.MembershipPermissionOverrideRepository;
-import de.pnnit.directwerk.modules.digital.api.EpisodeMediaApi;
+import de.pnnit.directwerk.modules.digital.service.EpisodeMediaService;
 import de.pnnit.directwerk.modules.digital.entity.AccessPolicy;
 import de.pnnit.directwerk.modules.digital.entity.AssetVisibility;
 import de.pnnit.directwerk.modules.digital.entity.Category;
@@ -82,7 +82,7 @@ class EpisodeServiceTest {
     private TenantRepository tenantRepository;
 
     @Mock
-    private EpisodeMediaApi episodeMediaApi;
+    private EpisodeMediaService episodeMediaApi;
 
     @Mock
     private HtmlSanitizer htmlSanitizer;
@@ -120,9 +120,16 @@ class EpisodeServiceTest {
                 new MembershipPermissionService(
                         overrideRepository, tenantMembershipRepository, tenantRepository,
                         platformAuditService),
-                SearchIndex.NOOP
+                org.mockito.Mockito.mock(SearchIndex.class)
         );
         authenticate(5L, Role.EDITOR);
+    }
+
+    @Test
+    void countEpisodesDelegatesToRepository() {
+        when(episodeRepository.countByTenantId(TENANT_ID)).thenReturn(42L);
+
+        assertThat(episodeService.countEpisodes(TENANT_ID)).isEqualTo(42L);
     }
 
     @Test
@@ -172,7 +179,7 @@ class EpisodeServiceTest {
         when(episodeRepository.searchIdsByTenantId(eq(TENANT_ID), eq(0L), eq(""), any(Pageable.class)))
                 .thenReturn(List.of());
 
-        episodeService.listEpisodes(TENANT_ID, null, null, 100, 50, PublicationSort.CREATED);
+        episodeService.listEpisodes(TENANT_ID, null, null, 100, 50, PublicationSort.CREATED, false);
 
         ArgumentCaptor<Pageable> pageable = ArgumentCaptor.forClass(Pageable.class);
         verify(episodeRepository).searchIdsByTenantId(eq(TENANT_ID), eq(0L), eq(""), pageable.capture());
@@ -186,7 +193,7 @@ class EpisodeServiceTest {
         when(episodeRepository.searchIdsByTenantId(eq(TENANT_ID), eq(0L), eq(""), any(Pageable.class)))
                 .thenReturn(List.of());
 
-        episodeService.listEpisodes(TENANT_ID, null, null, 100, 0, PublicationSort.TITLE);
+        episodeService.listEpisodes(TENANT_ID, null, null, 100, 0, PublicationSort.TITLE, false);
 
         ArgumentCaptor<Pageable> pageable = ArgumentCaptor.forClass(Pageable.class);
         verify(episodeRepository).searchIdsByTenantId(eq(TENANT_ID), eq(0L), eq(""), pageable.capture());
@@ -198,7 +205,7 @@ class EpisodeServiceTest {
         when(episodeRepository.searchIdsByTenantId(eq(TENANT_ID), eq(0L), eq(""), any(Pageable.class)))
                 .thenReturn(List.of());
 
-        episodeService.listEpisodes(TENANT_ID, null, "   ", 100, 0, PublicationSort.CREATED);
+        episodeService.listEpisodes(TENANT_ID, null, "   ", 100, 0, PublicationSort.CREATED, false);
 
         verify(episodeRepository).searchIdsByTenantId(eq(TENANT_ID), eq(0L), eq(""), any(Pageable.class));
     }

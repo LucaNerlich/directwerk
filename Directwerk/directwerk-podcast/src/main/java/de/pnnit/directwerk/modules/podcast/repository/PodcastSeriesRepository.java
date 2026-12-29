@@ -16,9 +16,6 @@ import org.springframework.stereotype.Repository;
 @Repository
 public interface PodcastSeriesRepository extends JpaRepository<PodcastSeries, Long> {
 
-    @EntityGraph(attributePaths = {"coverAsset", "coverAsset.tenant"})
-    List<PodcastSeries> findByTenantIdOrderByTitleAscIdAsc(Long tenantId);
-
     /**
      * Paged variant (#310) — bounds the response instead of materialising every row.
      * Review finding on #531: no graph here. The studio series view reads only

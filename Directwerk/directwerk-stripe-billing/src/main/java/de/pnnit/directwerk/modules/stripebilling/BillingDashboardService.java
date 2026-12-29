@@ -1,7 +1,7 @@
 package de.pnnit.directwerk.modules.stripebilling;
 
+import de.pnnit.directwerk.modules.core.FeatureModuleKeys;
 import de.pnnit.directwerk.modules.core.RequiresModule;
-import de.pnnit.directwerk.modules.subscription.SubscriptionModule;
 import de.pnnit.directwerk.modules.subscription.entity.Subscription;
 import de.pnnit.directwerk.modules.subscription.entity.SubscriptionProduct;
 import de.pnnit.directwerk.modules.subscription.service.SubscriptionService;
@@ -25,7 +25,7 @@ public class BillingDashboardService {
     private final Clock clock;
 
     @Transactional(readOnly = true)
-    @RequiresModule(SubscriptionModule.MODULE_KEY)
+    @RequiresModule(FeatureModuleKeys.SUBSCRIPTION)
     public BillingDashboard snapshot(Long tenantId) {
         YearMonth month = YearMonth.now(clock.withZone(ZoneOffset.UTC));
         Instant monthStart = month.atDay(1).atStartOfDay().toInstant(ZoneOffset.UTC);

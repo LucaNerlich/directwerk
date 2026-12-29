@@ -1,5 +1,6 @@
 package de.pnnit.directwerk.modules.podcast.service;
 
+import de.pnnit.directwerk.modules.core.FeatureModuleKeys;
 import de.pnnit.directwerk.modules.core.entity.Tenant;
 import de.pnnit.directwerk.modules.digital.service.FeedSnapshotKind;
 import de.pnnit.directwerk.modules.digital.service.FeedSnapshotKind.FeedSnapshotLayout;
@@ -7,8 +8,6 @@ import de.pnnit.directwerk.modules.digital.service.FeedSnapshotKind.PrivateFeed;
 import de.pnnit.directwerk.modules.digital.service.FeedSnapshotKind.PublicFeed;
 import de.pnnit.directwerk.modules.digital.service.FeedSnapshotOrigin;
 import de.pnnit.directwerk.modules.digital.storage.FeedSnapshotStateStore;
-import de.pnnit.directwerk.modules.podcast.FeedBuilderModule;
-import de.pnnit.directwerk.modules.podcast.PodcastRssModule;
 import de.pnnit.directwerk.modules.podcast.entity.SeriesStatus;
 import de.pnnit.directwerk.modules.podcast.feed.SubscriberFeedRepository;
 import de.pnnit.directwerk.modules.podcast.repository.PodcastSeriesRepository;
@@ -43,12 +42,12 @@ class PodcastSnapshotKind implements FeedSnapshotKind {
 
     @Override
     public String moduleKey() {
-        return PodcastRssModule.KEY;
+        return FeatureModuleKeys.PODCAST_RSS;
     }
 
     @Override
     public String feedBuilderModuleKey() {
-        return FeedBuilderModule.KEY;
+        return FeatureModuleKeys.FEED_BUILDER;
     }
 
     @Override

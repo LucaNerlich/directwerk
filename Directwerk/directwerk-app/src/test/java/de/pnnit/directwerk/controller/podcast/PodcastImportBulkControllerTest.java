@@ -11,7 +11,7 @@ import static org.mockito.Mockito.when;
 import de.pnnit.directwerk.api.MediaAssetViewMapper;
 import de.pnnit.directwerk.api.PublicEpisodeViewMapper;
 import de.pnnit.directwerk.modules.core.service.UserAccountService;
-import de.pnnit.directwerk.modules.digital.api.MediaAssetQueryApi;
+import de.pnnit.directwerk.modules.digital.service.MediaAssetQueryService;
 import de.pnnit.directwerk.modules.podcast.service.PodcastImportService;
 import de.pnnit.directwerk.modules.podcast.exception.RssImportException;
 import de.pnnit.directwerk.modules.queue.JobEnqueueMetadata;
@@ -48,7 +48,7 @@ class PodcastImportBulkControllerTest {
     @Mock
     private MediaAssetViewMapper mediaAssetViewMapper;
     @Mock
-    private MediaAssetQueryApi mediaAssetQueryApi;
+    private MediaAssetQueryService mediaAssetQueryApi;
     @Mock
     private QueueService queueService;
     @Mock

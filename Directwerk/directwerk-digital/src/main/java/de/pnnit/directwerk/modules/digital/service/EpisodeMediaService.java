@@ -3,9 +3,8 @@ package de.pnnit.directwerk.modules.digital.service;
 import de.pnnit.directwerk.config.DirectwerkConfig;
 import de.pnnit.directwerk.config.DirectwerkProperties;
 import de.pnnit.directwerk.modules.core.util.TenantAssetKeys;
-import de.pnnit.directwerk.modules.digital.api.CdnPurgeClient;
+import de.pnnit.directwerk.modules.digital.storage.BunnyCdnPurgeClient;
 import de.pnnit.directwerk.modules.digital.api.EpisodeLinkValidator;
-import de.pnnit.directwerk.modules.digital.api.EpisodeMediaApi;
 import de.pnnit.directwerk.modules.digital.entity.AssetScope;
 import de.pnnit.directwerk.modules.digital.entity.AssetStatus;
 import de.pnnit.directwerk.modules.digital.entity.AssetType;
@@ -40,19 +39,18 @@ import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
 @Service
 @RequiredArgsConstructor
 @Slf4j
-public class EpisodeMediaService implements EpisodeMediaApi {
+public class EpisodeMediaService {
 
     private final MediaAssetRepository mediaAssetRepository;
     private final ObjectProvider<S3Client> s3ClientProvider;
     private final ObjectProvider<S3PublicUrlBuilder> publicUrlBuilderProvider;
-    private final ObjectProvider<CdnPurgeClient> cdnPurgeClientProvider;
+    private final ObjectProvider<BunnyCdnPurgeClient> cdnPurgeClientProvider;
     private final PublicCdnUrlResolver publicCdnUrlResolver;
     private final DirectwerkConfig directwerkConfig;
     private final PlatformTransactionManager transactionManager;
     private final ObjectProvider<EpisodeLinkValidator> episodeLinkValidators;
     private final ObjectProvider<MediaDeleteJobProducer> mediaDeleteJobProducerProvider;
 
-    @Override
     @Transactional(readOnly = true)
     public MediaAsset requireReadyAudio(Long assetId) {
         MediaAsset asset = requireTenantAsset(assetId);
@@ -69,7 +67,6 @@ public class EpisodeMediaService implements EpisodeMediaApi {
         }
     }
 
-    @Override
     @Transactional
     public void attachEpisode(Long assetId, Long episodeId) {
         if (episodeId == null) {
@@ -123,7 +120,6 @@ public class EpisodeMediaService implements EpisodeMediaApi {
         }
     }
 
-    @Override
     public MediaAsset promoteToPublic(Long assetId) {
         AtomicReference<String> previousPrivateKey = new AtomicReference<>();
         AtomicReference<String> copiedKey = new AtomicReference<>();
@@ -185,7 +181,6 @@ public class EpisodeMediaService implements EpisodeMediaApi {
         return updated;
     }
 
-    @Override
     public MediaAsset demoteToPrivate(Long assetId) {
         AtomicReference<String> previousPublicKey = new AtomicReference<>();
         AtomicReference<String> copiedKey = new AtomicReference<>();
@@ -242,7 +237,7 @@ public class EpisodeMediaService implements EpisodeMediaApi {
         // The public pull zone caches {tenant}/public/** at the CDN edge; deleting the origin object
         // alone leaves the previously-public audio reachable until cache TTL expiry. Purge the old
         // public URL so un-publishing/paywalling revokes public access immediately.
-        CdnPurgeClient cdnPurgeClient = cdnPurgeClientProvider.getIfAvailable();
+        BunnyCdnPurgeClient cdnPurgeClient = cdnPurgeClientProvider.getIfAvailable();
         S3PublicUrlBuilder publicUrlBuilder = publicUrlBuilderProvider.getIfAvailable();
         if (publicKey != null && cdnPurgeClient != null && publicUrlBuilder != null) {
             try {
@@ -255,13 +250,15 @@ public class EpisodeMediaService implements EpisodeMediaApi {
         return updated;
     }
 
-    @Override
     @Transactional(readOnly = true)
     public Optional<URL> publicCdnUrl(MediaAsset asset) {
         return publicCdnUrlResolver.resolve(asset);
     }
 
-    @Override
+    /**
+     * Same URL resolution for an asset the caller already loaded through an entity graph
+     * ({@code publicCdnUrl} re-selects it by id, one SELECT per row on list surfaces).
+     */
     public Optional<URL> publicCdnUrlLoaded(MediaAsset asset) {
         return publicCdnUrlResolver.resolveLoaded(asset);
     }

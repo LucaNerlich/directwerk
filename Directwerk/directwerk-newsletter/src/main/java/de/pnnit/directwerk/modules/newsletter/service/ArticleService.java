@@ -1,5 +1,6 @@
 package de.pnnit.directwerk.modules.newsletter.service;
 
+import de.pnnit.directwerk.modules.core.FeatureModuleKeys;
 import de.pnnit.directwerk.modules.core.exception.ConflictException;
 import de.pnnit.directwerk.modules.core.exception.ConflictCodes;
 import de.pnnit.directwerk.modules.core.RequiresModule;
@@ -8,12 +9,11 @@ import de.pnnit.directwerk.modules.core.content.BulkPublication;
 import de.pnnit.directwerk.modules.core.content.PublicationSort;
 import de.pnnit.directwerk.modules.core.repository.TenantRepository;
 import de.pnnit.directwerk.modules.core.service.MembershipPermissionService;
-import de.pnnit.directwerk.modules.newsletter.ArticlesModule;
 import de.pnnit.directwerk.modules.content.WorkingDraftMaps;
 import de.pnnit.directwerk.modules.core.util.FieldConstraints;
 import de.pnnit.directwerk.modules.core.util.SlugNormalizer;
 import de.pnnit.directwerk.modules.core.util.TitleNormalizer;
-import de.pnnit.directwerk.modules.digital.api.MediaAssetQueryApi;
+import de.pnnit.directwerk.modules.digital.service.MediaAssetQueryService;
 import de.pnnit.directwerk.modules.digital.entity.AssetStatus;
 import de.pnnit.directwerk.modules.digital.entity.AssetType;
 import de.pnnit.directwerk.modules.digital.entity.Category;
@@ -55,40 +55,11 @@ public class ArticleService {
     private final CategoryService categoryService;
     private final NewsletterListService newsletterListService;
     private final TenantRepository tenantRepository;
-    private final MediaAssetQueryApi mediaAssetQueryApi;
+    private final MediaAssetQueryService mediaAssetQueryApi;
     private final HtmlSanitizer htmlSanitizer;
     private final ArticleRssFeedRefreshJobProducer articleRssFeedRefreshScheduler;
     private final MembershipPermissionService permissionService;
     private final SearchIndex searchIndex;
-
-    /**
-     * Lists all articles for a tenant, ordered by creation time and ID in descending order.
-     *
-     * @param tenantId the tenant whose articles are retrieved
-     * @return the tenant's articles
-     */
-    @Transactional(readOnly = true)
-    public List<Article> listArticles(Long tenantId) {
-        return articleRepository.findByTenantIdOrderByCreatedAtDescIdDesc(tenantId);
-    }
-
-    /** Paged variant (#310) — mirrors EpisodeService.listEpisodes. */
-    @Transactional(readOnly = true)
-    public List<Article> listArticles(Long tenantId, int limit) {
-        return listArticles(tenantId, limit, 0);
-    }
-
-    /** Offset variant so a tenant can reach articles past the first page (#733). */
-    @Transactional(readOnly = true)
-    public List<Article> listArticles(Long tenantId, int limit, int offset) {
-        return listArticles(tenantId, limit, offset, PublicationSort.CREATED);
-    }
-
-    /** Offset variant with studio list ordering (published, last modified, title). */
-    @Transactional(readOnly = true)
-    public List<Article> listArticles(Long tenantId, int limit, int offset, PublicationSort sort) {
-        return listArticles(tenantId, limit, offset, sort, false);
-    }
 
     /** @param summary skip bodies and association graphs for callers that only need list metadata */
     @Transactional(readOnly = true)
@@ -107,7 +78,7 @@ public class ArticleService {
     }
 
     @Transactional
-    @RequiresModule(ArticlesModule.KEY)
+    @RequiresModule(FeatureModuleKeys.ARTICLES)
     public Article createDraft(
             Long tenantId,
             String rawSlug,
@@ -130,7 +101,7 @@ public class ArticleService {
         article.setTenant(tenantRepository.getReferenceById(tenantId));
         article.setCreatedBy(SecurityUtils.currentUserId());
         article.setSlug(slug);
-        article.setTitle(TitleNormalizer.normalize(title, "Article"));
+        article.setTitle(TitleNormalizer.normalize(title, "Article title"));
         article.setBody(htmlSanitizer.sanitize(body));
         article.setExcerpt(normalizeOptionalText(excerpt));
         article.setSeoDescription(normalizeSeoDescription(seoDescription));
@@ -150,7 +121,7 @@ public class ArticleService {
      * @param importIdentity a lowercase 64-character hexadecimal SHA-256 digest identifying the imported article
      */
     @Transactional
-    @RequiresModule(ArticlesModule.KEY)
+    @RequiresModule(FeatureModuleKeys.ARTICLES)
     public Article createImportedDraft(
             Long tenantId,
             String rawSlug,
@@ -178,7 +149,7 @@ public class ArticleService {
         article.setCreatedBy(SecurityUtils.currentUserId());
         article.setSlug(slug);
         article.setImportIdentity(importIdentity);
-        article.setTitle(TitleNormalizer.normalize(title, "Article"));
+        article.setTitle(TitleNormalizer.normalize(title, "Article title"));
         article.setBody(htmlSanitizer.sanitize(body));
         article.setExcerpt(normalizeOptionalText(excerpt));
         article.setHeroAsset(resolveHeroAsset(tenantId, heroAssetId));
@@ -197,7 +168,7 @@ public class ArticleService {
     }
 
     @Transactional
-    @RequiresModule(ArticlesModule.KEY)
+    @RequiresModule(FeatureModuleKeys.ARTICLES)
     public Article updateDraft(
             Long tenantId,
             Long articleId,
@@ -246,7 +217,7 @@ public class ArticleService {
     }
 
     @Transactional
-    @RequiresModule(ArticlesModule.KEY)
+    @RequiresModule(FeatureModuleKeys.ARTICLES)
     public Article replaceCategories(Long tenantId, Long articleId, Set<Long> categoryIds) {
         Article article = requireEditableArticle(tenantId, articleId);
         permissionService.requireArticleAccess(ContentOperation.UPDATE, article.getCreatedBy());
@@ -268,7 +239,7 @@ public class ArticleService {
     }
 
     @Transactional
-    @RequiresModule(ArticlesModule.KEY)
+    @RequiresModule(FeatureModuleKeys.ARTICLES)
     public Article replaceNewsletterLists(Long tenantId, Long articleId, Set<Long> listIds) {
         Article article = requireEditableArticle(tenantId, articleId);
         permissionService.requireArticleAccess(ContentOperation.UPDATE, article.getCreatedBy());
@@ -298,7 +269,7 @@ public class ArticleService {
      * and by unpublish (so staged edits are not discarded when withdrawing).
      */
     @Transactional
-    @RequiresModule(ArticlesModule.KEY)
+    @RequiresModule(FeatureModuleKeys.ARTICLES)
     public void applyWorkingDraft(Long tenantId, Article article) {
         applyWorkingDraft(tenantId, article, true);
     }
@@ -309,7 +280,7 @@ public class ArticleService {
      * slug.
      */
     @Transactional
-    @RequiresModule(ArticlesModule.KEY)
+    @RequiresModule(FeatureModuleKeys.ARTICLES)
     public void applyWorkingDraftForUnpublish(Long tenantId, Article article) {
         applyWorkingDraft(tenantId, article, false);
     }
@@ -331,7 +302,7 @@ public class ArticleService {
         }
         if (WorkingDraftMaps.containsKey(draft, WorkingDraftMaps.TITLE)) {
             article.setTitle(TitleNormalizer.normalize(
-                    WorkingDraftMaps.getString(draft, WorkingDraftMaps.TITLE), "Article"));
+                    WorkingDraftMaps.getString(draft, WorkingDraftMaps.TITLE), "Article title"));
         }
         if (WorkingDraftMaps.containsKey(draft, WorkingDraftMaps.BODY)) {
             article.setBody(htmlSanitizer.sanitize(WorkingDraftMaps.getString(draft, WorkingDraftMaps.BODY)));
@@ -401,7 +372,7 @@ public class ArticleService {
      * rebuilds the public snapshots when the deleted article was visible.
      */
     @Transactional
-    @RequiresModule(ArticlesModule.KEY)
+    @RequiresModule(FeatureModuleKeys.ARTICLES)
     public void deleteArticle(Long tenantId, Long articleId) {
         Article article = requireArticle(tenantId, articleId);
         if (article.getTenant() == null || !tenantId.equals(article.getTenant().getId())) {
@@ -424,7 +395,7 @@ public class ArticleService {
      * (duplicates removed).
      */
     @Transactional
-    @RequiresModule(ArticlesModule.KEY)
+    @RequiresModule(FeatureModuleKeys.ARTICLES)
     public List<Long> bulkDelete(Long tenantId, List<Long> articleIds) {
         List<Long> deleted = new ArrayList<>();
         boolean anyVisible = false;
@@ -484,7 +455,7 @@ public class ArticleService {
         }
         if (title != null) {
             WorkingDraftMaps.putString(
-                    draft, WorkingDraftMaps.TITLE, TitleNormalizer.normalize(title, "Article"));
+                    draft, WorkingDraftMaps.TITLE, TitleNormalizer.normalize(title, "Article title"));
         }
         if (body != null) {
             WorkingDraftMaps.putString(draft, WorkingDraftMaps.BODY, htmlSanitizer.sanitize(body));
@@ -574,7 +545,7 @@ public class ArticleService {
             article.setSlug(slug);
         }
         if (title != null) {
-            article.setTitle(TitleNormalizer.normalize(title, "Article"));
+            article.setTitle(TitleNormalizer.normalize(title, "Article title"));
         }
         if (body != null) {
             article.setBody(htmlSanitizer.sanitize(body));

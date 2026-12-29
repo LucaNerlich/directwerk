@@ -9,7 +9,7 @@ import static org.mockito.Mockito.when;
 import de.pnnit.directwerk.config.DirectwerkConfig;
 import de.pnnit.directwerk.config.DirectwerkProperties;
 import de.pnnit.directwerk.modules.core.entity.Tenant;
-import de.pnnit.directwerk.modules.digital.api.CdnPurgeClient;
+import de.pnnit.directwerk.modules.digital.storage.BunnyCdnPurgeClient;
 import de.pnnit.directwerk.modules.digital.api.EpisodeLinkValidator;
 import de.pnnit.directwerk.modules.digital.entity.AssetScope;
 import de.pnnit.directwerk.modules.digital.entity.AssetStatus;
@@ -53,7 +53,7 @@ class EpisodeMediaServiceTest {
     private ObjectProvider<S3PublicUrlBuilder> publicUrlBuilderProvider;
 
     @Mock
-    private ObjectProvider<CdnPurgeClient> cdnPurgeClientProvider;
+    private ObjectProvider<BunnyCdnPurgeClient> cdnPurgeClientProvider;
 
     @Mock
     private ObjectProvider<EpisodeLinkValidator> episodeLinkValidators;

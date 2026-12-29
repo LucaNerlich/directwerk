@@ -35,10 +35,6 @@ public class ArticleViewAnalyticsService {
         this.tenantEventTracker = tenantEventTracker;
     }
 
-    public void trackArticleView(Long tenantId, Article article, String source, String hostname) {
-        trackArticleView(tenantId, article, source, hostname, null, null);
-    }
-
     public void trackArticleView(
             Long tenantId,
             Article article,

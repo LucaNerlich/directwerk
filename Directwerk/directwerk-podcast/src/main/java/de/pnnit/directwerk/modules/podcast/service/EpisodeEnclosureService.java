@@ -1,7 +1,7 @@
 package de.pnnit.directwerk.modules.podcast.service;
 
 import de.pnnit.directwerk.modules.content.PublicSurfacePolicy;
-import de.pnnit.directwerk.modules.digital.api.EpisodeMediaApi;
+import de.pnnit.directwerk.modules.digital.service.EpisodeMediaService;
 import de.pnnit.directwerk.modules.digital.entity.MediaAsset;
 import de.pnnit.directwerk.modules.podcast.entity.Episode;
 import de.pnnit.directwerk.modules.podcast.exception.EpisodeNotFoundException;
@@ -27,7 +27,7 @@ public class EpisodeEnclosureService {
     private final SubscriberFeedAccess subscriberFeedAccess;
     private final SubscriberPlaybackService subscriberPlaybackService;
     private final PublishedPlayableEpisodeGuard publishedPlayableEpisodeGuard;
-    private final EpisodeMediaApi episodeMediaApi;
+    private final EpisodeMediaService episodeMediaApi;
 
     public record EnclosureRedirect(Episode episode, URL targetUrl) {
     }

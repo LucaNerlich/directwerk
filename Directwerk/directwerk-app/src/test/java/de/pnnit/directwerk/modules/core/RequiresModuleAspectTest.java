@@ -9,8 +9,8 @@ import static org.mockito.Mockito.verifyNoInteractions;
 
 import de.pnnit.directwerk.modules.core.service.ModuleGateService;
 import de.pnnit.directwerk.modules.digital.api.EpisodeLinkValidator;
+import de.pnnit.directwerk.modules.podcast.repository.EpisodeRepository;
 import de.pnnit.directwerk.modules.podcast.service.EpisodeLinkValidatorImpl;
-import de.pnnit.directwerk.modules.podcast.service.EpisodeService;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -187,13 +187,13 @@ class RequiresModuleAspectTest {
         }
 
         @Bean
-        EpisodeLinkValidatorImpl episodeLinkValidator(EpisodeService episodeService) {
-            return new EpisodeLinkValidatorImpl(episodeService);
+        EpisodeLinkValidatorImpl episodeLinkValidator(EpisodeRepository episodeRepository) {
+            return new EpisodeLinkValidatorImpl(episodeRepository);
         }
 
         @Bean
-        EpisodeService episodeService() {
-            return mock(EpisodeService.class);
+        EpisodeRepository episodeRepository() {
+            return mock(EpisodeRepository.class);
         }
     }
 

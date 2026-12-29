@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
 
 import de.pnnit.directwerk.config.DirectwerkConfig;
-import de.pnnit.directwerk.modules.core.AnalyticsModule;
+import de.pnnit.directwerk.modules.core.FeatureModuleKeys;
 import de.pnnit.directwerk.modules.core.entity.Tenant;
 import de.pnnit.directwerk.modules.core.entity.TenantBranding;
 import de.pnnit.directwerk.modules.core.repository.TenantBrandingRepository;
@@ -118,7 +118,7 @@ class PublicSiteConfigServiceTest {
         when(tenantResolver.resolveHost("alpha.example.test")).thenReturn(Optional.of(tenant));
         when(tenantBrandingRepository.findByTenantId(1L)).thenReturn(Optional.of(branding));
         when(moduleGateService.enabledModuleKeys(1L))
-                .thenReturn(Set.of("DIGITAL_CONTENT", AnalyticsModule.KEY));
+                .thenReturn(Set.of("DIGITAL_CONTENT", FeatureModuleKeys.ANALYTICS));
 
         PublicSiteConfigService.SiteConfigView config =
                 service().loadSiteConfig("https", "alpha.example.test", 443);

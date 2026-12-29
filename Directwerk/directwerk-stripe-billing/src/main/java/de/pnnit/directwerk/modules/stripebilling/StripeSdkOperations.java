@@ -218,7 +218,7 @@ public class StripeSdkOperations implements StripeOperations {
     }
 
     @Override
-    public CheckoutSessionResult createCheckoutSession(CheckoutSessionCommand command) {
+    public String createCheckoutSession(CheckoutSessionCommand command) {
         requireConfigured();
         try {
             SessionCreateParams.Builder builder = SessionCreateParams.builder()
@@ -250,7 +250,7 @@ public class StripeSdkOperations implements StripeOperations {
                     command.idempotencyKey(),
                     options -> Session.create(builder.build(), options)
             );
-            return new CheckoutSessionResult(session.getId(), session.getUrl());
+            return session.getUrl();
         } catch (StripeException ex) {
             throw wrap(ex);
         }

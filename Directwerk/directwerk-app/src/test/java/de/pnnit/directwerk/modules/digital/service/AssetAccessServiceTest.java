@@ -16,11 +16,9 @@ import de.pnnit.directwerk.config.DirectwerkConfig;
 import de.pnnit.directwerk.config.DirectwerkProperties;
 import de.pnnit.directwerk.modules.core.FeatureModuleKeys;
 import de.pnnit.directwerk.modules.core.entity.Tenant;
-import de.pnnit.directwerk.modules.digital.DigitalContentModule;
 import de.pnnit.directwerk.modules.core.service.ModuleGateService;
 import de.pnnit.directwerk.modules.core.service.ModuleNotEnabledException;
 import de.pnnit.directwerk.modules.content.api.EntitlementApi;
-import de.pnnit.directwerk.modules.digital.api.AssetAccessApi;
 import de.pnnit.directwerk.modules.digital.entity.AccessPolicy;
 import de.pnnit.directwerk.modules.digital.entity.DigitalPublication;
 import de.pnnit.directwerk.modules.digital.entity.DigitalPublicationStatus;
@@ -237,7 +235,7 @@ class AssetAccessServiceTest {
         MediaAsset asset = givenLoaded(
                 privateContentAsset(10L, "alpha-show-a", "alpha-show-a/private/audio/x.mp3", 55L)
         );
-        doNothing().when(moduleGateService).requireModule(DigitalContentModule.KEY);
+        doNothing().when(moduleGateService).requireModule(FeatureModuleKeys.DIGITAL_CONTENT);
         doThrow(new ModuleNotEnabledException(FeatureModuleKeys.PODCAST))
                 .when(moduleGateService).requireModule(FeatureModuleKeys.PODCAST);
 
@@ -291,7 +289,7 @@ class AssetAccessServiceTest {
         when(publicCdnUrlResolver.resolveLoaded(first)).thenReturn(Optional.of(firstUrl));
         when(publicCdnUrlResolver.resolveLoaded(second)).thenReturn(Optional.of(secondUrl));
 
-        List<AssetAccessApi.ResolvedDownload> resolved =
+        List<AssetAccessService.ResolvedDownload> resolved =
                 service.resolveDownloadUrls(List.of(first, second), subscriber(42L, 10L));
 
         assertThat(resolved).hasSize(2);
@@ -313,7 +311,7 @@ class AssetAccessServiceTest {
         when(entitlementApi.filterAccessiblePublicationAssets(eq(10L), eq(42L), any()))
                 .thenReturn(Set.of(7L));
 
-        List<AssetAccessApi.ResolvedDownload> resolved =
+        List<AssetAccessService.ResolvedDownload> resolved =
                 service.resolveDownloadUrls(List.of(asset), subscriber(42L, 10L));
 
         assertThat(resolved).hasSize(1);
@@ -334,7 +332,7 @@ class AssetAccessServiceTest {
         when(entitlementApi.filterAccessiblePublicationAssets(eq(10L), eq(42L), any()))
                 .thenReturn(Set.of(7L));
 
-        List<AssetAccessApi.ResolvedDownload> resolved =
+        List<AssetAccessService.ResolvedDownload> resolved =
                 service.resolveDownloadUrls(List.of(asset), subscriber(42L, 10L));
 
         @SuppressWarnings("unchecked")
@@ -355,7 +353,7 @@ class AssetAccessServiceTest {
                 10L, DigitalPublicationStatus.PUBLISHED, List.of(7L)))
                 .thenReturn(List.of(publication(asset, AccessPolicy.PAID, 2)));
 
-        List<AssetAccessApi.ResolvedDownload> resolved =
+        List<AssetAccessService.ResolvedDownload> resolved =
                 service.resolveDownloadUrls(List.of(asset), subscriber(42L, 10L));
 
         assertThat(resolved).isEmpty();
@@ -375,7 +373,7 @@ class AssetAccessServiceTest {
                 .thenReturn(URI.create("https://s3.example/signed-pack").toURL());
         when(entitlementApi.filterAccessibleDigitalAssets(10L, 42L, List.of(7L))).thenReturn(Set.of(7L));
 
-        List<AssetAccessApi.ResolvedDownload> resolved =
+        List<AssetAccessService.ResolvedDownload> resolved =
                 service.resolveDownloadUrls(List.of(asset), subscriber(42L, 10L));
 
         assertThat(resolved).hasSize(1);

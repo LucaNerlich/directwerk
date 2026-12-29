@@ -20,8 +20,6 @@ public interface FormatRepository extends JpaRepository<Format, Long> {
 
     List<Format> findByTenantIdOrderBySortOrderAscIdAsc(Long tenantId);
 
-    List<Format> findByTenantIdOrderBySortOrderAscIdAsc(Long tenantId, Pageable pageable);
-
     List<Format> findByTenantIdAndActiveTrueOrderBySortOrderAscIdAsc(Long tenantId);
 
     /**

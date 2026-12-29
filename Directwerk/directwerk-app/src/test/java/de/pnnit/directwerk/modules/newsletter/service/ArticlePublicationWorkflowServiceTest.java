@@ -145,7 +145,7 @@ class ArticlePublicationWorkflowServiceTest {
         Article article = draftArticle();
         when(articleService.requireArticle(10L, 7L)).thenReturn(article);
 
-        articlePublicationWorkflowService.publish(10L, 7L);
+        articlePublicationWorkflowService.publish(10L, 7L, false, null);
         articlePublicationWorkflowService.unpublish(10L, 7L);
 
         verify(searchIndex).sync(argThat(draft ->
@@ -161,7 +161,7 @@ class ArticlePublicationWorkflowServiceTest {
         Article article = draftArticle();
         when(articleService.requireArticle(10L, 7L)).thenReturn(article);
 
-        Article published = articlePublicationWorkflowService.publish(10L, 7L);
+        Article published = articlePublicationWorkflowService.publish(10L, 7L, false, null);
 
         assertThat(published.getStatus()).isEqualTo(ArticleStatus.PUBLISHED);
         assertThat(published.getPublishedAt()).isNotNull();
@@ -201,7 +201,7 @@ class ArticlePublicationWorkflowServiceTest {
         article.setBody("");
         when(articleService.requireArticle(10L, 7L)).thenReturn(article);
 
-        assertThatThrownBy(() -> articlePublicationWorkflowService.publish(10L, 7L))
+        assertThatThrownBy(() -> articlePublicationWorkflowService.publish(10L, 7L, false, null))
                 .isInstanceOf(ArticleValidationException.class)
                 .hasMessageContaining("body");
     }
@@ -214,7 +214,7 @@ class ArticlePublicationWorkflowServiceTest {
         // notificationGate mock is stubbed lenient() in setUp; email/EMAIL_NOTIFY gates live there now.
         when(articleRepository.claimEmailNotification(eq(10L), eq(7L), any())).thenReturn(1);
 
-        articlePublicationWorkflowService.publish(10L, 7L, true);
+        articlePublicationWorkflowService.publish(10L, 7L, true, null);
 
         verify(contentPublishedNotifier).notifyContentPublished(new ContentPublishedEvent(
                 10L,
@@ -238,7 +238,7 @@ class ArticlePublicationWorkflowServiceTest {
         when(articleService.requireArticle(10L, 7L)).thenReturn(article);
         when(articleRepository.claimEmailNotification(eq(10L), eq(7L), any())).thenReturn(1);
 
-        articlePublicationWorkflowService.publish(10L, 7L, true);
+        articlePublicationWorkflowService.publish(10L, 7L, true, null);
 
         org.mockito.ArgumentCaptor<ContentPublishedEvent> event =
                 org.mockito.ArgumentCaptor.forClass(ContentPublishedEvent.class);
@@ -256,7 +256,7 @@ class ArticlePublicationWorkflowServiceTest {
         when(articleService.requireArticle(10L, 7L)).thenReturn(article);
         when(articleRepository.claimEmailNotification(eq(10L), eq(7L), any())).thenReturn(1);
 
-        articlePublicationWorkflowService.publish(10L, 7L, true);
+        articlePublicationWorkflowService.publish(10L, 7L, true, null);
 
         org.mockito.ArgumentCaptor<ContentPublishedEvent> event =
                 org.mockito.ArgumentCaptor.forClass(ContentPublishedEvent.class);
@@ -273,7 +273,7 @@ class ArticlePublicationWorkflowServiceTest {
         // notificationGate mock is stubbed lenient() in setUp; email/EMAIL_NOTIFY gates live there now.
         when(articleRepository.claimEmailNotification(eq(10L), eq(7L), any())).thenReturn(0);
 
-        articlePublicationWorkflowService.publish(10L, 7L, true);
+        articlePublicationWorkflowService.publish(10L, 7L, true, null);
 
         verify(contentPublishedNotifier, org.mockito.Mockito.never()).notifyContentPublished(any());
     }
@@ -283,7 +283,7 @@ class ArticlePublicationWorkflowServiceTest {
         Article article = draftArticle();
         when(articleService.requireArticle(10L, 7L)).thenReturn(article);
 
-        articlePublicationWorkflowService.publish(10L, 7L, true);
+        articlePublicationWorkflowService.publish(10L, 7L, true, null);
 
         verify(contentPublishedNotifier, org.mockito.Mockito.never()).notifyContentPublished(any());
         verify(articleRepository, never()).claimEmailNotification(anyLong(), anyLong(), any());
@@ -297,7 +297,7 @@ class ArticlePublicationWorkflowServiceTest {
         article.getNewsletterLists().add(archived);
         when(articleService.requireArticle(10L, 7L)).thenReturn(article);
 
-        articlePublicationWorkflowService.publish(10L, 7L, true);
+        articlePublicationWorkflowService.publish(10L, 7L, true, null);
 
         verify(contentPublishedNotifier, org.mockito.Mockito.never()).notifyContentPublished(any());
         verify(articleRepository, never()).claimEmailNotification(anyLong(), anyLong(), any());
@@ -419,7 +419,7 @@ class ArticlePublicationWorkflowServiceTest {
                 override(ContentEntityType.ARTICLE, ContentOperation.PUBLISH, RestrictionScope.OTHERS_ONLY)));
         authenticate(5L, Role.EDITOR);
 
-        assertThatThrownBy(() -> articlePublicationWorkflowService.publish(10L, 7L))
+        assertThatThrownBy(() -> articlePublicationWorkflowService.publish(10L, 7L, false, null))
                 .isInstanceOf(ContentAccessDeniedException.class)
                 .extracting(ex -> ((ContentAccessDeniedException) ex).getCode())
                 .isEqualTo(ContentAccessDeniedException.NOT_CONTENT_OWNER);
@@ -435,7 +435,7 @@ class ArticlePublicationWorkflowServiceTest {
                 override(ContentEntityType.ARTICLE, ContentOperation.PUBLISH, RestrictionScope.OTHERS_ONLY)));
         authenticate(5L, Role.EDITOR);
 
-        Article published = articlePublicationWorkflowService.publish(10L, 7L);
+        Article published = articlePublicationWorkflowService.publish(10L, 7L, false, null);
 
         assertThat(published.getStatus()).isEqualTo(ArticleStatus.PUBLISHED);
     }
@@ -502,7 +502,7 @@ class ArticlePublicationWorkflowServiceTest {
             return null;
         }).when(articleService).applyWorkingDraft(eq(10L), eq(article));
 
-        Article published = articlePublicationWorkflowService.publish(10L, 7L);
+        Article published = articlePublicationWorkflowService.publish(10L, 7L, false, null);
 
         assertThat(published.getStatus()).isEqualTo(ArticleStatus.PUBLISHED);
         assertThat(published.getTitle()).isEqualTo("Draft title");
@@ -517,7 +517,7 @@ class ArticlePublicationWorkflowServiceTest {
         article.setStatus(ArticleStatus.PUBLISHED);
         when(articleService.requireArticle(10L, 7L)).thenReturn(article);
 
-        assertThatThrownBy(() -> articlePublicationWorkflowService.publish(10L, 7L))
+        assertThatThrownBy(() -> articlePublicationWorkflowService.publish(10L, 7L, false, null))
                 .isInstanceOf(InvalidPublicationTransitionException.class)
                 .hasMessageContaining("working draft");
     }

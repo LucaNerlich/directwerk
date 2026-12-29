@@ -8,7 +8,7 @@ import static org.mockito.Mockito.when;
 
 import de.pnnit.directwerk.api.dto.EpisodeView;
 import de.pnnit.directwerk.modules.content.LifecycleAction;
-import de.pnnit.directwerk.modules.digital.api.EpisodeMediaApi;
+import de.pnnit.directwerk.modules.digital.service.EpisodeMediaService;
 import de.pnnit.directwerk.modules.digital.entity.AccessPolicy;
 import de.pnnit.directwerk.modules.digital.entity.MediaAsset;
 import de.pnnit.directwerk.modules.digital.service.CategoryService;
@@ -37,7 +37,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 class PublicEpisodeViewMapperTest {
 
     @Mock
-    private EpisodeMediaApi episodeMediaApi;
+    private EpisodeMediaService episodeMediaApi;
 
     @Mock
     private CategoryService categoryService;

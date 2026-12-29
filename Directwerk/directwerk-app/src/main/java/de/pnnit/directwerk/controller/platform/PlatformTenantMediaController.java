@@ -5,7 +5,7 @@ import de.pnnit.directwerk.api.dto.MediaAssetView;
 import de.pnnit.directwerk.api.dto.UploadUrlResponse;
 import de.pnnit.directwerk.api.response.Response;
 import de.pnnit.directwerk.modules.digital.api.MediaAssetLifecycleApi;
-import de.pnnit.directwerk.modules.digital.api.MediaAssetQueryApi;
+import de.pnnit.directwerk.modules.digital.service.MediaAssetQueryService;
 import de.pnnit.directwerk.modules.digital.api.UploadApi;
 import de.pnnit.directwerk.modules.digital.entity.AssetStatus;
 import de.pnnit.directwerk.modules.digital.entity.AssetType;
@@ -53,7 +53,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 @RequiredArgsConstructor
 public class PlatformTenantMediaController {
 
-    private final MediaAssetQueryApi mediaAssetQueryApi;
+    private final MediaAssetQueryService mediaAssetQueryApi;
     private final UploadApi uploadApi;
     private final MediaAssetLifecycleApi mediaAssetLifecycleApi;
     private final S3PublicUrlBuilder publicUrlBuilder;

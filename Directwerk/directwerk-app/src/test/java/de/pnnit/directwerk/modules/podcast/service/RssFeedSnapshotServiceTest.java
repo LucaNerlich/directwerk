@@ -17,7 +17,7 @@ import de.pnnit.directwerk.modules.core.entity.User;
 import de.pnnit.directwerk.modules.core.service.TenantPublicHostResolver;
 import de.pnnit.directwerk.modules.core.repository.TenantRepository;
 import de.pnnit.directwerk.modules.core.service.ModuleGateService;
-import de.pnnit.directwerk.modules.digital.api.CdnPurgeClient;
+import de.pnnit.directwerk.modules.digital.storage.BunnyCdnPurgeClient;
 import de.pnnit.directwerk.modules.digital.storage.FeedSnapshotStateStore;
 import de.pnnit.directwerk.modules.digital.storage.GeneratedFeedSnapshotStore;
 import de.pnnit.directwerk.modules.digital.storage.S3PublicUrlBuilder;
@@ -103,7 +103,6 @@ class RssFeedSnapshotServiceTest {
         Fixture fixture = fixture();
         enableRss(fixture);
         stubCanonicalDomain(fixture);
-        when(fixture.podcastSeriesRepository.findByTenantIdOrderByTitleAscIdAsc(10L)).thenReturn(List.of());
         when(fixture.subscriberFeedRepository.findByTenantIdOrderByIdAsc(10L)).thenReturn(List.of());
         when(fixture.rssFeedService.buildPublicFeed(
                 fixture.tenant, null, "https", "alpha.example.test", 443
@@ -124,7 +123,6 @@ class RssFeedSnapshotServiceTest {
         when(fixture.tenantRepository.findById(10L)).thenReturn(Optional.of(fixture.tenant));
         when(fixture.moduleGateService.isModuleActive(10L, "PODCAST_RSS"))
                 .thenReturn(false);
-        when(fixture.podcastSeriesRepository.findByTenantIdOrderByTitleAscIdAsc(10L)).thenReturn(List.of());
         when(fixture.subscriberFeedRepository.findByTenantIdOrderByIdAsc(10L)).thenReturn(List.of());
 
         fixture.service.refreshTenant(10L);
@@ -148,7 +146,6 @@ class RssFeedSnapshotServiceTest {
         enableRss(fixture);
         stubCanonicalDomain(fixture);
         when(fixture.storage.privateCdnBaseUrl()).thenReturn("https://private.example.test");
-        when(fixture.podcastSeriesRepository.findByTenantIdOrderByTitleAscIdAsc(10L)).thenReturn(List.of());
         when(fixture.rssFeedService.buildPublicFeed(
                 fixture.tenant, null, "https", "alpha.example.test", 443
         )).thenReturn("<rss>generated</rss>");
@@ -177,7 +174,6 @@ class RssFeedSnapshotServiceTest {
         enableRss(fixture);
         stubCanonicalDomain(fixture);
         when(fixture.storage.privateCdnBaseUrl()).thenReturn("https://private.example.test");
-        when(fixture.podcastSeriesRepository.findByTenantIdOrderByTitleAscIdAsc(10L)).thenReturn(List.of());
         when(fixture.rssFeedService.buildPublicFeed(
                 fixture.tenant, null, "https", "alpha.example.test", 443
         )).thenReturn("<rss>generated</rss>");
@@ -202,7 +198,6 @@ class RssFeedSnapshotServiceTest {
         enableRss(fixture);
         stubCanonicalDomain(fixture);
         when(fixture.stateStore.stalePrefixes(10L)).thenReturn(List.of("old-alpha"));
-        when(fixture.podcastSeriesRepository.findByTenantIdOrderByTitleAscIdAsc(10L)).thenReturn(List.of());
         when(fixture.subscriberFeedRepository.findByTenantIdOrderByIdAsc(10L)).thenReturn(List.of());
         when(fixture.rssFeedService.buildPublicFeed(
                 fixture.tenant, null, "https", "alpha.example.test", 443
@@ -225,7 +220,6 @@ class RssFeedSnapshotServiceTest {
         when(fixture.directwerkConfig.email()).thenReturn(new DirectwerkProperties.Email(
                 "smtp", null, null, "https://studio.example.test", null, null, null, null, 30
         ));
-        when(fixture.podcastSeriesRepository.findByTenantIdOrderByTitleAscIdAsc(10L)).thenReturn(List.of());
         when(fixture.subscriberFeedRepository.findByTenantIdOrderByIdAsc(10L)).thenReturn(List.of());
         when(fixture.rssFeedService.buildPublicFeed(
                 fixture.tenant, null, "https", "studio.example.test", 443
@@ -247,7 +241,6 @@ class RssFeedSnapshotServiceTest {
         when(fixture.directwerkConfig.email()).thenReturn(new DirectwerkProperties.Email(
                 "smtp", null, null, "http://studio.example.test:8080", null, null, null, null, 30
         ));
-        when(fixture.podcastSeriesRepository.findByTenantIdOrderByTitleAscIdAsc(10L)).thenReturn(List.of());
         when(fixture.subscriberFeedRepository.findByTenantIdOrderByIdAsc(10L)).thenReturn(List.of());
         when(fixture.rssFeedService.buildPublicFeed(
                 fixture.tenant, null, "http", "studio.example.test", 8080
@@ -319,7 +312,7 @@ class RssFeedSnapshotServiceTest {
         verify(fixture.rssFeedService, never()).buildPublicFeed(
                 eq(fixture.tenant), any(PodcastSeries.class), any(), any(), any(Integer.class)
         );
-        verify(fixture.podcastSeriesRepository, never()).findByTenantIdOrderByTitleAscIdAsc(any());
+        verify(fixture.podcastSeriesRepository, never()).findByTenantIdOrderByTitleAscIdAsc(any(), any());
     }
 
     @Test
@@ -370,10 +363,10 @@ class RssFeedSnapshotServiceTest {
         SubscriberFeedRepository subscriberFeedRepository = mock(SubscriberFeedRepository.class);
         FeedSnapshotStateStore stateStore = mock(FeedSnapshotStateStore.class);
         S3Client s3Client = mock(S3Client.class);
-        CdnPurgeClient cdnPurgeClient = mock(CdnPurgeClient.class);
+        BunnyCdnPurgeClient cdnPurgeClient = mock(BunnyCdnPurgeClient.class);
         ObjectProvider<S3Client> s3ClientProvider = TestObjectProviders.returning(s3Client);
         ObjectProvider<S3Presigner> s3PresignerProvider = TestObjectProviders.empty();
-        ObjectProvider<CdnPurgeClient> cdnPurgeProvider = TestObjectProviders.returning(cdnPurgeClient);
+        ObjectProvider<BunnyCdnPurgeClient> cdnPurgeProvider = TestObjectProviders.returning(cdnPurgeClient);
         DirectwerkConfig directwerkConfig = mock(DirectwerkConfig.class);
         DirectwerkProperties.Storage storage = mock(DirectwerkProperties.Storage.class);
         when(directwerkConfig.isStorageEnabled()).thenReturn(true);
@@ -435,7 +428,7 @@ class RssFeedSnapshotServiceTest {
             RssFeedSnapshotService service,
             RssFeedService rssFeedService,
             S3Client s3Client,
-            CdnPurgeClient cdnPurgeClient,
+            BunnyCdnPurgeClient cdnPurgeClient,
             DirectwerkProperties.Storage storage,
             Tenant tenant,
             TenantRepository tenantRepository,

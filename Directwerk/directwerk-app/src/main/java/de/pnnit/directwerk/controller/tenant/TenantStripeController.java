@@ -1,8 +1,8 @@
 package de.pnnit.directwerk.controller.tenant;
 
 import de.pnnit.directwerk.api.response.Response;
+import de.pnnit.directwerk.modules.core.FeatureModuleKeys;
 import de.pnnit.directwerk.modules.core.RequiresModule;
-import de.pnnit.directwerk.modules.stripebilling.StripeBillingModule;
 import de.pnnit.directwerk.modules.stripebilling.BillingRedirectUrlValidator;
 import de.pnnit.directwerk.modules.stripebilling.StripeConnectService;
 import de.pnnit.directwerk.multitenancy.TenantContext;
@@ -36,7 +36,7 @@ public class TenantStripeController {
     }
 
     @PostMapping("/onboard")
-    @RequiresModule(StripeBillingModule.KEY)
+    @RequiresModule(FeatureModuleKeys.STRIPE_BILLING)
     ResponseEntity<Response<OnboardView>> onboard(@Valid @RequestBody(required = false) OnboardRequest request) {
         Long tenantId = TenantContext.requireTenantId();
         String returnUrl = request != null && request.returnUrl() != null

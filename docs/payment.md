@@ -66,7 +66,7 @@ See [`content-subscriptions-and-entitlements.md`](content-subscriptions-and-enti
 | `SubscriptionService` | grants/revokes + Stripe upsert | Manual grants write `source = MANUAL`; webhooks write `source = STRIPE` |
 | `EntitlementService` | LEVEL ∪ PACKAGE | Reads `status = ACTIVE` only; Stripe-agnostic |
 | `STRIPE_BILLING` feature | `V3__create_feature_modules.sql`, `ModulePreset.PRO` / `ENTERPRISE` | Gates onboard, checkout, portal |
-| `StripeBillingModule.KEY` | `StripeBillingModule.java` | Used with `@RequiresModule` on money paths |
+| `FeatureModuleKeys.STRIPE_BILLING` | `FeatureModuleKeys.java` | Used with `@RequiresModule` on money paths |
 
 ### Shipped Stripe stack
 
@@ -359,12 +359,10 @@ Suggested layout (adjust to monorepo norms):
 
 ```text
 directwerk-subscription/          # products, subscriptions, entitlements (no Stripe SDK)
-  SubscriptionModule.java
   billing/ExternalSubscriptionBillingGateway.java   # port for provider modules
   service/SubscriptionService.java, EntitlementService.java, …
 
 directwerk-stripe-billing/        # Stripe Connect integration (depends on subscription)
-  StripeBillingModule.java
   StripeConnectService, StripeCheckoutService, StripeWebhookService, …
   service/StripeSubscriptionSyncService.java
   job/StripeWebhookJobHandler.java

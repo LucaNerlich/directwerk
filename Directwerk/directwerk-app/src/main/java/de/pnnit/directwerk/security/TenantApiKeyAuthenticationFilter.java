@@ -63,7 +63,6 @@ public class TenantApiKeyAuthenticationFilter extends OncePerRequestFilter {
                 );
                 TenantApiKeyAuthenticationToken authentication = new TenantApiKeyAuthenticationToken(
                         principal,
-                        key.keyId(),
                         key.scopes(),
                         authorities
                 );

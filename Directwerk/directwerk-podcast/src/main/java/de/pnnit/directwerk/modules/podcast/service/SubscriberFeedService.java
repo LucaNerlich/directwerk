@@ -1,5 +1,6 @@
 package de.pnnit.directwerk.modules.podcast.service;
 
+import de.pnnit.directwerk.modules.core.FeatureModuleKeys;
 import de.pnnit.directwerk.modules.core.entity.Tenant;
 import de.pnnit.directwerk.modules.core.feed.FeedProvisioningSupport;
 import de.pnnit.directwerk.modules.core.repository.TenantRepository;
@@ -7,7 +8,6 @@ import de.pnnit.directwerk.modules.core.service.ModuleGateService;
 import de.pnnit.directwerk.modules.core.service.ModuleNotEnabledException;
 import de.pnnit.directwerk.modules.core.service.FeedTokenProtector;
 import de.pnnit.directwerk.modules.core.transaction.TransactionAfterCommit;
-import de.pnnit.directwerk.modules.podcast.FeedBuilderModule;
 import de.pnnit.directwerk.modules.core.repository.UserRepository;
 import de.pnnit.directwerk.modules.digital.exception.StorageNotConfiguredException;
 import de.pnnit.directwerk.modules.podcast.entity.Episode;
@@ -96,7 +96,7 @@ public class SubscriberFeedService {
         }
         if (!feed.isDefaultFeed()) {
             try {
-                moduleGateService.requireModule(FeedBuilderModule.KEY);
+                moduleGateService.requireModule(FeatureModuleKeys.FEED_BUILDER);
             } catch (ModuleNotEnabledException ex) {
                 throw new SubscriberFeedNotFoundException();
             }

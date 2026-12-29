@@ -1,11 +1,12 @@
 package de.pnnit.directwerk.modules.podcast.service;
 
+import de.pnnit.directwerk.modules.core.FeatureModuleKeys;
 import de.pnnit.directwerk.modules.core.RequiresModule;
 import de.pnnit.directwerk.modules.digital.api.EpisodeLinkValidator;
-import de.pnnit.directwerk.modules.podcast.PodcastModule;
-import de.pnnit.directwerk.modules.podcast.exception.EpisodeNotFoundException;
+import de.pnnit.directwerk.modules.podcast.repository.EpisodeRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Validates upload {@code episodeId} links against tenant-scoped episodes so
@@ -13,17 +14,19 @@ import org.springframework.stereotype.Service;
  */
 @Service
 @RequiredArgsConstructor
-@RequiresModule(PodcastModule.KEY)
+@RequiresModule(FeatureModuleKeys.PODCAST)
+@Transactional(readOnly = true)
 public class EpisodeLinkValidatorImpl implements EpisodeLinkValidator {
 
-    private final EpisodeService episodeService;
+    private final EpisodeRepository episodeRepository;
 
+    /** Whether the recorded owner still points at the asset (re-link is safe when it does not). */
     @Override
     public boolean episodeReferencesAudioAsset(Long tenantId, Long episodeId, Long audioAssetId) {
         if (tenantId == null || episodeId == null || audioAssetId == null) {
             return false;
         }
-        return episodeService.episodeReferencesAudioAsset(tenantId, episodeId, audioAssetId);
+        return episodeRepository.existsByTenantIdAndIdAndAudioAssetId(tenantId, episodeId, audioAssetId);
     }
 
     @Override
@@ -31,11 +34,6 @@ public class EpisodeLinkValidatorImpl implements EpisodeLinkValidator {
         if (tenantId == null || episodeId == null) {
             return false;
         }
-        try {
-            episodeService.requireEpisode(tenantId, episodeId);
-            return true;
-        } catch (EpisodeNotFoundException ex) {
-            return false;
-        }
+        return episodeRepository.findByIdAndTenantId(episodeId, tenantId).isPresent();
     }
 }

@@ -14,7 +14,7 @@ import de.pnnit.directwerk.modules.digital.entity.AssetStatus;
 import de.pnnit.directwerk.modules.digital.entity.AssetType;
 import de.pnnit.directwerk.modules.digital.entity.MediaAsset;
 import de.pnnit.directwerk.modules.digital.entity.MediaFolder;
-import de.pnnit.directwerk.modules.digital.api.MediaAssetQueryApi.MediaAssetReference;
+import de.pnnit.directwerk.modules.digital.service.MediaAssetQueryService.MediaAssetReference;
 import de.pnnit.directwerk.modules.digital.exception.MediaAssetNotFoundException;
 import de.pnnit.directwerk.modules.digital.exception.MediaFolderNotFoundException;
 import de.pnnit.directwerk.modules.digital.repository.MediaAssetRepository;
@@ -139,7 +139,7 @@ class MediaAssetQueryServiceTest {
         when(mediaAssetRepository.findFiltered(eq(AssetType.IMAGE), isNull(), any(Pageable.class)))
                 .thenReturn(List.of());
 
-        service.listInFolder(AssetType.IMAGE, null, null, false, false, 50, 100);
+        service.listInFolder(AssetType.IMAGE, null, null, false, false, false, 50, 100);
 
         ArgumentCaptor<Pageable> pageable = ArgumentCaptor.forClass(Pageable.class);
         verify(mediaAssetRepository).findFiltered(eq(AssetType.IMAGE), isNull(), pageable.capture());
@@ -153,7 +153,7 @@ class MediaAssetQueryServiceTest {
                 .thenReturn(List.of());
 
         // Studio load-more after a mid-list delete often sends offset % limit != 0.
-        service.listInFolder(AssetType.IMAGE, null, null, false, false, 100, 50);
+        service.listInFolder(AssetType.IMAGE, null, null, false, false, false, 100, 50);
 
         ArgumentCaptor<Pageable> pageable = ArgumentCaptor.forClass(Pageable.class);
         verify(mediaAssetRepository).findFiltered(eq(AssetType.IMAGE), isNull(), pageable.capture());
@@ -163,7 +163,7 @@ class MediaAssetQueryServiceTest {
 
     @Test
     void listInFolderRejectsFolderIdWithUnassignedOnly() {
-        assertThatThrownBy(() -> service.listInFolder(null, null, 3L, false, true, 20))
+        assertThatThrownBy(() -> service.listInFolder(null, null, 3L, false, true, false, 20, 0))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("mutually exclusive");
     }
@@ -173,7 +173,7 @@ class MediaAssetQueryServiceTest {
         when(mediaAssetRepository.findFiltered(eq(AssetType.IMAGE), isNull(), any(Pageable.class)))
                 .thenReturn(List.of());
 
-        assertThat(service.listInFolder(AssetType.IMAGE, null, null, false, false, 20)).isEmpty();
+        assertThat(service.listInFolder(AssetType.IMAGE, null, null, false, false, false, 20, 0)).isEmpty();
         verify(mediaAssetRepository).findFiltered(eq(AssetType.IMAGE), isNull(), any(Pageable.class));
     }
 
@@ -182,7 +182,7 @@ class MediaAssetQueryServiceTest {
         when(mediaAssetRepository.findFilteredUnassigned(isNull(), eq(AssetStatus.READY), any(Pageable.class)))
                 .thenReturn(List.of());
 
-        assertThat(service.listInFolder(null, AssetStatus.READY, null, false, true, 20)).isEmpty();
+        assertThat(service.listInFolder(null, AssetStatus.READY, null, false, true, false, 20, 0)).isEmpty();
         verify(mediaAssetRepository)
                 .findFilteredUnassigned(isNull(), eq(AssetStatus.READY), any(Pageable.class));
     }
@@ -229,7 +229,7 @@ class MediaAssetQueryServiceTest {
                         isNull(), isNull(), eq(List.of(3L)), any(Pageable.class)))
                 .thenReturn(List.of());
 
-        assertThat(service.listInFolder(null, null, 3L, false, false, 20)).isEmpty();
+        assertThat(service.listInFolder(null, null, 3L, false, false, false, 20, 0)).isEmpty();
         verify(mediaAssetRepository)
                 .findFilteredInFolders(isNull(), isNull(), eq(List.of(3L)), any(Pageable.class));
     }
@@ -250,7 +250,7 @@ class MediaAssetQueryServiceTest {
                         isNull(), isNull(), eq(List.of(3L, 4L)), any(Pageable.class)))
                 .thenReturn(List.of());
 
-        assertThat(service.listInFolder(null, null, 3L, true, false, 20)).isEmpty();
+        assertThat(service.listInFolder(null, null, 3L, true, false, false, 20, 0)).isEmpty();
         verify(mediaAssetRepository)
                 .findFilteredInFolders(isNull(), isNull(), eq(List.of(3L, 4L)), any(Pageable.class));
     }
@@ -261,7 +261,7 @@ class MediaAssetQueryServiceTest {
         when(mediaFolderRepository.findByIdAndTenantId(99L, 42L))
                 .thenReturn(java.util.Optional.empty());
 
-        assertThatThrownBy(() -> service.listInFolder(null, null, 99L, false, false, 20))
+        assertThatThrownBy(() -> service.listInFolder(null, null, 99L, false, false, false, 20, 0))
                 .isInstanceOf(MediaFolderNotFoundException.class);
     }
 

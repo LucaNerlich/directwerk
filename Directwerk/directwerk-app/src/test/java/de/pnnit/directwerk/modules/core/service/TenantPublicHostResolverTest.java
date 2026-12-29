@@ -31,7 +31,7 @@ class TenantPublicHostResolverTest {
         when(tenantDomainRepository.findByTenantIdAndHostIgnoreCase(TENANT_ID, "podcast.example.com"))
                 .thenReturn(Optional.of(verified));
 
-        assertThat(resolver.resolve(TENANT_ID, "Podcast.Example.com", TenantPublicHostResolver.HostPolicy.TRUST_REQUEST))
+        assertThat(resolver.resolve(TENANT_ID, "Podcast.Example.com"))
                 .isEqualTo("podcast.example.com");
     }
 
@@ -43,17 +43,17 @@ class TenantPublicHostResolverTest {
         when(tenantDomainRepository.findVerifiedByTenantIdOrderByPrimaryDescIdAsc(TENANT_ID))
                 .thenReturn(List.of(primary));
 
-        assertThat(resolver.resolve(TENANT_ID, "spoof.example.com", TenantPublicHostResolver.HostPolicy.TRUST_REQUEST))
+        assertThat(resolver.resolve(TENANT_ID, "spoof.example.com"))
                 .isEqualTo("primary.example.com");
     }
 
     @Test
-    void primaryPolicyIgnoresRequestedHost() {
+    void missingRequestedHostUsesPrimaryVerifiedHost() {
         TenantDomain primary = domain(1L, "primary.example.com", true, true);
         when(tenantDomainRepository.findVerifiedByTenantIdOrderByPrimaryDescIdAsc(TENANT_ID))
                 .thenReturn(List.of(primary));
 
-        assertThat(resolver.resolve(TENANT_ID, "other.example.com", TenantPublicHostResolver.HostPolicy.PRIMARY))
+        assertThat(resolver.resolve(TENANT_ID, null))
                 .isEqualTo("primary.example.com");
     }
 
@@ -76,17 +76,13 @@ class TenantPublicHostResolverTest {
         when(tenantDomainRepository.findVerifiedByTenantIdOrderByPrimaryDescIdAsc(TENANT_ID))
                 .thenReturn(List.of());
 
-        assertThatThrownBy(() -> resolver.resolve(
-                TENANT_ID,
-                "pending.example.com",
-                TenantPublicHostResolver.HostPolicy.TRUST_REQUEST
-        )).isInstanceOf(IllegalStateException.class)
+        assertThatThrownBy(() -> resolver.resolve(TENANT_ID, "pending.example.com")).isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("No verified tenant domain");
     }
 
     @Test
     void resolveRequiresTenantId() {
-        assertThatThrownBy(() -> resolver.resolve(null, "example.com", TenantPublicHostResolver.HostPolicy.PRIMARY))
+        assertThatThrownBy(() -> resolver.resolve(null, "example.com"))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("tenantId");
     }

@@ -11,6 +11,7 @@ import de.pnnit.directwerk.modules.content.TenantMembershipActivatedEvent;
 import de.pnnit.directwerk.modules.core.repository.InvitationTokenRepository;
 import de.pnnit.directwerk.modules.core.repository.TenantMembershipRepository;
 import de.pnnit.directwerk.modules.core.repository.UserRepository;
+import de.pnnit.directwerk.modules.core.util.TokenHashUtil;
 import de.pnnit.directwerk.modules.email.TransactionalEmailNotifier;
 import jakarta.persistence.EntityManager;
 import java.time.Clock;
@@ -44,7 +45,7 @@ public class EmailVerificationService {
                 user.getEmail(),
                 user.getName(),
                 token,
-                InvitationTokenService.tokenLifetime()
+                InvitationTokenService.TOKEN_LIFETIME
         );
     }
 
@@ -54,7 +55,7 @@ public class EmailVerificationService {
             throw new IllegalArgumentException(INVALID_TOKEN_MESSAGE);
         }
 
-        String tokenHash = InvitationTokenService.hashToken(rawToken.trim());
+        String tokenHash = TokenHashUtil.sha256Hex(rawToken.trim());
         // Lock order: tenant advisory lock before token/user row locks (matches invite/resend).
         invitationTokenRepository.findTenantIdByTokenHash(tokenHash)
                 .ifPresent(tenantMembershipLock::acquire);
