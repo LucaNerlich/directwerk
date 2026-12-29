@@ -1,7 +1,7 @@
 'use client'
 import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
-import {useActionState, useEffect, useRef, useState} from 'react'
+import {useActionState, useState} from 'react'
 
 import {Alert, AlertDescription} from '@directwerk/ui/components/alert'
 import {Button} from '@directwerk/ui/components/button'
@@ -14,6 +14,7 @@ import {getTenantRoleLabel, isTenantInvitableRole} from '@/lib/roles'
 
 import {changeTenantUserRoleAction} from '@/app/tenants/actions'
 import {INITIAL_ROLE_CHANGE_STATE} from '@/app/tenants/actionState'
+import {useActionChanged} from '@/lib/hooks/useActionChanged'
 
 interface TenantUserActionsProps {
     tenantId: string
@@ -36,17 +37,11 @@ export default function TenantUserActions({
         INITIAL_ROLE_CHANGE_STATE
     )
 
-    // Notify the parent once per completed action result (never on mount).
-    const handledRoleState = useRef(roleState)
-    useEffect(() => {
-        if (roleState === handledRoleState.current) {
-            return
-        }
-        handledRoleState.current = roleState
-        if (roleState.error === null) {
+    useActionChanged(roleState, (next) => {
+        if (next.error === null) {
             onChanged()
         }
-    }, [roleState, onChanged])
+    })
 
     async function handleToggleStatus(): Promise<void> {
         // INVITED memberships can only be cancelled, not reactivated; the old

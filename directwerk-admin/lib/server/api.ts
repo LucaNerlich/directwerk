@@ -28,6 +28,13 @@ export const TENANT_REFRESH_COOKIE = 'dw_admin_tenant_refresh'
 /** Signed host the tenant refresh cookie was issued for (replay-scope binding). */
 export const TENANT_HOST_COOKIE = 'dw_admin_tenant_host'
 
+function basicAuthorization(environment: DirectwerkEnvironment): string {
+    return `Basic ${Buffer.from(
+        `${environment.clientId}:${environment.clientSecret}`,
+        'utf8',
+    ).toString('base64')}`
+}
+
 function getPlatformEnvironment(): DirectwerkEnvironment {
     const apiUrl = process.env.DIRECTWERK_API_URL
     const clientId = process.env.OAUTH_CLIENT_ID
@@ -89,16 +96,11 @@ export async function requestTenantToken(
         password: credentials.password,
         client_id: environment.clientId,
     }).toString()
-    const basicCredentials = Buffer.from(
-        `${environment.clientId}:${environment.clientSecret}`,
-        'utf8',
-    ).toString('base64')
-
     return transport({
         targetUrl: new URL('/oauth2/token', apiUrl),
         tenantHost,
         method: 'POST',
-        authorization: `Basic ${basicCredentials}`,
+        authorization: basicAuthorization(environment),
         body,
         contentType: 'application/x-www-form-urlencoded',
     })
@@ -115,16 +117,11 @@ export async function requestTenantRefresh(
         refresh_token: refreshToken,
         client_id: environment.clientId,
     }).toString()
-    const basicCredentials = Buffer.from(
-        `${environment.clientId}:${environment.clientSecret}`,
-        'utf8',
-    ).toString('base64')
-
     return transport({
         targetUrl: new URL('/oauth2/token', apiUrl),
         tenantHost,
         method: 'POST',
-        authorization: `Basic ${basicCredentials}`,
+        authorization: basicAuthorization(environment),
         body,
         contentType: 'application/x-www-form-urlencoded',
     })
@@ -161,16 +158,11 @@ export async function revokePlatformRefreshToken(refreshToken: string): Promise<
         token: refreshToken,
         token_type_hint: 'refresh_token',
     }).toString()
-    const basicCredentials = Buffer.from(
-        `${environment.clientId}:${environment.clientSecret}`,
-        'utf8',
-    ).toString('base64')
-
     return fetch(`${apiUrl}/oauth2/revoke`, {
         method: 'POST',
         headers: {
             Accept: 'application/json',
-            Authorization: `Basic ${basicCredentials}`,
+            Authorization: basicAuthorization(environment),
             'Content-Type': 'application/x-www-form-urlencoded',
         },
         body,
@@ -194,16 +186,11 @@ export async function revokeTenantRefreshToken(
         token: refreshToken,
         token_type_hint: 'refresh_token',
     }).toString()
-    const basicCredentials = Buffer.from(
-        `${environment.clientId}:${environment.clientSecret}`,
-        'utf8',
-    ).toString('base64')
-
     return transport({
         targetUrl: new URL('/oauth2/revoke', apiUrl),
         tenantHost,
         method: 'POST',
-        authorization: `Basic ${basicCredentials}`,
+        authorization: basicAuthorization(environment),
         body,
         contentType: 'application/x-www-form-urlencoded',
     })

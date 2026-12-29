@@ -5,7 +5,7 @@ import {usePathname, useRouter} from 'next/navigation'
 import {useEffect, useState} from 'react'
 
 import {AUTH_REQUIRED} from '@directwerk/api/constants'
-import {ensureAuthenticated} from '@/lib/auth/session'
+import {getValidAccessToken} from '@/lib/auth/session'
 import {getAccessToken} from '@/lib/auth/tokenStore'
 
 const PUBLIC_PATHS = new Set(['/login', '/imprint', '/privacy'])
@@ -30,7 +30,7 @@ export default function AuthBootstrap({
             if (isPublicPath(pathname)) {
                 if (pathname === '/login' && getAccessToken() !== null) {
                     try {
-                        await ensureAuthenticated()
+                        await getValidAccessToken()
                         if (active) {
                             router.replace('/')
                         }
@@ -50,7 +50,7 @@ export default function AuthBootstrap({
             }
 
             try {
-                await ensureAuthenticated()
+                await getValidAccessToken()
                 if (active) {
                     setReady(true)
                 }

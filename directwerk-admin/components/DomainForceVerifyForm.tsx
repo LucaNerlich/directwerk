@@ -2,7 +2,7 @@
 import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import Form from 'next/form'
-import {useActionState, useEffect, useRef} from 'react'
+import {useActionState} from 'react'
 
 import {Alert, AlertDescription} from '@directwerk/ui/components/alert'
 import {Button} from '@directwerk/ui/components/button'
@@ -12,6 +12,7 @@ import {Label} from '@directwerk/ui/components/label'
 
 import {forceVerifyDomainAction} from '@/app/tenants/actions'
 import {INITIAL_DOMAIN_VERIFY_STATE} from '@/app/tenants/actionState'
+import {useActionChanged} from '@/lib/hooks/useActionChanged'
 
 interface DomainForceVerifyFormProps {
     tenantId: string
@@ -28,16 +29,11 @@ export default function DomainForceVerifyForm({
     )
 
     // Refresh the parent (domains list) once per successful verification.
-    const handledState = useRef(state)
-    useEffect(() => {
-        if (state === handledState.current) {
-            return
-        }
-        handledState.current = state
-        if (state.error === null && state.success !== null) {
+    useActionChanged(state, (next) => {
+        if (next.error === null && next.success !== null) {
             onVerified?.()
         }
-    }, [state, onVerified])
+    })
 
     return (
         <Card aria-labelledby="domain-verify-heading" role="region">

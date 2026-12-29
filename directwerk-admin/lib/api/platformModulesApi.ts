@@ -12,6 +12,13 @@ import {
     postPlatformData,
 } from '@/lib/api/client'
 
+function requireTenantModules(result: TenantModules): TenantModules {
+    if (!isTenantModules(result)) {
+        throw new Error('Module update failed. Try again later.')
+    }
+    return result
+}
+
 async function listPlatformModules(): Promise<ModuleDescriptor[]> {
     const modules = await getPlatformData<ModuleDescriptor[]>('modules')
     if (!isModuleCatalog(modules)) {
@@ -48,39 +55,33 @@ export async function activateTenantModule(
     tenantId: string,
     moduleKey: string,
 ): Promise<TenantModules> {
-    const result = await postPlatformData<TenantModules>(
-        `tenants/${tenantId}/modules/${moduleKey}/activate`,
-        {},
+    return requireTenantModules(
+        await postPlatformData<TenantModules>(
+            `tenants/${tenantId}/modules/${moduleKey}/activate`,
+            {},
+        ),
     )
-    if (!isTenantModules(result)) {
-        throw new Error('Module update failed. Try again later.')
-    }
-    return result
 }
 
 export async function deactivateTenantModule(
     tenantId: string,
     moduleKey: string,
 ): Promise<TenantModules> {
-    const result = await deletePlatformData<TenantModules>(
-        `tenants/${tenantId}/modules/${moduleKey}`,
+    return requireTenantModules(
+        await deletePlatformData<TenantModules>(
+            `tenants/${tenantId}/modules/${moduleKey}`,
+        ),
     )
-    if (!isTenantModules(result)) {
-        throw new Error('Module update failed. Try again later.')
-    }
-    return result
 }
 
 export async function applyTenantModulePreset(
     tenantId: string,
     preset: ModulePresetKey,
 ): Promise<TenantModules> {
-    const result = await postPlatformData<TenantModules>(
-        `tenants/${tenantId}/modules/preset/${preset}`,
-        {},
+    return requireTenantModules(
+        await postPlatformData<TenantModules>(
+            `tenants/${tenantId}/modules/preset/${preset}`,
+            {},
+        ),
     )
-    if (!isTenantModules(result)) {
-        throw new Error('Module update failed. Try again later.')
-    }
-    return result
 }

@@ -1,6 +1,5 @@
 @import '@directwerk/ui/base.css';
 
-.mw-page-container { margin-inline: auto; width: 100%; max-width: 1280px; padding-inline: 20px; }
 .marketing-container { margin-inline: auto; width: 100%; max-width: 1280px; padding-inline: 20px; }
 .marketing-container-4xl { max-width: 896px; }
 .marketing-container-3xl { max-width: 768px; }
@@ -84,6 +83,7 @@ html { scroll-padding-top: 7.5rem; }
     .dw-home-hero .dw-glass { animation: none !important; }
     .marketing-mobile-panel { animation: none; }
     .marketing-header { transition: none; }
+    .marketing-faq-icon { transition: none; }
 }
 
 .contact-input-light { border-radius: 8px; }
@@ -98,7 +98,3 @@ html { scroll-padding-top: 7.5rem; }
 
 .dw-desktop-cell { display: none; }
 @media (min-width: 640px) { .dw-desktop-cell { display: table-cell; } }
-
-@media (prefers-reduced-motion: reduce) {
-    .marketing-faq-icon { transition: none; }
-}

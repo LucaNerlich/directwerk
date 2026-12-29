@@ -9,6 +9,7 @@ import type {
     SubscriptionProduct,
     TenantDetail,
 } from '@directwerk/api/types'
+import {deferred} from '@/test/deferred'
 
 const listTenantProducts = vi.fn()
 const listTenantGrants = vi.fn()
@@ -49,20 +50,6 @@ function viewedTenant(overrides: Partial<TenantDetail> = {}): TenantDetail {
         domains: [{host: 'alpha-a.localhost', primary: true, verified: true}],
         ...overrides,
     }
-}
-
-function deferred<T>(): {
-    promise: Promise<T>
-    resolve: (value: T) => void
-    reject: (reason?: unknown) => void
-} {
-    let resolve!: (value: T) => void
-    let reject!: (reason?: unknown) => void
-    const promise = new Promise<T>((accept, fail) => {
-        resolve = accept
-        reject = fail
-    })
-    return {promise, resolve, reject}
 }
 
 beforeEach(() => {

@@ -50,6 +50,14 @@ const mockModulesCatalog = [
     },
 ]
 
+function moduleData(enabled: string[] = ['CORE_AUTH', 'PODCAST']) {
+    return {
+        catalog: mockModulesCatalog,
+        enabledModules: new Set(enabled),
+        activations: [],
+    }
+}
+
 describe('TenantModulesPanel', () => {
     afterEach(() => {
         cleanup()
@@ -57,11 +65,7 @@ describe('TenantModulesPanel', () => {
     })
 
     it('renders module list with active and inactive statuses', async () => {
-        loadTenantModulesPanelData.mockResolvedValue({
-            catalog: mockModulesCatalog,
-            enabledModules: new Set(['CORE_AUTH', 'PODCAST']),
-            activations: [],
-        })
+        loadTenantModulesPanelData.mockResolvedValue(moduleData())
 
         render(<TenantModulesPanel tenantId="1" />)
 
@@ -77,11 +81,7 @@ describe('TenantModulesPanel', () => {
 
     it('activates an inactive module when clicking Activate', async () => {
         const user = userEvent.setup()
-        loadTenantModulesPanelData.mockResolvedValue({
-            catalog: mockModulesCatalog,
-            enabledModules: new Set(['CORE_AUTH', 'PODCAST']),
-            activations: [],
-        })
+        loadTenantModulesPanelData.mockResolvedValue(moduleData())
         activateTenantModule.mockResolvedValue({
             enabledModules: ['CORE_AUTH', 'PODCAST', 'PODCAST_RSS'],
             activations: [],
@@ -107,11 +107,7 @@ describe('TenantModulesPanel', () => {
 
     it('reports a conflict as a dependency problem', async () => {
         const user = userEvent.setup()
-        loadTenantModulesPanelData.mockResolvedValue({
-            catalog: mockModulesCatalog,
-            enabledModules: new Set(['CORE_AUTH', 'PODCAST']),
-            activations: [],
-        })
+        loadTenantModulesPanelData.mockResolvedValue(moduleData())
         activateTenantModule.mockRejectedValue(new Error(CONFLICT))
 
         render(<TenantModulesPanel tenantId="1" />)
@@ -128,11 +124,7 @@ describe('TenantModulesPanel', () => {
 
     it('reports a request failure as unavailability', async () => {
         const user = userEvent.setup()
-        loadTenantModulesPanelData.mockResolvedValue({
-            catalog: mockModulesCatalog,
-            enabledModules: new Set(['CORE_AUTH', 'PODCAST']),
-            activations: [],
-        })
+        loadTenantModulesPanelData.mockResolvedValue(moduleData())
         activateTenantModule.mockRejectedValue(new Error(REQUEST_FAILED))
 
         render(<TenantModulesPanel tenantId="1" />)
@@ -150,11 +142,7 @@ describe('TenantModulesPanel', () => {
     it('deactivates an active non-core module when clicking Deactivate', async () => {
         const user = userEvent.setup()
         const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true)
-        loadTenantModulesPanelData.mockResolvedValue({
-            catalog: mockModulesCatalog,
-            enabledModules: new Set(['CORE_AUTH', 'PODCAST']),
-            activations: [],
-        })
+        loadTenantModulesPanelData.mockResolvedValue(moduleData())
         deactivateTenantModule.mockResolvedValue({
             enabledModules: ['CORE_AUTH'],
             activations: [],
@@ -186,11 +174,7 @@ describe('TenantModulesPanel', () => {
     it('does not deactivate when the confirmation is dismissed', async () => {
         const user = userEvent.setup()
         vi.spyOn(window, 'confirm').mockReturnValue(false)
-        loadTenantModulesPanelData.mockResolvedValue({
-            catalog: mockModulesCatalog,
-            enabledModules: new Set(['CORE_AUTH', 'PODCAST']),
-            activations: [],
-        })
+        loadTenantModulesPanelData.mockResolvedValue(moduleData())
 
         render(<TenantModulesPanel tenantId="1" />)
 
@@ -208,11 +192,7 @@ describe('TenantModulesPanel', () => {
 
     it('applies a module preset when clicking preset button', async () => {
         const user = userEvent.setup()
-        loadTenantModulesPanelData.mockResolvedValue({
-            catalog: mockModulesCatalog,
-            enabledModules: new Set(['CORE_AUTH']),
-            activations: [],
-        })
+        loadTenantModulesPanelData.mockResolvedValue(moduleData(['CORE_AUTH']))
         applyTenantModulePreset.mockResolvedValue({
             enabledModules: ['CORE_AUTH', 'PODCAST', 'PODCAST_RSS'],
             activations: [],
@@ -239,11 +219,7 @@ describe('TenantModulesPanel', () => {
         const user = userEvent.setup()
         loadTenantModulesPanelData
             .mockRejectedValueOnce(new Error('unavailable'))
-            .mockResolvedValue({
-                catalog: mockModulesCatalog,
-                enabledModules: new Set(['CORE_AUTH']),
-                activations: [],
-            })
+            .mockResolvedValue(moduleData(['CORE_AUTH']))
 
         render(<TenantModulesPanel tenantId="1" />)
 

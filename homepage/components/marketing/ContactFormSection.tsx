@@ -31,6 +31,11 @@ export default function ContactFormSection(): React.JSX.Element {
     const [captchaVerified, setCaptchaVerified] = useState(false)
     const [altchaWidget, setAltchaWidget] = useState<AltchaElement | null>(null)
 
+    function resetCaptcha(): void {
+        altchaWidget?.reset?.()
+        setCaptchaVerified(false)
+    }
+
     async function handleSubmit(event: React.FormEvent<HTMLFormElement>): Promise<void> {
         event.preventDefault()
         setStatus('submitting')
@@ -41,8 +46,7 @@ export default function ContactFormSection(): React.JSX.Element {
         const altchaPayload = formData.get('altcha')
 
         if (typeof altchaPayload !== 'string' || altchaPayload.length === 0) {
-            altchaWidget?.reset?.()
-            setCaptchaVerified(false)
+            resetCaptcha()
             setStatus('error')
             setErrorMessage(copy.captchaRequired)
             return
@@ -76,12 +80,10 @@ export default function ContactFormSection(): React.JSX.Element {
             }
 
             form.reset()
-            altchaWidget?.reset?.()
-            setCaptchaVerified(false)
+            resetCaptcha()
             setStatus('success')
         } catch (error) {
-            altchaWidget?.reset?.()
-            setCaptchaVerified(false)
+            resetCaptcha()
             setStatus('error')
             setErrorMessage(
                 error instanceof Error ? error.message : copy.errors.default,

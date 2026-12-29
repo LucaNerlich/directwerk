@@ -2,6 +2,9 @@ import { defineConfig } from 'vitepress'
 import { diagramPlugin } from 'vitepress-plugin-mermaid-diagram'
 import { openApiDocs } from 'vitepress-openapi-docs/vitepress'
 
+const siteDescription =
+  'Documentation for Directwerk — API-first podcast and publication platform.'
+
 const sidebarGuide = [
   {
     text: 'Guide',
@@ -69,13 +72,10 @@ const sidebarChangelog = [
 
 export default defineConfig({
   title: 'Directwerk Docs',
-  description:
-    'Documentation for Directwerk — API-first podcast and publication platform.',
+  description: siteDescription,
   lang: 'en-US',
   cleanUrls: true,
   lastUpdated: process.env.VITEPRESS_LAST_UPDATED !== '0',
-  // Only the OpenAPI plugin's generated pages have no markdown source; every
-  // hand-written link must still be checked.
   // Only the OpenAPI plugin's generated pages and the documented local dev URLs
   // are exempt; every other hand-written link is checked.
   ignoreDeadLinks: [/^\/api\/reference/, /^http:\/\/localhost/],
@@ -94,8 +94,7 @@ export default defineConfig({
       'meta',
       {
         property: 'og:description',
-        content:
-          'Documentation for Directwerk — API-first podcast and publication platform.',
+        content: siteDescription,
       },
     ],
   ],
@@ -158,7 +157,7 @@ export default defineConfig({
     outline: 'deep',
     editLink: {
       pattern: ({ filePath }) =>
-        filePath === 'changelog/index.md' || filePath === 'changelog.md'
+        filePath === 'changelog/index.md'
           ? 'https://github.com/LucaNerlich/directwerk/edit/main/CHANGELOG.md'
           : `https://github.com/LucaNerlich/directwerk/edit/main/directwerk-docs/docs/${filePath}`,
       text: 'Suggest changes to this page',

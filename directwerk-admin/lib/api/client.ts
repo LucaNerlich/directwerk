@@ -48,6 +48,21 @@ export async function deletePlatformData<T>(path: string): Promise<T> {
     return platformApi.delete<T>(path)
 }
 
+function pageMetadata(
+    raw: Record<string, unknown>,
+    contentLength: number,
+    fallbackPage: number,
+    fallbackSize: number,
+): {totalElements: number; page: number; size: number} {
+    const metadata = isRecord(raw.metadata) ? raw.metadata : {}
+    return {
+        totalElements:
+            typeof metadata.totalElements === 'number' ? metadata.totalElements : contentLength,
+        page: typeof metadata.page === 'number' ? metadata.page : fallbackPage,
+        size: typeof metadata.size === 'number' ? metadata.size : fallbackSize,
+    }
+}
+
 const EFFECTIVE_RIGHTS_BATCH_SIZE = 200
 
 /**
@@ -98,15 +113,11 @@ export async function getPlatformAdminsPage(
         throw new Error('Invalid platform admin response from the server.')
     }
 
-    const metadata = isRecord(raw.metadata) ? raw.metadata : {}
     const content = raw.data
 
     return {
         content,
-        totalElements:
-            typeof metadata.totalElements === 'number' ? metadata.totalElements : content.length,
-        page: typeof metadata.page === 'number' ? metadata.page : page,
-        size: typeof metadata.size === 'number' ? metadata.size : size,
+        ...pageMetadata(raw, content.length, page, size),
     }
 }
 
@@ -132,15 +143,11 @@ export async function getPlatformTenantUsersPage(
         throw new Error('Invalid tenant member response from the server.')
     }
 
-    const metadata = isRecord(raw.metadata) ? raw.metadata : {}
     const content = raw.data.content as TenantUser[]
 
     return {
         content,
-        totalElements:
-            typeof metadata.totalElements === 'number' ? metadata.totalElements : content.length,
-        page: typeof metadata.page === 'number' ? metadata.page : page,
-        size: typeof metadata.size === 'number' ? metadata.size : size,
+        ...pageMetadata(raw, content.length, page, size),
     }
 }
 
@@ -167,15 +174,11 @@ export async function getPlatformTenantsPage(
         throw new Error('Invalid tenant list response from the server.')
     }
 
-    const metadata = isRecord(raw.metadata) ? raw.metadata : {}
     const content = raw.data.content
 
     return {
         content: content as Tenant[],
-        totalElements:
-            typeof metadata.totalElements === 'number' ? metadata.totalElements : content.length,
-        page: typeof metadata.page === 'number' ? metadata.page : page,
-        size: typeof metadata.size === 'number' ? metadata.size : size,
+        ...pageMetadata(raw, content.length, page, size),
     }
 }
 
@@ -225,18 +228,11 @@ export async function getPlatformAuditPage(
         throw new Error('Ungültige Audit-Antwort des Servers.')
     }
 
-    const metadata = isRecord(raw.metadata) ? raw.metadata : {}
-
     const content = raw.data
 
     return {
         content,
-        totalElements:
-            typeof metadata.totalElements === 'number'
-                ? metadata.totalElements
-                : content.length,
-        page: typeof metadata.page === 'number' ? metadata.page : query.page ?? 0,
-        size: typeof metadata.size === 'number' ? metadata.size : query.size ?? 50,
+        ...pageMetadata(raw, content.length, query.page ?? 0, query.size ?? 50),
     }
 }
 

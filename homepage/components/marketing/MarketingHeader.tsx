@@ -193,6 +193,8 @@ export default function MarketingHeader(): React.JSX.Element {
     const homeHref = hrefFor(lang, '/')
     const developersHref = hrefFor(lang, '/developers')
     const contactHref = hrefFor(lang, '/#contact')
+    const switchLabel = dictionary.language.switchLabel
+    const languageLabels = {de: dictionary.language.de, en: dictionary.language.en}
 
     return (
         <>
@@ -262,8 +264,8 @@ export default function MarketingHeader(): React.JSX.Element {
                     </nav>
                     <div className={style({marginStart: {default: 'auto', lg: 0}, display: {default: 'none', md: 'flex'}, flexShrink: 0, alignItems: 'center', gap: 8})}>
                         <LanguageSwitcher
-                            label={dictionary.language.switchLabel}
-                            labels={{de: dictionary.language.de, en: dictionary.language.en}}
+                            label={switchLabel}
+                            labels={languageLabels}
                             lang={lang}
                             onSelect={setLocalePreference}
                         />
@@ -296,11 +298,8 @@ export default function MarketingHeader(): React.JSX.Element {
                         >
                             <div className={style({display: 'flex', justifyContent: 'end'})}>
                                 <LanguageSwitcher
-                                    label={dictionary.language.switchLabel}
-                                    labels={{
-                                        de: dictionary.language.de,
-                                        en: dictionary.language.en,
-                                    }}
+                                    label={switchLabel}
+                                    labels={languageLabels}
                                     lang={lang}
                                     onSelect={setLocalePreference}
                                 />

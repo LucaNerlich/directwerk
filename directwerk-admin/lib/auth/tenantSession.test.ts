@@ -4,17 +4,10 @@ import {AUTH_REQUIRED, AUTH_TRANSIENT} from '@directwerk/api/constants'
 
 import {tenantTokenStore} from './tenantTokenStore'
 import {loginTenantSession, refreshTenantAccessToken} from './tenantSession'
+import {deferred} from '@/test/deferred'
 
 const accessTokenKey = 'publish_admin_tenant_access'
 const tenantHostKey = 'publish_admin_tenant_host'
-
-function deferred<T>() {
-    let resolve!: (value: T) => void
-    const promise = new Promise<T>((res) => {
-        resolve = res
-    })
-    return {promise, resolve}
-}
 
 describe('refreshTenantAccessToken', () => {
     beforeEach(() => {

@@ -2,7 +2,7 @@
 import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import Form from 'next/form'
-import {useActionState, useEffect, useRef, useState} from 'react'
+import {useActionState, useState} from 'react'
 
 import {Alert, AlertDescription} from '@directwerk/ui/components/alert'
 import {Button} from '@directwerk/ui/components/button'
@@ -18,6 +18,7 @@ import {
 
 import {uploadTenantMediaAction} from '@/app/tenants/actions'
 import {INITIAL_UPLOAD_MEDIA_STATE} from '@/app/tenants/actionState'
+import {useActionChanged} from '@/lib/hooks/useActionChanged'
 import {MAX_UPLOAD_BYTES} from '@/lib/uploadLimits'
 
 interface TenantStorageUploadFormProps {
@@ -36,17 +37,11 @@ export default function TenantStorageUploadForm({
         INITIAL_UPLOAD_MEDIA_STATE
     )
 
-    // Notify the parent once per completed action result (never on mount).
-    const handledState = useRef(state)
-    useEffect(() => {
-        if (state === handledState.current) {
-            return
+    useActionChanged(state, (next) => {
+        if (next.error === null && next.asset !== null) {
+            onUploaded?.(next.asset)
         }
-        handledState.current = state
-        if (state.error === null && state.asset !== null) {
-            onUploaded?.(state.asset)
-        }
-    }, [state, onUploaded])
+    })
 
     return (
         <Card aria-labelledby="tenant-storage-upload-heading" role="region">

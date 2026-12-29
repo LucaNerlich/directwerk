@@ -2,7 +2,7 @@
 import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import Form from 'next/form'
-import {useActionState, useEffect, useRef} from 'react'
+import {useActionState} from 'react'
 
 import {Alert, AlertDescription} from '@directwerk/ui/components/alert'
 import {Button} from '@directwerk/ui/components/button'
@@ -15,6 +15,7 @@ import {getTenantRoleLabel} from '@/lib/roles'
 
 import {inviteTenantUserAction} from '@/app/tenants/actions'
 import {INITIAL_INVITE_TENANT_USER_STATE} from '@/app/tenants/actionState'
+import {useActionChanged} from '@/lib/hooks/useActionChanged'
 
 interface InviteTenantUserFormProps {
     tenantId: string
@@ -30,17 +31,11 @@ export default function InviteTenantUserForm({
         INITIAL_INVITE_TENANT_USER_STATE
     )
 
-    // Notify the parent once per completed action result (never on mount).
-    const handledState = useRef(state)
-    useEffect(() => {
-        if (state === handledState.current) {
-            return
-        }
-        handledState.current = state
-        if (state.success !== null) {
+    useActionChanged(state, (next) => {
+        if (next.success !== null) {
             onInvited?.()
         }
-    }, [state, onInvited])
+    })
 
     return (
         <Card aria-labelledby="invite-tenant-user-heading" role="region">

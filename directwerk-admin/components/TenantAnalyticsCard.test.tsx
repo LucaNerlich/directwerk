@@ -3,6 +3,7 @@ import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 
 import TenantAnalyticsCard from './TenantAnalyticsCard'
 import {getPlatformData} from '@/lib/api/client'
+import {deferred} from '@/test/deferred'
 
 const {mockRouter} = vi.hoisted(() => ({
     // Stable router identity: the shared query hook derives its redirect
@@ -20,20 +21,6 @@ vi.mock('@/lib/api/client', () => ({
 }))
 
 const getPlatformDataMock = vi.mocked(getPlatformData)
-
-function deferred<T>(): {
-    promise: Promise<T>
-    resolve: (value: T) => void
-    reject: (reason?: unknown) => void
-} {
-    let resolve!: (value: T) => void
-    let reject!: (reason?: unknown) => void
-    const promise = new Promise<T>((promiseResolve, promiseReject) => {
-        resolve = promiseResolve
-        reject = promiseReject
-    })
-    return {promise, resolve, reject}
-}
 
 describe('TenantAnalyticsCard', () => {
     beforeEach(() => {

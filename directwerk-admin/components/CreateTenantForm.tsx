@@ -2,7 +2,7 @@
 import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import Form from 'next/form'
-import {useActionState, useEffect, useRef} from 'react'
+import {useActionState} from 'react'
 
 import {Alert, AlertDescription} from '@directwerk/ui/components/alert'
 import {Button} from '@directwerk/ui/components/button'
@@ -15,6 +15,7 @@ import {MODULE_PRESETS} from '@directwerk/api/types'
 
 import {createTenantAction} from '@/app/tenants/actions'
 import {INITIAL_CREATE_TENANT_STATE} from '@/app/tenants/actionState'
+import {useActionChanged} from '@/lib/hooks/useActionChanged'
 
 interface CreateTenantFormProps {
     onCreated?: () => void
@@ -26,17 +27,11 @@ export default function CreateTenantForm({onCreated}: CreateTenantFormProps) {
         INITIAL_CREATE_TENANT_STATE
     )
 
-    // Notify the parent once per completed action result (never on mount).
-    const handledState = useRef(state)
-    useEffect(() => {
-        if (state === handledState.current) {
-            return
-        }
-        handledState.current = state
-        if (state.success !== null || state.refreshList) {
+    useActionChanged(state, (next) => {
+        if (next.success !== null || next.refreshList) {
             onCreated?.()
         }
-    }, [state, onCreated])
+    })
 
     return (
         <Card aria-labelledby="create-tenant-heading" role="region">

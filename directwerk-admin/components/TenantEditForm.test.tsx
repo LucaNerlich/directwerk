@@ -11,6 +11,15 @@ vi.mock('@/app/tenants/actions', () => ({
 }))
 
 const UPDATED_TENANT = {id: 1, slug: 'renamed-slug', name: 'Renamed', status: 'ACTIVE'}
+const BASE_TENANT = {
+    id: 1,
+    slug: 'original-slug',
+    name: 'Original',
+    status: 'ACTIVE',
+    createdAt: '2026-01-01T00:00:00Z',
+    primaryDomain: 'original.example.com',
+    domains: [],
+}
 
 describe('TenantEditForm', () => {
     afterEach(() => {
@@ -28,15 +37,7 @@ describe('TenantEditForm', () => {
         render(
             <TenantEditForm
                 onUpdated={onUpdated}
-                tenant={{
-                    id: 1,
-                    slug: 'original-slug',
-                    name: 'Original',
-                    status: 'ACTIVE',
-                    createdAt: '2026-01-01T00:00:00Z',
-                    primaryDomain: 'original.example.com',
-                    domains: [],
-                }}
+                tenant={BASE_TENANT}
                 tenantId="1"
             />,
         )
@@ -66,15 +67,7 @@ describe('TenantEditForm', () => {
         render(
             <TenantEditForm
                 onUpdated={onUpdated}
-                tenant={{
-                    id: 1,
-                    slug: 'original-slug',
-                    name: 'Original',
-                    status: 'ACTIVE',
-                    createdAt: '2026-01-01T00:00:00Z',
-                    primaryDomain: 'original.example.com',
-                    domains: [],
-                }}
+                tenant={BASE_TENANT}
                 tenantId="1"
             />,
         )
@@ -92,24 +85,15 @@ describe('TenantEditForm', () => {
     })
 
     it('refreshes the inputs when the parent tenant updates', async () => {
-        const initialTenant = {
-            id: 1,
-            slug: 'original-slug',
-            name: 'Original',
-            status: 'ACTIVE',
-            createdAt: '2026-01-01T00:00:00Z',
-            primaryDomain: 'original.example.com',
-            domains: [],
-        }
         const {rerender} = render(
-            <TenantEditForm tenant={initialTenant} tenantId="1" />,
+            <TenantEditForm tenant={BASE_TENANT} tenantId="1" />,
         )
 
         expect(screen.getByLabelText('Name')).toHaveValue('Original')
 
         rerender(
             <TenantEditForm
-                tenant={{...initialTenant, name: 'Renamed', slug: 'renamed-slug'}}
+                tenant={{...BASE_TENANT, name: 'Renamed', slug: 'renamed-slug'}}
                 tenantId="1"
             />,
         )

@@ -3,7 +3,7 @@
 import {Breadcrumb, Breadcrumbs} from '@react-spectrum/s2/Breadcrumbs'
 import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
-export interface AdminCrumb {
+interface AdminCrumb {
     label: string
     href?: string
 }

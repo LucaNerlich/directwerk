@@ -2,7 +2,7 @@
 import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import Form from 'next/form'
-import {useActionState, useEffect, useRef} from 'react'
+import {useActionState} from 'react'
 
 import {Alert, AlertDescription} from '@directwerk/ui/components/alert'
 import {Button} from '@directwerk/ui/components/button'
@@ -14,6 +14,7 @@ import type {TenantDetail} from '@directwerk/api/types'
 
 import {updateTenantAction} from '@/app/tenants/actions'
 import {INITIAL_TENANT_EDIT_STATE} from '@/app/tenants/actionState'
+import {useActionChanged} from '@/lib/hooks/useActionChanged'
 
 interface TenantEditFormProps {
     tenantId: string
@@ -31,17 +32,11 @@ export default function TenantEditForm({
         INITIAL_TENANT_EDIT_STATE
     )
 
-    // Notify the parent once per completed action result (never on mount).
-    const handledState = useRef(state)
-    useEffect(() => {
-        if (state === handledState.current) {
-            return
+    useActionChanged(state, (next) => {
+        if (next.tenant !== null) {
+            onUpdated?.(next.tenant)
         }
-        handledState.current = state
-        if (state.tenant !== null) {
-            onUpdated?.(state.tenant)
-        }
-    }, [state, onUpdated])
+    })
 
     return (
         <Card aria-labelledby="tenant-edit-heading" role="region">
