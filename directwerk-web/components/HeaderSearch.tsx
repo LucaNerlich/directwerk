@@ -297,6 +297,9 @@ export function HeaderSearchDialog(): React.JSX.Element {
                                         onClick={() => {
                                             setSearchOpen(false)
                                         }}
+                                        onMouseEnter={() => {
+                                            setActive(index)
+                                        }}
                                     >
                                         <span className={style({truncate: true})}>{hit.title}</span>
                                         {locked ? (

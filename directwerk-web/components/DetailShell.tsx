@@ -7,6 +7,7 @@ import type {ReactNode} from 'react'
 
 import {Alert, AlertDescription} from '@directwerk/ui/components/alert'
 import {Button, ButtonLink} from '@directwerk/ui/components/button'
+import {Card} from '@directwerk/ui/components/card'
 import EmptyState from '@directwerk/ui/components/empty-state'
 import PageStack from '@directwerk/ui/components/page-stack'
 import SectionHeader from '@directwerk/ui/components/section-header'
@@ -39,7 +40,7 @@ export function DetailLockedPanel({
     const pathname = usePathname()
     const {common, nav} = useDictionary()
     return (
-        <section className={style({display: 'flex', flexDirection: 'column', gap: 12, borderRadius: 'xl', backgroundColor: 'layer-1', padding: 20})}>
+        <Card>
             <SectionHeader title={title} />
             {description !== undefined ? (
                 <div className={style({font: 'body-sm', color: 'neutral-subdued'})}>{description}</div>
@@ -55,7 +56,7 @@ export function DetailLockedPanel({
                     {common.viewMembership}
                 </ButtonLink>
             </div>
-        </section>
+        </Card>
     )
 }
 
@@ -89,7 +90,7 @@ export default function DetailShell({
     return (
         <PageStack className="dw-page-container">
             <Link
-                className={style({font: 'body-sm', color: 'neutral-subdued'})}
+                className={style({display: 'inline-flex', minHeight: 44, width: 'fit', alignItems: 'center', font: 'body-sm', color: 'neutral-subdued'}) + ' dw-link'}
                 href={backHref}
             >
                 {backLabel}

@@ -4,6 +4,7 @@ import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 import Link from 'next/link'
 import {usePathname} from 'next/navigation'
 
+import {Card} from '@directwerk/ui/components/card'
 import PageHeader from '@directwerk/ui/components/page-header'
 import SectionHeader from '@directwerk/ui/components/section-header'
 
@@ -141,34 +142,37 @@ export default function EpisodeDetailClient({
                             />
                         </div>
                     </div>
-                    <section className={style({display: 'flex', flexDirection: 'column', gap: 12, borderRadius: 'xl', backgroundColor: 'layer-1', padding: 20})}>
-                        <SectionHeader title={common.player} />
-                        {playerTrack !== null ? (
+                    {playerTrack !== null ? (
+                        <Card>
+                            <SectionHeader title={common.player} />
                             <EpisodeAudioPlayer track={playerTrack} />
-                        ) : episode.accessPolicy === 'PAID' ? (
-                            <DetailLockedPanel
-                                title={catalog.lockedEpisodeTitle}
-                                description={
-                                    isAuthenticated ? (
-                                        catalog.lockedEpisodeDescAuth
-                                    ) : (
-                                        <>
-                                            {catalog.lockedEpisodeDescGuestBefore}
-                                            <Link href={loginHref(lang, pathname)}>
-                                                {catalog.lockedEpisodeLoginLink}
-                                            </Link>
-                                            {catalog.lockedEpisodeDescGuestAfter}
-                                        </>
-                                    )
-                                }
-                                isAuthenticated={isAuthenticated}
-                            />
-                        ) : (
+                        </Card>
+                    ) : episode.accessPolicy === 'PAID' ? (
+                        <DetailLockedPanel
+                            title={catalog.lockedEpisodeTitle}
+                            description={
+                                isAuthenticated ? (
+                                    catalog.lockedEpisodeDescAuth
+                                ) : (
+                                    <>
+                                        {catalog.lockedEpisodeDescGuestBefore}
+                                        <Link className="dw-link" href={loginHref(lang, pathname)}>
+                                            {catalog.lockedEpisodeLoginLink}
+                                        </Link>
+                                        {catalog.lockedEpisodeDescGuestAfter}
+                                    </>
+                                )
+                            }
+                            isAuthenticated={isAuthenticated}
+                        />
+                    ) : (
+                        <Card>
+                            <SectionHeader title={common.player} />
                             <p className={style({font: 'body-sm', color: 'neutral-subdued'})}>
                                 {catalog.noPublicAudioUrl}
                             </p>
-                        )}
-                    </section>
+                        </Card>
+                    )}
 
                     {episode.description !== null && episode.description.length > 0 ? (
                         <div

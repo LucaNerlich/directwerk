@@ -24,6 +24,7 @@ export default function SiteFooter(): React.JSX.Element {
         config.enabledModules.includes('ARTICLE_RSS')
     // Downloads is a BONUS_CONTENT surface (see SiteHeader and MeDownloadsController).
     const showDownloads = config.enabledModules.includes('BONUS_CONTENT')
+    const linkClass = style({display: 'inline-flex', minHeight: 44, alignItems: 'center'}) + ' dw-nav-link'
 
     return (
         <footer className={style({marginTop: 64})}>
@@ -42,50 +43,50 @@ export default function SiteFooter(): React.JSX.Element {
                         className={style({display: 'flex', flexWrap: 'wrap', columnGap: 16, rowGap: 8})}
                     >
                         {showPodcast ? (
-                            <Link className={style({display: 'inline-flex', minHeight: 44, alignItems: 'center'})} href={href('/episodes')}>
+                            <Link className={linkClass} href={href('/episodes')}>
                                 {dictionary.nav.podcast}
                             </Link>
                         ) : null}
                         {showArticles ? (
-                            <Link className={style({display: 'inline-flex', minHeight: 44, alignItems: 'center'})} href={href('/articles')}>
+                            <Link className={linkClass} href={href('/articles')}>
                                 {dictionary.nav.articles}
                             </Link>
                         ) : null}
                         {config.emailNotifyAvailable ? (
-                            <Link className={style({display: 'inline-flex', minHeight: 44, alignItems: 'center'})} href={href('/newsletter')}>
+                            <Link className={linkClass} href={href('/newsletter')}>
                                 {dictionary.nav.newsletter}
                             </Link>
                         ) : null}
                         {showPricing ? (
-                            <Link className={style({display: 'inline-flex', minHeight: 44, alignItems: 'center'})} href={href('/pricing')}>
+                            <Link className={linkClass} href={href('/pricing')}>
                                 {dictionary.nav.pricing}
                             </Link>
                         ) : null}
                         {showFeeds ? (
-                            <Link className={style({display: 'inline-flex', minHeight: 44, alignItems: 'center'})} href={href('/feeds')}>
+                            <Link className={linkClass} href={href('/feeds')}>
                                 {dictionary.nav.feeds}
                             </Link>
                         ) : null}
                         {showDownloads && isAuthenticated ? (
-                            <Link className={style({display: 'inline-flex', minHeight: 44, alignItems: 'center'})} href={href('/downloads')}>
+                            <Link className={linkClass} href={href('/downloads')}>
                                 {dictionary.nav.downloads}
                             </Link>
                         ) : null}
-                        <Link className={style({display: 'inline-flex', minHeight: 44, alignItems: 'center'})} href={href('/account')}>
+                        <Link className={linkClass} href={href('/account')}>
                             {isAuthenticated ? dictionary.nav.myAccount : dictionary.nav.account}
                         </Link>
-                        <Link className={style({display: 'inline-flex', minHeight: 44, alignItems: 'center'})} href={href('/imprint')}>
+                        <Link className={linkClass} href={href('/imprint')}>
                             {dictionary.nav.imprint}
                         </Link>
-                        <Link className={style({display: 'inline-flex', minHeight: 44, alignItems: 'center'})} href={href('/privacy')}>
+                        <Link className={linkClass} href={href('/privacy')}>
                             {dictionary.nav.privacy}
                         </Link>
                         {!isAuthenticated ? (
                             <>
-                                <Link className={style({display: 'inline-flex', minHeight: 44, alignItems: 'center'})} href={href('/login')}>
+                                <Link className={linkClass} href={href('/login')}>
                                     {dictionary.nav.login}
                                 </Link>
-                                <Link className={style({display: 'inline-flex', minHeight: 44, alignItems: 'center'})} href={href('/register')}>
+                                <Link className={linkClass} href={href('/register')}>
                                     {dictionary.nav.register}
                                 </Link>
                             </>

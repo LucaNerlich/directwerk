@@ -194,7 +194,7 @@ export default function HomeClient({
                 </div>
             ) : (
                 <section className="dw-home-hero">
-                    <div className={style({marginX: 'auto', display: 'grid', width: 'full', maxWidth: 1152, alignItems: 'center', gap: {default: 40, lg: 56}, paddingX: {default: 16, sm: 24}, gridTemplateColumns: {default: 'auto', lg: 'minmax(0,1.05fr) minmax(0,0.95fr)'}})}>
+                    <div className={style({marginX: 'auto', display: 'grid', width: 'full', maxWidth: 1152, alignItems: 'center', gap: {default: 32, lg: 48}, paddingX: {default: 16, sm: 24, lg: 32}, gridTemplateColumns: {default: 'auto', lg: 'minmax(0,1.05fr) minmax(0,0.95fr)'}})}>
                         <div className={style({minWidth: 0, display: 'flex', flexDirection: 'column', gap: 24, borderRadius: 'xl', padding: {default: 24, sm: 32}}) + ' dw-glass dw-home-hero-panel'}>
                             <BrandLogo
                                 className={style({maxHeight: 80, maxWidth: 'min(100%,16rem)'})}
@@ -253,7 +253,7 @@ export default function HomeClient({
                     >
                         {quickLinks.map((item) => (
                             <Link
-                                
+                                className={style({display: 'inline-flex', minHeight: 44, alignItems: 'center'}) + ' dw-nav-link'}
                                 href={item.href}
                                 key={item.href}
                             >
@@ -267,13 +267,13 @@ export default function HomeClient({
                     <div
                         aria-busy="true"
                         aria-label={common.loadingContent}
-                        className={style({marginX: 'auto', marginTop: 40, maxWidth: 1152})}
+                        className={style({marginX: 'auto', marginTop: 32, maxWidth: 1152})}
                         role="status"
                     >
                         <CardGridSkeleton cards={2} columns={2} />
                     </div>
                 ) : latestEpisode !== null || latestArticle !== null ? (
-                    <section className={style({marginX: 'auto', marginTop: 40, display: 'grid', maxWidth: 1152, gap: 16, gridTemplateColumns: {default: 'auto', sm: 'repeat(2, 1fr)'}})}>
+                    <section className={style({marginX: 'auto', marginTop: 32, display: 'grid', maxWidth: 1152, gap: 16, gridTemplateColumns: {default: 'auto', sm: 'repeat(2, 1fr)'}})}>
                         {latestEpisode !== null ? (
                             <FeatureCard
                                 className="dw-neo"
@@ -299,7 +299,7 @@ export default function HomeClient({
                                                 : null}
                                         </span>
                                         <span className={style({marginTop: 12, display: 'block'})}>
-                                            <Link href={localizedPath(lang, '/episodes')}>
+                                            <Link className="dw-link" href={localizedPath(lang, '/episodes')}>
                                                 {nav.allEpisodes}
                                             </Link>
                                         </span>
@@ -308,7 +308,7 @@ export default function HomeClient({
                                 eyebrow={home.latestEpisodeEyebrow}
                                 title={
                                     <Link
-                                        
+                                        className="dw-link"
                                         href={localizedPath(
                                             lang,
                                             `/episodes/${encodeURIComponent(latestEpisode.slug)}`,
@@ -349,7 +349,7 @@ export default function HomeClient({
                                             </span>
                                         ) : null}
                                         <span className={style({marginTop: 12, display: 'block'})}>
-                                            <Link href={localizedPath(lang, '/articles')}>
+                                            <Link className="dw-link" href={localizedPath(lang, '/articles')}>
                                                 {nav.allArticles}
                                             </Link>
                                         </span>
@@ -358,7 +358,7 @@ export default function HomeClient({
                                 eyebrow={home.latestArticleEyebrow}
                                 title={
                                     <Link
-                                        
+                                        className="dw-link"
                                         href={localizedPath(
                                             lang,
                                             `/articles/${encodeURIComponent(latestArticle.slug)}`,
@@ -373,7 +373,7 @@ export default function HomeClient({
                 ) : null}
 
                 {showPricing && products.length > 0 ? (
-                    <section className={style({marginX: 'auto', marginTop: 40, maxWidth: 1152, display: 'flex', flexDirection: 'column', gap: 16})}>
+                    <section className={style({marginX: 'auto', marginTop: 32, maxWidth: 1152, display: 'flex', flexDirection: 'column', gap: 16})}>
                         <SectionHeader
                             description={home.productsDescription}
                             title={home.productsTitle}
@@ -410,7 +410,7 @@ export default function HomeClient({
                             ))}
                         </ul>
                         <p className={style({font: 'body-sm'})}>
-                            <Link href={localizedPath(lang, '/pricing')}>
+                            <Link className="dw-link" href={localizedPath(lang, '/pricing')}>
                                 {home.allMemberships}
                             </Link>
                         </p>
@@ -418,14 +418,14 @@ export default function HomeClient({
                 ) : null}
 
                 {showFeeds ? (
-                    <p className={style({marginX: 'auto', marginTop: 40, maxWidth: 1152, font: 'body-sm', color: 'neutral-subdued'})}>
+                    <p className={style({marginX: 'auto', marginTop: 32, maxWidth: 1152, font: 'body-sm', color: 'neutral-subdued'})}>
                         {showPodcast && showArticles
                             ? home.feedHintBoth
                             : showPodcast
                               ? home.feedHintPodcast
                               : home.feedHintArticles}
                         <Link
-                            className={style({fontWeight: 'medium', color: 'neutral'})}
+                            className="dw-link"
                             href={localizedPath(lang, '/feeds')}
                         >
                             {home.openFeeds}

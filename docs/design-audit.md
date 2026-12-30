@@ -268,3 +268,20 @@ in separate stacked PRs.
 | Analytics error | Bare red `<p role="alert">` | Destructive `Alert` with description | Consistent destructive feedback |
 | Action links | Unstyled Next `<Link>`s in overview/jobs/audit/header | Shared `.dw-link` (hover + focus ring) | Obvious clickability and keyboard feedback |
 | Brand/legal links | No focus styling / mixed underline macros | `dw-focus-ring` and `.dw-link` | Accessible focus and one link affordance |
+
+---
+
+## 9. Redesign pass — directwerk-web (2026-12-30)
+
+### Before / after
+
+| Area | Before | After | Why |
+| --- | --- | --- | --- |
+| Panel surfaces | 6 components repeated ad-hoc `layer-1`/radius/shadow style blocks | `Card` used for catalog tiles, feed strip, onboarding, locked panels, how-to, account panels | One panel primitive; consistent radius, padding, elevation |
+| Episode locked state | Locked panel nested inside a second player panel | One `Card` per state; player/locked/no-audio are siblings | Removes nested panel borders and double padding |
+| Account access lists | Separate `ul`/`li` panels with 16px padding | `ListPanel` + `ListPanelRow` rows | Two list surfaces share one list primitive |
+| Inline & action links | Mixed ad-hoc underline macros or no affordance | `.dw-link` / `.dw-nav-link` with hover + focus ring | Obvious clickability and keyboard feedback |
+| Search hits | Mouse hover did not highlight rows | `onMouseEnter` syncs the active row with keyboard selection | One selection model for pointer and keyboard |
+| Hero & skeleton rhythm | 40/56px gaps, 40px offsets | 32/48px gaps, 32px offsets | Back on the spacing scale |
+| Mini player | 12/16px padding, 10px safe area, 40px dismiss | 16/24/32px gutter, 8px safe area, 44px dismiss target | Aligns with page gutter and touch target |
+| CSS tokens | Hardcoded 999px radii and 16px radius | `--dw-radius-full` / `--dw-radius-xl` | No magic radius values |

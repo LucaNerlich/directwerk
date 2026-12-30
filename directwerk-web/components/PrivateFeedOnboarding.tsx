@@ -5,6 +5,7 @@ import Link from 'next/link'
 
 import {Alert, AlertDescription} from '@directwerk/ui/components/alert'
 import {Button, ButtonLink} from '@directwerk/ui/components/button'
+import {Card} from '@directwerk/ui/components/card'
 import EmptyState from '@directwerk/ui/components/empty-state'
 import SectionHeader from '@directwerk/ui/components/section-header'
 
@@ -181,10 +182,7 @@ export default function PrivateFeedOnboarding({
     const compact = variant === 'compact'
 
     return (
-        <section
-            aria-labelledby="private-feed-onboarding-title"
-            className={style({display: 'flex', flexDirection: 'column', gap: 20, borderRadius: 'xl', backgroundColor: 'layer-1', padding: 20, boxShadow: 'elevated'})}
-        >
+        <Card aria-labelledby="private-feed-onboarding-title" role="region">
             <SectionHeader
                 description={
                     compact
@@ -248,6 +246,6 @@ export default function PrivateFeedOnboarding({
                     {nav.manageFeedsLink}
                 </ButtonLink>
             </div>
-        </section>
+        </Card>
     )
 }

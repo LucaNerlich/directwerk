@@ -68,7 +68,7 @@ export default function VerifyEmailPage() {
         <AuthCard
             title={auth.verifyTitle}
             footer={
-                <Link className={style({textDecoration: 'underline'})} href={localizedPath(lang, '/login')}>
+                <Link className="dw-link" href={localizedPath(lang, '/login')}>
                     {auth.resetToLogin}
                 </Link>
             }

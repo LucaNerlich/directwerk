@@ -101,7 +101,7 @@ export default function ForgotPasswordPage() {
             title={auth.forgotTitle}
             description={auth.forgotDescription}
             footer={
-                <Link className={style({textDecoration: 'underline'})} href={localizedPath(lang, '/login')}>
+                <Link className="dw-link" href={localizedPath(lang, '/login')}>
                     {auth.forgotBackToLogin}
                 </Link>
             }
@@ -151,7 +151,7 @@ export default function ForgotPasswordPage() {
                     {state.resetHref !== null && SHOW_DEV_RESET_LINK && (
                         <>
                             {' '}
-                            <Link className={style({textDecoration: 'underline'})} href={state.resetHref}>{account.devResetLink}</Link>
+                            <Link className="dw-link" href={state.resetHref}>{account.devResetLink}</Link>
                         </>
                     )}
                 </AlertDescription></Alert>
