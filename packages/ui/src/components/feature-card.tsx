@@ -22,8 +22,8 @@ const withMedia = style({
 })
 const copyWrapper = style({display: 'flex', flexDirection: 'column', gap: 16, minWidth: 0})
 const eyebrow = style({font: 'detail-sm', fontWeight: 'bold', color: 'neutral-subdued', textTransform: 'uppercase', marginBottom: 8})
-const title = style({font: 'heading-lg'})
-const description = style({font: 'body-sm', color: 'neutral-subdued', marginTop: 4})
+const title = style({font: 'heading-lg', textWrap: 'balance'})
+const description = style({font: 'body-sm', color: 'neutral-subdued', textWrap: 'pretty', marginTop: 4})
 const media = style({justifySelf: {default: 'start', sm: 'end'}})
 
 export default function FeatureCard({

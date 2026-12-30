@@ -67,7 +67,6 @@ const mobileBar = style({
     alignItems: 'center',
     gap: 12,
     height: 48,
-    paddingX: 16,
     backgroundColor: 'layer-1',
 })
 const mobileTitle = style({flexGrow: 1, font: 'ui-sm', fontWeight: 'medium', truncate: true})
@@ -76,7 +75,6 @@ const main = style({
     maxWidth: 1536,
     marginX: 'auto',
     flexGrow: 1,
-    paddingX: {default: 16, sm: 24, lg: 32},
     paddingY: {default: 24, lg: 32},
 })
 const mobileNav = style({display: 'flex', flexDirection: 'column', gap: 4})
@@ -165,9 +163,10 @@ export default function AppShell({
                     </div>
                 </aside>
                 <div className={mainColumn} data-dw-shell="app-main">
-                    <div className={mobileBar} data-dw-shell="app-mobile-bar">
+                    <div className={mobileBar + ' dw-page-gutter'} data-dw-shell="app-mobile-bar">
                         <Button
                             aria-label={navigationTriggerLabel}
+                            UNSAFE_className="dw-icon-button"
                             fillStyle="outline"
                             onPress={() => setMobileOpen(true)}
                             size="S"
@@ -182,7 +181,7 @@ export default function AppShell({
                         )}
                         {mobilePrimaryAction}
                     </div>
-                    <main className={main} id="main-content" tabIndex={-1}>
+                    <main className={main + ' dw-page-gutter'} id="main-content" tabIndex={-1}>
                         {children}
                     </main>
                 </div>

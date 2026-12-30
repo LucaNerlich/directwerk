@@ -8,7 +8,7 @@ import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 import type {CSSProperties, ReactNode} from 'react'
 
 const contentStack = style({display: 'flex', flexDirection: 'column', gap: 16})
-const header = style({display: 'flex', flexDirection: 'column', gap: 8, paddingEnd: 44})
+const header = style({display: 'flex', flexDirection: 'column', gap: 8, paddingEnd: 56})
 const footer = style({
     display: 'flex',
     flexDirection: {default: 'column-reverse', sm: 'row'},
@@ -16,7 +16,7 @@ const footer = style({
     gap: 8,
     paddingTop: 16,
 })
-const closeBtn = style({position: 'absolute', top: 12, insetEnd: 12})
+const closeBtn = style({position: 'absolute', top: 8, insetEnd: 8})
 const titleStyle = style({font: 'title', marginY: 0})
 const descriptionStyle = style({font: 'body-sm', color: 'neutral-subdued', margin: 0})
 
@@ -65,6 +65,7 @@ function DialogContent({
                     {showCloseButton ? (
                         <S2Button
                             aria-label={closeLabel}
+                            UNSAFE_className="dw-icon-button"
                             fillStyle="outline"
                             onPress={close}
                             size="S"

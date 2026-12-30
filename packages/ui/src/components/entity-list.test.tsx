@@ -32,6 +32,17 @@ describe('entity list components', () => {
         expect(card).toHaveAttribute('data-dw-surface', 'panel')
     })
 
+    it('marks entity title links with the shared link affordance', () => {
+        render(
+            <EntityListView
+                items={[{id: 1, title: 'Episode', href: '/episodes/1'}]}
+                viewMode="list"
+            />,
+        )
+
+        expect(screen.getByRole('link', {name: 'Episode'})).toHaveClass('dw-link')
+    })
+
     it('marks a partial select-all state as indeterminate', () => {
         render(
             <EntityListToolbar

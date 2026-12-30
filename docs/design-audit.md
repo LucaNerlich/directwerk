@@ -41,9 +41,9 @@ Concrete defects fixed:
   stay 16; prominent flows (auth/empty) use 24.
 - **Table density**: table cells used `padding: 8`, tighter than every other
   row primitive. Now 12px horizontal / 8px vertical, matching alerts and fields.
-- **Page gutters** intentionally differ: `AppShell` main 16/24/32px,
-  `.dw-page-container` (public web) 16/24px, homepage `.marketing-container`
-  20/32px. These are documented as layers rather than forced to one value.
+- **Page gutters** previously differed (`AppShell` main 16/24/32px,
+  `.dw-page-container` 16/24px, homepage `.marketing-container` 20/32px).
+  Later redesign passes unify them on `--dw-gutter` 16/24/32px.
 - **Dead Tailwind classes**: `TeamClient.tsx` still used
   `className="flex flex-wrap gap-2"` with no Tailwind installed, so the buttons
   had no gap or wrap. Replaced with an S2 macro.
@@ -219,3 +219,23 @@ icons.**
 | P2 | Audit homepage-only palette (`--dw-hero-brand`, `.contact-*`) against tokens | Last unshared visual layer |
 | P3 | Add visual regression coverage (Playwright screenshots) for shell/panel/table spacing | Prevent drift on future edits |
 | P3 | Document dark-mode behaviour per app (homepage follows OS, studio/web use ThemeProvider, admin is light only) | Predictable theming |
+
+
+---
+
+## 6. Redesign pass — shared foundation (2026-12-30)
+
+Scope: `packages/ui` (tokens, utilities, shared primitives). App layers follow
+in separate stacked PRs.
+
+### Before / after
+
+| Area | Before | After | Why |
+| --- | --- | --- | --- |
+| Page gutters | Web container 16/24, AppShell 16/24/32 | One `--dw-gutter` token 16/24/32 + `.dw-page-gutter` on shells | One responsive gutter scale across shells and pages |
+| Text links | Ad-hoc `textDecoration: 'underline'` or no affordance | `.dw-link` / `.dw-nav-link` with hover + 2px focus ring | Obvious clickability and keyboard feedback |
+| Input focus targets | Mobile nav triggers 32px; dialog close 32px | 44×44 `.dw-icon-button` hit targets; header reserves 56px | Touch target and close-button overlap |
+| Auth card rhythm | Mixed 20px inner gap | 16px step | Consistent 4/8pt scale |
+| Headings | Uncontrolled wrapping | `text-wrap: balance` / `pretty` | Balanced headlines, fewer orphans |
+| Motion | Ad-hoc timings, no global reduced-motion fallback | 150ms ease-out tokens; reduced-motion rules | Predictable, accessible motion |
+| List title links | Plain title text | Underlined via `.dw-link` | Recognizable link affordance |

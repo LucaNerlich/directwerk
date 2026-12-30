@@ -41,7 +41,7 @@ export default function AuthCard({
                     <h1 className={title}>{titleText}</h1>
                     {descriptionText !== undefined ? <p className={description}>{descriptionText}</p> : null}
                 </div>
-                <div className={style({display: 'flex', flexDirection: 'column', gap: 20})}>
+                <div className={style({display: 'flex', flexDirection: 'column', gap: 16})}>
                     {children}
                     {footerNode !== undefined ? <div className={footer}>{footerNode}</div> : null}
                 </div>

@@ -8,9 +8,9 @@ const wrapper = style({
     justifyContent: 'space-between',
     gap: 12,
 })
-const heading = style({font: 'heading-lg'})
-const subheading = style({font: 'heading'})
-const description = style({font: 'body-sm', color: 'neutral-subdued', marginTop: 4})
+const heading = style({font: 'heading-lg', textWrap: 'balance'})
+const subheading = style({font: 'heading', textWrap: 'balance'})
+const description = style({font: 'body-sm', color: 'neutral-subdued', textWrap: 'pretty', marginTop: 4})
 const actions = style({display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, flexShrink: 0})
 
 export default function SectionHeader({

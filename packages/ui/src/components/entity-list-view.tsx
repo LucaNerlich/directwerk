@@ -107,7 +107,7 @@ function EntityListTitle({
 }) {
     if (href !== undefined) {
         return (
-            <LinkComponent className={listTitle} href={href}>
+            <LinkComponent className={listTitle + ' dw-link'} href={href}>
                 {title}
             </LinkComponent>
         )
