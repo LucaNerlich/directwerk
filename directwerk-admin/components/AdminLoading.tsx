@@ -1,6 +1,7 @@
 'use client'
 import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
+import {Card} from '@directwerk/ui/components/card'
 import {Skeleton} from '@directwerk/ui/components/skeleton'
 
 /**
@@ -20,14 +21,11 @@ export function StatCardsSkeleton(): React.JSX.Element {
     return (
         <div aria-hidden="true" className={style({display: 'grid', gap: 12, gridTemplateColumns: {default: 'auto', sm: 'repeat(2, 1fr)', lg: 'repeat(4, 1fr)'}})}>
             {[0, 1, 2, 3].map((index) => (
-                <div
-                    className={style({borderRadius: 'xl', backgroundColor: 'layer-1', padding: 20, boxShadow: 'elevated'})}
-                    key={index}
-                >
+                <Card key={index}>
                     <Skeleton className={style({height: 12, width: 96})} />
-                    <Skeleton className={style({marginTop: 12, height: 32, width: 64})} />
-                    <Skeleton className={style({marginTop: 12, height: 16, width: 112})} />
-                </div>
+                    <Skeleton className={style({height: 32, width: 64})} />
+                    <Skeleton className={style({height: 16, width: 112})} />
+                </Card>
             ))}
         </div>
     )
@@ -35,13 +33,10 @@ export function StatCardsSkeleton(): React.JSX.Element {
 
 export function TableSkeleton({rows = 5}: {rows?: number}): React.JSX.Element {
     return (
-        <div
-            aria-hidden="true"
-            className={style({overflow: 'hidden', borderRadius: 'xl', backgroundColor: 'layer-1', boxShadow: 'elevated'})}
-        >
+        <Card aria-hidden="true">
             <div className={style({display: 'flex', flexDirection: 'column', gap: 0})}>
                 {Array.from({length: rows}, (_, index) => (
-                    <div className={style({display: 'flex', alignItems: 'center', gap: 16, padding: 16})} key={index}>
+                    <div className={style({display: 'flex', alignItems: 'center', gap: 16, paddingY: 12})} key={index}>
                         <Skeleton className={style({height: 16, width: '25%'})} />
                         <Skeleton className={style({height: 16, width: '33.333%'})} />
                         <Skeleton className={style({display: {default: 'none', sm: 'block'}, height: 16, width: '20%'})} />
@@ -49,22 +44,21 @@ export function TableSkeleton({rows = 5}: {rows?: number}): React.JSX.Element {
                     </div>
                 ))}
             </div>
-        </div>
+        </Card>
     )
 }
 
 export function FormSkeleton(): React.JSX.Element {
     return (
-        <div
-            aria-hidden="true"
-            className={style({display: 'grid', gap: 16, borderRadius: 'xl', backgroundColor: 'layer-1', padding: 20, boxShadow: 'elevated', gridTemplateColumns: {default: 'auto', sm: 'repeat(2, 1fr)'}})}
-        >
-            {[0, 1, 2, 3].map((index) => (
-                <div className={style({display: 'flex', flexDirection: 'column', gap: 8})} key={index}>
-                    <Skeleton className={style({height: 16, width: 80})} />
-                    <Skeleton className={style({height: 36, width: 'full'})} />
-                </div>
-            ))}
-        </div>
+        <Card aria-hidden="true">
+            <div className={style({display: 'grid', gap: 16, gridTemplateColumns: {default: 'auto', sm: 'repeat(2, 1fr)'}})}>
+                {[0, 1, 2, 3].map((index) => (
+                    <div className={style({display: 'flex', flexDirection: 'column', gap: 8})} key={index}>
+                        <Skeleton className={style({height: 16, width: 80})} />
+                        <Skeleton className={style({height: 36, width: 'full'})} />
+                    </div>
+                ))}
+            </div>
+        </Card>
     )
 }

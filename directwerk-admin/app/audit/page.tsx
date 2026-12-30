@@ -237,7 +237,7 @@ export default function AuditPage(): React.JSX.Element {
                                             <TableCell>
                                                 {event.tenantId !== null ? (
                                                     <Link
-                                                        
+                                                        className="dw-link"
                                                         href={`/tenants/${event.tenantId}`}
                                                     >
                                                         {event.tenantId}

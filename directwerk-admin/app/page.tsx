@@ -93,25 +93,25 @@ export default function HomePage(): React.JSX.Element {
             {overview ? (
                 <section aria-label="Platform totals" className={style({display: 'grid', gap: 12, gridTemplateColumns: {default: 'auto', sm: 'repeat(2, 1fr)', lg: 'repeat(4, 1fr)'}})}>
                     <StatCard
-                        footer={<Link href="/tenants">View tenants</Link>}
+                        footer={<Link className="dw-link" href="/tenants">View tenants</Link>}
                         hint="Tenants in good standing"
                         label="Active tenants"
                         value={overview.tenantCounts.active}
                     />
                     <StatCard
-                        footer={<Link href="/tenants">View suspended</Link>}
+                        footer={<Link className="dw-link" href="/tenants">View suspended</Link>}
                         hint="Blocked from serving traffic"
                         label="Suspended tenants"
                         value={overview.tenantCounts.suspended}
                     />
                     <StatCard
-                        footer={<Link href="/admins">Manage admins</Link>}
+                        footer={<Link className="dw-link" href="/admins">Manage admins</Link>}
                         hint="Users with platform access"
                         label="Platform admins"
                         value={adminCount ?? '—'}
                     />
                     <StatCard
-                        footer={<Link href="/jobs">View jobs</Link>}
+                        footer={<Link className="dw-link" href="/jobs">View jobs</Link>}
                         hint="Across all queues"
                         label="Queue jobs"
                         value={jobCount ?? '—'}
@@ -151,7 +151,7 @@ export default function HomePage(): React.JSX.Element {
             {overview ? (
                 <section className={style({display: 'flex', flexDirection: 'column', gap: 12})}>
                     <SectionHeader
-                        action={<Link href="/audit">Full audit log</Link>}
+                        action={<Link className="dw-link" href="/audit">Full audit log</Link>}
                         description="Latest platform-admin actions."
                         title="Recent audit events"
                     />
@@ -169,7 +169,7 @@ export default function HomePage(): React.JSX.Element {
             ) : null}
 
             <SectionHeader
-                action={<Link href="/tenants">All tenants</Link>}
+                action={<Link className="dw-link" href="/tenants">All tenants</Link>}
                 description="Oldest tenants. Search and filter on the tenants page."
                 title="Tenants"
             />

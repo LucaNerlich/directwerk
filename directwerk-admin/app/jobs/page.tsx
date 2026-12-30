@@ -191,7 +191,7 @@ export default function JobsPage() {
                             <p className={style({font: 'body-sm', color: 'neutral-subdued'})}>
                                 Cleanup job queued:{' '}
                                 <Link
-                                    className={style({fontWeight: 'medium'})}
+                                    className={style({fontWeight: 'medium'}) + ' dw-link'}
                                     href={`/jobs/${cleanupJobId}`}
                                 >
                                     {cleanupJobId}
@@ -327,7 +327,7 @@ export default function JobsPage() {
                                     {page.items.map((job) => (
                                         <TableRow key={job.id}>
                                             <TableCell>
-                                                <Link className={style({fontWeight: 'medium'})} href={`/jobs/${job.id}`}>
+                                                <Link className={style({fontWeight: 'medium'}) + ' dw-link'} href={`/jobs/${job.id}`}>
                                                     {job.id}
                                                 </Link>
                                             </TableCell>

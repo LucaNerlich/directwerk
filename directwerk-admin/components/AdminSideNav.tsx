@@ -6,17 +6,21 @@ import {
     SideNavItemContent,
     SideNavItemLink,
 } from '@react-spectrum/s2/SideNav'
+import Clock from '@react-spectrum/s2/icons/Clock'
+import History from '@react-spectrum/s2/icons/History'
+import Home from '@react-spectrum/s2/icons/Home'
+import UserGroup from '@react-spectrum/s2/icons/UserGroup'
+import UserLock from '@react-spectrum/s2/icons/UserLock'
 import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
+import {Text} from '@react-spectrum/s2/Text'
 import {usePathname} from 'next/navigation'
 
-import type {NavigationItem} from '@directwerk/ui/lib/navigation'
-
-const NAV_ITEMS: readonly NavigationItem[] = [
-    {href: '/', label: 'Overview'},
-    {href: '/tenants', label: 'Tenants'},
-    {href: '/admins', label: 'Platform admins'},
-    {href: '/audit', label: 'Audit log'},
-    {href: '/jobs', label: 'Jobs'},
+const NAV_ITEMS = [
+    {href: '/', label: 'Overview', icon: Home},
+    {href: '/tenants', label: 'Tenants', icon: UserGroup},
+    {href: '/admins', label: 'Platform admins', icon: UserLock},
+    {href: '/audit', label: 'Audit log', icon: History},
+    {href: '/jobs', label: 'Jobs', icon: Clock},
 ] as const
 
 function isActivePath(pathname: string, href: string): boolean {
@@ -38,10 +42,13 @@ export default function AdminSideNav(): React.JSX.Element {
     return (
         <nav aria-label="Main navigation">
             <SideNav selectedRoute={activeHref} styles={navStyle}>
-            {NAV_ITEMS.map((item) => (
-                <SideNavItem href={item.href} id={item.href} key={item.href} textValue={item.label}>
+            {NAV_ITEMS.map(({href, icon: Icon, label}) => (
+                <SideNavItem href={href} id={href} key={href} textValue={label}>
                     <SideNavItemContent>
-                        <SideNavItemLink>{item.label}</SideNavItemLink>
+                        <SideNavItemLink>
+                            <Icon aria-hidden="true" />
+                            <Text>{label}</Text>
+                        </SideNavItemLink>
                     </SideNavItemContent>
                 </SideNavItem>
             ))}

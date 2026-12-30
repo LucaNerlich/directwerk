@@ -16,6 +16,7 @@ import PageHeader from '@directwerk/ui/components/page-header'
 import PageStack from '@directwerk/ui/components/page-stack'
 import ResponsiveTable from '@directwerk/ui/components/responsive-table'
 import SectionHeader from '@directwerk/ui/components/section-header'
+import StatCard from '@directwerk/ui/components/stat-card'
 import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from '@directwerk/ui/components/table'
 
 import AdminBreadcrumbs from '@/components/AdminBreadcrumbs'
@@ -334,30 +335,15 @@ export default function TenantStoragePage({params}: TenantStoragePageProps) {
 
                         {assets ? (
                             <section aria-label="Storage usage" className={style({display: 'grid', gap: 12, gridTemplateColumns: {default: 'auto', sm: 'repeat(3, 1fr)'}})}>
-                                <div className={style({borderRadius: 'xl', backgroundColor: 'layer-1', padding: 16, boxShadow: 'elevated'})}>
-                                    <p className={style({font: 'ui-xs', fontWeight: 'bold', textTransform: 'uppercase', color: 'neutral-subdued'})}>
-                                        Assets
-                                    </p>
-                                    <p className={style({marginTop: 4, font: 'title-2xl', fontWeight: 'bold'})}>
-                                        {assets.length}
-                                    </p>
-                                </div>
-                                <div className={style({borderRadius: 'xl', backgroundColor: 'layer-1', padding: 16, boxShadow: 'elevated'})}>
-                                    <p className={style({font: 'ui-xs', fontWeight: 'bold', textTransform: 'uppercase', color: 'neutral-subdued'})}>
-                                        Displayed asset data
-                                    </p>
-                                    <p className={style({marginTop: 4, font: 'title-2xl', fontWeight: 'bold'})}>
-                                        {formatBytes(totalBytes) ?? '—'}
-                                    </p>
-                                </div>
-                                <div className={style({borderRadius: 'xl', backgroundColor: 'layer-1', padding: 16, boxShadow: 'elevated'})}>
-                                    <p className={style({font: 'ui-xs', fontWeight: 'bold', textTransform: 'uppercase', color: 'neutral-subdued'})}>
-                                        Queued deletes
-                                    </p>
-                                    <p className={style({marginTop: 4, font: 'title-2xl', fontWeight: 'bold'})}>
-                                        {assets.filter((asset) => asset.status === 'PENDING_DELETE').length}
-                                    </p>
-                                </div>
+                                <StatCard label="Assets" value={assets.length} />
+                                <StatCard
+                                    label="Displayed asset data"
+                                    value={formatBytes(totalBytes) ?? '—'}
+                                />
+                                <StatCard
+                                    label="Queued deletes"
+                                    value={assets.filter((asset) => asset.status === 'PENDING_DELETE').length}
+                                />
                             </section>
                         ) : null}
 
@@ -505,6 +491,7 @@ export default function TenantStoragePage({params}: TenantStoragePageProps) {
                                                     if (cdnUrl) {
                                                         return (
                                                             <a
+                                                                className="dw-link"
                                                                 href={cdnUrl}
                                                                 rel="noopener noreferrer"
                                                                 title={cdnUrl}

@@ -253,3 +253,18 @@ in separate stacked PRs.
 | Sidebar "Mehr…" | Text-only toggle with `aria-expanded` but no visual state | `ChevronDown` / `ChevronUp` S2 icons, space-between row | Obvious disclosure state |
 | Overview empty states | Underlined text links as the next action | `ButtonLink` actions | One clear primary action, obvious clickability |
 | Inline links | 15 one-off `textDecoration: 'underline'` styles | Shared `.dw-link` utility | Consistent hover and focus-visible feedback |
+
+---
+
+## 8. Redesign pass — directwerk-admin (2026-12-30)
+
+### Before / after
+
+| Area | Before | After | Why |
+| --- | --- | --- | --- |
+| Sidebar navigation | Five text-only destinations | S2 `Home`, `UserGroup`, `UserLock`, `History`, `Clock` icons beside each label | Recognition over recall at a glance |
+| Storage totals | Three bespoke panel `<div>`s with duplicate padding/shadow | Three `StatCard` primitives | One statistics surface across admin |
+| Loading skeletons | Ad-hoc stat/form/table panel styles | `Card` containers for stat, form, and table skeletons | One panel surface for loading states |
+| Analytics error | Bare red `<p role="alert">` | Destructive `Alert` with description | Consistent destructive feedback |
+| Action links | Unstyled Next `<Link>`s in overview/jobs/audit/header | Shared `.dw-link` (hover + focus ring) | Obvious clickability and keyboard feedback |
+| Brand/legal links | No focus styling / mixed underline macros | `dw-focus-ring` and `.dw-link` | Accessible focus and one link affordance |

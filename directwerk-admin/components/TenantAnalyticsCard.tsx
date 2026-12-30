@@ -1,6 +1,7 @@
 'use client'
 import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
+import {Alert, AlertDescription} from '@directwerk/ui/components/alert'
 import {Badge} from '@directwerk/ui/components/badge'
 import {Button} from '@directwerk/ui/components/button'
 import {Card, CardContent, CardDescription, CardHeader, CardTitle} from '@directwerk/ui/components/card'
@@ -35,9 +36,9 @@ export default function TenantAnalyticsCard({tenantId}: {tenantId: string}): Rea
             <CardContent>
                 {error ? (
                     <>
-                        <p className={style({font: 'body-sm', color: 'negative'})} role="alert">
-                            {error}
-                        </p>
+                        <Alert aria-live="polite" variant="destructive">
+                            <AlertDescription>{error}</AlertDescription>
+                        </Alert>
                         <div className={style({marginTop: 8})}>
                             <Button onClick={() => reload()} type="button" variant="outline">
                                 Retry
