@@ -304,3 +304,20 @@ in separate stacked PRs.
 | Footer/header links | No hover affordance or min height | `.dw-nav-link` / `.dw-link`, 32px footer rows | Consistent navigation and action link states |
 | Brand shell | Duplicated primary/secondary hex constants | `BrandTheme` defaults | One source of brand tokens |
 | Docs CTA padding | Card padding plus `CardContent` 24px inner padding (44px total) | Card's 20px panel padding only | One panel inset; `title` type role |
+
+---
+
+## 11. Redesign pass — directwerk-docs (2026-12-30)
+
+### Before / after
+
+| Area | Before | After | Why |
+| --- | --- | --- | --- |
+| Palette | Separate oklch ramp unrelated to the shared warm tokens | Exact shared warm palette values (light + dark) | Docs, marketing page, and apps read as one product |
+| Home feature icons | Per-feature emoji (🏠 🎛️ 📡 🔐 🇪🇺 🧩) | Six cohesive 24px line SVG icons using `currentColor` | One icon language; no mixed emoji style |
+| CTA / button radii | 10px one-off, 36px CTA height | 8px control radius, 32px CTA (44px in mobile sheet) | Token-aligned controls matching S2 buttons |
+| Feature cards | Seamless same-color border, 0.2s ease | Hairline `--vp-c-divider`, 150ms ease-out, reduced-motion respected | Quiet separation and predictable motion |
+| Banner | 36px tall, 13px type, 6px dot | 32px tall, 14px type, 8px dot | On the 4/8pt scale and readable |
+| Focus states | No custom focus rings on banner link / CTA / cards | 2px brand focus-visible ring with offset | Keyboard users can see where they are |
+| Reading rhythm | Unbalanced headings, default transitions | Balanced headings, pretty paragraphs, reduced-motion opt-out | Calmer reading experience; SPA route jumps stay instant |
+| Theme color | `#3a3226` meta | `#3f352b` matching the shared brand token | Browser chrome matches the brand |

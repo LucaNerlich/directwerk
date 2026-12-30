@@ -1,29 +1,47 @@
 /* Directwerk docs theme — warm editorial palette shared with the
- * marketing homepage and @directwerk/ui (no default VitePress indigo). */
+ * marketing homepage and @directwerk/ui (no default VitePress indigo).
+ * Values mirror packages/ui/src/styles/base.css. */
 
 :root {
-  --vp-c-brand-1: oklch(0.42 0.1 62);
-  --vp-c-brand-2: oklch(0.36 0.09 58);
-  --vp-c-brand-3: oklch(0.3 0.08 55);
-  --vp-c-brand-soft: oklch(0.94 0.025 80);
+  /* Motion */
+  --dw-docs-duration: 150ms;
+  --dw-docs-ease-out: cubic-bezier(0.2, 0, 0, 1);
 
-  --vp-c-bg: oklch(0.99 0.004 95);
-  --vp-c-bg-alt: oklch(0.96 0.008 85);
-  --vp-c-bg-soft: oklch(0.95 0.01 82);
-  --vp-c-bg-mute: oklch(0.93 0.012 80);
-  --vp-c-text-1: oklch(0.19 0.018 76);
-  --vp-c-text-2: oklch(0.45 0.02 70);
-  --vp-c-text-3: oklch(0.58 0.018 75);
-  --vp-c-divider: oklch(0.88 0.012 80);
-  --vp-c-border: oklch(0.86 0.014 78);
-  --vp-c-gutter: oklch(0.9 0.012 80);
+  --vp-c-brand-1: #3f352b;
+  --vp-c-brand-2: #322920;
+  --vp-c-brand-3: #3f352b;
+  --vp-c-brand-soft: #f0ede6;
+  --dw-docs-cta-hover: #322920;
+  --dw-docs-cta-active: #241e18;
+
+  --vp-c-bg: #fcfcf9;
+  --vp-c-bg-alt: #f5f2ec;
+  --vp-c-bg-soft: #f0ede6;
+  --vp-c-bg-mute: #e8e4da;
+  --vp-c-text-1: #1c1712;
+  --vp-c-text-2: #6b6258;
+  --vp-c-text-3: #766c60;
+  --vp-c-divider: #e3ded3;
+  --vp-c-border: #d6cfc2;
+  --vp-c-gutter: #ebe7df;
+  --vp-c-default-1: #c9c1b4;
+  --vp-c-default-2: #d6cfc2;
+  --vp-c-default-3: #ede9e1;
+  --vp-c-default-soft: #f0ede6;
+  --vp-c-bg-elv: #ffffff;
+
+  --vp-button-brand-bg: var(--vp-c-brand-3);
+  --vp-button-brand-hover-bg: var(--dw-docs-cta-hover);
+  --vp-button-brand-active-bg: var(--dw-docs-cta-active);
 
   --vp-nav-bg-color: color-mix(in srgb, var(--vp-c-bg) 80%, transparent);
   --vp-sidebar-bg-color: var(--vp-c-bg-alt);
   --vp-nav-logo-height: 28px;
 
-  --vp-font-family-base: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-  --vp-font-family-mono: ui-monospace, 'Cascadia Code', 'Source Code Pro', Menlo, Consolas, monospace;
+  --vp-font-family-base:
+    system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --vp-font-family-mono:
+    ui-monospace, 'Cascadia Code', 'Source Code Pro', Menlo, Consolas, monospace;
 }
 
 html {
@@ -34,7 +52,7 @@ html {
  * reserve the fixed `layout-top` banner height through this var at every
  * viewport width. */
 :root {
-  --vp-layout-top-height: 36px;
+  --vp-layout-top-height: 32px;
 }
 
 /* At >=960px VPContent already reserves the layout-top height via margin-top;
@@ -48,21 +66,28 @@ html {
 }
 
 .dark {
-  --vp-c-brand-1: oklch(0.78 0.07 70);
-  --vp-c-brand-2: oklch(0.7 0.065 68);
-  --vp-c-brand-3: oklch(0.62 0.06 66);
-  --vp-c-brand-soft: oklch(0.26 0.03 70);
+  --vp-c-brand-1: #d9c8b2;
+  --vp-c-brand-2: #e6d8c7;
+  --vp-c-brand-3: #6b5744;
+  --vp-c-brand-soft: #2d2721;
+  --dw-docs-cta-hover: #5b4a3a;
+  --dw-docs-cta-active: #4c3e31;
 
-  --vp-c-bg: oklch(0.16 0.015 76);
-  --vp-c-bg-alt: oklch(0.2 0.015 76);
-  --vp-c-bg-soft: oklch(0.23 0.016 72);
-  --vp-c-bg-mute: oklch(0.25 0.016 72);
-  --vp-c-text-1: oklch(0.95 0.01 95);
-  --vp-c-text-2: oklch(0.72 0.02 95);
-  --vp-c-text-3: oklch(0.6 0.02 85);
-  --vp-c-divider: oklch(0.3 0.015 72);
-  --vp-c-border: oklch(0.32 0.015 72);
-  --vp-c-gutter: oklch(0.28 0.015 72);
+  --vp-c-bg: #1c1712;
+  --vp-c-bg-alt: #231e18;
+  --vp-c-bg-soft: #2d2721;
+  --vp-c-bg-mute: #352e27;
+  --vp-c-text-1: #f4f1ec;
+  --vp-c-text-2: #b8ada0;
+  --vp-c-text-3: #918779;
+  --vp-c-divider: #3d342b;
+  --vp-c-border: #4a4035;
+  --vp-c-gutter: #2d2721;
+  --vp-c-default-1: #4a4035;
+  --vp-c-default-2: #3d342b;
+  --vp-c-default-3: #352e27;
+  --vp-c-default-soft: #2d2721;
+  --vp-c-bg-elv: #231e18;
 
   --vp-nav-bg-color: color-mix(in srgb, var(--vp-c-bg) 78%, transparent);
   color-scheme: dark;
@@ -74,8 +99,8 @@ html {
   -webkit-backdrop-filter: blur(12px);
   border-bottom: 1px solid transparent;
   transition:
-    background-color 0.25s ease,
-    border-color 0.25s ease;
+    background-color var(--dw-docs-duration) var(--dw-docs-ease-out),
+    border-color var(--dw-docs-duration) var(--dw-docs-ease-out);
 }
 
 .VPNavBar:not(.top) {
@@ -94,21 +119,21 @@ html {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 0.5rem;
-  height: 36px;
-  padding: 0 1rem;
+  gap: 8px;
+  height: 32px;
+  padding: 0 16px;
   overflow: hidden;
   background-color: var(--vp-c-brand-soft);
   color: var(--vp-c-text-1);
-  font-size: 13px;
-  line-height: 1.4;
+  font-size: 14px;
+  line-height: 1.5;
   text-align: center;
 }
 
 .docs-banner-dot {
   display: none;
-  width: 6px;
-  height: 6px;
+  width: 8px;
+  height: 8px;
   flex-shrink: 0;
   border-radius: 999px;
   background-color: var(--vp-c-brand-1);
@@ -132,7 +157,9 @@ html {
   font-weight: 600;
   color: var(--vp-c-brand-1);
   text-decoration: underline;
+  text-decoration-thickness: 1px;
   text-underline-offset: 4px;
+  transition: color var(--dw-docs-duration) var(--dw-docs-ease-out);
 }
 
 .docs-banner a:hover {
@@ -151,10 +178,10 @@ html {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: 36px;
+  height: 32px;
   padding: 0 16px;
   margin-left: 8px;
-  border-radius: 10px;
+  border-radius: 8px;
   background-color: var(--vp-c-brand-3);
   color: var(--vp-c-white);
   font-size: 14px;
@@ -162,17 +189,17 @@ html {
   line-height: 1;
   white-space: nowrap;
   transition:
-    background-color 0.2s ease,
-    transform 0.1s ease;
+    background-color var(--dw-docs-duration) var(--dw-docs-ease-out),
+    transform var(--dw-docs-duration) var(--dw-docs-ease-out);
 }
 
 .docs-nav-cta:hover {
-  background-color: var(--vp-c-brand-2);
+  background-color: var(--dw-docs-cta-hover);
   text-decoration: none;
 }
 
 .docs-nav-cta:active {
-  background-color: var(--vp-c-brand-1);
+  background-color: var(--dw-docs-cta-active);
   transform: translateY(1px);
 }
 
@@ -209,42 +236,62 @@ html {
 }
 
 .VPHero .tagline {
-  max-width: 34rem;
+  max-width: 544px;
 }
 
 .VPButton.medium {
-  border-radius: 10px;
+  border-radius: 8px;
   font-weight: 600;
 }
 
-/* Feature cards: lift + brand border on hover. */
-.VPFeature .box {
+/* Feature cards: one hairline border + lift on hover. */
+.VPFeature.VPFeature {
+  border: 1px solid var(--vp-c-divider);
   border-radius: 16px;
-  transition:
-    border-color 0.2s ease,
-    transform 0.2s ease,
-    box-shadow 0.2s ease;
+  background-color: var(--vp-c-bg-soft);
+  transition: border-color var(--dw-docs-duration) var(--dw-docs-ease-out);
 }
 
-.VPFeature .box:hover {
+.VPFeature.VPFeature:hover {
   border-color: color-mix(in srgb, var(--vp-c-brand-1) 45%, transparent);
+}
+
+.VPFeature .box {
+  transition:
+    transform var(--dw-docs-duration) var(--dw-docs-ease-out),
+    box-shadow var(--dw-docs-duration) var(--dw-docs-ease-out);
+}
+
+.VPFeature:hover .box {
   transform: translateY(-2px);
   box-shadow: 0 16px 40px -24px color-mix(in srgb, var(--vp-c-text-1) 35%, transparent);
 }
 
 .VPFeature .icon {
+  border-radius: 12px;
   font-size: 24px;
 }
 
-/* Reading experience. */
-.vp-doc a {
-  text-underline-offset: 3px;
+.VPFeature .icon svg {
+  width: 24px;
+  height: 24px;
+  color: var(--vp-c-brand-1);
 }
 
+/* Reading experience. */
 .vp-doc h1,
 .vp-doc h2,
 .vp-doc h3 {
   letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+.vp-doc p {
+  text-wrap: pretty;
+}
+
+.vp-doc a {
+  text-underline-offset: 4px;
 }
 
 div[class*='language-'] {
@@ -253,6 +300,15 @@ div[class*='language-'] {
 
 .VPDocAsideOutline .content {
   border-left-color: var(--vp-c-divider);
+}
+
+/* Focus rings for custom interactive surfaces. */
+.docs-banner a:focus-visible,
+.docs-nav-cta:focus-visible,
+.VPFeature:focus-visible,
+.VPButton:focus-visible {
+  outline: 2px solid var(--vp-c-brand-1);
+  outline-offset: 2px;
 }
 
 /* Mermaid diagrams (vitepress-plugin-mermaid-diagram) */
@@ -269,12 +325,14 @@ div[class*='language-'] {
 
 @media (prefers-reduced-motion: reduce) {
   .VPNavBar,
+  .VPFeature.VPFeature,
   .VPFeature .box,
-  .docs-nav-cta {
+  .docs-nav-cta,
+  .docs-banner a {
     transition: none;
   }
 
-  .VPFeature .box:hover {
+  .VPFeature:hover .box {
     transform: none;
   }
 }
