@@ -98,7 +98,7 @@ function LoginForm() {
                     <p>
                         {auth.noAccountYet}{' '}
                         <Link
-                            className={style({textDecoration: 'underline'})}
+                            className="dw-link"
                             href={
                                 returnTo === localizedPath(lang, '/account')
                                     ? localizedPath(lang, '/register')
@@ -108,7 +108,7 @@ function LoginForm() {
                             {nav.register}
                         </Link>
                     </p>
-                    <Link className={style({textDecoration: 'underline'})} href={localizedPath(lang, '/')}>{nav.toHome}</Link>
+                    <Link className="dw-link" href={localizedPath(lang, '/')}>{nav.toHome}</Link>
                 </div>
             }
         >
@@ -192,7 +192,7 @@ function LoginForm() {
                     {auth.loginRateLimitHint}
                 </p>
             </Form>
-            <Link className={style({font: 'body-sm', textDecoration: 'underline'})} href={localizedPath(lang, '/forgot-password')}>{auth.forgotPasswordLink}</Link>
+            <Link className={style({font: 'body-sm'}) + ' dw-link'} href={localizedPath(lang, '/forgot-password')}>{auth.forgotPasswordLink}</Link>
         </AuthCard>
     )
 }

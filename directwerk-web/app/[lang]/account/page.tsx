@@ -9,7 +9,9 @@ import {useActionState, useState} from 'react'
 import {Alert, AlertDescription} from '@directwerk/ui/components/alert'
 import {Badge} from '@directwerk/ui/components/badge'
 import {Button} from '@directwerk/ui/components/button'
+import {Card} from '@directwerk/ui/components/card'
 import {Input} from '@directwerk/ui/components/input'
+import ListPanel, {ListPanelRow} from '@directwerk/ui/components/list-panel'
 import PageHeader from '@directwerk/ui/components/page-header'
 import PageStack from '@directwerk/ui/components/page-stack'
 import ResponsiveTable from '@directwerk/ui/components/responsive-table'
@@ -340,53 +342,51 @@ export default function AccountPage() {
                     ) : (
                         <p className={style({font: 'body-sm', color: 'neutral-subdued'})}>
                             {account.noPaidAccess}{' '}
-                            <Link href={localizedPath(lang, '/pricing')}>{nav.viewPlans}</Link>
+                            <Link className="dw-link" href={localizedPath(lang, '/pricing')}>{nav.viewPlans}</Link>
                         </p>
                     )}
                     <SectionHeader as="h3" title={account.unlockedLevelsTitle} />
                     {access.activeLevels.length === 0 ? (
                         <p className={style({font: 'body-sm', color: 'neutral-subdued'})}>
                             {common.noneDash}{' '}
-                            <Link href={localizedPath(lang, '/pricing')}>{nav.chooseMembership}</Link>
+                            <Link className="dw-link" href={localizedPath(lang, '/pricing')}>{nav.chooseMembership}</Link>
                         </p>
                     ) : (
-                        <ul className={style({display: 'flex', flexDirection: 'column', gap: 8})}>
+                        <ListPanel>
                             {access.activeLevels.map((level) => (
-                                <li
-                                    className={style({borderRadius: 'xl', backgroundColor: 'layer-1', padding: 16})}
-                                    key={level.id}
-                                >
-                                    <p className={style({fontWeight: 'medium'})}>{level.title}</p>
-                                    <p className={style({marginTop: 4, font: 'body-sm', color: 'neutral-subdued'})}>
-                                        {account.levelUnlockHint}
-                                    </p>
-                                </li>
+                                <ListPanelRow key={level.id}>
+                                    <div>
+                                        <p className={style({fontWeight: 'medium'})}>{level.title}</p>
+                                        <p className={style({marginTop: 4, font: 'body-sm', color: 'neutral-subdued'})}>
+                                            {account.levelUnlockHint}
+                                        </p>
+                                    </div>
+                                </ListPanelRow>
                             ))}
-                        </ul>
+                        </ListPanel>
                     )}
                     <SectionHeader as="h3" title={account.unlockedPackagesTitle} />
                     {access.activePackages.length === 0 ? (
                         <p className={style({font: 'body-sm', color: 'neutral-subdued'})}>{account.noPackages}</p>
                     ) : (
-                        <ul className={style({display: 'flex', flexDirection: 'column', gap: 8})}>
+                        <ListPanel>
                             {access.activePackages.map((pkg) => (
-                                <li
-                                    className={style({borderRadius: 'xl', backgroundColor: 'layer-1', padding: 16})}
-                                    key={pkg.id}
-                                >
-                                    <p className={style({fontWeight: 'medium'})}>{pkg.title}</p>
-                                    <p className={style({marginTop: 4, font: 'body-sm', color: 'neutral-subdued'})}>
-                                        {account.packageUnlockHint}{' '}
-                                        <Link
-                                            className={style({fontWeight: 'medium', color: 'neutral'})}
-                                            href={localizedPath(lang, '/downloads')}
-                                        >
-                                            {account.openDownloads}
-                                        </Link>
-                                    </p>
-                                </li>
+                                <ListPanelRow key={pkg.id}>
+                                    <div>
+                                        <p className={style({fontWeight: 'medium'})}>{pkg.title}</p>
+                                        <p className={style({marginTop: 4, font: 'body-sm', color: 'neutral-subdued'})}>
+                                            {account.packageUnlockHint}{' '}
+                                            <Link
+                                                className="dw-link"
+                                                href={localizedPath(lang, '/downloads')}
+                                            >
+                                                {account.openDownloads}
+                                            </Link>
+                                        </p>
+                                    </div>
+                                </ListPanelRow>
                             ))}
-                        </ul>
+                        </ListPanel>
                     )}
                 </section>
             )}
@@ -457,7 +457,7 @@ export default function AccountPage() {
                 {subscriptions.length === 0 ? (
                     <p className={style({font: 'body-sm', color: 'neutral-subdued'})}>
                         {account.noSubscriptions}{' '}
-                        <Link href={localizedPath(lang, '/pricing')}>{nav.chooseMembership}</Link>
+                        <Link className="dw-link" href={localizedPath(lang, '/pricing')}>{nav.chooseMembership}</Link>
                     </p>
                 ) : (
                     <ResponsiveTable label={account.subscriptionsTitle}>
@@ -536,7 +536,7 @@ export default function AccountPage() {
             </section>
 
             {emailNotifyAvailable && emailNotificationsEnabled !== null && (
-                <section className={style({display: 'flex', flexDirection: 'column', gap: 12, borderRadius: 'xl', backgroundColor: 'layer-1', padding: 20})}>
+                <Card>
                     <SectionHeader title={account.notificationsTitle} />
                     <p className={style({font: 'body-sm', color: 'neutral-subdued'})}>
                         {account.emailNotifyLabel}{' '}
@@ -575,11 +575,11 @@ export default function AccountPage() {
                             </Alert>
                         )
                     ) : null}
-                </section>
+                </Card>
             )}
 
             {me !== null && (
-                <section className={style({display: 'flex', flexDirection: 'column', gap: 12, borderRadius: 'xl', backgroundColor: 'layer-1', padding: 20})}>
+                <Card>
                     <SectionHeader title={account.passwordTitle} />
                     <p className={style({font: 'body-sm', color: 'neutral-subdued'})}>
                         {account.passwordHelp} <strong>{me.email}</strong>.
@@ -609,7 +609,7 @@ export default function AccountPage() {
                                 {changePasswordState.resetHref !== null && (
                                     <>
                                         {' '}
-                                        <Link href={changePasswordState.resetHref}>
+                                        <Link className="dw-link" href={changePasswordState.resetHref}>
                                             {account.devResetLink}
                                         </Link>
                                     </>
@@ -617,7 +617,7 @@ export default function AccountPage() {
                             </AlertDescription>
                         </Alert>
                     )}
-                </section>
+                </Card>
             )}
 
             <Form action={logoutAction}>
@@ -626,7 +626,7 @@ export default function AccountPage() {
                 </Button>
             </Form>
             <p className={style({font: 'body-sm', color: 'neutral-subdued'})}>
-                <Link href={localizedPath(lang, '/')}>{nav.toHome}</Link>
+                <Link className="dw-link" href={localizedPath(lang, '/')}>{nav.toHome}</Link>
             </p>
         </PageStack>
     )

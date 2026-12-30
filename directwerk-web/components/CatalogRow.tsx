@@ -1,5 +1,6 @@
 'use client'
 import {ButtonLink} from '@directwerk/ui/components/button'
+import {Card} from '@directwerk/ui/components/card'
 import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import Link from 'next/link'
@@ -67,26 +68,25 @@ export default function CatalogRow({
     action: ReactNode
 }): React.JSX.Element {
     return (
-        <li
-            className={style({display: 'flex', height: 'full', flexDirection: 'column', gap: 12, borderRadius: 'xl', backgroundColor: 'layer-1', padding: 16, boxShadow: 'elevated'})}
-            data-dw-surface="panel"
-        >
-            <CatalogMediaThumb alt={imageAlt ?? ''} size="md" src={imageUrl} />
-            <div className={style({minWidth: 0, flexGrow: 1, flexBasis: 0, display: 'flex', flexDirection: 'column', gap: 4})}>
-                <div className={style({display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8})}>
-                    <Link className={style({fontWeight: 'medium'})} href={href}>
-                        {title}
-                    </Link>
-                    {badge}
+        <li className={style({height: 'full'})}>
+            <Card className={style({height: 'full', width: 'full'})}>
+                <CatalogMediaThumb alt={imageAlt ?? ''} size="md" src={imageUrl} />
+                <div className={style({minWidth: 0, flexGrow: 1, flexBasis: 0, display: 'flex', flexDirection: 'column', gap: 4})}>
+                    <div className={style({display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8})}>
+                        <Link className={style({fontWeight: 'medium'}) + ' dw-link'} href={href}>
+                            {title}
+                        </Link>
+                        {badge}
+                    </div>
+                    <ContentMetaLine items={metaItems} />
+                    {excerpt !== undefined && excerpt !== null && excerpt.length > 0 ? (
+                        <p className={style({marginTop: 4, lineClamp: 2, font: 'body-sm', color: 'neutral-subdued'})}>
+                            {excerpt}
+                        </p>
+                    ) : null}
                 </div>
-                <ContentMetaLine items={metaItems} />
-                {excerpt !== undefined && excerpt !== null && excerpt.length > 0 ? (
-                    <p className={style({marginTop: 4, lineClamp: 2, font: 'body-sm', color: 'neutral-subdued'})}>
-                        {excerpt}
-                    </p>
-                ) : null}
-            </div>
-            <div className={style({marginTop: 'auto', display: 'flex', flexShrink: 0, flexWrap: 'wrap', alignItems: 'center', gap: 8})}>{action}</div>
+                <div className={style({marginTop: 'auto', display: 'flex', flexShrink: 0, flexWrap: 'wrap', alignItems: 'center', gap: 8})}>{action}</div>
+            </Card>
         </li>
     )
 }

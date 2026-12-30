@@ -4,8 +4,8 @@ import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 import {Skeleton} from '@directwerk/ui/components/skeleton'
 
 import {useDictionary} from '@/lib/i18n/LocaleProvider'
-const grid2 = style({display: 'grid', gap: 20, gridTemplateColumns: {default: 'auto', sm: 'repeat(2, 1fr)'}})
-const grid3 = style({display: 'grid', gap: 20, gridTemplateColumns: {default: 'auto', sm: 'repeat(2, 1fr)', lg: 'repeat(3, 1fr)'}})
+const grid2 = style({display: 'grid', gap: 16, gridTemplateColumns: {default: 'auto', sm: 'repeat(2, 1fr)'}})
+const grid3 = style({display: 'grid', gap: 16, gridTemplateColumns: {default: 'auto', sm: 'repeat(2, 1fr)', lg: 'repeat(3, 1fr)'}})
 
 /**
  * Renders a loading placeholder for a list panel.
@@ -54,7 +54,7 @@ export function CardGridSkeleton({
     return (
         <div className={gridClass}>
             {Array.from({length: cards}, (_, index) => (
-                <div className={style({display: 'flex', flexDirection: 'column', gap: 12, borderRadius: 'xl', padding: 20})} key={index}>
+                <div className={style({display: 'flex', flexDirection: 'column', gap: 16, borderRadius: 'xl', padding: 20})} key={index}>
                     <Skeleton className={style({height: 20, width: 64})} />
                     <Skeleton className={style({height: 24, width: '80%'})} />
                     <Skeleton className={style({height: 16, width: 'full'})} />
@@ -67,7 +67,7 @@ export function CardGridSkeleton({
 
 export function HeroSkeleton(): React.JSX.Element {
     return (
-        <div className={style({marginX: 'auto', display: 'grid', maxWidth: 1152, alignItems: 'center', gap: 40, paddingY: 40, gridTemplateColumns: {default: 'auto', lg: 'repeat(2, 1fr)'}})}>
+        <div className={style({marginX: 'auto', display: 'grid', maxWidth: 1152, alignItems: 'center', gap: 32, paddingY: 32, gridTemplateColumns: {default: 'auto', lg: 'repeat(2, 1fr)'}})}>
             <div className={style({display: 'flex', flexDirection: 'column', gap: 16, borderRadius: 'xl', padding: {default: 24, sm: 32}}) + ' dw-glass'}>
                 <Skeleton className={style({height: 64, width: 160})} />
                 <Skeleton className={style({height: 48, width: '80%'})} />

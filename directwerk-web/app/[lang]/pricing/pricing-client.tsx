@@ -211,11 +211,11 @@ function PricingContent({
                     footer={
                         <>
                             {billing.step3FooterBefore}
-                            <Link href={localizedPath(lang, '/checkout/success')}>
+                            <Link className="dw-link" href={localizedPath(lang, '/checkout/success')}>
                                 {billing.step3SuccessLink}
                             </Link>
                             {billing.step3FooterMid}
-                            <Link href={localizedPath(lang, '/checkout/cancel')}>
+                            <Link className="dw-link" href={localizedPath(lang, '/checkout/cancel')}>
                                 {billing.step3CancelLink}
                             </Link>
                             {billing.step3FooterAfter}
@@ -315,11 +315,11 @@ function PricingContent({
                 )
             ) : null}
             <p className={style({font: 'body-sm', color: 'neutral-subdued'})}>
-                <Link href={localizedPath(lang, '/register')}>{billing.footerRegister}</Link>
+                <Link className="dw-link" href={localizedPath(lang, '/register')}>{billing.footerRegister}</Link>
                 {' · '}
-                <Link href={localizedPath(lang, '/account')}>{billing.footerAccount}</Link>
+                <Link className="dw-link" href={localizedPath(lang, '/account')}>{billing.footerAccount}</Link>
                 {' · '}
-                <Link href={localizedPath(lang, '/downloads')}>{billing.footerDownloads}</Link>
+                <Link className="dw-link" href={localizedPath(lang, '/downloads')}>{billing.footerDownloads}</Link>
             </p>
         </PageStack>
     )

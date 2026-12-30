@@ -231,7 +231,7 @@ export default function SiteHeader({
         <SiteShell
             className="dw-web-shell"
             brand={
-                <Link className={style({display: 'flex', minWidth: 0, alignItems: 'center', gap: 8, minHeight: 44})} href={href('/')}>
+                <Link className={style({display: 'flex', minWidth: 0, alignItems: 'center', gap: 8, minHeight: 44, borderRadius: 'default'}) + ' dw-focus-ring'} href={href('/')}>
                     <BrandLogo
                         className={style({maxHeight: 32})}
                         logoUrl={config.branding.logoUrl}

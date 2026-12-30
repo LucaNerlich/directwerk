@@ -169,7 +169,7 @@ function LoginHint({kind}: {kind: FeedKind}): React.JSX.Element {
     return (
         <Alert>
             <AlertDescription>
-                <Link href={localizedPath(lang, '/login')}>
+                <Link className="dw-link" href={localizedPath(lang, '/login')}>
                     {feeds.loginForPrivateFeedLink}
                 </Link>
                 {feeds.loginForPrivateFeedMid}
@@ -177,7 +177,7 @@ function LoginHint({kind}: {kind: FeedKind}): React.JSX.Element {
                     ? feeds.loginForPrivateFeedSubjectPodcast
                     : feeds.loginForPrivateFeedSubjectArticles}
                 {feeds.loginForPrivateFeedAfter}
-                <Link href={localizedPath(lang, '/pricing')}>{nav.viewPlans}</Link>
+                <Link className="dw-link" href={localizedPath(lang, '/pricing')}>{nav.viewPlans}</Link>
             </AlertDescription>
         </Alert>
     )

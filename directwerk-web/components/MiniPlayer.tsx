@@ -33,11 +33,11 @@ export default function MiniPlayer(): React.JSX.Element | null {
     return (
         <div
             aria-label={catalog.miniPlayerLabel}
-            className={'dw-mini-player ' + style({position: 'fixed', insetX: 0, bottom: 0, zIndex: 50, paddingX: {default: 12, sm: 16}, paddingY: 8})}
+            className={'dw-mini-player ' + style({position: 'fixed', insetX: 0, bottom: 0, zIndex: 50, paddingY: 8})}
             data-dw-mini-player=""
             role="region"
         >
-            <div className={style({marginX: 'auto', display: 'flex', maxWidth: 1152, alignItems: 'center', gap: 12})}>
+            <div className={style({marginX: 'auto', display: 'flex', width: 'full', maxWidth: 1152, alignItems: 'center', gap: 12, paddingX: {default: 16, sm: 24, lg: 32}})}>
                 {coverOk ? (
                     <Image
                         alt=""
@@ -54,7 +54,7 @@ export default function MiniPlayer(): React.JSX.Element | null {
                 )}
                 <div className={style({minWidth: 0, flexGrow: 1, flexBasis: 0})}>
                     <Link
-                        className={style({display: 'block', truncate: true, font: 'body-sm', fontWeight: 'medium', color: 'neutral'})}
+                        className={style({display: 'block', truncate: true, font: 'body-sm', fontWeight: 'medium', color: 'neutral'}) + ' dw-nav-link'}
                         href={track.href}
                     >
                         {track.title}
@@ -82,7 +82,7 @@ export default function MiniPlayer(): React.JSX.Element | null {
                 </Button>
                 <Button
                     aria-label={catalog.playerDismiss}
-                    className={style({size: 40, flexShrink: 0})}
+                    className="dw-icon-button"
                     onClick={dismiss}
                     size="icon"
                     type="button"

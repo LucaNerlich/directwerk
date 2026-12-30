@@ -3,6 +3,8 @@ import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import Link from 'next/link'
 
+import {Card} from '@directwerk/ui/components/card'
+
 import CopyUrlButton from '@/components/CopyUrlButton'
 import {useDictionary, useLocale} from '@/lib/i18n/LocaleProvider'
 import {localizedPath} from '@/lib/i18n/paths'
@@ -26,25 +28,24 @@ export function PublicFeedStrip({
             ? catalog.publicPodcastFeedLabel
             : catalog.publicArticleFeedLabel
     return (
-        <section
-            aria-label={common.subscribeFeedAria}
-            className={style({display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 12, rowGap: 8, borderRadius: 'xl', backgroundColor: 'layer-1', paddingX: 16, paddingY: 12, font: 'body-sm', boxShadow: 'elevated'})}
-        >
-            <span className={style({fontWeight: 'medium'})}>{catalog.publicFeedTitle}</span>
-            <span
-                className={style({minWidth: 0, flexGrow: 1, flexBasis: 0, truncate: true, font: 'ui-xs', fontFamily: 'code', color: 'neutral-subdued'})}
-                title={publicFeedUrl}
-            >
-                {publicFeedUrl}
-            </span>
-            <span className="sr-only">{label}</span>
-            <CopyUrlButton context={label} url={publicFeedUrl} />
-            <Link
-                className={style({fontWeight: 'medium'})}
-                href={localizedPath(lang, '/feeds')}
-            >
-                {nav.manageFeeds}
-            </Link>
-        </section>
+        <Card aria-label={common.subscribeFeedAria} role="region">
+            <div className={style({display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 12, rowGap: 8, font: 'body-sm'})}>
+                <span className={style({fontWeight: 'medium'})}>{catalog.publicFeedTitle}</span>
+                <span
+                    className={style({minWidth: 0, flexGrow: 1, flexBasis: 0, truncate: true, font: 'ui-xs', fontFamily: 'code', color: 'neutral-subdued'})}
+                    title={publicFeedUrl}
+                >
+                    {publicFeedUrl}
+                </span>
+                <span className="sr-only">{label}</span>
+                <CopyUrlButton context={label} url={publicFeedUrl} />
+                <Link
+                    className={style({fontWeight: 'medium'}) + ' dw-link'}
+                    href={localizedPath(lang, '/feeds')}
+                >
+                    {nav.manageFeeds}
+                </Link>
+            </div>
+        </Card>
     )
 }

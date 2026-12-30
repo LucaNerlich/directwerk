@@ -83,6 +83,45 @@ describe('HeaderSearch', () => {
         expect(push).toHaveBeenCalledWith('/de/articles/offen')
     })
 
+    it('uses the hovered result when Enter is pressed', async () => {
+        vi.stubGlobal(
+            'fetch',
+            vi.fn(async () =>
+                new Response(
+                    JSON.stringify({
+                        data: [
+                            ...documents,
+                            {
+                                kind: 'article',
+                                title: 'Offener Artikel',
+                                slug: 'offen-2',
+                                excerpt: 'Offen',
+                                plainText: 'Offener Artikel mit mehr Worten',
+                                hrefPath: '/articles/offen-2',
+                                access: 'FREE',
+                            },
+                        ],
+                    }),
+                    {
+                        status: 200,
+                        headers: {'content-type': 'application/json'},
+                    },
+                ),
+            ),
+        )
+        renderSearch()
+        fireEvent.keyDown(document, {key: '/'})
+        const field = await screen.findByPlaceholderText('Titel, Themen, Seiten')
+        fireEvent.change(field, {target: {value: 'offen'}})
+        const options = await screen.findAllByRole('option')
+        expect(options.length).toBeGreaterThanOrEqual(2)
+
+        fireEvent.mouseEnter(options[1]!)
+        expect(options[1]).toHaveAttribute('aria-selected', 'true')
+        fireEvent.keyDown(field, {key: 'Enter'})
+        expect(push).toHaveBeenCalledWith('/de/articles/offen-2')
+    })
+
     it('shows a status row when nothing matches', async () => {
         vi.stubGlobal(
             'fetch',

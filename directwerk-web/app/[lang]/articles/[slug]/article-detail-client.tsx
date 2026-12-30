@@ -120,7 +120,7 @@ export default function ArticleDetailClient({
                                     ) : (
                                         <>
                                             {catalog.lockedArticleDescGuestBefore}
-                                            <Link href={loginHref(lang, pathname)}>
+                                            <Link className="dw-link" href={loginHref(lang, pathname)}>
                                                 {catalog.lockedArticleLoginLink}
                                             </Link>
                                             {catalog.lockedArticleDescGuestAfter}

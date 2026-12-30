@@ -117,7 +117,7 @@ export default function CatalogBrowseControls(
                                 <>
                                     {' · '}
                                     <button
-                                        className={style({fontWeight: 'medium', color: 'accent'})}
+                                        className={style({fontWeight: 'medium', color: 'accent'}) + ' dw-link'}
                                         onClick={() => onQueryChange('')}
                                         type="button"
                                     >

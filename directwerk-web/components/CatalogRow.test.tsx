@@ -26,7 +26,7 @@ describe('CatalogRow', () => {
             </ul></TestLocale>
         )
 
-        expect(container.querySelector('li[data-dw-surface="panel"]')).not.toBeNull()
+        expect(container.querySelector('li [data-dw-surface="panel"]')).not.toBeNull()
         expect(
             screen.getByRole('link', {name: 'Mein Beitrag'}),
         ).toHaveAttribute('href', '/articles/mein-beitrag')

@@ -27,7 +27,19 @@ describe('HowToSubscribe', () => {
                 <HowToSubscribe framed={false} podcast />
             </TestLocale>,
         )
-        expect(container.querySelector('.shadow-sm')).toBeNull()
+        expect(container.querySelector('[data-dw-surface="panel"]')).toBeNull()
+        expect(
+            screen.getByRole('heading', {name: 'So hörst du in der Podcast-App'}),
+        ).toBeInTheDocument()
+    })
+
+    it('wraps framed instructions in a shared Card panel', () => {
+        const {container} = render(
+            <TestLocale>
+                <HowToSubscribe podcast />
+            </TestLocale>,
+        )
+        expect(container.querySelector('[data-dw-surface="panel"]')).not.toBeNull()
         expect(
             screen.getByRole('heading', {name: 'So hörst du in der Podcast-App'}),
         ).toBeInTheDocument()

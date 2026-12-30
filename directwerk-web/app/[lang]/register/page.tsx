@@ -104,7 +104,7 @@ function RegisterForm() {
                 <>
                     <span>{auth.alreadyRegistered} </span>
                     <Link
-                        className={style({textDecoration: 'underline'})}
+                        className="dw-link"
                         href={
                             returnTo === localizedPath(lang, '/account')
                                 ? localizedPath(lang, '/login')

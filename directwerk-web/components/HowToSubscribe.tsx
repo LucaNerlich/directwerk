@@ -1,6 +1,8 @@
 'use client'
 import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
+import {Card} from '@directwerk/ui/components/card'
+
 import {useDictionary} from '@/lib/i18n/LocaleProvider'
 
 /**
@@ -90,8 +92,8 @@ export default function HowToSubscribe({
         return <div className={style({display: 'flex', flexDirection: 'column', gap: 24})}>{body}</div>
     }
     return (
-        <section className={style({display: 'flex', flexDirection: 'column', gap: 24, borderRadius: 'xl', backgroundColor: 'layer-1', padding: 20, boxShadow: 'elevated'})}>
-            {body}
-        </section>
+        <Card>
+            <div className={style({display: 'flex', flexDirection: 'column', gap: 24})}>{body}</div>
+        </Card>
     )
 }
