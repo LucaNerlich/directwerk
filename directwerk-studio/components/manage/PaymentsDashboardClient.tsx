@@ -368,7 +368,7 @@ export default function PaymentsDashboardClient(): React.JSX.Element {
                                         {dashboard.stats.totalMemberships} Mitgliedschaften (nach
                                         Status sortiert); Suche und Filter gelten nur für diese
                                         Seite.{' '}
-                                        <LocaleLink className={style({textDecoration: 'underline'})} href="/manage/subscribers">
+                                        <LocaleLink className="dw-link" href="/manage/subscribers">
                                             Alle Mitglieder durchsuchen
                                         </LocaleLink>
                                     </AlertDescription>

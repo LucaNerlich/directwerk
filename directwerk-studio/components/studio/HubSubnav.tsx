@@ -30,6 +30,38 @@ export const subnavTabStyle = style({
     },
 })
 
+export interface SubnavTabItem {
+    href: string
+    label: string
+    active: boolean
+}
+
+export function SubnavTabs({
+    ariaLabel,
+    items,
+}: {
+    ariaLabel: string
+    items: SubnavTabItem[]
+}): React.JSX.Element {
+    return (
+        <nav aria-label={ariaLabel}>
+            <ul className={style({marginBottom: 0, display: 'flex', flexWrap: 'wrap', gap: 4})}>
+                {items.map((item) => (
+                    <li key={item.href}>
+                        <LocaleLink
+                            aria-current={item.active ? 'page' : undefined}
+                            className={subnavTabStyle({isActive: item.active}) + ' dw-focus-ring'}
+                            href={item.href}
+                        >
+                            {item.label}
+                        </LocaleLink>
+                    </li>
+                ))}
+            </ul>
+        </nav>
+    )
+}
+
 function isActivePath(pathname: string, href: string): boolean {
     const path = stripLangPrefix(pathname)
     if (href === '/manage' || href === '/media') {
@@ -48,23 +80,13 @@ export default function HubSubnav({
     const pathname = usePathname()
 
     return (
-        <nav aria-label={ariaLabel}>
-            <ul className={style({marginBottom: 0, display: 'flex', flexWrap: 'wrap', gap: 4})}>
-                {items.map((item) => {
-                    const active = isActivePath(pathname, item.href)
-                    return (
-                        <li key={item.href}>
-                            <LocaleLink
-                                aria-current={active ? 'page' : undefined}
-                                className={subnavTabStyle({isActive: active})}
-                                href={item.href}
-                            >
-                                {item.label}
-                            </LocaleLink>
-                        </li>
-                    )
-                })}
-            </ul>
-        </nav>
+        <SubnavTabs
+            ariaLabel={ariaLabel}
+            items={items.map((item) => ({
+                href: item.href,
+                label: item.label,
+                active: isActivePath(pathname, item.href),
+            }))}
+        />
     )
 }

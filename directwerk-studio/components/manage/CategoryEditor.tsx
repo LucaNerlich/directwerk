@@ -151,7 +151,7 @@ function CategoryEditorForm({categoryId}: CategoryEditorProps): React.JSX.Elemen
                 <Alert variant="destructive">
                     <AlertDescription>
                         {loadError}{' '}
-                        <LocaleLink className={style({textDecoration: 'underline'})} href="/manage/categories">
+                        <LocaleLink className="dw-link" href="/manage/categories">
                             Zurück zur Liste
                         </LocaleLink>
                     </AlertDescription>

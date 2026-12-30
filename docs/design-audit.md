@@ -239,3 +239,17 @@ in separate stacked PRs.
 | Headings | Uncontrolled wrapping | `text-wrap: balance` / `pretty` | Balanced headlines, fewer orphans |
 | Motion | Ad-hoc timings, no global reduced-motion fallback | 150ms ease-out tokens; reduced-motion rules | Predictable, accessible motion |
 | List title links | Plain title text | Underlined via `.dw-link` | Recognizable link affordance |
+
+---
+
+## 7. Redesign pass — directwerk-studio (2026-12-30)
+
+### Before / after
+
+| Area | Before | After | Why |
+| --- | --- | --- | --- |
+| Hub tabs | `HubSubnav` and `SettingsTabs` duplicated the same `<nav><ul><li><LocaleLink>` markup | Shared `SubnavTabs` primitive, both screens use it | One tab navigation implementation |
+| E-mail templates page | Bare `<h1>` and `<p>` outside `PageStack`; inactive module was a plain paragraph | `PageStack` + `PageHeader` + `EmptyState`; platform-disabled warning is an `Alert` notice inside the page | Consistent page framing and explicit empty state |
+| Sidebar "Mehr…" | Text-only toggle with `aria-expanded` but no visual state | `ChevronDown` / `ChevronUp` S2 icons, space-between row | Obvious disclosure state |
+| Overview empty states | Underlined text links as the next action | `ButtonLink` actions | One clear primary action, obvious clickability |
+| Inline links | 15 one-off `textDecoration: 'underline'` styles | Shared `.dw-link` utility | Consistent hover and focus-visible feedback |

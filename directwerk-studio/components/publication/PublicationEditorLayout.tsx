@@ -481,7 +481,7 @@ export default function PublicationEditorLayout({
                                     <p className={style({font: 'ui-xs', color: 'neutral-subdued'})}>
                                         {previewUrlHint ?? 'Öffentliche URL:'}{' '}
                                         <a
-                                            className={style({wordBreak: 'break-all', color: 'accent', textDecoration: 'underline'})}
+                                            className={style({wordBreak: 'break-all', color: 'accent'}) + ' dw-link'}
                                             href={previewLink}
                                             rel="noreferrer"
                                             target="_blank"

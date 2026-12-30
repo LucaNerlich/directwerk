@@ -174,15 +174,15 @@ function LoginForm() {
             footer={
                 <span>
                     {dict.auth.inviteReceived}{' '}
-                    <LocaleLink className={style({textDecoration: 'underline'})} href="/accept-invite">
+                    <LocaleLink className="dw-link" href="/accept-invite">
                         {dict.auth.acceptInvite}
                     </LocaleLink>
                     {' · '}
-                    <LocaleLink className={style({textDecoration: 'underline'})} href="/imprint">
+                    <LocaleLink className="dw-link" href="/imprint">
                         {dict.auth.imprint}
                     </LocaleLink>
                     {' · '}
-                    <LocaleLink className={style({textDecoration: 'underline'})} href="/privacy">
+                    <LocaleLink className="dw-link" href="/privacy">
                         {dict.auth.privacy}
                     </LocaleLink>
                 </span>

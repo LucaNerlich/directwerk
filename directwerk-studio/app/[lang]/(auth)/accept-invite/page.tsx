@@ -151,7 +151,7 @@ export default function AcceptInvitePage() {
         <AuthCard
             description={dict.auth.setPasswordToJoin}
             footer={
-                <LocaleLink className={style({textDecoration: 'underline'})} href="/login">
+                <LocaleLink className="dw-link" href="/login">
                     {dict.auth.backToLogin}
                 </LocaleLink>
             }

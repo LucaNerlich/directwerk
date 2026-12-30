@@ -42,7 +42,7 @@ export default function NewsletterListPicker({
                 <p className={style({font: 'ui-xs', color: 'neutral-subdued'})}>
                     Keine Listen angelegt.{' '}
                     {isTenantAdmin ? (
-                        <LocaleLink className={style({textDecoration: 'underline'})} href="/write/lists">
+                        <LocaleLink className="dw-link" href="/write/lists">
                             Liste anlegen
                         </LocaleLink>
                     ) : null}

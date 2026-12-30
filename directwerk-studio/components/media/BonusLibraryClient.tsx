@@ -184,7 +184,7 @@ export default function BonusLibraryClient(): React.JSX.Element {
                     />
                     <p className={style({font: 'body-sm', color: 'neutral-subdued'})}>
                         {b.paidNeedRule}{' '}
-                        <LocaleLink className={style({textDecoration: 'underline'})} href="/manage/products">
+                        <LocaleLink className="dw-link" href="/manage/products">
                             {b.digitalAssetRule}
                         </LocaleLink>{' '}
                         {b.onPackage}

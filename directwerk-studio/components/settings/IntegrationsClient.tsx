@@ -200,11 +200,11 @@ export default function IntegrationsClient(): React.JSX.Element {
                 <CardContent className={style({display: 'flex', flexDirection: 'column', gap: 12, font: 'body-sm'})}>
                     <p>
                         Eigene Vorlagen: {email?.customTemplateCount ?? 0}.{' '}
-                        <LocaleLink className={style({textDecoration: 'underline'})} href="/settings/email">
+                        <LocaleLink className="dw-link" href="/settings/email">
                             {dict.nav.verwaltung.emailTemplates}
                         </LocaleLink>
                         {' · '}
-                        <LocaleLink className={style({textDecoration: 'underline'})} href="/write/lists">
+                        <LocaleLink className="dw-link" href="/write/lists">
                             {dict.nav.write.lists}
                         </LocaleLink>
                     </p>

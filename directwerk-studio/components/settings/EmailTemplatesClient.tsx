@@ -15,7 +15,7 @@ import {Skeleton} from '@directwerk/ui/components/skeleton'
 
 import Form from 'next/form'
 import {useRouter} from 'next/navigation'
-import {useActionState, useEffect, useLayoutEffect, useRef, useState} from 'react'
+import {useActionState, useEffect, useLayoutEffect, useRef, useState, type ReactNode} from 'react'
 
 import {getContentEmailTemplate, upsertContentEmailTemplate} from '@/lib/api/tenantSettingsApi'
 import type {ContentEmailTemplate, ContentEmailTemplateType} from '@directwerk/api/types'
@@ -33,7 +33,7 @@ const INITIAL_STATE: TemplateFormState = {error: null, success: null}
 
 const CONTENT_TYPES: ContentEmailTemplateType[] = ['EPISODE', 'ARTICLE']
 
-export default function EmailTemplatesClient(): React.JSX.Element {
+export default function EmailTemplatesClient({notice}: {notice?: ReactNode}): React.JSX.Element {
     const dict = useDictionary()
     const router = useRouter()
     const authRedirect = useAuthRequired()
@@ -81,9 +81,10 @@ export default function EmailTemplatesClient(): React.JSX.Element {
         <PageStack>
             <PageHeader
                 eyebrow={dict.nav.verwaltung.settings}
-                title="E-Mail-Vorlagen"
+                title={dict.nav.verwaltung.emailTemplates}
                 description={dict.settings.vorlagenBenachrichtigungenNeuenFolgenBeitrae}
             />
+            {notice}
 
             <div className={style({display: 'grid', width: 'full', maxWidth: 576, gap: 8})}>
                 <Label htmlFor="contentType">Inhaltstyp</Label>

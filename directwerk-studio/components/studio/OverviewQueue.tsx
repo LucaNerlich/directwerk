@@ -14,6 +14,7 @@ import {Skeleton} from '@directwerk/ui/components/skeleton'
 import StatCard from '@directwerk/ui/components/stat-card'
 import {useListViewMode} from '@directwerk/ui/hooks/use-list-view-mode'
 
+import LocaleButtonLink from '@/components/i18n/LocaleButtonLink'
 import LocaleLink from '@/components/i18n/LocaleLink'
 import {useDictionary} from '@/components/i18n/LocaleProvider'
 import PublicationStatusBadge from '@/components/publication/PublicationStatusBadge'
@@ -169,9 +170,9 @@ export default function OverviewQueue({desks}: OverviewQueueProps): React.JSX.El
                     title={dict.podcast.emptyShowsTitle}
                     description={home.createShowFirst}
                     action={
-                        <LocaleLink className={style({textDecoration: 'underline'})} href="/podcast/series/new">
+                        <LocaleButtonLink href="/podcast/series/new">
                             Erste Sendung anlegen
-                        </LocaleLink>
+                        </LocaleButtonLink>
                     }
                 />
             ) : null}
@@ -181,9 +182,9 @@ export default function OverviewQueue({desks}: OverviewQueueProps): React.JSX.El
                     title={home.noEpisodeYet}
                     description={home.showReadyNeedEpisode}
                     action={
-                        <LocaleLink className={style({textDecoration: 'underline'})} href="/podcast/episodes/new">
+                        <LocaleButtonLink href="/podcast/episodes/new">
                             Erste Folge anlegen
-                        </LocaleLink>
+                        </LocaleButtonLink>
                     }
                 />
             ) : null}
@@ -193,9 +194,9 @@ export default function OverviewQueue({desks}: OverviewQueueProps): React.JSX.El
                     title={dict.write.noArticleYet}
                     description={home.writeFirstArticle}
                     action={
-                        <LocaleLink className={style({textDecoration: 'underline'})} href="/write/articles/new">
+                        <LocaleButtonLink href="/write/articles/new">
                             Ersten Beitrag schreiben
-                        </LocaleLink>
+                        </LocaleButtonLink>
                     }
                 />
             ) : null}
@@ -217,7 +218,7 @@ export default function OverviewQueue({desks}: OverviewQueueProps): React.JSX.El
                         viewMode={viewMode}
                     />
                     {draftSeriesCount > draftSeries.length ? (
-                        <LocaleLink className={style({font: 'body-sm', textDecoration: 'underline'})} href="/podcast/series">
+                        <LocaleLink className={style({font: 'body-sm'}) + ' dw-link'} href="/podcast/series">
                             {home.viewAll}
                         </LocaleLink>
                     ) : null}
@@ -234,7 +235,7 @@ export default function OverviewQueue({desks}: OverviewQueueProps): React.JSX.El
                         viewMode={viewMode}
                     />
                     {awaitingEpisodeCount > awaitingEpisodes.length ? (
-                        <LocaleLink className={style({font: 'body-sm', textDecoration: 'underline'})} href="/podcast/episodes">
+                        <LocaleLink className={style({font: 'body-sm'}) + ' dw-link'} href="/podcast/episodes">
                             {home.viewAll}
                         </LocaleLink>
                     ) : null}
@@ -251,7 +252,7 @@ export default function OverviewQueue({desks}: OverviewQueueProps): React.JSX.El
                         viewMode={viewMode}
                     />
                     {awaitingArticleCount > awaitingArticles.length ? (
-                        <LocaleLink className={style({font: 'body-sm', textDecoration: 'underline'})} href="/write/articles">
+                        <LocaleLink className={style({font: 'body-sm'}) + ' dw-link'} href="/write/articles">
                             {home.viewAll}
                         </LocaleLink>
                     ) : null}
