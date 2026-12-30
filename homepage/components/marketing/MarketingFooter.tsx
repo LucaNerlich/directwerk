@@ -13,6 +13,7 @@ export default function MarketingFooter(): React.JSX.Element {
     // the year entirely rather than shipping a frozen one.
     const {lang, dictionary} = useLocale()
     const copy = dictionary.footer
+    const linkClass = style({display: 'inline-flex', minHeight: 44, alignItems: 'center', color: 'neutral-subdued'}) + ' dw-nav-link'
 
     return (
         <footer className={style({borderTopWidth: 1, borderStyle: 'solid', borderColor: 'gray-300'})}>
@@ -35,14 +36,13 @@ export default function MarketingFooter(): React.JSX.Element {
                                 : external
                                   ? item.href
                                   : hrefFor(lang, item.href)
-                        const className = style({color: 'neutral-subdued', textDecoration: 'none', transition: 'colors'})
                         const key = `${item.href}-${item.label}`
                         // Issue #444: internal footer links used <a>, forcing a full reload and
                         // re-downloading the RSC payload; the header already uses next/link.
                         if (external || item.href === 'docs') {
                             return (
                                 <a
-                                    className={className}
+                                    className={linkClass}
                                     href={href}
                                     key={key}
                                     rel="noopener noreferrer"
@@ -53,13 +53,13 @@ export default function MarketingFooter(): React.JSX.Element {
                             )
                         }
                         return (
-                            <Link className={className} href={href} key={key}>
+                            <Link className={linkClass} href={href} key={key}>
                                 {item.label}
                             </Link>
                         )
                     })}
                     <a
-                        className={style({color: 'neutral-subdued', transition: 'colors'})}
+                        className={linkClass}
                         href={`mailto:${CONTACT_EMAIL}`}
                     >
                         {copy.contact}

@@ -18,7 +18,7 @@ export default function FeedsSection({
                     {copy.title}
                 </h2>
                 <p className={style({marginTop: 16, maxWidth: 672, color: 'neutral-subdued'})}>{copy.body}</p>
-                <div className={style({marginTop: 40, display: 'grid', alignItems: 'start', gap: 16, gridTemplateColumns: {default: 'auto', lg: 'repeat(2, 1fr)'}})}>
+                <div className={style({marginTop: 32, display: 'grid', alignItems: 'start', gap: 16, gridTemplateColumns: {default: 'auto', lg: 'repeat(2, 1fr)'}})}>
                     <div className={style({display: 'grid', gap: 16})}>
                         {copy.types.map((feed) => (
                             <article className={style({borderRadius: 'xl', padding: 24}) + ' dw-neo'} key={feed.title}>

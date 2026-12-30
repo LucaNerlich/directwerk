@@ -89,5 +89,17 @@ describe('Home', () => {
         expect(screen.getByText(/Persönliche Feed-URL/)).toBeInTheDocument()
         fireEvent.click(screen.getByRole('button', {name: 'Bonus'}))
         expect(screen.getByText(/2 von 3 Formaten/)).toBeInTheDocument()
+        expect(screen.getByRole('button', {name: 'Bonus'})).toHaveAttribute(
+            'aria-pressed',
+            'true',
+        )
+        expect(screen.getByRole('button', {name: 'Hauptfolge'})).toHaveAttribute(
+            'aria-pressed',
+            'true',
+        )
+        expect(screen.getByRole('button', {name: 'Interview'})).toHaveAttribute(
+            'aria-pressed',
+            'false',
+        )
     })
 })

@@ -17,7 +17,7 @@ export default function ProductStackSection({
                     {copy.title}
                 </h2>
                 <p className={style({marginTop: 16, maxWidth: 672, color: 'neutral-subdued'})}>{copy.body}</p>
-                <div className={style({marginTop: 40, display: 'grid', gap: 16, gridTemplateColumns: {default: 'auto', sm: 'repeat(2, 1fr)'}})}>
+                <div className={style({marginTop: 32, display: 'grid', gap: 16, gridTemplateColumns: {default: 'auto', sm: 'repeat(2, 1fr)'}})}>
                     {copy.items.map((product) => (
                         <StatCard
                             className="dw-neo"

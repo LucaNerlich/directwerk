@@ -3,6 +3,7 @@ import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 
 import {useState} from 'react'
 
+import {Button} from '@directwerk/ui/components/button'
 import {useCopyToClipboard} from '@directwerk/ui/hooks/use-copy-to-clipboard'
 
 import type {Dictionary} from '@/lib/i18n/get-dictionary'
@@ -58,19 +59,15 @@ export default function FeedBuilderMock({
                     {formats.map((format) => {
                         const active = selected.has(format)
                         return (
-                            <button
+                            <Button
                                 aria-pressed={active}
-                                className={
-                                    active
-                                        ? style({borderRadius: 'full', backgroundColor: 'accent', paddingX: 16, paddingY: 8, font: 'body-sm', fontWeight: 'medium', color: 'white'})
-                                        : style({borderRadius: 'full', paddingX: 16, paddingY: 8, font: 'body-sm', fontWeight: 'medium'}) + ' dw-glass-chip'
-                                }
                                 key={format}
                                 onClick={() => toggle(format)}
                                 type="button"
+                                variant={active ? 'default' : 'outline'}
                             >
                                 {format}
-                            </button>
+                            </Button>
                         )
                     })}
                 </div>
@@ -82,13 +79,15 @@ export default function FeedBuilderMock({
                 <p className={style({marginTop: 8, wordBreak: 'break-all', font: 'ui-xs', fontFamily: 'code'})} role="status">
                     {buildFeedUrl(selected)}
                 </p>
-                <button
-                    className={style({marginTop: 12, borderRadius: 'full', borderWidth: 1, borderStyle: 'solid', borderColor: 'gray-200', paddingX: 16, paddingY: 4, font: 'body-sm', fontWeight: 'medium'})}
-                    onClick={() => void copyToClipboard(buildFeedUrl(selected))}
-                    type="button"
-                >
-                    {state === 'copied' ? copy.copied : copy.copyUrl}
-                </button>
+                <div className={style({marginTop: 12})}>
+                    <Button
+                        onClick={() => void copyToClipboard(buildFeedUrl(selected))}
+                        type="button"
+                        variant="outline"
+                    >
+                        {state === 'copied' ? copy.copied : copy.copyUrl}
+                    </Button>
+                </div>
             </div>
             <p className={style({marginTop: 16, font: 'ui-xs', color: 'neutral-subdued'})}>{copy.footnote}</p>
         </div>

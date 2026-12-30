@@ -3,6 +3,7 @@ import type {Metadata} from 'next'
 import {notFound} from 'next/navigation'
 
 import ApiHighlightTable from '@/components/marketing/ApiHighlightTable'
+import {ChevronRightIcon} from '@/components/marketing/MarketingIcons'
 import CodeBlock from '@/components/marketing/CodeBlock'
 import DocsCta from '@/components/marketing/DocsCta'
 import OptionalOAuthSnippet from '@/components/marketing/OptionalOAuthSnippet'
@@ -75,8 +76,8 @@ export default async function DevelopersPage({
                     <ul className={style({marginTop: 24, display: 'flex', flexDirection: 'column', gap: 12, color: 'neutral-subdued'})}>
                         {copy.integratorBullets.map((bullet) => (
                             <li className={style({display: 'flex', gap: 12, font: 'body-sm'})} key={bullet}>
-                                <span aria-hidden="true" className={style({color: 'neutral'})}>
-                                    →
+                                <span aria-hidden="true" className={style({display: 'flex', color: 'neutral'})}>
+                                    <ChevronRightIcon />
                                 </span>
                                 {bullet}
                             </li>

@@ -285,3 +285,22 @@ in separate stacked PRs.
 | Hero & skeleton rhythm | 40/56px gaps, 40px offsets | 32/48px gaps, 32px offsets | Back on the spacing scale |
 | Mini player | 12/16px padding, 10px safe area, 40px dismiss | 16/24/32px gutter, 8px safe area, 44px dismiss target | Aligns with page gutter and touch target |
 | CSS tokens | Hardcoded 999px radii and 16px radius | `--dw-radius-full` / `--dw-radius-xl` | No magic radius values |
+
+---
+
+## 10. Redesign pass — homepage (2026-12-30)
+
+### Before / after
+
+| Area | Before | After | Why |
+| --- | --- | --- | --- |
+| Container & section rhythm | 20/32px gutters, 64/80px section padding | `--dw-gutter` 16/24/32, 48/64px sections | One gutter scale; tighter, consistent rhythm |
+| Off-grid spacing | 28px padding/gaps, 40px section offsets, 20px top margin | 24/32px steps, 32px offsets | Back on the 4/8pt scale |
+| Hero play glyph | Unicode `▶` text | S2 `Play` icon | One icon library |
+| FAQ affordance | Text `+`, no focus styling on summary | S2 `Add` icon with same rotation, `dw-focus-ring` on summary | Cohesive icons and keyboard visibility |
+| Feed builder controls | Raw `<button>` chips and copy pill | Shared `Button` (selected/default, outline) | Hover, focus, pressed and disabled states from S2 |
+| Developer bullets | Unicode `→` | S2 `ChevronRight` | Cohesive icon style |
+| Contact form CSS | Raw hex/light-dark values, 8px radii | Field/background/radius tokens | Dark mode and token alignment |
+| Footer/header links | No hover affordance or min height | `.dw-nav-link` / `.dw-link`, 32px footer rows | Consistent navigation and action link states |
+| Brand shell | Duplicated primary/secondary hex constants | `BrandTheme` defaults | One source of brand tokens |
+| Docs CTA padding | Card padding plus `CardContent` 24px inner padding (44px total) | Card's 20px panel padding only | One panel inset; `title` type role |
