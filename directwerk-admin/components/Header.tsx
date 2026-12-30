@@ -107,17 +107,17 @@ export default function Header({children}: {children: ReactNode}) {
                     </Button>
                 )}
                 <nav aria-label="Legal" className={style({display: 'flex', gap: 16, paddingX: 4, paddingTop: 4, font: 'ui-xs', color: 'neutral-subdued'})}>
-                    <Link className={style({textDecoration: 'underline'})} href="/imprint">
+                    <Link className="dw-link" href="/imprint">
                         Imprint
                     </Link>
-                    <Link className={style({textDecoration: 'underline'})} href="/privacy">
+                    <Link className="dw-link" href="/privacy">
                         Privacy
                     </Link>
                 </nav>
                 </>
             }
             brand={
-                <Link className={style({display: 'block', minWidth: 0})} href="/">
+                <Link className={style({display: 'block', minWidth: 0, borderRadius: 'default'}) + ' dw-focus-ring'} href="/">
                     <span className={style({display: 'block', truncate: true, font: 'body-sm', fontWeight: 'bold'})}>Directwerk</span>
                     <span className={style({display: 'block', font: 'ui-xs', color: 'neutral-subdued'})}>
                         Platform Admin

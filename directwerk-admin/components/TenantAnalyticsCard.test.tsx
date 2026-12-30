@@ -63,6 +63,7 @@ describe('TenantAnalyticsCard', () => {
             failedBranding.reject(new Error('unavailable'))
         })
         expect(await screen.findByText('Analytics config unavailable.')).toBeInTheDocument()
+        expect(screen.getByRole('alert')).toHaveTextContent('Analytics config unavailable.')
 
         rerender(<TenantAnalyticsCard tenantId="tenant-c" />)
 

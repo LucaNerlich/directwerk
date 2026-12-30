@@ -45,6 +45,12 @@ describe('AdminSideNav', () => {
         expect(screen.getByRole('link', {name: 'Jobs'})).toHaveAttribute('href', '/jobs')
     })
 
+    it('renders decorative icons for every destination', () => {
+        const {container} = render(<AdminSideNav />)
+
+        expect(container.querySelectorAll('svg[aria-hidden="true"]')).toHaveLength(5)
+    })
+
     it('marks only the matching navigation branch as current', () => {
         pathname = '/jobs/42'
 
