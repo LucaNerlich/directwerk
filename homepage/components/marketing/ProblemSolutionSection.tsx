@@ -14,7 +14,7 @@ export default function ProblemSolutionSection({
                 <h2 className={style({marginTop: 16, maxWidth: 768, textWrap: 'balance', font: {default: 'heading-2xl', sm: 'heading-3xl'}, fontWeight: 'bold'})}>
                     {copy.title}
                 </h2>
-                <div className={style({marginTop: 40, display: 'grid', gap: 24, gridTemplateColumns: {default: 'auto', lg: 'repeat(3, 1fr)'}})}>
+                <div className={style({marginTop: 32, display: 'grid', gap: 24, gridTemplateColumns: {default: 'auto', lg: 'repeat(3, 1fr)'}})}>
                     {copy.pairs.map((item, index) => (
                         <article
                             className={style({borderRadius: 'xl', padding: 24}) + ' dw-neo'}

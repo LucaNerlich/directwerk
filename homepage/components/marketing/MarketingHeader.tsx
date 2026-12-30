@@ -82,7 +82,7 @@ function Brand({
     return (
         <Link
             aria-label={ariaLabel}
-            className={style({display: 'flex', minWidth: 0, alignItems: 'center', gap: 8, borderRadius: 'lg'})}
+            className={style({display: 'flex', minWidth: 0, alignItems: 'center', gap: 8, borderRadius: 'lg'}) + ' dw-focus-ring'}
             href={homeHref}
         >
             <LogoMark />
@@ -117,7 +117,7 @@ function LanguageSwitcher({
     return (
         <div
             aria-label={label}
-            className={style({display: 'flex', alignItems: 'center', gap: 2, borderRadius: 'full', borderWidth: 1, borderStyle: 'solid', borderColor: 'gray-200', padding: 2, font: 'ui-xs', fontWeight: 'bold', textTransform: 'uppercase'})}
+            className={style({display: 'flex', alignItems: 'center', gap: 4, borderRadius: 'full', borderWidth: 1, borderStyle: 'solid', borderColor: 'gray-200', padding: 4, font: 'ui-xs', fontWeight: 'bold', textTransform: 'uppercase'})}
             role="group"
         >
             {locales.map((locale) => {
@@ -129,12 +129,12 @@ function LanguageSwitcher({
                         className={style({
                             borderRadius: 'full',
                             paddingX: 8,
-                            paddingY: 4,
+                            paddingY: 8,
                             transition: 'colors',
                             textDecoration: 'none',
                             backgroundColor: {default: 'transparent', isActive: 'accent'},
                             color: {default: 'neutral-subdued', isActive: 'white'},
-                        })({isActive: active})}
+                        })({isActive: active}) + ' dw-nav-link'}
                         href={href}
                         key={locale}
                         lang={locale}
@@ -206,7 +206,7 @@ export default function MarketingHeader(): React.JSX.Element {
                     />
                     <p className={style({truncate: true})}>{copy.announcement}</p>
                     <Link
-                        className={style({flexShrink: 0, fontWeight: 'bold', textDecoration: 'underline'})}
+                        className={style({flexShrink: 0, fontWeight: 'bold'}) + ' dw-link dw-focus-ring-inverse'}
                         href={contactHref}
                     >
                         {copy.announcementCta}
@@ -234,7 +234,7 @@ export default function MarketingHeader(): React.JSX.Element {
                     >
                         {copy.platformLinks.map((item) => (
                             <Link
-                                className={style({borderRadius: 'full', paddingX: 12, paddingY: 8, font: 'body-sm', fontWeight: 'medium', color: 'neutral-subdued', transition: 'colors'})}
+                                className={style({borderRadius: 'full', paddingX: 12, paddingY: 8, font: 'body-sm', fontWeight: 'medium', color: 'neutral-subdued', transition: 'colors'}) + ' dw-nav-link'}
                                 href={hrefFor(lang, item.href)}
                                 key={item.href}
                             >
@@ -243,7 +243,7 @@ export default function MarketingHeader(): React.JSX.Element {
                         ))}
                         <Link
                             aria-current={isDevelopers ? 'page' : undefined}
-                            className={developerLinkStyle({isActive: isDevelopers})}
+                            className={developerLinkStyle({isActive: isDevelopers}) + ' dw-nav-link'}
                             href={developersHref}
                         >
                             {copy.developers}
@@ -253,7 +253,7 @@ export default function MarketingHeader(): React.JSX.Element {
                             className={style({marginX: 4, height: 16, width: 0, backgroundColor: 'transparent-black-100'})}
                         />
                         <a
-                            className={style({display: 'flex', alignItems: 'center', gap: 4, borderRadius: 'full', paddingX: 12, paddingY: 8, font: 'body-sm', fontWeight: 'medium', color: 'neutral-subdued', transition: 'colors'})}
+                            className={style({display: 'flex', alignItems: 'center', gap: 4, borderRadius: 'full', paddingX: 12, paddingY: 8, font: 'body-sm', fontWeight: 'medium', color: 'neutral-subdued', transition: 'colors'}) + ' dw-nav-link'}
                             href={DOCS_URL}
                             rel="noopener noreferrer"
                             target="_blank"
@@ -277,7 +277,7 @@ export default function MarketingHeader(): React.JSX.Element {
                         aria-controls="marketing-mobile-nav"
                         aria-expanded={open}
                         aria-label={open ? copy.closeMenu : copy.openMenu}
-                        className={style({marginStart: 'auto', display: {default: 'flex', lg: 'none'}})}
+                        className={style({marginStart: 'auto', display: {default: 'flex', lg: 'none'}}) + ' dw-icon-button'}
                         onClick={() => {
                             setOpen((value) => !value)
                         }}
@@ -294,7 +294,7 @@ export default function MarketingHeader(): React.JSX.Element {
                     >
                         <nav
                             aria-label={copy.mobileNavAria}
-                            className={style({display: 'grid', gap: 24, paddingY: 20}) + ' marketing-container marketing-mobile-panel'}
+                            className={style({display: 'grid', gap: 24, paddingY: 24}) + ' marketing-container marketing-mobile-panel'}
                         >
                             <div className={style({display: 'flex', justifyContent: 'end'})}>
                                 <LanguageSwitcher
@@ -312,7 +312,7 @@ export default function MarketingHeader(): React.JSX.Element {
                                     {copy.platformLinks.map((item) => (
                                         <li key={item.href}>
                                             <Link
-                                                className={style({display: 'flex', minHeight: 44, alignItems: 'center', justifyContent: 'space-between', gap: 12, borderRadius: 'xl', paddingX: 12, paddingY: 8, transition: 'colors', textDecoration: 'none'})}
+                                                className={style({display: 'flex', minHeight: 44, alignItems: 'center', justifyContent: 'space-between', gap: 12, borderRadius: 'xl', paddingX: 12, paddingY: 8, transition: 'colors', textDecoration: 'none'}) + ' dw-nav-link'}
                                                 href={hrefFor(lang, item.href)}
                                                 onClick={() => {
                                                     setOpen(false)
@@ -337,7 +337,7 @@ export default function MarketingHeader(): React.JSX.Element {
                                     <li>
                                         <Link
                                             aria-current={isDevelopers ? 'page' : undefined}
-                                            className={developerMobileLinkStyle({isActive: isDevelopers})}
+                                            className={developerMobileLinkStyle({isActive: isDevelopers}) + ' dw-nav-link'}
                                             href={developersHref}
                                             onClick={() => {
                                                 setOpen(false)
@@ -353,7 +353,7 @@ export default function MarketingHeader(): React.JSX.Element {
                                     </li>
                                     <li>
                                         <a
-                                            className={style({display: 'flex', minHeight: 44, alignItems: 'center', justifyContent: 'space-between', gap: 12, borderRadius: 'xl', paddingX: 12, paddingY: 8, transition: 'colors'})}
+                                            className={style({display: 'flex', minHeight: 44, alignItems: 'center', justifyContent: 'space-between', gap: 12, borderRadius: 'xl', paddingX: 12, paddingY: 8, transition: 'colors'}) + ' dw-nav-link'}
                                             href={DOCS_URL}
                                             rel="noopener noreferrer"
                                             target="_blank"

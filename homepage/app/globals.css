@@ -1,12 +1,11 @@
 @import '@directwerk/ui/base.css';
 
-.marketing-container { margin-inline: auto; width: 100%; max-width: 1280px; padding-inline: 20px; }
+.marketing-container { margin-inline: auto; width: 100%; max-width: 1280px; padding-inline: var(--dw-gutter); }
 .marketing-container-4xl { max-width: 896px; }
 .marketing-container-3xl { max-width: 768px; }
-.marketing-section { padding-block: 64px; }
-@media (min-width: 640px) {
-    .marketing-container { padding-inline: 32px; }
-    .marketing-section { padding-block: 80px; }
+.marketing-section { padding-block: var(--dw-space-12); }
+@media (min-width: 40rem) {
+    .marketing-section { padding-block: var(--dw-space-16); }
 }
 
 .dw-home-hero {
@@ -17,7 +16,7 @@
     display: flex;
     flex-direction: column;
     justify-content: center;
-    padding-block: 2.5rem 3rem;
+    padding-block: var(--dw-space-10) var(--dw-space-12);
 }
 
 .dw-home-hero::before {
@@ -66,24 +65,37 @@
 }
 
 .dw-home-hero .dw-glass {
-    animation: dw-glass-in 0.7s ease both;
-    animation-delay: 0.12s;
+    animation: dw-glass-in 700ms var(--dw-ease-out) both;
+    animation-delay: 120ms;
 }
 
 html { scroll-padding-top: 7.5rem; }
-.marketing-header { transition: background-color 0.2s ease, box-shadow 0.2s ease; }
-.marketing-mobile-panel { animation: marketing-panel-in 0.18s ease; }
+.marketing-header {
+    transition:
+        background-color var(--dw-duration-fast) var(--dw-ease-out),
+        box-shadow var(--dw-duration-fast) var(--dw-ease-out);
+}
+.marketing-mobile-panel { animation: marketing-panel-in var(--dw-duration-fast) var(--dw-ease-out); }
 @keyframes marketing-panel-in {
     from { opacity: 0; transform: translateY(-4px); }
     to { opacity: 1; transform: translateY(0); }
 }
 
-.contact-input-light { border-radius: 8px; }
-.contact-input-light input, .contact-input-light textarea { background: light-dark(#fff, #f4f1ec); color: light-dark(#1c1712, #111); border-radius: 8px; }
-.contact-altcha { border-radius: 8px; border: 1px solid color-mix(in oklab, white 20%, transparent); background: color-mix(in oklab, white 95%, transparent); color: light-dark(#1c1712, #111); padding: 12px; }
+.contact-input-light { border-radius: var(--dw-radius-default); }
+.contact-input-light input,
+.contact-input-light textarea {
+    border-radius: var(--dw-radius-default);
+}
+.contact-altcha {
+    border-radius: var(--dw-radius-default);
+    border: 1px solid var(--dw-border-default);
+    background: var(--dw-field-bg);
+    color: var(--dw-field-text);
+    padding: var(--dw-space-3);
+}
 
 .marketing-faq-item summary::-webkit-details-marker { display: none; }
-.marketing-faq-icon { transition: transform 0.15s ease; }
+.marketing-faq-icon { display: flex; transition: transform var(--dw-duration-fast) var(--dw-ease-out); }
 .marketing-faq-item[open] .marketing-faq-icon { transform: rotate(45deg); }
 
 @media (prefers-reduced-motion: reduce) {
@@ -97,4 +109,4 @@ html { scroll-padding-top: 7.5rem; }
 .dw-api-table tbody tr + tr td { border-top: 1px solid var(--border); }
 
 .dw-desktop-cell { display: none; }
-@media (min-width: 640px) { .dw-desktop-cell { display: table-cell; } }
+@media (min-width: 40rem) { .dw-desktop-cell { display: table-cell; } }

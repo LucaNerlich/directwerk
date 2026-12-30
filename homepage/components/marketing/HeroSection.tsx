@@ -1,6 +1,8 @@
 import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
 import {ButtonLink} from '@directwerk/ui/components/button'
 
+import {PlayIcon} from '@/components/marketing/MarketingIcons'
+
 import type {Dictionary} from '@/lib/i18n/get-dictionary'
 import {LIVE_EXAMPLE_URL} from '@/lib/marketing/constants'
 
@@ -9,7 +11,7 @@ const WAVEFORM = [38, 62, 45, 78, 55, 90, 64, 42, 70, 52, 84, 60, 74, 48, 66, 80
 function PlayerMock({copy}: {copy: Dictionary['hero']}): React.JSX.Element {
     return (
         <div className={style({position: 'relative', overflow: 'hidden', borderRadius: 'xl'}) + ' dw-glass'}>
-            <div className={style({borderBottomWidth: 1, borderStyle: 'solid', borderColor: 'gray-200', backgroundColor: 'accent', padding: 28, color: 'white'})}>
+            <div className={style({borderBottomWidth: 1, borderStyle: 'solid', borderColor: 'gray-200', backgroundColor: 'accent', padding: 32, color: 'white'})}>
                 <p className={style({font: 'ui-xs', fontWeight: 'bold', textTransform: 'uppercase', opacity: 0.7})}>
                     {copy.playerShow}
                 </p>
@@ -20,13 +22,13 @@ function PlayerMock({copy}: {copy: Dictionary['hero']}): React.JSX.Element {
                     {copy.playerMeta}
                 </p>
             </div>
-            <div className={style({display: 'flex', flexDirection: 'column', gap: 20, padding: {default: 24, sm: 28}})}>
+            <div className={style({display: 'flex', flexDirection: 'column', gap: 24, padding: {default: 24, sm: 32}})}>
                 <div className={style({display: 'flex', alignItems: 'center', gap: 16})}>
                     <span
                         aria-hidden="true"
-                        className={style({display: 'grid', size: 48, flexShrink: 0, placeItems: 'center', borderRadius: 'full', backgroundColor: 'accent', font: 'body-lg', color: 'white'})}
+                        className={style({display: 'grid', size: 48, flexShrink: 0, placeItems: 'center', borderRadius: 'full', backgroundColor: 'accent', color: 'white'})}
                     >
-                        ▶
+                        <PlayIcon />
                     </span>
                     <div
                         aria-hidden="true"
@@ -62,14 +64,14 @@ export default function HeroSection({
                     <p className={style({marginTop: 16, font: 'ui-xs', fontWeight: 'bold', textTransform: 'uppercase', color: 'neutral-subdued'})}>
                         {copy.eyebrow}
                     </p>
-                    <h1 className={style({marginTop: 20, maxWidth: 768, textWrap: 'balance', font: {default: 'heading-2xl', sm: 'heading-3xl', lg: 'heading-3xl'}, fontWeight: 'bold'})}>
+                    <h1 className={style({marginTop: 24, maxWidth: 768, textWrap: 'balance', font: {default: 'heading-2xl', sm: 'heading-3xl', lg: 'heading-3xl'}, fontWeight: 'bold'})}>
                         {copy.titleLine1}
                         <br />
                         {copy.titleLine2}
                         <br />
                         {copy.titleLine3}
                     </h1>
-                    <p className={style({marginTop: 28, maxWidth: 576, textWrap: 'pretty', font: 'body-lg', color: 'neutral-subdued'})}>
+                    <p className={style({marginTop: 24, maxWidth: 576, textWrap: 'pretty', font: 'body-lg', color: 'neutral-subdued'})}>
                         {copy.body}
                     </p>
                     <div className={style({marginTop: 32, display: 'flex', flexWrap: 'wrap', gap: 12})}>
