@@ -86,7 +86,7 @@ export default defineConfig({
     },
   },
   head: [
-    ['meta', { name: 'theme-color', content: '#3a3226' }],
+    ['meta', { name: 'theme-color', content: '#3f352b' }],
     ['link', { rel: 'icon', type: 'image/svg+xml', href: '/logo.svg' }],
     ['meta', { property: 'og:type', content: 'website' }],
     ['meta', { property: 'og:title', content: 'Directwerk Docs' }],
