@@ -9,8 +9,8 @@ const header = style({
     gap: 16,
 })
 const eyebrow = style({font: 'detail-sm', fontWeight: 'bold', color: 'neutral-subdued', textTransform: 'uppercase'})
-const title = style({font: 'heading-2xl'})
-const description = style({font: 'body', color: 'neutral-subdued', maxWidth: 672})
+const title = style({font: 'heading-2xl', textWrap: 'balance'})
+const description = style({font: 'body', color: 'neutral-subdued', textWrap: 'pretty', maxWidth: 672})
 const actions = style({display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, flexShrink: 0})
 
 export default function PageHeader({

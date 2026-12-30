@@ -41,9 +41,9 @@ Every app imports the shared theme in `app/globals.css`:
 - S2 page CSS import and low-level resets
 - Shared warm palette tokens (`--background`, `--foreground`, `--border`, …)
 - Spacing, radius, border, field, and focus tokens (`--dw-*`)
-- Shared utilities: `.dw-page-container`, `.dw-focus-ring`, `.dw-select`,
-  `.dw-dl`, `.dw-glass`, `.dw-neo`, `.dw-sheet*`, `.dw-skeleton`,
-  `.content-prose`, `.dw-brand*`
+- Shared utilities: `.dw-page-container`, `.dw-focus-ring`, `.dw-link`,
+  `.dw-nav-link`, `.dw-select`, `.dw-dl`, `.dw-glass`, `.dw-neo`, `.dw-sheet*`,
+  `.dw-skeleton`, `.content-prose`, `.dw-brand*`
 
 App `globals.css` files should hold **app-specific** rules only (studio
 `.editor-surface`, web/homepage hero and player effects). Do not redefine shared
@@ -85,11 +85,17 @@ except inside a token definition.
 | `--dw-space-12` | 48 | Auth page vertical padding |
 | `--dw-space-16` | 64 | Marketing section spacing |
 
+Page gutters share one responsive token: `--dw-gutter` = 16 / 24 / 32
+(mobile / >=40rem / >=64rem, matching S2's `sm`/`lg` breakpoints).
+`.dw-page-container`, `AppShell` main and mobile bar, `SiteShell` header, and
+the homepage container all use it via `.dw-page-gutter` / `var(--dw-gutter)`.
+
 Rules of thumb:
 
 - Panel padding: **20** standard (`Card`, `FeatureCard`, `StatCard`), **16**
   compact rows (`ListPanelRow`, `EntityListToolbar`), **24** prominent
-  (`AuthCard`, `EmptyState`). Do not invent 28/40 spacing between sections.
+  (`AuthCard`, `EmptyState`). Panel inner gaps use **16**. Do not invent 28/40
+  spacing between sections.
 - `PageStack` owns vertical page rhythm (`gap: 32`). `PageHeader` and
   `SectionHeader` add no bottom margin of their own.
 - Table cells and alerts use 12px horizontal / 8px vertical padding.
@@ -141,7 +147,23 @@ marketing hero/section titles. Do not introduce other size tokens.
 Weights: `medium` for labels and navigation, `bold` only for titles/eyebrows
 (the `font:` shorthand already supplies the role weight).
 
-### Icons
+### Motion
+
+- Durations and easing come from tokens: `--dw-duration-fast` (150ms) and
+  `--dw-ease-out`. CSS transitions default to ease-out; springs are reserved
+  for direct manipulation.
+- Honor `prefers-reduced-motion`: `base.css` disables smooth scrolling, the
+  skeleton shimmer, and link transitions; app-specific CSS must do the same.
+
+## Links
+
+- Inline and action text links use `.dw-link` (underlined with a 1px tinted
+  underline, full underline on hover, 2px focus ring, ease-out transition).
+- Navigation links use `.dw-nav-link` (quiet at rest, underline on hover,
+  2px focus ring). `ButtonLink` stays for button-shaped navigation.
+- Never suppress the focus ring; custom controls keep `.dw-focus-ring`.
+
+## Icons
 
 Use `@react-spectrum/s2/icons/*` for all functional icons. Do not import an
 icon package or hand-draw SVGs for standard actions.
@@ -162,11 +184,16 @@ icon package or hand-draw SVGs for standard actions.
 - `PageHeader` — page title, description, primary action.
 - `SectionHeader` — section title/description/action (`h2` or `h3`).
 - `.dw-page-container` — public-site content width (`max-width: 1152px`,
-  padding 16/24px), used by `directwerk-web`.
+  padding-inline `var(--dw-gutter)`), used by `directwerk-web`.
 - `.content-prose` — sanitized HTML bodies from articles/episodes/shownotes.
 - `.dw-select` — native `<select>` styling; grows to a 44px touch target on
   coarse pointers.
 - `.dw-focus-ring` — focus ring for custom controls that clear the UA outline.
+- `.dw-link` / `.dw-nav-link` — shared text and navigation link affordances;
+  add `.dw-focus-ring-inverse` when a link sits on an accent-colored surface.
+- `.dw-page-gutter` — applies the responsive `--dw-gutter` inline padding.
+- `.dw-control-44` — raises the S2 control height to a 44px touch target.
+- `.dw-icon-button` — fixed 44×44 icon-only control (mobile triggers, dialog close).
 
 Each Next.js config includes:
 

@@ -134,6 +134,10 @@
     --muted-foreground: light-dark(#6b6258, #b8ada0);
     --border: light-dark(#e3ded3, #3d342b);
 
+    /* Motion tokens: quick and ease-out by default. */
+    --dw-duration-fast: 150ms;
+    --dw-ease-out: cubic-bezier(0.2, 0, 0, 1);
+
     /* Spacing scale (4px base; mirrors S2 macro pixel values). */
     --dw-space-1: 4px;
     --dw-space-2: 8px;
@@ -145,6 +149,9 @@
     --dw-space-10: 40px;
     --dw-space-12: 48px;
     --dw-space-16: 64px;
+
+    /* Shared page gutter: mobile 16, tablet 24, desktop 32. */
+    --dw-gutter: 16px;
 
     /* Radius scale matching S2 borderRadius tokens. */
     --dw-radius-sm: 4px;
@@ -166,6 +173,7 @@
 
     /* Focus indicator matches S2's focus-ring color. */
     --dw-focus-ring: light-dark(#4b75ff, #4069fd);
+    --dw-on-accent: #ffffff;
 
     /* System UI stack shared by S2 components, plain DOM, and the docs site. */
     --s2-font-family-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
@@ -183,6 +191,18 @@
 
 :root.dark {
     color-scheme: dark;
+}
+
+@media (min-width: 40rem) {
+    :root {
+        --dw-gutter: 24px;
+    }
+}
+
+@media (min-width: 64rem) {
+    :root {
+        --dw-gutter: 32px;
+    }
 }
 
 html {
@@ -231,6 +251,43 @@ body {
     outline-offset: 2px;
 }
 
+/* Inline and action text links: always underlined, clearer on hover. */
+.dw-link {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
+    text-decoration-color: color-mix(in oklab, currentColor 45%, transparent);
+    transition:
+        text-decoration-color var(--dw-duration-fast) var(--dw-ease-out),
+        color var(--dw-duration-fast) var(--dw-ease-out);
+}
+
+.dw-link:hover {
+    text-decoration-color: currentColor;
+}
+
+/* Navigation links: quiet at rest, underlined on hover, clear focus ring. */
+.dw-nav-link {
+    transition:
+        color var(--dw-duration-fast) var(--dw-ease-out),
+        background-color var(--dw-duration-fast) var(--dw-ease-out);
+}
+
+.dw-nav-link:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+}
+
+.dw-link:focus-visible,
+.dw-nav-link:focus-visible {
+    outline: 2px solid var(--dw-focus-ring);
+    outline-offset: 2px;
+}
+
+.dw-focus-ring-inverse:focus-visible {
+    outline-color: var(--dw-on-accent);
+}
+
 .dw-skeleton {
     border-radius: var(--dw-radius-default);
     background: linear-gradient(
@@ -256,12 +313,32 @@ body {
     margin-inline: auto;
     width: 100%;
     max-width: 1152px;
-    padding: 32px 16px;
+    padding-block: 32px;
+    padding-inline: var(--dw-gutter);
 }
 
-@media (min-width: 640px) {
+.dw-page-gutter {
+    padding-inline: var(--dw-gutter);
+}
+
+@media (min-width: 40rem) {
     .dw-page-container {
-        padding: 48px 24px;
+        padding-block: 48px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
+
+    .dw-skeleton {
+        animation: none;
+    }
+
+    .dw-link,
+    .dw-nav-link {
+        transition: none;
     }
 }
 

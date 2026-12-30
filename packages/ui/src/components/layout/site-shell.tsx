@@ -27,7 +27,6 @@ const headerInner = style({
     height: 64,
     maxWidth: 1152,
     marginX: 'auto',
-    paddingX: {default: 16, sm: 24},
 })
 const brand = style({flexShrink: 0, minWidth: 0})
 const nav = style({display: {default: 'none', md: 'flex'}, alignItems: 'center', gap: 4, flexGrow: 1, minWidth: 0})
@@ -99,13 +98,14 @@ export default function SiteShell({
                 {skipLinkLabel}
             </a>
             <header className={header}>
-                <div className={headerInner}>
+                <div className={headerInner + ' dw-page-gutter'}>
                     <div className={brand}>{brandNode}</div>
                     <nav className={nav}>{navigation}</nav>
                     <div className={actions}>{actionNodes}</div>
                     <div className={mobileTrigger}>
                         <Button
                             aria-label={navigationTriggerLabel}
+                            UNSAFE_className="dw-icon-button"
                             fillStyle="outline"
                             onPress={() => setOpen(true)}
                             size="S"
