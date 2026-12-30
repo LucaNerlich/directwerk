@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.11.1] - 2026-12-30
+
+### Fixed
+
+- Studio manage, team, settings, and media screens now use the active locale dictionary, so English sessions no longer show German copy.
+
 ## [0.11.0] - 2026-12-30
 
 ### Changed
