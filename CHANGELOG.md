@@ -4,6 +4,17 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-30
+
+### Changed
+
+- Shared UI: unified responsive page gutters on one token, added consistent link and focus affordances, 44px icon-button targets, balanced headings, and reduced-motion defaults.
+- Studio: shared hub tab navigation, standardized empty-state actions, clearer sidebar disclosure state, and localized e-mail template states.
+- Admin: icon-labelled navigation with typed icon coverage, `StatCard` storage totals, Card-based loading skeletons, and consistent alerts and link affordances.
+- Web: standardized Card and ListPanel surfaces, fixed the nested locked-content state, unified catalogue tiles, aligned player gutters, and synced search hover and keyboard selection.
+- Homepage: aligned marketing gutters and section rhythm, replaced unicode/emoji glyphs with S2 icons, restored standard control sizes, and tokenized contact form styling.
+- Docs: aligned the VitePress palette and neutral surfaces with the shared theme, replaced emoji feature icons with line SVGs, fixed dark-mode brand button contrast, and added focus and reduced-motion states.
+
 ## [0.10.2] - 2026-12-29
 
 ### Changed
