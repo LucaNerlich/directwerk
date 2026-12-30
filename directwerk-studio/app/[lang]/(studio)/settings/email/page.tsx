@@ -1,31 +1,47 @@
 'use client'
 
-import {hasModule} from '@/lib/api/client'
+import {Alert, AlertDescription} from '@directwerk/ui/components/alert'
+import EmptyState from '@directwerk/ui/components/empty-state'
+import PageHeader from '@directwerk/ui/components/page-header'
+import PageStack from '@directwerk/ui/components/page-stack'
+
+import {useDictionary} from '@/components/i18n/LocaleProvider'
 import EmailTemplatesClient from '@/components/settings/EmailTemplatesClient'
+import {hasModule} from '@/lib/api/client'
 import {useSiteConfig} from '@/lib/site/SiteConfigProvider'
 
 export default function EmailTemplatesPage(): React.JSX.Element {
+    const dict = useDictionary()
     const config = useSiteConfig()
-    const enabled = hasModule(config, 'EMAIL_NOTIFY')
+    const moduleEnabled = hasModule(config, 'EMAIL_NOTIFY')
 
-    return enabled ? (
-        <>
-            {config.emailNotifyAvailable ? null : (
-                <p>
-                    E-Mail-Versand ist auf der Plattform deaktiviert.
-                    Die Option „Abonnenten benachrichtigen“ bleibt
-                    beim Veröffentlichen ausgeblendet.
-                </p>
-            )}
-            <EmailTemplatesClient />
-        </>
-    ) : (
-        <div>
-            <h1>E-Mail-Vorlagen</h1>
-            <p>
-                Das Modul <code>EMAIL_NOTIFY</code> ist für diesen Tenant
-                nicht aktiv.
-            </p>
-        </div>
+    if (!moduleEnabled) {
+        return (
+            <PageStack>
+                <PageHeader
+                    description={dict.settings.vorlagenBenachrichtigungenNeuenFolgenBeitrae}
+                    eyebrow={dict.nav.verwaltung.settings}
+                    title={dict.nav.verwaltung.emailTemplates}
+                />
+                <EmptyState
+                    description={dict.settings.eMailVorlagenModulInaktiv}
+                    title={dict.settings.eMailVorlagenNichtVerfuegbar}
+                />
+            </PageStack>
+        )
+    }
+
+    return (
+        <EmailTemplatesClient
+            notice={
+                config.emailNotifyAvailable ? undefined : (
+                    <Alert>
+                        <AlertDescription>
+                            {dict.settings.eMailVersandPlattformDeaktiviert}
+                        </AlertDescription>
+                    </Alert>
+                )
+            }
+        />
     )
 }

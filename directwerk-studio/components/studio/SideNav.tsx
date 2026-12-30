@@ -1,6 +1,8 @@
 'use client'
 
 import {style} from '@react-spectrum/s2/style' with {type: 'macro'}
+import ChevronDown from '@react-spectrum/s2/icons/ChevronDown'
+import ChevronUp from '@react-spectrum/s2/icons/ChevronUp'
 import {useEffect, useState} from 'react'
 
 import LocaleLink from '@/components/i18n/LocaleLink'
@@ -22,6 +24,8 @@ const linkStyle = style({
     minHeight: 36,
     width: 'full',
     alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
     borderRadius: 'default',
     paddingX: 8,
     paddingY: 4,
@@ -133,6 +137,11 @@ function MoreGroup({
                 type="button"
             >
                 <span className={labelText}>{dict.nav.more}</span>
+                {open ? (
+                    <ChevronUp aria-hidden="true" UNSAFE_style={{width: 16, height: 16}} />
+                ) : (
+                    <ChevronDown aria-hidden="true" UNSAFE_style={{width: 16, height: 16}} />
+                )}
             </button>
             {open
                 ? items.map((item) => (

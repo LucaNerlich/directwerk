@@ -186,7 +186,7 @@ export default function ProductEditor({
                 <Alert variant="destructive">
                     <AlertDescription>
                         {loadError}{' '}
-                        <LocaleLink className={style({textDecoration: 'underline'})} href="/manage/products">
+                        <LocaleLink className="dw-link" href="/manage/products">
                             Zurück zur Liste
                         </LocaleLink>
                     </AlertDescription>
