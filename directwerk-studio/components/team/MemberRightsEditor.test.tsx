@@ -29,8 +29,8 @@ const admin: TenantUser = {
     roles: ['TENANT_ADMIN'],
 }
 
-function renderEditor(user: TenantUser = editor) {
-    renderWithLocale(<MemberRightsEditor onAuthRequired={() => {}} user={user} />)
+function renderEditor(user: TenantUser = editor, lang: 'de' | 'en' = 'de') {
+    renderWithLocale(<MemberRightsEditor onAuthRequired={() => {}} user={user} />, {lang})
 }
 
 describe('MemberRightsEditor', () => {
@@ -96,5 +96,15 @@ describe('MemberRightsEditor', () => {
         expect(
             await screen.findByText(/für dein Konto eingeschränkt/),
         ).toBeInTheDocument()
+    })
+
+    it('renders English labels and copy for an English session', async () => {
+        vi.mocked(listUserRestrictions).mockResolvedValue([])
+        renderEditor(editor, 'en')
+
+        expect(await screen.findByLabelText('Episodes: Delete')).toBeInTheDocument()
+        expect(screen.getByText(/Editors can always read/)).toBeInTheDocument()
+        expect(screen.getByRole('button', {name: 'Save permissions'})).toBeInTheDocument()
+        expect(screen.getByRole('button', {name: 'Reset'})).toBeInTheDocument()
     })
 })
