@@ -15,7 +15,10 @@ export function createVitestConfig(configUrl: string) {
         test: {
             server: {deps: {inline: [/@react-spectrum\/s2/, /react-aria-components/]}},
             environment: 'jsdom' as const,
-            setupFiles: ['./vitest.setup.ts'],
+            setupFiles: [
+                fileURLToPath(new URL('./vitestStorage.ts', import.meta.url)),
+                './vitest.setup.ts',
+            ],
         },
     }
 }
