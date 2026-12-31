@@ -34,6 +34,7 @@ import de.pnnit.directwerk.security.SecurityUtils;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Size;
 import java.net.URL;
 import java.util.List;
 import java.util.Map;
@@ -100,7 +101,8 @@ public class MediaController {
             @RequestParam(defaultValue = "false") boolean unassignedOnly,
             @RequestParam(defaultValue = "false") boolean unreferencedOnly,
             @RequestParam(defaultValue = "50") @Min(1) @Max(100) int limit,
-            @RequestParam(defaultValue = "0") @Min(0) int offset
+            @RequestParam(defaultValue = "0") @Min(0) int offset,
+            @RequestParam(required = false) @Size(max = 200) String q
     ) {
         List<MediaAssetView> assets = mediaAssetQueryApi
                 .listInFolder(
@@ -111,7 +113,8 @@ public class MediaController {
                         unassignedOnly,
                         unreferencedOnly,
                         limit,
-                        offset)
+                        offset,
+                        q)
                 .stream()
                 .map(mediaAssetViewMapper::toView)
                 .toList();

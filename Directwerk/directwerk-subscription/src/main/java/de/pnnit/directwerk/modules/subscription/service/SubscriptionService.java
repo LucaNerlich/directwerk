@@ -66,6 +66,18 @@ public class SubscriptionService {
             Instant nextMonthStart,
             int membershipLimit
     ) {
+        return billingInsights(tenantId, now, monthStart, nextMonthStart, membershipLimit, null);
+    }
+
+    @Transactional(readOnly = true)
+    public BillingInsights billingInsights(
+            Long tenantId,
+            Instant now,
+            Instant monthStart,
+            Instant nextMonthStart,
+            int membershipLimit,
+            String q
+    ) {
         long paid = 0;
         long active = 0;
         for (SubscriptionRepository.ActiveSourceCount row : subscriptionRepository.countActiveBySource(tenantId, now)) {
@@ -90,9 +102,21 @@ public class SubscriptionService {
                 monthlyTotals,
                 subscriptionRepository.findDashboardMemberships(
                         tenantId,
+                        dashboardSearchFilter(q),
                         OffsetLimitPageRequest.of(membershipLimit, 0)
                 )
         );
+    }
+
+    private static String dashboardSearchFilter(String q) {
+        if (q == null) {
+            return "";
+        }
+        String needle = q.trim();
+        if (needle.isEmpty()) {
+            return "";
+        }
+        return needle.replace("!", "!!").replace("%", "!%").replace("_", "!_");
     }
 
     public record BillingInsights(

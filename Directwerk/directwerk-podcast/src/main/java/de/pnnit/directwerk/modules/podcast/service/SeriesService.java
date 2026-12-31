@@ -51,12 +51,26 @@ public class SeriesService {
      * descriptions, are limited in SQL instead of after loading the whole table. */
     @Transactional(readOnly = true)
     public List<PodcastSeries> listSeries(Long tenantId, boolean publishedOnly, int limit, int offset) {
+        return listSeries(tenantId, publishedOnly, limit, offset, null);
+    }
+
+    /** Studio list with optional title/slug search, trimmed and LIKE-escaped. */
+    @Transactional(readOnly = true)
+    public List<PodcastSeries> listSeries(
+            Long tenantId, boolean publishedOnly, int limit, int offset, String q) {
         Pageable page = OffsetLimitPageRequest.of(limit, offset);
-        if (publishedOnly) {
-            return podcastSeriesRepository.findByTenantIdAndStatusOrderByTitleAscIdAsc(
-                    tenantId, SeriesStatus.PUBLISHED, page);
+        String needle = q == null ? null : q.trim();
+        if (needle == null || needle.isEmpty()) {
+            if (publishedOnly) {
+                return podcastSeriesRepository.findByTenantIdAndStatusOrderByTitleAscIdAsc(
+                        tenantId, SeriesStatus.PUBLISHED, page);
+            }
+            return podcastSeriesRepository.findByTenantIdOrderByTitleAscIdAsc(tenantId, page);
         }
-        return podcastSeriesRepository.findByTenantIdOrderByTitleAscIdAsc(tenantId, page);
+        String queryFilter = needle.replace("!", "!!").replace("%", "!%").replace("_", "!_");
+        return publishedOnly
+                ? podcastSeriesRepository.searchPublishedByTenantId(tenantId, queryFilter, page)
+                : podcastSeriesRepository.searchByTenantId(tenantId, queryFilter, page);
     }
 
     @Transactional(readOnly = true)

@@ -18,6 +18,7 @@ Accept: application/json
 ###
 
 ### @name billingDashboard
+### Optional ?q=<text> searches membership rows by email/product title before the 100-row cap.
 GET {{baseUrl}}/api/v1/tenant/billing/dashboard
 Host: {{tenantAHost}}
 Authorization: Bearer {{tenantAAccessToken}}

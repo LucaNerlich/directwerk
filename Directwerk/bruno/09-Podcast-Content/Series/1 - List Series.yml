@@ -15,6 +15,11 @@ http:
       value: "0"
       type: query
       description: Row offset for paging (default 0).
+    - name: q
+      value: ""
+      type: query
+      description: Optional case-insensitive search over series title and slug.
+      disabled: true
   auth: inherit
 
 runtime:

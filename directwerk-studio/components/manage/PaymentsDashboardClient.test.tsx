@@ -1,4 +1,5 @@
 import {fireEvent, screen, waitFor} from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import {renderWithLocale} from '@/lib/i18n/testUtils'
 import {beforeEach, describe, expect, it, vi} from 'vitest'
 
@@ -12,7 +13,8 @@ vi.mock('next/link', () => ({
     ),
 }))
 
-vi.mock('next/navigation', () => ({useRouter: () => ({replace: vi.fn()})}))
+const mockRouter = {replace: vi.fn()}
+vi.mock('next/navigation', () => ({useRouter: () => mockRouter}))
 vi.mock('@directwerk/api/tenant', () => ({getClientTenantHost: () => 'tenant.test'}))
 vi.mock('@/lib/api/subscriptionApi', () => ({
     getBillingDashboard: vi.fn(),
@@ -100,6 +102,31 @@ describe('PaymentsDashboardClient', () => {
 
         await screen.findByText('member@example.com')
         expect(screen.queryByText(/von 1 Mitgliedschaften/)).not.toBeInTheDocument()
+    })
+
+    it('searches memberships on the server and keeps the search visible when nothing matches', async () => {
+        const user = userEvent.setup()
+        vi.mocked(getBillingDashboard)
+            .mockResolvedValueOnce(dashboard())
+            .mockResolvedValueOnce(
+                dashboard({
+                    memberships: [],
+                    stats: {...dashboard().stats, totalMemberships: 5},
+                }),
+            )
+        renderWithLocale(<PaymentsDashboardClient />)
+
+        await screen.findByText('member@example.com')
+        const search = screen.getByRole('searchbox')
+        await user.type(search, 'old@example.com')
+
+        await waitFor(() =>
+            expect(getBillingDashboard).toHaveBeenLastCalledWith('old@example.com'),
+        )
+        expect(
+            await screen.findByText('Keine Mitgliedschaften für diesen Filter'),
+        ).toBeInTheDocument()
+        expect(screen.getByRole('searchbox')).toHaveValue('old@example.com')
     })
 
     it('revokes an active membership after confirmation', async () => {

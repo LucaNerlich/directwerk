@@ -576,6 +576,11 @@ describe('MediaLibraryClient', () => {
         expect(screen.getByText('cover.png')).toBeInTheDocument()
         expect(screen.queryByText('logo.png')).not.toBeInTheDocument()
         expect(screen.queryByText('interview-clip.mp3')).not.toBeInTheDocument()
+        await waitFor(() =>
+            expect(vi.mocked(listMedia)).toHaveBeenLastCalledWith(
+                expect.objectContaining({q: 'cover'}),
+            ),
+        )
 
         await user.clear(search)
         expect(screen.getByText('cover.png')).toBeInTheDocument()

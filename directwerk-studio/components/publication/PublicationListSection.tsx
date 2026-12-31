@@ -69,6 +69,8 @@ interface PublicationListSectionProps<T extends PublicationListItem> {
     /** Sort control; hidden when either prop is omitted (e.g. series list). */
     sort?: PublicationSort
     onSortChange?: (sort: PublicationSort) => void
+    /** Called on every search change; callers use it to run a server-side search. */
+    onSearchChange?: (query: string) => void
 }
 
 function formatPublishedAt(value: string | null): string | null {
@@ -294,6 +296,7 @@ export default function PublicationListSection<T extends PublicationListItem>(
         onBulkEdit,
         onBulkPublish,
         onBulkUnpublish,
+        onSearchChange,
         onToggleSelection,
         onViewModeChange,
         publishableCount,
@@ -307,6 +310,14 @@ export default function PublicationListSection<T extends PublicationListItem>(
     const searchInputId = useId()
     const sortSelectId = useId()
     const [query, setQuery] = useState('')
+    const updateQuery = useCallback(
+        (value: string) => {
+            setQuery(value)
+            onSearchChange?.(value)
+        },
+        [onSearchChange],
+    )
+    const clearQuery = useCallback(() => updateQuery(''), [updateQuery])
     const hasQuery = query.trim().length > 0
     const visibleItems = useMemo(
         () =>
@@ -382,7 +393,7 @@ export default function PublicationListSection<T extends PublicationListItem>(
             props.onDelete,
         ],
     )
-    const showSearch = items.length > 1
+    const showSearch = items.length > 1 || hasQuery
 
     return (
         <div className={style({display: 'flex', flexDirection: 'column', gap: 16})}>
@@ -396,7 +407,7 @@ export default function PublicationListSection<T extends PublicationListItem>(
                             aria-label={`${contentLabelPlural} durchsuchen`}
                             className={style({maxWidth: {sm: 320}})}
                             id={searchInputId}
-                            onChange={(event) => setQuery(event.target.value)}
+                            onChange={(event) => updateQuery(event.target.value)}
                             placeholder={dict.publication.titelSlugKategorieSuchen}
                             type="search"
                             value={query}
@@ -438,7 +449,7 @@ export default function PublicationListSection<T extends PublicationListItem>(
                                 {' · '}
                                 <button
                                     className={style({fontWeight: 'medium', color: 'accent'})}
-                                    onClick={() => setQuery('')}
+                                    onClick={clearQuery}
                                     type="button"
                                 >
                                     Suche zurücksetzen
@@ -454,7 +465,7 @@ export default function PublicationListSection<T extends PublicationListItem>(
                     title="Keine Treffer"
                     action={
                         <Button
-                            onClick={() => setQuery('')}
+                            onClick={clearQuery}
                             type="button"
                             variant="outline"
                         >

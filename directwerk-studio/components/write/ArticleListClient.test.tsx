@@ -170,6 +170,27 @@ describe('ArticleListClient', () => {
         ).toBeDisabled()
     })
 
+    it('sends article search queries to the server', async () => {
+        vi.mocked(listArticles).mockResolvedValue(mockArticles)
+        renderWithLocale(<ArticleListClient />)
+
+        await screen.findByText('Draft Post')
+        const user = userEvent.setup()
+        await user.type(
+            screen.getByRole('searchbox', {name: 'Beiträge durchsuchen'}),
+            'draft',
+        )
+
+        await waitFor(() =>
+            expect(listArticles).toHaveBeenLastCalledWith({
+                limit: 100,
+                offset: 0,
+                sort: 'CREATED',
+                q: 'draft',
+            }),
+        )
+    })
+
     it('renders public hero thumbs the same way episode covers appear', async () => {
         vi.mocked(listArticles).mockResolvedValue([
             {

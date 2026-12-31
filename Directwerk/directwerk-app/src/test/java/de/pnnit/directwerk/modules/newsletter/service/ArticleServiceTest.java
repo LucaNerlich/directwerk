@@ -129,7 +129,7 @@ class ArticleServiceTest {
         when(articleRepository.findByTenantId(eq(TENANT_ID), any(Pageable.class)))
                 .thenReturn(List.of());
 
-        articleService.listArticles(TENANT_ID, 100, 50, PublicationSort.CREATED, false);
+        articleService.listArticles(TENANT_ID, 100, 50, PublicationSort.CREATED, false, null);
 
         ArgumentCaptor<Pageable> pageable = ArgumentCaptor.forClass(Pageable.class);
         verify(articleRepository).findByTenantId(eq(TENANT_ID), pageable.capture());
@@ -143,11 +143,34 @@ class ArticleServiceTest {
         when(articleRepository.findByTenantId(eq(TENANT_ID), any(Pageable.class)))
                 .thenReturn(List.of());
 
-        articleService.listArticles(TENANT_ID, 100, 0, PublicationSort.PUBLISHED, false);
+        articleService.listArticles(TENANT_ID, 100, 0, PublicationSort.PUBLISHED, false, null);
 
         ArgumentCaptor<Pageable> pageable = ArgumentCaptor.forClass(Pageable.class);
         verify(articleRepository).findByTenantId(eq(TENANT_ID), pageable.capture());
         assertThat(pageable.getValue().getSort().getOrderFor("publishedAt")).isNotNull();
+    }
+
+    @Test
+    void listArticlesSearchUsesEscapedQueryAndHydratesInOrder() {
+        Article second = new Article();
+        second.setId(9L);
+        second.setSlug("second");
+        second.setTitle("Second");
+        Article first = new Article();
+        first.setId(7L);
+        first.setSlug("first");
+        first.setTitle("First");
+        when(articleRepository.searchIdsByTenantId(eq(TENANT_ID), eq("50!%"), any(Pageable.class)))
+                .thenReturn(List.of(9L, 7L));
+        when(articleRepository.findPublicByIds(eq(TENANT_ID), eq(List.of(9L, 7L))))
+                .thenReturn(List.of(first, second));
+
+        List<Article> result = articleService.listArticles(
+                TENANT_ID, 100, 0, PublicationSort.CREATED, false, "  50%  ");
+
+        assertThat(result).extracting(Article::getSlug).containsExactly("second", "first");
+        verify(articleRepository).searchIdsByTenantId(
+                eq(TENANT_ID), eq("50!%"), any(Pageable.class));
     }
 
     @Test

@@ -37,6 +37,33 @@ public interface PodcastSeriesRepository extends JpaRepository<PodcastSeries, Lo
      */
     List<PodcastSeries> findByTenantIdAndStatusOrderByTitleAscIdAsc(Long tenantId, SeriesStatus status, Pageable pageable);
 
+    @Query("""
+            select s from PodcastSeries s
+            where s.tenant.id = :tenantId
+              and (lower(s.title) like lower(concat('%', :q, '%')) escape '!'
+                   or lower(s.slug) like lower(concat('%', :q, '%')) escape '!')
+            order by s.title asc, s.id asc
+            """)
+    List<PodcastSeries> searchByTenantId(
+            @Param("tenantId") Long tenantId,
+            @Param("q") String q,
+            Pageable pageable
+    );
+
+    @Query("""
+            select s from PodcastSeries s
+            where s.tenant.id = :tenantId
+              and s.status = de.pnnit.directwerk.modules.podcast.entity.SeriesStatus.PUBLISHED
+              and (lower(s.title) like lower(concat('%', :q, '%')) escape '!'
+                   or lower(s.slug) like lower(concat('%', :q, '%')) escape '!')
+            order by s.title asc, s.id asc
+            """)
+    List<PodcastSeries> searchPublishedByTenantId(
+            @Param("tenantId") Long tenantId,
+            @Param("q") String q,
+            Pageable pageable
+    );
+
     @EntityGraph(attributePaths = {"coverAsset", "coverAsset.tenant"})
     Optional<PodcastSeries> findByIdAndTenantId(Long id, Long tenantId);
 

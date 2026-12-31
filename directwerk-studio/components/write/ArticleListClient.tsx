@@ -69,6 +69,7 @@ export default function ArticleListClient() {
                 publishMany: (ids) => settledBulkResult(bulkPublishArticles({ids})),
                 unpublishMany: (ids) => settledBulkResult(bulkUnpublishArticles(ids)),
                 removeMany: (ids) => bulkDeleteArticles(ids),
+                serverSearch: true,
                 labels: {
                     loadError: w.articlesLoadFailed,
                     publishSuccess: (title) => t(w.articlePublishedToast, {title}),

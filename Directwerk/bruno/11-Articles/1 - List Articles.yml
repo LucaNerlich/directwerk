@@ -19,6 +19,11 @@ http:
       value: PUBLISHED
       type: query
       description: CREATED (default), PUBLISHED (newest first), UPDATED (last modified), or TITLE (A–Z).
+    - name: q
+      value: ""
+      type: query
+      description: Optional case-insensitive search over article title and slug.
+      disabled: true
   auth: inherit
 
 runtime:

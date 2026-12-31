@@ -524,6 +524,8 @@ export interface TenantMediaQuery {
      * Distinct from unassignedOnly (folder root).
      */
     unreferencedOnly?: boolean
+    /** Case-insensitive filename search. */
+    q?: string
 }
 
 /** User-facing folder in the media library. Null parentId means the library root. */

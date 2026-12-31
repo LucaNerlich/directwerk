@@ -176,6 +176,8 @@ export default function MediaLibraryClient(): React.JSX.Element {
     const folderViewRef = useRef<number | null>(null)
     const includeSubfoldersRef = useRef(false)
     const orphanOnlyRef = useRef(false)
+    const searchQueryRef = useRef('')
+    const reloadScopeRef = useRef<string | null>(null)
     const [assets, setAssets] = useState<MediaAsset[]>([])
     // The endpoint pages with offset/limit (media-library pages are capped at 100 rows).
     const [hasMoreAssets, setHasMoreAssets] = useState(false)
@@ -192,6 +194,7 @@ export default function MediaLibraryClient(): React.JSX.Element {
     const [statusFilter, setStatusFilter] = useState('')
     const [orphanOnly, setOrphanOnly] = useState(false)
     const [filenameQuery, setFilenameQuery] = useState('')
+    const [searchQuery, setSearchQuery] = useState('')
     const [folderView, setFolderView] = useState<number | null>(null)
     const [includeSubfolders, setIncludeSubfolders] = useState(false)
     const [folderDialog, setFolderDialog] = useState<
@@ -233,12 +236,25 @@ export default function MediaLibraryClient(): React.JSX.Element {
     useEffect(() => {
         orphanOnlyRef.current = orphanOnly
     }, [orphanOnly])
+    useEffect(() => {
+        searchQueryRef.current = searchQuery
+    }, [searchQuery])
+    useEffect(() => {
+        const trimmed = filenameQuery.trim()
+        if (trimmed === '') {
+            setSearchQuery('')
+            return
+        }
+        const handle = setTimeout(() => setSearchQuery(trimmed), 300)
+        return () => clearTimeout(handle)
+    }, [filenameQuery])
 
     async function loadMoreAssets(): Promise<void> {
         const sequence = loadSequenceRef.current
         const currentFolderView = folderViewRef.current
         const currentIncludeSubfolders = includeSubfoldersRef.current
         const currentOrphanOnly = orphanOnlyRef.current
+        const currentSearchQuery = searchQueryRef.current
         setIsBusy(true)
         setErrorMessage(null)
         try {
@@ -249,6 +265,7 @@ export default function MediaLibraryClient(): React.JSX.Element {
                 recursive: currentIncludeSubfolders,
                 unassignedOnly: currentFolderView === null && !currentIncludeSubfolders,
                 ...(currentOrphanOnly ? {unreferencedOnly: true} : {}),
+                ...(currentSearchQuery !== '' ? {q: currentSearchQuery} : {}),
             })
             if (sequence !== loadSequenceRef.current) {
                 // A folder/filter change started a reload while this page was in flight; the
@@ -298,6 +315,7 @@ export default function MediaLibraryClient(): React.JSX.Element {
         const currentFolderView = folderViewRef.current
         const currentIncludeSubfolders = includeSubfoldersRef.current
         const currentOrphanOnly = orphanOnlyRef.current
+        const currentSearchQuery = searchQueryRef.current
         let result: [MediaAsset[], MediaFolder[]]
         try {
             result = await Promise.all([
@@ -308,6 +326,7 @@ export default function MediaLibraryClient(): React.JSX.Element {
                     recursive: currentIncludeSubfolders,
                     unassignedOnly: currentFolderView === null && !currentIncludeSubfolders,
                     ...(currentOrphanOnly ? {unreferencedOnly: true} : {}),
+                    ...(currentSearchQuery !== '' ? {q: currentSearchQuery} : {}),
                 }),
                 listMediaFolders(),
             ])
@@ -360,7 +379,11 @@ export default function MediaLibraryClient(): React.JSX.Element {
         mountedRef.current = true
         let active = true
 
-        setIsLoading(true)
+        const scope = `${folderView}|${includeSubfolders}|${orphanOnly}|${reloadToken}`
+        if (reloadScopeRef.current !== scope) {
+            reloadScopeRef.current = scope
+            setIsLoading(true)
+        }
         setErrorMessage(null)
         reload()
             .catch((error: unknown) => {
@@ -378,7 +401,7 @@ export default function MediaLibraryClient(): React.JSX.Element {
             active = false
             mountedRef.current = false
         }
-    }, [folderView, includeSubfolders, orphanOnly, reloadToken, router])
+    }, [folderView, includeSubfolders, orphanOnly, reloadToken, router, searchQuery])
 
     async function uploadFile(file: File | undefined): Promise<void> {
         if (file === undefined) {

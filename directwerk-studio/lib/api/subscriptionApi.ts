@@ -1,5 +1,6 @@
 'use client'
 
+import {toQueryString} from '@directwerk/api/client/queryString'
 import {parseAccessCodeEnvelope, parseAccessCodeListEnvelope, parseAccessCodePage, parseBillingDashboardEnvelope, parseLevelListEnvelope, parseProductEnvelope, parseProductListEnvelope, parseProductRuleListEnvelope, parseStripeOnboardEnvelope, parseStripeStatusEnvelope, parseSubscriptionGrantEnvelope, parseSubscriptionGrantPage, parseSubscriberFeedAdminEnvelope, parseSubscriberFeedAdminPage, parseArticleFeedAdminEnvelope, parseArticleFeedAdminPage} from '@directwerk/api/validation/catalog'
 
 import type {
@@ -57,9 +58,10 @@ export async function startStripeOnboard(
     return url
 }
 
-export async function getBillingDashboard(): Promise<BillingDashboard> {
+export async function getBillingDashboard(q?: string): Promise<BillingDashboard> {
+    const query = toQueryString({q})
     return studioGet(
-        '/api/proxy/tenant/billing/dashboard',
+        `/api/proxy/tenant/billing/dashboard${query}`,
         
         parseBillingDashboardEnvelope,
         'Der Server hat ungültige Zahlungsdaten gesendet.',

@@ -113,6 +113,9 @@ export default function PublicationListClient<T extends PublicationListEntity>({
         setViewMode,
         sort,
         setSort,
+        searchInput,
+        setSearchInput,
+        searchQuery,
         toggleSelection,
         publishableCount,
         unpublishableCount,
@@ -226,6 +229,10 @@ export default function PublicationListClient<T extends PublicationListEntity>({
 
     const isLoading = externalLoading || pageLoading
     const displayError = externalError ?? pageError
+    const isServerSearch = page.serverSearch === true
+    const showEmptyState =
+        items.length === 0 &&
+        (!isServerSearch || (searchInput.trim() === '' && searchQuery === ''))
 
     function handleRetryClick(): void {
         onRetry?.()
@@ -267,7 +274,7 @@ export default function PublicationListClient<T extends PublicationListEntity>({
                 </p>
             )}
             {renderAboveList?.(ctx)}
-            {items.length === 0 ? (
+            {showEmptyState ? (
                 renderEmpty?.(ctx)
             ) : (
                 <>
@@ -294,6 +301,7 @@ export default function PublicationListClient<T extends PublicationListEntity>({
                                 : (item) => setDeleteTarget(item)
                         }
                         onPublish={(item) => void handlePublish(item)}
+                        onSearchChange={isServerSearch ? setSearchInput : undefined}
                         onToggleSelection={toggleSelection}
                         onUnarchive={(item) => void handleUnarchive(item)}
                         onUnpublish={(item) => void handleUnpublish(item)}

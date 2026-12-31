@@ -101,16 +101,29 @@ export default function PaymentsDashboardClient(): React.JSX.Element {
     const [isBusy, setIsBusy] = useState(false)
     const {pending: pendingRevokeId, arm: armRevoke, reset: resetRevoke} = useTwoStepConfirm<number>()
     const [query, setQuery] = useState('')
+    const [searchQuery, setSearchQuery] = useState('')
+    const [appliedQuery, setAppliedQuery] = useState('')
     const [statusFilter, setStatusFilter] = useState('all')
     const [sourceFilter, setSourceFilter] = useState('all')
     const {viewMode, setViewMode} = useListViewMode()
 
     useEffect(() => {
+        const trimmed = query.trim()
+        if (trimmed === '') {
+            setSearchQuery('')
+            return
+        }
+        const handle = setTimeout(() => setSearchQuery(trimmed), 300)
+        return () => clearTimeout(handle)
+    }, [query])
+
+    useEffect(() => {
         let active = true
-        getBillingDashboard()
+        getBillingDashboard(searchQuery === '' ? undefined : searchQuery)
             .then((result) => {
                 if (active) {
                     setDashboard(result)
+                    setAppliedQuery(searchQuery)
                 }
             })
             .catch((error: unknown) => {
@@ -127,7 +140,7 @@ export default function PaymentsDashboardClient(): React.JSX.Element {
         return () => {
             active = false
         }
-    }, [authRedirect, m.zahlungsuebersichtKonnteGeladen, router])
+    }, [authRedirect, m.zahlungsuebersichtKonnteGeladen, router, searchQuery])
 
     const visibleMemberships = useMemo(() => {
         if (dashboard === null) {
@@ -146,8 +159,9 @@ export default function PaymentsDashboardClient(): React.JSX.Element {
     }, [dashboard, query, sourceFilter, statusFilter])
 
     async function reloadDashboard(): Promise<BillingDashboard> {
-        const result = await getBillingDashboard()
+        const result = await getBillingDashboard(searchQuery === '' ? undefined : searchQuery)
         setDashboard(result)
+        setAppliedQuery(searchQuery)
         return result
     }
 
@@ -164,6 +178,8 @@ export default function PaymentsDashboardClient(): React.JSX.Element {
     }
 
     const hasActiveFilters = query.trim().length > 0 || statusFilter !== 'all' || sourceFilter !== 'all'
+    const searchActive =
+        query.trim() !== '' || searchQuery !== '' || appliedQuery !== ''
 
     function resetFilters(): void {
         setQuery('')
@@ -347,7 +363,7 @@ export default function PaymentsDashboardClient(): React.JSX.Element {
                         </LocaleButtonLink>
                     </div>
 
-                    {dashboard.memberships.length === 0 ? (
+                    {dashboard.memberships.length === 0 && !searchActive ? (
                         <EmptyState
                             title={m.keineMitgliedschaften}
                             description={m.legeProduktPreisVerbindeStripeVergebe}

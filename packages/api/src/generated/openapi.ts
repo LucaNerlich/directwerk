@@ -8261,6 +8261,7 @@ export interface operations {
             query?: {
                 limit?: number;
                 offset?: number;
+                q?: string;
             };
             header?: never;
             path?: never;
@@ -10314,6 +10315,7 @@ export interface operations {
                 limit?: number;
                 offset?: number;
                 sort?: "CREATED" | "PUBLISHED" | "UPDATED" | "TITLE";
+                q?: string;
                 summary?: boolean;
             };
             header?: never;
@@ -11337,7 +11339,9 @@ export interface operations {
     };
     dashboard: {
         parameters: {
-            query?: never;
+            query?: {
+                q?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -12213,6 +12217,7 @@ export interface operations {
                 unreferencedOnly?: boolean;
                 limit?: number;
                 offset?: number;
+                q?: string;
             };
             header?: never;
             path?: never;

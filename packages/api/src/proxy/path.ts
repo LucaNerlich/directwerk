@@ -20,6 +20,7 @@ type QueryRouteFamily =
     | 'feedList'
     | 'downloads'
     | 'subscriptionList'
+    | 'billingDashboard'
     | 'subscriberAccess'
 
 interface ProxyQueryRoute {
@@ -42,6 +43,7 @@ interface ProxyQueryRoute {
 const MAX_PREVIEW_IDS = 50
 const MAX_MEDIA_LIST_LIMIT = 100
 const MAX_PUBLICATION_LIST_LIMIT = 500
+const MAX_PUBLICATION_QUERY_LENGTH = 200
 const MAX_PUBLIC_CATALOG_LIMIT = 200
 const MAX_DIRECTORY_PAGE_SIZE = 100
 const MAX_DIRECTORY_QUERY_LENGTH = 100
@@ -102,6 +104,16 @@ const directorySearchQuery: QueryParamRule = (value) =>
 const publicationSummaryRule: QueryParamRule = (value, apiPath) =>
     apiPath === '/api/v1/series' ? null : booleanString(value, apiPath)
 
+const boundedSearchQuery =
+    (maxLength: number): QueryParamRule =>
+    (value) =>
+        value.length === 0 || value.length > maxLength || /[<>"]/.test(value)
+            ? null
+            : value
+
+// Episode/article/series lists, media library and billing dashboard search.
+const publicationSearchQuery = boundedSearchQuery(MAX_PUBLICATION_QUERY_LENGTH)
+
 /**
  * Single allowlist table for every query string the tenant BFF proxy may forward.
  *
@@ -143,6 +155,7 @@ const QUERY_ROUTES: readonly ProxyQueryRoute[] = [
             recursive: oneOf('true'),
             unassignedOnly: oneOf('true'),
             unreferencedOnly: oneOf('true'),
+            q: publicationSearchQuery,
         },
         allowEmpty: true,
     },
@@ -162,6 +175,7 @@ const QUERY_ROUTES: readonly ProxyQueryRoute[] = [
             offset: nonNegativeInt,
             sort: keepIfIn(ALLOWED_PUBLICATION_SORTS),
             summary: publicationSummaryRule,
+            q: publicationSearchQuery,
         },
     },
     // Public catalog lists (#1194, #1592).
@@ -189,6 +203,13 @@ const QUERY_ROUTES: readonly ProxyQueryRoute[] = [
             size: boundedPositiveInt(MAX_DIRECTORY_PAGE_SIZE),
             q: directorySearchQuery,
         },
+    },
+    // Billing dashboard membership rows with optional email/product search.
+    {
+        family: 'billingDashboard',
+        method: 'GET',
+        paths: ['/api/v1/tenant/billing/dashboard'],
+        rules: {q: publicationSearchQuery},
     },
     // Admin feed lists (#1233), no search.
     {
@@ -335,7 +356,7 @@ export function buildSafeMediaFolderDeleteQueryString(
     return buildSafeQuery('mediaFolderDelete', 'DELETE', apiPath, searchParams)
 }
 
-/** Builds a canonical `?limit=&offset=&sort=` query for episode/article/series lists. */
+/** Builds a canonical `?limit=&offset=&sort=` (and `q` on episodes) query for episode/article/series lists. */
 export function buildSafePublicationListQueryString(
     apiPath: string,
     searchParams: URLSearchParams,
@@ -381,6 +402,14 @@ export function buildSafeSubscriptionListQueryString(
     searchParams: URLSearchParams,
 ): string | null {
     return buildSafeQuery('subscriptionList', 'GET', apiPath, searchParams)
+}
+
+/** Builds a canonical `?q=` query for the billing dashboard membership search. */
+export function buildSafeBillingDashboardQueryString(
+    apiPath: string,
+    searchParams: URLSearchParams,
+): string | null {
+    return buildSafeQuery('billingDashboard', 'GET', apiPath, searchParams)
 }
 
 /** Builds a canonical `?episodeId=` or `?articleId=` query for subscriber access checks. */

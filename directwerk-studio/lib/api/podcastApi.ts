@@ -145,9 +145,9 @@ export async function attachEpisodeAudio(
 }
 
 export async function listSeries(
-    page?: {limit?: number; offset?: number},
+    page?: {limit?: number; offset?: number; q?: string},
 ): Promise<SeriesSummary[]> {
-    const query = toQueryString({limit: page?.limit, offset: page?.offset})
+    const query = toQueryString({limit: page?.limit, offset: page?.offset, q: page?.q})
     return studioGet(
         `/api/proxy/series${query}`,
         

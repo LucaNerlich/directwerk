@@ -164,7 +164,7 @@ class SubscriptionRepositoryTest {
         entityManager.clear();
 
         assertThat(subscriptionRepository.findDashboardMemberships(
-                tenant.getId(), PageRequest.of(0, 100)))
+                tenant.getId(), "", PageRequest.of(0, 100)))
                 .extracting(Subscription::getStatus)
                 .containsExactly(
                         SubscriptionStatus.PAST_DUE,
@@ -172,9 +172,31 @@ class SubscriptionRepositoryTest {
                         SubscriptionStatus.ACTIVE,
                         SubscriptionStatus.CANCELED);
         assertThat(subscriptionRepository.findDashboardMemberships(
-                tenant.getId(), PageRequest.of(0, 2)))
+                tenant.getId(), "", PageRequest.of(0, 2)))
                 .extracting(Subscription::getStatus)
                 .containsExactly(SubscriptionStatus.PAST_DUE, SubscriptionStatus.INCOMPLETE);
+    }
+
+    @Test
+    void dashboardMembershipsSearchByEmailOrProductTitle() {
+        Tenant tenant = persistTenant();
+        User alice = persistUser("alice@example.test");
+        User bob = persistUser("bob@example.test");
+        subscription(tenant, alice, persistPricedProduct(tenant, "gold", 100, "EUR", BillingInterval.MONTH),
+                SubscriptionSource.STRIPE, SubscriptionStatus.ACTIVE, "2026-08-03T10:00:00Z", null);
+        subscription(tenant, bob, persistPricedProduct(tenant, "silver", 100, "EUR", BillingInterval.MONTH),
+                SubscriptionSource.MANUAL, SubscriptionStatus.ACTIVE, "2026-08-02T10:00:00Z", null);
+        entityManager.flush();
+        entityManager.clear();
+
+        assertThat(subscriptionRepository.findDashboardMemberships(
+                tenant.getId(), "alice", PageRequest.of(0, 100)))
+                .extracting(subscription -> subscription.getUser().getEmail())
+                .containsExactly("alice@example.test");
+        assertThat(subscriptionRepository.findDashboardMemberships(
+                tenant.getId(), "SILVER", PageRequest.of(0, 100)))
+                .extracting(subscription -> subscription.getProduct().getTitle())
+                .containsExactly("silver");
     }
 
     private Tenant persistTenant() {

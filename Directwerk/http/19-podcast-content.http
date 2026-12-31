@@ -160,6 +160,7 @@ Accept: application/json
 ###
 
 ### @name listPodcastSeries
+### Optional ?q=<text> searches series title and slug case-insensitively.
 GET {{baseUrl}}/api/v1/series?limit=100&offset=0
 Host: {{tenantAHost}}
 Authorization: Bearer {{tenantAAccessToken}}

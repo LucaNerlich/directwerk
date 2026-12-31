@@ -568,4 +568,68 @@ describe('usePublicationListPage', () => {
         })
         expect(load).toHaveBeenCalledTimes(2)
     })
+
+    it('reloads from the start with the debounced server search query', async () => {
+        type TestItem = {id: number; title: string; status: PublicationStatus}
+        const item: TestItem = {id: 1, title: 'A', status: 'DRAFT'}
+        const load = vi.fn().mockResolvedValue([item])
+        const mutate = vi.fn().mockResolvedValue(item)
+        const labels = {
+            loadError: 'load failed',
+            publishSuccess: (title: string) => `${title} published`,
+            unpublishSuccess: () => 'unpublished',
+            cancelScheduleSuccess: () => 'schedule cancelled',
+            unarchiveSuccess: () => 'unarchived',
+            publishError: 'publish failed',
+            unpublishError: 'unpublish failed',
+            cancelScheduleError: 'cancel failed',
+            unarchiveError: 'unarchive failed',
+            bulk: {
+                publishSuccess: () => 'published',
+                publishPartial: () => 'partially published',
+                unpublishSuccess: () => 'unpublished',
+                unpublishPartial: () => 'partially unpublished',
+                deleteSuccess: () => 'deleted',
+                publishError: 'publish failed',
+                unpublishError: 'unpublish failed',
+                deleteError: 'delete failed',
+                noPublishable: 'none to publish',
+                noUnpublishable: 'none to unpublish',
+            },
+        }
+
+        const {result} = renderHook(() =>
+            usePublicationListPage<TestItem>({
+                load,
+                publish: mutate,
+                unpublish: mutate,
+                cancelSchedule: mutate,
+                unarchive: mutate,
+                publishMany: vi.fn(),
+                unpublishMany: vi.fn(),
+                serverSearch: true,
+                labels,
+            }),
+        )
+
+        await waitFor(() => expect(result.current.isLoading).toBe(false))
+        expect(load).toHaveBeenLastCalledWith({limit: 100, offset: 0, sort: 'CREATED'})
+
+        act(() => result.current.setSearchInput('  alte Folge  '))
+
+        await waitFor(() =>
+            expect(load).toHaveBeenLastCalledWith({
+                limit: 100,
+                offset: 0,
+                sort: 'CREATED',
+                q: 'alte Folge',
+            }),
+        )
+
+        act(() => result.current.setSearchInput(''))
+
+        await waitFor(() =>
+            expect(load).toHaveBeenLastCalledWith({limit: 100, offset: 0, sort: 'CREATED'}),
+        )
+    })
 })

@@ -61,14 +61,34 @@ public class ArticleService {
     private final MembershipPermissionService permissionService;
     private final SearchIndex searchIndex;
 
-    /** @param summary skip bodies and association graphs for callers that only need list metadata */
+    /**
+     * @param summary skip bodies and association graphs for callers that only need list metadata
+     * @param q optional title/slug search, trimmed and LIKE-escaped before querying
+     */
     @Transactional(readOnly = true)
     public List<Article> listArticles(
-            Long tenantId, int limit, int offset, PublicationSort sort, boolean summary) {
+            Long tenantId, int limit, int offset, PublicationSort sort, boolean summary, String q) {
         var page = OffsetLimitPageRequest.of(limit, offset, sort.toSort());
-        return summary
-                ? articleRepository.findSummariesByTenantId(tenantId, page)
-                : articleRepository.findByTenantId(tenantId, page);
+        String needle = q == null ? null : q.trim();
+        if (needle == null || needle.isEmpty()) {
+            return summary
+                    ? articleRepository.findSummariesByTenantId(tenantId, page)
+                    : articleRepository.findByTenantId(tenantId, page);
+        }
+        String queryFilter = needle.replace("!", "!!").replace("%", "!%").replace("_", "!_");
+        List<Long> ids = articleRepository.searchIdsByTenantId(tenantId, queryFilter, page);
+        if (ids.isEmpty()) {
+            return List.of();
+        }
+        List<Article> fetched = summary
+                ? articleRepository.findSummariesByIds(tenantId, ids)
+                : articleRepository.findPublicByIds(tenantId, ids);
+        Map<Long, Article> byId = fetched.stream()
+                .collect(Collectors.toMap(Article::getId, article -> article));
+        return ids.stream()
+                .map(byId::get)
+                .filter(java.util.Objects::nonNull)
+                .toList();
     }
 
     @Transactional(readOnly = true)

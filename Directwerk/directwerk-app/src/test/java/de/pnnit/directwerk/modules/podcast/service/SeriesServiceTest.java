@@ -158,6 +158,18 @@ class SeriesServiceTest {
     }
 
     @Test
+    void listSeriesSearchPassesEscapedQueryToTheRepository() {
+        when(podcastSeriesRepository.searchByTenantId(
+                eq(TENANT_ID), eq("50!%"), any(Pageable.class)))
+                .thenReturn(List.of());
+
+        seriesService.listSeries(TENANT_ID, false, 25, 30, "  50%  ");
+
+        verify(podcastSeriesRepository).searchByTenantId(
+                eq(TENANT_ID), eq("50!%"), any(Pageable.class));
+    }
+
+    @Test
     void listPublishedSeriesPagedPassesTheOffsetToTheRepository() {
         when(podcastSeriesRepository.findByTenantIdAndStatusOrderByTitleAscIdAsc(
                 eq(TENANT_ID), eq(SeriesStatus.PUBLISHED), any(Pageable.class)))

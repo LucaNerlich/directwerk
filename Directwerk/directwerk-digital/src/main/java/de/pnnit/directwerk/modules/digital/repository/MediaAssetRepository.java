@@ -75,6 +75,7 @@ public interface MediaAssetRepository extends JpaRepository<MediaAsset, Long> {
             @Param("tenantId") Long tenantId,
             @Param("assetType") String assetType,
             @Param("status") String status,
+            @Param("q") String q,
             Pageable pageable
     );
 
@@ -84,6 +85,7 @@ public interface MediaAssetRepository extends JpaRepository<MediaAsset, Long> {
             @Param("tenantId") Long tenantId,
             @Param("assetType") String assetType,
             @Param("status") String status,
+            @Param("q") String q,
             Pageable pageable
     );
 
@@ -94,6 +96,7 @@ public interface MediaAssetRepository extends JpaRepository<MediaAsset, Long> {
             @Param("assetType") String assetType,
             @Param("status") String status,
             @Param("folderIds") Collection<Long> folderIds,
+            @Param("q") String q,
             Pageable pageable
     );
 
@@ -108,11 +111,13 @@ public interface MediaAssetRepository extends JpaRepository<MediaAsset, Long> {
                         de.pnnit.directwerk.modules.digital.entity.AssetStatus.PENDING_DELETE
                     ))
                   )
+              and (:q = '' or lower(m.originalFilename) like lower(concat('%', :q, '%')) escape '!')
             order by m.id desc
             """)
     List<MediaAsset> findFiltered(
             @Param("assetType") AssetType assetType,
             @Param("status") AssetStatus status,
+            @Param("q") String q,
             Pageable pageable
     );
 
@@ -150,6 +155,7 @@ public interface MediaAssetRepository extends JpaRepository<MediaAsset, Long> {
                         de.pnnit.directwerk.modules.digital.entity.AssetStatus.PENDING_DELETE
                     ))
                   )
+              and (:q = '' or lower(m.originalFilename) like lower(concat('%', :q, '%')) escape '!')
               and m.folderId in :folderIds
             order by m.id desc
             """)
@@ -157,6 +163,7 @@ public interface MediaAssetRepository extends JpaRepository<MediaAsset, Long> {
             @Param("assetType") AssetType assetType,
             @Param("status") AssetStatus status,
             @Param("folderIds") Collection<Long> folderIds,
+            @Param("q") String q,
             Pageable pageable
     );
 
@@ -175,12 +182,14 @@ public interface MediaAssetRepository extends JpaRepository<MediaAsset, Long> {
                         de.pnnit.directwerk.modules.digital.entity.AssetStatus.PENDING_DELETE
                     ))
                   )
+              and (:q = '' or lower(m.originalFilename) like lower(concat('%', :q, '%')) escape '!')
               and m.folderId is null
             order by m.id desc
             """)
     List<MediaAsset> findFilteredUnassigned(
             @Param("assetType") AssetType assetType,
             @Param("status") AssetStatus status,
+            @Param("q") String q,
             Pageable pageable
     );
 

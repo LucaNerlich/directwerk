@@ -53,7 +53,7 @@ export async function studioDelete(path: string): Promise<void> {
 }
 
 interface PublicationWorkflowApi<T, TCreate, TUpdate> {
-    list(page?: {limit?: number; offset?: number; sort?: PublicationSort; summary?: boolean}): Promise<T[]>
+    list(page?: {limit?: number; offset?: number; sort?: PublicationSort; summary?: boolean; q?: string}): Promise<T[]>
     get(id: number): Promise<T>
     create(input: TCreate): Promise<T>
     update(id: number, input: TUpdate): Promise<T>
@@ -78,12 +78,13 @@ export function createPublicationWorkflowApi<T, TCreate extends object, TUpdate 
     const {basePath, parseEnvelope, parseListEnvelope, messages} = config
 
     return {
-        list: (page?: {limit?: number; offset?: number; sort?: PublicationSort; summary?: boolean}): Promise<T[]> => {
+        list: (page?: {limit?: number; offset?: number; sort?: PublicationSort; summary?: boolean; q?: string}): Promise<T[]> => {
             const query = toQueryString({
                 limit: page?.limit,
                 offset: page?.offset,
                 sort: page?.sort,
                 summary: page?.summary === true,
+                q: page?.q,
             })
             return studioGet(
                 `${basePath}${query}`,

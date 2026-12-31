@@ -27,6 +27,12 @@ public class BillingDashboardService {
     @Transactional(readOnly = true)
     @RequiresModule(FeatureModuleKeys.SUBSCRIPTION)
     public BillingDashboard snapshot(Long tenantId) {
+        return snapshot(tenantId, null);
+    }
+
+    @Transactional(readOnly = true)
+    @RequiresModule(FeatureModuleKeys.SUBSCRIPTION)
+    public BillingDashboard snapshot(Long tenantId, String q) {
         YearMonth month = YearMonth.now(clock.withZone(ZoneOffset.UTC));
         Instant monthStart = month.atDay(1).atStartOfDay().toInstant(ZoneOffset.UTC);
         Instant nextMonthStart = month.plusMonths(1).atDay(1).atStartOfDay().toInstant(ZoneOffset.UTC);
@@ -38,7 +44,8 @@ public class BillingDashboardService {
                 now,
                 monthStart,
                 nextMonthStart,
-                MEMBERSHIP_LIMIT
+                MEMBERSHIP_LIMIT,
+                q
         );
 
         List<MonthlyTotal> monthlyTotals = insights.monthlyTotals().stream()

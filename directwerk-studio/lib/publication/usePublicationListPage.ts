@@ -32,13 +32,14 @@ interface PublicationListPageLabels {
 }
 
 const LIST_PAGE_SIZE = 100
+const SEARCH_DEBOUNCE_MS = 300
 
 export interface PublicationListPageConfig<T extends {
     id: number
     title: string
     status: PublicationStatus
 }> {
-    load: (page?: {limit?: number; offset?: number; sort?: PublicationSort}) => Promise<T[]>
+    load: (page?: {limit?: number; offset?: number; sort?: PublicationSort; q?: string}) => Promise<T[]>
     publish: (id: number) => Promise<T>
     unpublish: (id: number) => Promise<T>
     cancelSchedule: (id: number) => Promise<T>
@@ -53,6 +54,8 @@ export interface PublicationListPageConfig<T extends {
     isBulkPublishEligible?: (item: T) => boolean
     /** Excludes published items from bulk unpublishing even when their status would allow it. */
     isBulkUnpublishEligible?: (item: T) => boolean
+    /** Sends the search query to the server (`q`) instead of filtering only loaded rows. */
+    serverSearch?: boolean
 }
 
 export function usePublicationListPage<T extends {
@@ -69,6 +72,8 @@ export function usePublicationListPage<T extends {
     const [items, setItems] = useState<T[]>([])
     const [isLoading, setIsLoading] = useState(true)
     const [sort, setSort] = useState<PublicationSort>('CREATED')
+    const [searchInput, setSearchInput] = useState('')
+    const [searchQuery, setSearchQuery] = useState('')
     const [listError, setListError] = useState<string | null>(null)
     const [actionErrorMessage, setActionErrorMessage] = useState<string | null>(null)
     const [actionStatusMessage, setActionStatusMessage] = useState<string | null>(null)
@@ -107,11 +112,13 @@ export function usePublicationListPage<T extends {
 
     const loadEpochRef = useRef(0)
     const loadedSortRef = useRef<PublicationSort>('CREATED')
+    const loadedQueryRef = useRef('')
 
     const load = useCallback(async (offset = 0): Promise<void> => {
         const epoch = ++loadEpochRef.current
         const current = configRef.current
         const requestSort = sortRef.current
+        const requestQuery = searchQuery
         // Keep loaded rows visible while a sort change refetches; only an empty list blocks the page.
         setIsLoading(offset === 0 && itemsRef.current.length === 0)
         setListError(null)
@@ -125,12 +132,14 @@ export function usePublicationListPage<T extends {
                 limit: LIST_PAGE_SIZE,
                 offset,
                 sort: requestSort,
+                ...(requestQuery.length > 0 ? {q: requestQuery} : {}),
             })
             // Latest request wins so a slow sort response cannot overwrite a newer one.
             if (epoch !== loadEpochRef.current) {
                 return
             }
             loadedSortRef.current = requestSort
+            loadedQueryRef.current = requestQuery
             setItems((existing) =>
                 offset === 0
                     ? loaded
@@ -154,15 +163,15 @@ export function usePublicationListPage<T extends {
                 setIsLoading(false)
             }
         }
-    }, [authRedirect])
+    }, [authRedirect, searchQuery])
 
     const loadMore = useCallback(async (): Promise<void> => {
-        // A sort refetch is in flight; its page-0 response will replace these rows.
-        if (loadedSortRef.current !== sortRef.current) {
+        // A sort or search refetch is in flight; its page-0 response will replace these rows.
+        if (loadedSortRef.current !== sortRef.current || loadedQueryRef.current !== searchQuery) {
             return
         }
         await load(itemsRef.current.length)
-    }, [load])
+    }, [load, searchQuery])
 
     const listActions = usePublicationListActions({
         setItems,
@@ -213,6 +222,19 @@ export function usePublicationListPage<T extends {
     })
 
     useEffect(() => {
+        if (config.serverSearch !== true) {
+            return
+        }
+        const trimmed = searchInput.trim()
+        if (trimmed === '') {
+            setSearchQuery('')
+            return
+        }
+        const handle = setTimeout(() => setSearchQuery(trimmed), SEARCH_DEBOUNCE_MS)
+        return () => clearTimeout(handle)
+    }, [config.serverSearch, searchInput])
+
+    useEffect(() => {
         void load()
     }, [load, sort])
 
@@ -226,6 +248,9 @@ export function usePublicationListPage<T extends {
         loadMore,
         sort,
         setSort,
+        searchInput,
+        setSearchInput,
+        searchQuery,
         listError,
         displayError,
         statusMessage: actionStatusMessage,

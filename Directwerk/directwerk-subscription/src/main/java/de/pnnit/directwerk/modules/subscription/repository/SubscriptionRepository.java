@@ -150,6 +150,9 @@ public interface SubscriptionRepository extends JpaRepository<Subscription, Long
             JOIN FETCH s.user
             JOIN FETCH s.product
             WHERE s.tenant.id = :tenantId
+              AND (:q = ''
+                   OR lower(s.user.email) LIKE lower(concat('%', :q, '%')) ESCAPE '!'
+                   OR lower(s.product.title) LIKE lower(concat('%', :q, '%')) ESCAPE '!')
             ORDER BY
               CASE
                 WHEN s.status = de.pnnit.directwerk.modules.subscription.entity.SubscriptionStatus.PAST_DUE THEN 0
@@ -163,6 +166,7 @@ public interface SubscriptionRepository extends JpaRepository<Subscription, Long
             """)
     List<Subscription> findDashboardMemberships(
             @Param("tenantId") Long tenantId,
+            @Param("q") String q,
             Pageable pageable
     );
 

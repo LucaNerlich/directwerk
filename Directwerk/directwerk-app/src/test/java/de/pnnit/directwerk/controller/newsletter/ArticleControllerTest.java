@@ -76,13 +76,34 @@ class ArticleControllerTest {
         article.setBody("<p>body</p>");
         article.setStatus(ArticleStatus.DRAFT);
         article.setAccessPolicy(AccessPolicy.FREE);
-        when(articleService.listArticles(10L, 100, 0, PublicationSort.CREATED, true))
+        when(articleService.listArticles(10L, 100, 0, PublicationSort.CREATED, true, null))
                 .thenReturn(List.of(article));
 
         mockMvc.perform(get("/api/v1/articles").param("summary", "true"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data[0].title").value("Summary"))
                 .andExpect(jsonPath("$.data[0].body").value(nullValue()));
+    }
+
+    @Test
+    @WithMockUser(roles = "EDITOR")
+    void listArticlesForwardsSearchQuery() throws Exception {
+        when(articleService.listArticles(10L, 100, 0, PublicationSort.CREATED, false, "alpha"))
+                .thenReturn(List.of());
+
+        mockMvc.perform(get("/api/v1/articles").param("q", "alpha"))
+                .andExpect(status().isOk());
+
+        verify(articleService).listArticles(10L, 100, 0, PublicationSort.CREATED, false, "alpha");
+    }
+
+    @Test
+    @WithMockUser(roles = "EDITOR")
+    void listArticlesRejectsOverlongSearchQuery() throws Exception {
+        mockMvc.perform(get("/api/v1/articles").param("q", "x".repeat(201)))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(articleService);
     }
 
     @Test

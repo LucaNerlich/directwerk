@@ -47,7 +47,8 @@ class BillingDashboardServiceTest {
                 eq(Instant.parse("2026-08-13T12:00:00Z")),
                 eq(Instant.parse("2026-08-01T00:00:00Z")),
                 eq(Instant.parse("2026-09-01T00:00:00Z")),
-                eq(100)))
+                eq(100),
+                org.mockito.ArgumentMatchers.isNull()))
                 .thenReturn(new SubscriptionService.BillingInsights(
                         2,
                         1,
@@ -107,7 +108,8 @@ class BillingDashboardServiceTest {
                 eq(Instant.parse("2026-08-13T12:00:00Z")),
                 eq(Instant.parse("2026-08-01T00:00:00Z")),
                 eq(Instant.parse("2026-09-01T00:00:00Z")),
-                eq(100)))
+                eq(100),
+                org.mockito.ArgumentMatchers.isNull()))
                 .thenReturn(new SubscriptionService.BillingInsights(
                         2,
                         2,

@@ -42,6 +42,9 @@ export default function SeriesPageClient(): React.JSX.Element {
         selectedIds,
         viewMode,
         setViewMode,
+        searchInput,
+        setSearchInput,
+        searchQuery,
         toggleSelection,
         publishableCount,
         unpublishableCount,
@@ -50,7 +53,7 @@ export default function SeriesPageClient(): React.JSX.Element {
         handleBulkPublish,
         handleBulkUnpublish,
     } = usePublicationListPage<SeriesListItem>({
-        load: async () => (await listSeries()).map(toListItem),
+        load: async (page) => (await listSeries(page)).map(toListItem),
         publish: async (id) => toListItem(await publishSeries( id)),
         unpublish: async (id) => toListItem(await unpublishSeries( id)),
         cancelSchedule: async () => {
@@ -70,6 +73,7 @@ export default function SeriesPageClient(): React.JSX.Element {
                 toListItem(await unpublishSeries( id)),
             )
         },
+        serverSearch: true,
         labels: {
             loadError: p.showsLoadFailed,
             publishSuccess: (title) => t(p.sendungVeroeffentlicht, {title}),
@@ -96,6 +100,8 @@ export default function SeriesPageClient(): React.JSX.Element {
         ...item,
         meta: item.slug,
     }))
+    const showEmptyState =
+        series.length === 0 && searchInput.trim() === '' && searchQuery === ''
 
     return (
         <PageStack className={style({gap: 24})}>
@@ -129,7 +135,7 @@ export default function SeriesPageClient(): React.JSX.Element {
                 </p>
             )}
 
-            {series.length === 0 ? (
+            {showEmptyState ? (
                 <EmptyState
                     title={p.emptyShowsTitle}
                     description={p.legeErsteSendungDanachFormateErste}
@@ -150,6 +156,7 @@ export default function SeriesPageClient(): React.JSX.Element {
                         onBulkPublish={() => void handleBulkPublish()}
                         onBulkUnpublish={() => void handleBulkUnpublish()}
                         onPublish={(item) => void handlePublish(item)}
+                        onSearchChange={setSearchInput}
                         onToggleSelection={toggleSelection}
                         onUnpublish={(item) => void handleUnpublish(item)}
                         onViewModeChange={setViewMode}

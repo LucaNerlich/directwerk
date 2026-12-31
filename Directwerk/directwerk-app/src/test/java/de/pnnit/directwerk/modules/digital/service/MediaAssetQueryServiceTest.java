@@ -63,7 +63,7 @@ class MediaAssetQueryServiceTest {
         when(tenantRepository.requireById(42L)).thenReturn(tenant);
 
         AtomicReference<Long> seenTenantId = new AtomicReference<>();
-        when(mediaAssetRepository.findFiltered(eq(AssetType.IMAGE), isNull(), any(Pageable.class)))
+        when(mediaAssetRepository.findFiltered(eq(AssetType.IMAGE), isNull(), eq(""), any(Pageable.class)))
                 .thenAnswer(invocation -> {
                     seenTenantId.set(TenantContext.getTenantId());
                     MediaAsset asset = new MediaAsset();
@@ -135,28 +135,39 @@ class MediaAssetQueryServiceTest {
     }
 
     @Test
+    void listInFolderPassesEscapedFilenameSearchToTheRepository() {
+        when(mediaAssetRepository.findFiltered(eq(AssetType.IMAGE), isNull(), eq("50!%"), any(Pageable.class)))
+                .thenReturn(List.of());
+
+        service.listInFolder(AssetType.IMAGE, null, null, false, false, false, 20, 0, "  50%  ");
+
+        verify(mediaAssetRepository).findFiltered(
+                eq(AssetType.IMAGE), isNull(), eq("50!%"), any(Pageable.class));
+    }
+
+    @Test
     void listInFolderPagingTreatsOffsetAsRowsToSkip() {
-        when(mediaAssetRepository.findFiltered(eq(AssetType.IMAGE), isNull(), any(Pageable.class)))
+        when(mediaAssetRepository.findFiltered(eq(AssetType.IMAGE), isNull(), eq(""), any(Pageable.class)))
                 .thenReturn(List.of());
 
         service.listInFolder(AssetType.IMAGE, null, null, false, false, false, 50, 100);
 
         ArgumentCaptor<Pageable> pageable = ArgumentCaptor.forClass(Pageable.class);
-        verify(mediaAssetRepository).findFiltered(eq(AssetType.IMAGE), isNull(), pageable.capture());
+        verify(mediaAssetRepository).findFiltered(eq(AssetType.IMAGE), isNull(), eq(""), pageable.capture());
         assertThat(pageable.getValue().getOffset()).isEqualTo(100);
         assertThat(pageable.getValue().getPageSize()).isEqualTo(50);
     }
 
     @Test
     void listInFolderPagingPreservesNonMultipleOffset() {
-        when(mediaAssetRepository.findFiltered(eq(AssetType.IMAGE), isNull(), any(Pageable.class)))
+        when(mediaAssetRepository.findFiltered(eq(AssetType.IMAGE), isNull(), eq(""), any(Pageable.class)))
                 .thenReturn(List.of());
 
         // Studio load-more after a mid-list delete often sends offset % limit != 0.
         service.listInFolder(AssetType.IMAGE, null, null, false, false, false, 100, 50);
 
         ArgumentCaptor<Pageable> pageable = ArgumentCaptor.forClass(Pageable.class);
-        verify(mediaAssetRepository).findFiltered(eq(AssetType.IMAGE), isNull(), pageable.capture());
+        verify(mediaAssetRepository).findFiltered(eq(AssetType.IMAGE), isNull(), eq(""), pageable.capture());
         assertThat(pageable.getValue().getOffset()).isEqualTo(50);
         assertThat(pageable.getValue().getPageSize()).isEqualTo(100);
     }
@@ -170,21 +181,21 @@ class MediaAssetQueryServiceTest {
 
     @Test
     void listInFolderWithoutFilterDelegatesToUnfilteredList() {
-        when(mediaAssetRepository.findFiltered(eq(AssetType.IMAGE), isNull(), any(Pageable.class)))
+        when(mediaAssetRepository.findFiltered(eq(AssetType.IMAGE), isNull(), eq(""), any(Pageable.class)))
                 .thenReturn(List.of());
 
         assertThat(service.listInFolder(AssetType.IMAGE, null, null, false, false, false, 20, 0)).isEmpty();
-        verify(mediaAssetRepository).findFiltered(eq(AssetType.IMAGE), isNull(), any(Pageable.class));
+        verify(mediaAssetRepository).findFiltered(eq(AssetType.IMAGE), isNull(), eq(""), any(Pageable.class));
     }
 
     @Test
     void listInFolderWithUnassignedOnlyQueriesRootAssets() {
-        when(mediaAssetRepository.findFilteredUnassigned(isNull(), eq(AssetStatus.READY), any(Pageable.class)))
+        when(mediaAssetRepository.findFilteredUnassigned(isNull(), eq(AssetStatus.READY), eq(""), any(Pageable.class)))
                 .thenReturn(List.of());
 
         assertThat(service.listInFolder(null, AssetStatus.READY, null, false, true, false, 20, 0)).isEmpty();
         verify(mediaAssetRepository)
-                .findFilteredUnassigned(isNull(), eq(AssetStatus.READY), any(Pageable.class));
+                .findFilteredUnassigned(isNull(), eq(AssetStatus.READY), eq(""), any(Pageable.class));
     }
 
     @Test
@@ -193,7 +204,7 @@ class MediaAssetQueryServiceTest {
         MediaAsset orphan = new MediaAsset();
         orphan.setId(11L);
         when(mediaAssetRepository.findFilteredUnreferencedIds(
-                        eq(42L), eq("IMAGE"), isNull(), any(Pageable.class)))
+                        eq(42L), eq("IMAGE"), isNull(), eq(""), any(Pageable.class)))
                 .thenReturn(List.of(11L));
         when(mediaAssetRepository.findAllWithTenantByIdIn(eq(List.of(11L))))
                 .thenReturn(List.of(orphan));
@@ -201,21 +212,21 @@ class MediaAssetQueryServiceTest {
         assertThat(service.listInFolder(AssetType.IMAGE, null, null, false, false, true, 20, 0))
                 .containsExactly(orphan);
         verify(mediaAssetRepository)
-                .findFilteredUnreferencedIds(eq(42L), eq("IMAGE"), isNull(), any(Pageable.class));
+                .findFilteredUnreferencedIds(eq(42L), eq("IMAGE"), isNull(), eq(""), any(Pageable.class));
     }
 
     @Test
     void listInFolderWithUnreferencedAndUnassignedOnlyQueriesRootOrphans() {
         TenantContext.setTenantId(42L);
         when(mediaAssetRepository.findFilteredUnassignedUnreferencedIds(
-                        eq(42L), isNull(), eq("READY"), any(Pageable.class)))
+                        eq(42L), isNull(), eq("READY"), eq(""), any(Pageable.class)))
                 .thenReturn(List.of());
 
         assertThat(service.listInFolder(null, AssetStatus.READY, null, false, true, true, 20, 0))
                 .isEmpty();
         verify(mediaAssetRepository)
                 .findFilteredUnassignedUnreferencedIds(
-                        eq(42L), isNull(), eq("READY"), any(Pageable.class));
+                        eq(42L), isNull(), eq("READY"), eq(""), any(Pageable.class));
     }
 
     @Test
@@ -226,12 +237,12 @@ class MediaAssetQueryServiceTest {
         when(mediaFolderRepository.findByIdAndTenantId(3L, 42L))
                 .thenReturn(java.util.Optional.of(folder));
         when(mediaAssetRepository.findFilteredInFolders(
-                        isNull(), isNull(), eq(List.of(3L)), any(Pageable.class)))
+                        isNull(), isNull(), eq(List.of(3L)), eq(""), any(Pageable.class)))
                 .thenReturn(List.of());
 
         assertThat(service.listInFolder(null, null, 3L, false, false, false, 20, 0)).isEmpty();
         verify(mediaAssetRepository)
-                .findFilteredInFolders(isNull(), isNull(), eq(List.of(3L)), any(Pageable.class));
+                .findFilteredInFolders(isNull(), isNull(), eq(List.of(3L)), eq(""), any(Pageable.class));
     }
 
     @Test
@@ -247,12 +258,12 @@ class MediaAssetQueryServiceTest {
         when(mediaFolderRepository.findByTenantIdOrderByNameAscIdAsc(42L))
                 .thenReturn(List.of(folder, child));
         when(mediaAssetRepository.findFilteredInFolders(
-                        isNull(), isNull(), eq(List.of(3L, 4L)), any(Pageable.class)))
+                        isNull(), isNull(), eq(List.of(3L, 4L)), eq(""), any(Pageable.class)))
                 .thenReturn(List.of());
 
         assertThat(service.listInFolder(null, null, 3L, true, false, false, 20, 0)).isEmpty();
         verify(mediaAssetRepository)
-                .findFilteredInFolders(isNull(), isNull(), eq(List.of(3L, 4L)), any(Pageable.class));
+                .findFilteredInFolders(isNull(), isNull(), eq(List.of(3L, 4L)), eq(""), any(Pageable.class));
     }
 
     @Test

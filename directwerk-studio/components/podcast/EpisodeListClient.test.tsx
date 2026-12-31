@@ -161,6 +161,29 @@ describe('EpisodeListClient bulk access edit', () => {
         })
     })
 
+    it('enables server-backed search on the episode list', async () => {
+        renderWithLocale(<EpisodeListClient />)
+        await waitFor(() => expect(captured.props).not.toBeNull())
+
+        const page = captured.props.page as {
+            serverSearch?: boolean
+            load: (page: {
+                limit: number
+                offset: number
+                sort: string
+                q?: string
+            }) => Promise<unknown>
+        }
+        expect(page.serverSearch).toBe(true)
+        await page.load({limit: 100, offset: 0, sort: 'CREATED', q: 'old'})
+        expect(listEpisodes).toHaveBeenCalledWith({
+            limit: 100,
+            offset: 0,
+            sort: 'CREATED',
+            q: 'old',
+        })
+    })
+
     it('hides the create-format link from EDITOR when no formats exist', async () => {
         renderWithLocale(
             <MeProvider me={editorMe}>

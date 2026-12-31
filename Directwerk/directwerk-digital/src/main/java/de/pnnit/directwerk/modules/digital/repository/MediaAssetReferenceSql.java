@@ -147,6 +147,10 @@ final class MediaAssetReferenceSql {
                     (CAST(:status AS VARCHAR) IS NOT NULL AND m.status = CAST(:status AS VARCHAR))
                     OR (CAST(:status AS VARCHAR) IS NULL AND m.status NOT IN ('ARCHIVED', 'PENDING_DELETE'))
                   )
+              AND (
+                    CAST(:q AS VARCHAR) = ''
+                    OR lower(m.original_filename) LIKE lower('%' || CAST(:q AS VARCHAR) || '%') ESCAPE '!'
+                  )
             """;
 
     static final String FIND_FILTERED_UNREFERENCED_IDS = TYPE_STATUS_FOLDER_ROOT + """

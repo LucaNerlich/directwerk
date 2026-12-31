@@ -2,6 +2,7 @@ import {describe, expect, it, vi} from 'vitest'
 
 import {
     buildProxyPath,
+    buildSafeBillingDashboardQueryString,
     buildSafeDirectoryListQueryString,
     buildSafeDownloadsQueryString,
     buildSafeFeedListQueryString,
@@ -171,6 +172,7 @@ describe('buildSafeMediaListQueryString', () => {
         ['/api/v1/media', 'limit=100&unassignedOnly=true', '?limit=100&unassignedOnly=true'],
         ['/api/v1/media', 'assetType=AUDIO&status=READY&limit=50&folderId=3&recursive=true&unassignedOnly=true', '?assetType=AUDIO&status=READY&limit=50&folderId=3&recursive=true&unassignedOnly=true'],
         ['/api/v1/media', 'limit=100&unreferencedOnly=true', '?limit=100&unreferencedOnly=true'],
+        ['/api/v1/media', 'limit=100&q=cover', '?limit=100&q=cover'],
         // rejects unknown paths, keys, duplicates, and invalid values
         ['/api/v1/media/7', 'limit=10', null],
         ['/api/v1/media', 'limit=10&evil=1', null],
@@ -182,6 +184,8 @@ describe('buildSafeMediaListQueryString', () => {
         ['/api/v1/media', 'status=READY&status=PENDING', null],
         ['/api/v1/media', 'recursive=false', null],
         ['/api/v1/media', 'unreferencedOnly=false', null],
+        ['/api/v1/media', 'q=', null],
+        ['/api/v1/media', `q=${'x'.repeat(201)}`, null],
     ])('%s?%s -> %s', (path, query, expected) => {
         expect(buildSafeMediaListQueryString(path, new URLSearchParams(query))).toBe(expected)
     })
@@ -221,6 +225,18 @@ describe('buildSafeDirectoryListQueryString', () => {
         ['/api/v1/tenant/users', "q=O'Brien&page=0&size=50", '?q=O%27Brien&page=0&size=50'],
     ])('%s?%s -> %s', (path, query, expected) => {
         expect(buildSafeDirectoryListQueryString(path, new URLSearchParams(query))).toBe(expected)
+    })
+})
+
+describe('buildSafeBillingDashboardQueryString', () => {
+    it.each<QueryCase>([
+        ['/api/v1/tenant/billing/dashboard', 'q=alice%40example.com', '?q=alice%40example.com'],
+        ['/api/v1/tenant/billing/dashboard', 'q=', null],
+        ['/api/v1/tenant/billing/dashboard', 'limit=10', null],
+        ['/api/v1/tenant/billing/dashboard', `q=${'x'.repeat(201)}`, null],
+        ['/api/v1/tenant/billing/other', 'q=alice', null],
+    ])('%s?%s -> %s', (path, query, expected) => {
+        expect(buildSafeBillingDashboardQueryString(path, new URLSearchParams(query))).toBe(expected)
     })
 })
 
@@ -302,6 +318,9 @@ describe('buildSafePublicationListQueryString', () => {
         ['/api/v1/articles', 'limit=100&offset=0&sort=PUBLISHED', '?limit=100&offset=0&sort=PUBLISHED'],
         ['/api/v1/articles', 'limit=100&offset=0&summary=true', '?limit=100&offset=0&summary=true'],
         ['/api/v1/episodes', 'limit=100&offset=0&summary=false', '?limit=100&offset=0&summary=false'],
+        ['/api/v1/episodes', 'limit=100&offset=0&q=alte+Folge', '?limit=100&offset=0&q=alte+Folge'],
+        ['/api/v1/articles', 'limit=100&q=alpha', '?limit=100&q=alpha'],
+        ['/api/v1/series', 'limit=10&q=alpha', '?limit=10&q=alpha'],
         // rejects unknown paths, keys, duplicates, and invalid values
         ['/api/v1/episodes/7', 'limit=10', null],
         ['/api/v1/episodes', 'limit=10&evil=1', null],
@@ -314,6 +333,9 @@ describe('buildSafePublicationListQueryString', () => {
         ['/api/v1/episodes', 'sort=TITLE&sort=CREATED', null],
         ['/api/v1/articles', 'summary=yes', null],
         ['/api/v1/series', 'limit=10&summary=true', null],
+        ['/api/v1/episodes', 'q=', null],
+        ['/api/v1/episodes', `q=${'x'.repeat(201)}`, null],
+        ['/api/v1/episodes', 'q=%3Cscript%3E', null],
     ])('%s?%s -> %s', (path, query, expected) => {
         expect(buildSafePublicationListQueryString(path, new URLSearchParams(query))).toBe(expected)
     })
@@ -346,6 +368,7 @@ describe('proxy query allowlist table', () => {
         [buildSafeFeedListQueryString, 'GET', '/api/v1/tenant/access-codes', 'page=1&size=200', '?page=1&size=200'],
         [buildSafeDownloadsQueryString, 'GET', '/api/v1/me/downloads', 'offset=50&limit=25', '?offset=50&limit=25'],
         [buildSafeSubscriptionListQueryString, 'GET', '/api/v1/tenant/subscriptions', 'source=MANUAL&page=0&size=200', '?source=MANUAL&page=0&size=200'],
+        [buildSafeBillingDashboardQueryString, 'GET', '/api/v1/tenant/billing/dashboard', 'q=alice', '?q=alice'],
         [buildSafeSubscriberAccessQueryString, 'GET', '/api/v1/tenant/subscribers/4/access', 'episodeId=012', '?episodeId=12'],
     ]
 

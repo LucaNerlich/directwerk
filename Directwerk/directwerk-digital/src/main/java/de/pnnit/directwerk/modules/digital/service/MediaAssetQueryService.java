@@ -127,18 +127,37 @@ public class MediaAssetQueryService {
             boolean unreferencedOnly,
             int limit,
             int offset) {
+        return listInFolder(assetType, status, folderId, recursive, unassignedOnly, unreferencedOnly, limit, offset, null);
+    }
+
+    /** Same list with optional case-insensitive filename search (`q`), trimmed and LIKE-escaped. */
+    @Transactional(readOnly = true)
+    public List<MediaAsset> listInFolder(
+            AssetType assetType,
+            AssetStatus status,
+            Long folderId,
+            boolean recursive,
+            boolean unassignedOnly,
+            boolean unreferencedOnly,
+            int limit,
+            int offset,
+            String q) {
         Pageable page = pageRequest(limit, offset);
         if (folderId != null && unassignedOnly) {
             throw new IllegalArgumentException("folderId and unassignedOnly are mutually exclusive");
         }
+        String needle = q == null ? null : q.trim();
+        String queryFilter = needle == null || needle.isEmpty()
+                ? ""
+                : needle.replace("!", "!!").replace("%", "!%").replace("_", "!_");
         if (unreferencedOnly) {
-            return listUnreferenced(assetType, status, folderId, recursive, unassignedOnly, page);
+            return listUnreferenced(assetType, status, folderId, recursive, unassignedOnly, page, queryFilter);
         }
         if (unassignedOnly) {
-            return mediaAssetRepository.findFilteredUnassigned(assetType, status, page);
+            return mediaAssetRepository.findFilteredUnassigned(assetType, status, queryFilter, page);
         }
         if (folderId == null) {
-            return mediaAssetRepository.findFiltered(assetType, status, page);
+            return mediaAssetRepository.findFiltered(assetType, status, queryFilter, page);
         }
         Long tenantId = TenantContext.requireTenantId();
         List<Long> folderIds = new java.util.ArrayList<>();
@@ -146,7 +165,7 @@ public class MediaAssetQueryService {
         if (recursive) {
             folderIds.addAll(collectDescendantIds(tenantId, folderId));
         }
-        return mediaAssetRepository.findFilteredInFolders(assetType, status, folderIds, page);
+        return mediaAssetRepository.findFilteredInFolders(assetType, status, folderIds, queryFilter, page);
     }
 
     private List<MediaAsset> listUnreferenced(
@@ -155,17 +174,18 @@ public class MediaAssetQueryService {
             Long folderId,
             boolean recursive,
             boolean unassignedOnly,
-            Pageable page) {
+            Pageable page,
+            String q) {
         Long tenantId = TenantContext.requireTenantId();
         String assetTypeName = assetType == null ? null : assetType.name();
         String statusName = status == null ? null : status.name();
         List<Long> ids;
         if (unassignedOnly) {
             ids = mediaAssetRepository.findFilteredUnassignedUnreferencedIds(
-                    tenantId, assetTypeName, statusName, page);
+                    tenantId, assetTypeName, statusName, q, page);
         } else if (folderId == null) {
             ids = mediaAssetRepository.findFilteredUnreferencedIds(
-                    tenantId, assetTypeName, statusName, page);
+                    tenantId, assetTypeName, statusName, q, page);
         } else {
             List<Long> folderIds = new ArrayList<>();
             folderIds.add(requireFolderInContext(tenantId, folderId).getId());
@@ -173,7 +193,7 @@ public class MediaAssetQueryService {
                 folderIds.addAll(collectDescendantIds(tenantId, folderId));
             }
             ids = mediaAssetRepository.findFilteredInFoldersUnreferencedIds(
-                    tenantId, assetTypeName, statusName, folderIds, page);
+                    tenantId, assetTypeName, statusName, folderIds, q, page);
         }
         return hydrateInOrder(ids);
     }
@@ -230,7 +250,7 @@ public class MediaAssetQueryService {
      */
     public List<MediaAsset> listForTenant(Long tenantId, AssetType assetType, AssetStatus status, int limit) {
         tenantRepository.requireById(tenantId);
-        return TenantContext.callWithTenant(tenantId, () -> mediaAssetRepository.findFiltered(assetType, status, pageRequest(limit, 0)));
+        return TenantContext.callWithTenant(tenantId, () -> mediaAssetRepository.findFiltered(assetType, status, "", pageRequest(limit, 0)));
     }
 
     /**

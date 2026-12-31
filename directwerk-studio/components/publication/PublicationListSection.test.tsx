@@ -23,7 +23,11 @@ const baseItem: Omit<CoverTestItem, 'id' | 'coverImageUrl'> = {
     publishedAt: null,
 }
 
-function renderSection(viewMode: 'grid' | 'list', items: CoverTestItem[]) {
+function renderSection(
+    viewMode: 'grid' | 'list',
+    items: CoverTestItem[],
+    onSearchChange?: (query: string) => void,
+) {
     return renderWithLocale(
         <PublicationListSection
             busyItemId={null}
@@ -38,6 +42,7 @@ function renderSection(viewMode: 'grid' | 'list', items: CoverTestItem[]) {
             onBulkPublish={vi.fn()}
             onBulkUnpublish={vi.fn()}
             onPublish={vi.fn()}
+            onSearchChange={onSearchChange}
             onToggleSelection={vi.fn()}
             onUnpublish={vi.fn()}
             onViewModeChange={vi.fn()}
@@ -69,6 +74,24 @@ describe('PublicationListSection covers', () => {
         renderSection('grid', [{...baseItem, id: 1}])
 
         expect(screen.queryByRole('img')).not.toBeInTheDocument()
+    })
+
+    it('reports search input changes and resets to the caller', async () => {
+        const onSearchChange = vi.fn()
+        renderSection(
+            'list',
+            [{...baseItem, id: 1}, {...baseItem, id: 2, title: 'Folge 2'}],
+            onSearchChange,
+        )
+
+        const input = screen.getByRole('searchbox', {name: 'Folgen durchsuchen'})
+        await userEvent.type(input, 'Folge 2')
+        expect(onSearchChange).toHaveBeenLastCalledWith('Folge 2')
+
+        await userEvent.click(
+            screen.getByRole('button', {name: 'Suche zurücksetzen'}),
+        )
+        expect(onSearchChange).toHaveBeenLastCalledWith('')
     })
 })
 

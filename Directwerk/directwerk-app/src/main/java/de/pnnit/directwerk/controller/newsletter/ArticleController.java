@@ -77,10 +77,11 @@ public class ArticleController {
             @RequestParam(defaultValue = "100") @Min(1) @Max(500) int limit,
             @RequestParam(defaultValue = "0") @Min(0) int offset,
             @RequestParam(defaultValue = "CREATED") PublicationSort sort,
+            @RequestParam(required = false) @Size(max = 200) String q,
             @RequestParam(defaultValue = "false") boolean summary
     ) {
         Long tenantId = TenantContext.requireTenantId();
-        List<Article> articles = articleService.listArticles(tenantId, limit, offset, sort, summary);
+        List<Article> articles = articleService.listArticles(tenantId, limit, offset, sort, summary, q);
         return summary
                 ? ContentEndpointSupport.okList(articles, publicArticleViewMapper::toSummaryView)
                 : ContentEndpointSupport.okList(articles, publicArticleViewMapper::toStudioView);

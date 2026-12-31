@@ -155,6 +155,30 @@ public interface ArticleRepository extends JpaRepository<Article, Long> {
     @Query("select a from Article a where a.tenant.id = :tenantId")
     List<Article> findSummariesByTenantId(@Param("tenantId") Long tenantId, Pageable pageable);
 
+    /**
+     * Id page for the studio title/slug search. Paging ids first avoids HHH000104 once the
+     * full entity graph joins collections; the service hydrates the page by id.
+     */
+    @Query("""
+            select a.id from Article a
+            where a.tenant.id = :tenantId
+              and (:q = ''
+                   or lower(a.title) like lower(concat('%', :q, '%')) escape '!'
+                   or lower(a.slug) like lower(concat('%', :q, '%')) escape '!')
+            """)
+    List<Long> searchIdsByTenantId(
+            @Param("tenantId") Long tenantId,
+            @Param("q") String q,
+            Pageable pageable
+    );
+
+    /** Summary projection hydrated by id for search results. */
+    @Query("select a from Article a where a.tenant.id = :tenantId and a.id in :ids")
+    List<Article> findSummariesByIds(
+            @Param("tenantId") Long tenantId,
+            @Param("ids") Collection<Long> ids
+    );
+
     /** Summary projection bounded to the overview queue statuses. */
     @Query("""
             select a from Article a

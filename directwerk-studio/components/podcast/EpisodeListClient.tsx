@@ -136,6 +136,7 @@ export default function EpisodeListClient() {
                 removeMany: (ids) => bulkDeleteEpisodes(ids),
                 isBulkPublishEligible,
                 isBulkUnpublishEligible,
+                serverSearch: true,
                 labels: {
                     loadError: p.episodesLoadFailed,
                     publishSuccess: (title) => t(p.folgeVeroeffentlicht, {title}),

@@ -19,6 +19,7 @@ function mediaQueryString(query: TenantMediaQuery = {}): string {
         recursive: query.recursive === true,
         unassignedOnly: query.unassignedOnly === true,
         unreferencedOnly: query.unreferencedOnly === true,
+        q: query.q,
     })
 }
 

@@ -6,6 +6,12 @@ info:
 http:
   method: GET
   url: "{{baseUrl}}/api/v1/tenant/billing/dashboard"
+  params:
+    - name: q
+      value: ""
+      type: query
+      description: Optional case-insensitive search over membership email and product title.
+      disabled: true
   auth: inherit
 
 runtime:
