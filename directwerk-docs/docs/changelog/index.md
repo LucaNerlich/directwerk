@@ -10,6 +10,16 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.12.0] - 2027-01-01
+
+### Added
+
+- Studio: episodes, articles, series, media library, and payments membership searches now run against the API instead of filtering only the loaded page, so older items remain findable.
+
+### Fixed
+
+- Vitest: jsdom storage globals are restored under Node 26 so storage-based frontend test suites pass consistently.
+
 ## [0.11.1] - 2026-12-30
 
 ### Fixed
