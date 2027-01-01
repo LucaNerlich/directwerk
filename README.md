@@ -99,27 +99,52 @@ pnpm --filter directwerk-docs build
 
 ```mermaid
 flowchart TB
+    accTitle: Directwerk platform architecture
+    accDescr: Clients call the multi-tenant Spring Boot API, which gates features by module and enforces entitlements, persists to PostgreSQL, stores assets in S3, runs background jobs for email, and syncs with billing providers.
+
     subgraph clients [Clients]
-        Studio[directwerk-studio]
-        Web[directwerk-web]
-        Admin[directwerk-admin]
+        direction LR
+        Studio["directwerk-studio<br/>creator dashboard"]
+        Admin["directwerk-admin<br/>platform ops"]
+        Web["directwerk-web<br/>public + subscriber site"]
         BYO[Custom frontend]
         Podcatcher[Podcast app]
+        MCP[MCP / API client]
     end
 
-    subgraph platform [Directwerk]
-        API[Spring Boot REST API]
+    subgraph platform [Directwerk platform · Spring Boot API]
+        direction TB
+        API["REST API<br/>/api + /mcp"]
+        Modules["Module gates<br/>@RequiresModule"]
+        Entitlements["Entitlements<br/>LEVEL + PACKAGE"]
+        Queue["Postgres job queue<br/>+ Quartz worker"]
+        API --> Modules --> Entitlements
+        API --> Queue
+    end
+
+    subgraph data [Infrastructure]
         PG[(PostgreSQL)]
-        S3[(S3 EU)]
-        API --> PG
-        API --> S3
+        S3[(S3 · EU)]
+        SMTP["SMTP<br/>Mailgun / Mailpit"]
+    end
+
+    subgraph billing [Billing providers]
+        Stripe[Stripe Connect]
+        Patreon["Patreon / Steady"]
     end
 
     Studio --> API
-    Web --> API
     Admin --> API
+    Web --> API
     BYO --> API
-    Podcatcher -->|RSS| API
+    MCP --> API
+    Podcatcher -->|"public + private RSS"| API
+
+    API --> PG
+    API --> S3
+    API -->|"checkout + webhooks"| Stripe
+    API -->|sync| Patreon
+    Queue --> SMTP
 ```
 
 **Core ideas:**
